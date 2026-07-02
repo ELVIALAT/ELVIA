@@ -1,13 +1,13 @@
 # Estado del Refactor ELVIA® — Progreso
 
 > Fuente única de verdad del avance. Plan completo: [`plans/2026-06-10-plan-maestro-refactor-modular.md`](plans/2026-06-10-plan-maestro-refactor-modular.md).
-> Última actualización: **2026-06-27**.
+> Última actualización: **2026-07-01**.
 
-## Resumen ejecutivo (2026-06-27)
+## Resumen ejecutivo (2026-07-01)
 
 **Fases 0–4 COMPLETAS y en producción.** La transformación monolito → modular está hecha en estructura: backend `modules/`, frontend `features/`, monorepo, red de aislamiento multi-tenant en 3 capas, CI verde y verificable. Todo mergeado a `main` (`fc8af98`) y desplegado (Railway + Netlify, HTTP 200 verificado).
 
-**Lo que queda es deuda puntual** (no estructural) + Fases 5–6. Ver §"Deuda de refactor pendiente".
+**Las 3 deudas de refactor puntuales quedaron RESUELTAS** (capa de IA, data-layer frontend, service_role) — en `origin/dev`, ver §"Deuda de refactor". Solo quedan Fases 5–6 (no son "refactor").
 
 ## Infraestructura (stack nuevo, paralelo al de Telefónica)
 
@@ -48,41 +48,34 @@ Repo nuevo con historial limpio, staging funcionando, basura eliminada, migratio
 
 **Detalle de la red de aislamiento:** ver memoria `elvia-aislamiento-tests`. El invariante load-bearing: el path HR usa service_role (bypasea RLS), el único blindaje es el filtro `companyId` del repository (resuelto server-side, inspoofeable).
 
-## Fase 2 — Backend modular ✅ COMPLETA (con deuda en capa de IA)
+## Fase 2 — Backend modular ✅ COMPLETA
 
-Todos los módulos migrados a `modules/<dominio>/` (routes→controller→service→repository→schemas): notifications, linkedin, interview, mentor, jobs, cv, tenancy/company, admin, identity. Suite 123 tests.
+Todos los módulos migrados a `modules/<dominio>/` (routes→controller→service→repository→schemas): notifications, linkedin, interview, mentor, jobs, cv, tenancy/company, admin, identity. Suite 137 tests.
 
-⚠️ **Deuda Fase 2 NO ejecutada — capa de IA/servicios legacy** (ver §Deuda):
-- `services/api/src/platform/ai/` (router IA unificado) **nunca se creó**.
-- `deepseekService.js` (1265 LOC), `claudeService.js` (1070), `resendService.js` (900) sin partir.
-- Hack de re-export DeepSeek vivo (`claudeService.js:1069`); `geminiService.js` sin renombrar a `knowledgeBaseService`.
+✅ **Deuda de capa de IA — RESUELTA (2026-06-30):** `platform/ai/` router creado, 3 god-files partidos, re-export reliquia y `claudeService` muerto eliminados, `geminiService`→`knowledgeBaseService`. Ver §Deuda #1.
 
-## Fase 3 — Frontend features ✅ COMPLETA (con deuda en data-layer)
+## Fase 3 — Frontend features ✅ COMPLETA
 
 God-files partidos (ProyectoLaboral, CVDesdeCero, Entrevista, CompanyAdmin, LinkedinPro + Landing2/CVvsJob/Perfil/MisCVs); **ningún archivo >800 LOC en `apps/web`**. Split AuthContext (useAuth/useProfile/usePlan), route registry único, consolidación PDF (`utils/pdf.js`). Suite 85 tests vitest.
 
-⚠️ **Deuda Fase 3 — data-layer de dominios no migrados** (ver §Deuda): 39 `supabase.from(` directos en ~11 pages (jobs, wellbeing, dashboard, métricas) sin su `api.js`.
+✅ **Deuda de data-layer — RESUELTA (2026-07-01):** las 39 `supabase.from` de las 11 pages + ProfileContext migradas a `features/<x>/api.js`; gate=0. Ver §Deuda #2.
 
 ## Fase 4 — Monorepo workspaces ✅ COMPLETA
 
 `apps/web` + `services/api` + `packages/*`. Deploys por subdirectorio (NO se usa el campo npm `workspaces` — rompía `npm ci` por-subdir). CI reparado (estaba rojo desde Fase 3). Ver memoria `elvia-fase4-monorepo` + `elvia-ci-monorepo`.
 
-## Deuda de refactor pendiente (medida 2026-06-27)
+## Deuda de refactor — TODA RESUELTA (2026-06-30 / 07-01)
 
-Priorizada por leverage para construir mejoras encima:
+Las 3 deudas medidas el 2026-06-27 quedaron cerradas y en `origin/dev`.
 
-### 1. Capa de IA del backend 🔴 (mayor leverage — Fase 2 ítem #3)
-- Crear `services/api/src/platform/ai/` con `routeTask({ task, payload, tenant })`: tiering Haiku/Sonnet, prompt caching de Anthropic, registro de costo por tenant en cada llamada.
-- Partir los 3 god-files: `deepseekService.js`, `claudeService.js`, `resendService.js`.
-- Eliminar el hack de re-export DeepSeek (`claudeService.js:1069`). Renombrar `geminiService.js` → `knowledgeBaseService.js`.
-- **Por qué primero:** es donde más se toca al agregar features de IA; el costo-por-tenant es infra necesaria antes de escalar el uso de Claude.
+### 1. Capa de IA del backend ✅ COMPLETA (2026-06-30)
+`services/api/src/platform/ai/` con `routeTask` + tiering Haiku/Sonnet + prompt caching + **ledger de costo por tenant** (tabla `ai_usage` APLICADA a prod) + tab "Costo IA" en el admin. Hallazgo medido: `claudeService` era código MUERTO y DeepSeek el vivo → aterrizaje **Híbrido por PII** (PII→Claude lock, no-PII→DeepSeek flippable). God-files partidos (email → `platform/email`, verificado por equivalencia byte a byte). `claudeService` borrado, `geminiService`→`knowledgeBaseService`, re-export reliquia eliminado. `jobs.ai` (integración paralela) absorbido → **toda la IA pasa por el router**. DeepSeek migrado a `deepseek-v4-flash` (chat deprecado 24-jul). Detalle: [`AI_LAYER_MAPPING.md`](AI_LAYER_MAPPING.md).
 
-### 2. Data-layer del frontend 🟡 (consistencia — Fase 3 ítem #2)
-- 39 `supabase.from(` directos en pages de dominios *jobs* (Pipeline, JobMatches, MisVacantes), *wellbeing* (Bienestar), *dashboard/métricas* (Dashboard, MisMetricas) → mover a `features/<x>/api.js`.
-- Gate: `grep -rn "supabase.from(" apps/web/src/{pages,components}` → tender a 0.
+### 2. Data-layer del frontend ✅ COMPLETA (2026-07-01)
+Las **39 `supabase.from`** de las 11 pages + `ProfileContext` migradas a `features/{jobs,wellbeing,dashboard,cv,career-project,profile}/api.js` (thenables crudas, byte-fiel: RLS/sessionStorage/Promise.all/single-maybeSingle preservados). **Gate `supabase.from`=0** en todas · **vitest 85/85** · vite build verde. Las llamadas de auth (`getSession/getUser/onAuthStateChange`) quedan inline en ProyectoLaboral + ProfileContext (no son data-layer).
 
-### 3. service_role detrás de repository 🟡 (seguridad/limpieza — gate Fase 2)
-- 32 usos directos de `supabaseAdmin` en `admin/`, cron, middleware. **Auditar cuáles son violación real** vs legítimos (ops globales de admin, rate-limit middleware) y mover los reales tras repository.
+### 3. service_role detrás de repository ✅ AUDITADA (2026-07-01) — 0 violaciones cross-tenant
+Auditados los ~53 usos de `supabaseAdmin` en 15 archivos: **TODOS legítimos** (repo super_admin, tablas globales audit/RAG/waitlist/ai_usage, auth-admin, cron batch, rate-limit). El acceso tenant-scoped (HR/company_admin) usa RLS, NO service_role → sin exposición. Pulido aplicado: `waitlist GET /` → `requireRole('super_admin')`. Detalle: [`SERVICE_ROLE_AUDIT.md`](SERVICE_ROLE_AUDIT.md).
 
 ### Otros (menores)
 - Migrar gradualmente los `res.json({error})` inline al envelope unificado al tocar cada módulo.
