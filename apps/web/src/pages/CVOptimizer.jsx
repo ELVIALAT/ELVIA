@@ -6,7 +6,7 @@ import { useCV } from '../context/CVContext'
 import { optimizarCV, descargarCV, obtenerInfografia } from '../services/cvService'
 import { useTrackEvent } from '../hooks/useTrackEvent'
 import CVInfographic from '../components/cv/CVInfographic'
-import { supabase } from '../services/authService'
+import { cvApi } from '../features/cv/api'
 import FileUpload from '../components/common/FileUpload'
 import LanguageSelector from '../components/common/LanguageSelector'
 import EmailField from '../components/common/EmailField'
@@ -107,13 +107,7 @@ export default function CVOptimizer() {
   // Cargar CVs optimizados existentes del usuario (excluyendo infografías JSON)
   useEffect(() => {
     if (!user) return
-    supabase
-      .from('cv_results')
-      .select('id, contenido, metadata, created_at')
-      .eq('user_id', user.id)
-      .eq('tipo', 'optimize')
-      .not('contenido', 'like', '{%')
-      .order('created_at', { ascending: false })
+    cvApi.getOptimizedCVs(user.id)
       .then(({ data }) => {
         const filtrados = (data || []).filter(cv => {
           if (cv.contenido && cv.contenido.trim().startsWith('{')) return false;
@@ -151,9 +145,7 @@ export default function CVOptimizer() {
     setCargandoPerfil(true)
     setError('')
     try {
-      const { data, error: dlErr } = await supabase.storage
-        .from('cvs')
-        .download(perfil.cv_path)
+      const { data, error: dlErr } = await cvApi.downloadCVFile(perfil.cv_path)
       if (dlErr) throw dlErr
       const ext      = perfil.cv_path.split('.').pop()
       const mimeMap  = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }
@@ -198,17 +190,11 @@ export default function CVOptimizer() {
       const nuevosCVs = [ {id: data.id}, ...cvsExistentes ]
       if (nuevosCVs.length > 5) {
         const aEliminar = nuevosCVs.slice(5).map(c => c.id) // Todos a partir del sexto
-        await supabase.from('cv_results').delete().in('id', aEliminar)
+        await cvApi.deleteCVs(aEliminar)
       }
 
       // Recargar lista de CVs existentes (excluyendo infografías JSON)
-      const { data: actualizados } = await supabase
-        .from('cv_results')
-        .select('id, contenido, metadata, created_at')
-        .eq('user_id', user.id)
-        .eq('tipo', 'optimize')
-        .not('contenido', 'like', '{%')
-        .order('created_at', { ascending: false })
+      const { data: actualizados } = await cvApi.getOptimizedCVs(user.id)
 
       const filtradosActualizados = (actualizados || []).filter(cv => {
         if (cv.contenido && cv.contenido.trim().startsWith('{')) return false;

@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { usePlan } from '../context/usePlan'
-import { supabase } from '../services/authService'
+import { profileApi } from '../features/profile/api'
 import HelpBadge from '../components/common/HelpBadge'
 import { indicativoPorPais, MEXICO_DETALLE, detectarMoneda } from '../features/profile/constants'
 import TabDatosPersonales from '../features/profile/components/TabDatosPersonales'
@@ -182,14 +182,14 @@ export default function Perfil() {
       ...(form.prestaciones_otros?.trim() ? { __otros: form.prestaciones_otros.trim() } : {}),
     }
     const { salario_monto, moneda, bono_activo, bono_tipo, bono_frecuencia, bono_monto, bono_pct, variable_monto, areas, prestaciones_otros, ...rest } = form
-    const { error } = await supabase.from('profiles').update({
+    const { error } = await profileApi.updateProfile(user.id, {
       ...rest,
       area: form.areas.join(', '),
       idiomas: form.idiomas,
       educacion: form.educacion,
       salario_esperado, prestaciones_detalle, nombre: nombreCompleto,
       indicativo1: form.indicativo1, indicativo2: form.indicativo2,
-    }).eq('id', user.id)
+    })
     setSaving(false)
     if (!error) { setGuardado(true); refreshPerfil(); setTimeout(() => setGuardado(false), 3000) }
   }

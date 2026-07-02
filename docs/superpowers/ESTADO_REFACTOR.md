@@ -1,76 +1,95 @@
 # Estado del Refactor ELVIA® — Progreso
 
 > Fuente única de verdad del avance. Plan completo: [`plans/2026-06-10-plan-maestro-refactor-modular.md`](plans/2026-06-10-plan-maestro-refactor-modular.md).
-> Última actualización: **2026-06-22**.
+> Última actualización: **2026-07-01**.
+
+## Resumen ejecutivo (2026-07-01)
+
+**Fases 0–4 COMPLETAS y en producción.** La transformación monolito → modular está hecha en estructura: backend `modules/`, frontend `features/`, monorepo, red de aislamiento multi-tenant en 3 capas, CI verde y verificable. Todo mergeado a `main` (`fc8af98`) y desplegado (Railway + Netlify, HTTP 200 verificado).
+
+**Las 3 deudas de refactor puntuales quedaron RESUELTAS** (capa de IA, data-layer frontend, service_role) — en `origin/dev`, ver §"Deuda de refactor". Solo quedan Fases 5–6 (no son "refactor").
 
 ## Infraestructura (stack nuevo, paralelo al de Telefónica)
 
 | Pieza | Detalle |
 |---|---|
 | GitHub | `github.com/ELVIALAT/ELVIA` (remote `origin`). Viejo = `old-telefonica` (intocable). |
+| Estructura | **Monorepo**: `apps/web` (frontend), `services/api` (backend), `packages/{core,shared-ui}` (skeletons). Deploys por subdirectorio. |
 | Supabase staging | `evkxbvrbncbtpyvirzee` — migrations sincronizadas |
-| Backend | Railway → `elvia-production.up.railway.app` |
-| Frontend | Netlify → `elvialat.netlify.app` |
+| Backend | Railway → `elvia-production.up.railway.app` (Node 22, `services/api`) |
+| Frontend | Netlify → `elvialat.netlify.app` (Node 24, `apps/web`) |
+| Node | **Pin por servicio**: web=24/npm11 (bug rollup obliga npm11), api=22/npm10. `.nvmrc` per-servicio. |
+| CI | `.github/workflows/ci.yml` — jobs `API — lint & test` + `Web — build`. Dispara en `main`/`dev`. |
+| Branch protection `main` | PR obligatorio + CI verde requerido, sin force-push/borrado. Reviews=0 (subir a 1 con Fase 6). |
 | Sentry | proyecto `node` (backend) + frontend, con PII scrubbing |
 | Superadmin | `superadmin@elvia.lat` |
 
 ## Decisiones de producto tomadas
 
-- **B2B puro, sin planes freemium.** Acceso full para todos. B2C futuro = OTRA marca (no reactivar planes). Código freemium documentado en `docs/legacy/freemium-model.md`.
+- **B2B puro, sin planes freemium.** Acceso full para todos. B2C futuro = OTRA marca. Código freemium documentado en `docs/legacy/freemium-model.md`.
 - **Tenant genérico `publico`** (`type=consumer`): ex-B2C; todo usuario tiene `company_id` (nunca null). Lo administra solo el super_admin, sin HR.
 - **Features se desbloquean** al completar el Gerente de Búsqueda al 100% (no por pago).
 
 ## Fase 0 — Limpieza + stack limpio ✅ COMPLETA
 
-Repo nuevo con historial limpio, staging funcionando (Supabase/Railway/Netlify/Sentry), basura eliminada, migrations consolidadas + migration base 000 (las tablas fundacionales no estaban versionadas en el stack viejo).
+Repo nuevo con historial limpio, staging funcionando, basura eliminada, migrations consolidadas + migration base 000.
 
-## Fase 1 — Red de seguridad ✅ COMPLETA
+## Fase 1 — Red de seguridad ✅ COMPLETA (red de aislamiento ampliada 2026-06-27)
 
 | Tarea | Estado | Notas |
 |---|---|---|
 | Fixes críticos auditoría | ✅ | Sentry PII scrubbing (front+back), `Math.random`→ok, RLS cv_results |
 | Daily cap multi-dimensión | ✅ | global/tenant/user (ADR-004) — `increment_daily_cap_v2` |
-| Tests aislamiento BD | ✅ | 6 tests, JWT real + RLS (`backend/tests/isolation/`) |
-| Playwright E2E | ✅ | 4 tests, staging (`e2e/`) — login, signup, aislamiento HR |
-| Zod en boundaries | ✅ | 6 rutas (`src/schemas/`, `src/middleware/validate.js`) |
-| Envelope de error | ✅ | `src/lib/apiResponse.js` (retrocompat string + forma nueva) |
+| Tests aislamiento BD | ✅ | **20 tests** (6 RLS-JWT + 14 service_role-repo). Cubren cross-tenant read+mutation, dashboard/costs. |
+| Playwright E2E | ✅ | **8 tests** vs staging — login, signup, aislamiento HR (GET users/profile/allowlist de B, role-gate 403). |
+| Zod en boundaries | ✅ | 6 rutas |
+| Envelope de error | ✅ | `apiResponse.js` (retrocompat) |
+| Unit `requireTenantContext` | ✅ | corre en CI sin staging |
 
-**Bugs encontrados y corregidos por la red de seguridad:**
-- Recursión infinita en RLS de `profiles` (causaba "Error al cargar tus datos" / 500).
-- `job_search_profile` mal modelado como tabla (es columna JSONB); `user_events` faltante.
-- `companies.nombre` vs `name`.
+**Detalle de la red de aislamiento:** ver memoria `elvia-aislamiento-tests`. El invariante load-bearing: el path HR usa service_role (bypasea RLS), el único blindaje es el filtro `companyId` del repository (resuelto server-side, inspoofeable).
 
-**Cobertura de tests:** 47 unitarios + 6 aislamiento + 4 E2E (antes: ~0).
+## Fase 2 — Backend modular ✅ COMPLETA
 
-### Cómo correr los tests
+Todos los módulos migrados a `modules/<dominio>/` (routes→controller→service→repository→schemas): notifications, linkedin, interview, mentor, jobs, cv, tenancy/company, admin, identity. Suite 137 tests.
+
+✅ **Deuda de capa de IA — RESUELTA (2026-06-30):** `platform/ai/` router creado, 3 god-files partidos, re-export reliquia y `claudeService` muerto eliminados, `geminiService`→`knowledgeBaseService`. Ver §Deuda #1.
+
+## Fase 3 — Frontend features ✅ COMPLETA
+
+God-files partidos (ProyectoLaboral, CVDesdeCero, Entrevista, CompanyAdmin, LinkedinPro + Landing2/CVvsJob/Perfil/MisCVs); **ningún archivo >800 LOC en `apps/web`**. Split AuthContext (useAuth/useProfile/usePlan), route registry único, consolidación PDF (`utils/pdf.js`). Suite 85 tests vitest.
+
+✅ **Deuda de data-layer — RESUELTA (2026-07-01):** las 39 `supabase.from` de las 11 pages + ProfileContext migradas a `features/<x>/api.js`; gate=0. Ver §Deuda #2.
+
+## Fase 4 — Monorepo workspaces ✅ COMPLETA
+
+`apps/web` + `services/api` + `packages/*`. Deploys por subdirectorio (NO se usa el campo npm `workspaces` — rompía `npm ci` por-subdir). CI reparado (estaba rojo desde Fase 3). Ver memoria `elvia-fase4-monorepo` + `elvia-ci-monorepo`.
+
+## Deuda de refactor — TODA RESUELTA (2026-06-30 / 07-01)
+
+Las 3 deudas medidas el 2026-06-27 quedaron cerradas y en `origin/dev`.
+
+### 1. Capa de IA del backend ✅ COMPLETA (2026-06-30)
+`services/api/src/platform/ai/` con `routeTask` + tiering Haiku/Sonnet + prompt caching + **ledger de costo por tenant** (tabla `ai_usage` APLICADA a prod) + tab "Costo IA" en el admin. Hallazgo medido: `claudeService` era código MUERTO y DeepSeek el vivo → aterrizaje **Híbrido por PII** (PII→Claude lock, no-PII→DeepSeek flippable). God-files partidos (email → `platform/email`, verificado por equivalencia byte a byte). `claudeService` borrado, `geminiService`→`knowledgeBaseService`, re-export reliquia eliminado. `jobs.ai` (integración paralela) absorbido → **toda la IA pasa por el router**. DeepSeek migrado a `deepseek-v4-flash` (chat deprecado 24-jul). Detalle: [`AI_LAYER_MAPPING.md`](AI_LAYER_MAPPING.md).
+
+### 2. Data-layer del frontend ✅ COMPLETA (2026-07-01)
+Las **39 `supabase.from`** de las 11 pages + `ProfileContext` migradas a `features/{jobs,wellbeing,dashboard,cv,career-project,profile}/api.js` (thenables crudas, byte-fiel: RLS/sessionStorage/Promise.all/single-maybeSingle preservados). **Gate `supabase.from`=0** en todas · **vitest 85/85** · vite build verde. Las llamadas de auth (`getSession/getUser/onAuthStateChange`) quedan inline en ProyectoLaboral + ProfileContext (no son data-layer).
+
+### 3. service_role detrás de repository ✅ AUDITADA (2026-07-01) — 0 violaciones cross-tenant
+Auditados los ~53 usos de `supabaseAdmin` en 15 archivos: **TODOS legítimos** (repo super_admin, tablas globales audit/RAG/waitlist/ai_usage, auth-admin, cron batch, rate-limit). El acceso tenant-scoped (HR/company_admin) usa RLS, NO service_role → sin exposición. Pulido aplicado: `waitlist GET /` → `requireRole('super_admin')`. Detalle: [`SERVICE_ROLE_AUDIT.md`](SERVICE_ROLE_AUDIT.md).
+
+### Otros (menores)
+- Migrar gradualmente los `res.json({error})` inline al envelope unificado al tocar cada módulo.
+- Avatar premium del Simulador → spec `specs/2026-06-22-avatar-entrevista-premium.md`.
+
+## Fases 5–6 (pendientes, no son "refactor")
+
+5. ~~Cutover Telefónica~~ → **BAJADA (decisión 2026-07-01):** no hay cutover. Este repo es la base greenfield para dev nuevo; el stack viejo queda separado, no se migra nada.
+6. **Agentes de calidad en CI** (opcional): review bot en PRs (`anthropics/claude-code-action`) + security review + nightly E2E. Al tenerlo, subir branch protection de `main` a 1 review requerido.
+
+## Cómo correr los tests (paths actualizados al monorepo)
 ```bash
-cd backend && npm test               # unitarios (47)
-cd backend && npm run test:isolation # aislamiento BD (requiere backend/.env.staging)
-cd e2e && npm test                   # E2E Playwright (requiere e2e/.env)
+cd services/api && npm test                # unitarios + módulos (123)
+cd services/api && npm run test:isolation  # aislamiento BD (requiere services/api/.env.staging)
+cd apps/web && npx vitest run              # frontend (vitest)
+cd e2e && npm test                         # E2E Playwright (requiere e2e/.env)
 ```
-
-## Fase 2 — Backend modular 🔄 EN PROGRESO
-
-Migrar `backend/src/` a `modules/<dominio>/` (routes→controller→service→repository→schemas), **1 módulo por PR** (rama `feat/module-<x>` → merge a `dev`). Orden: `notifications` → `linkedin` → `interview` → `mentor` → `jobs` → `cv` → `tenancy`/`company` → `admin` → `identity`.
-
-| Módulo | Estado | Notas |
-|---|---|---|
-| notifications | ✅ | PILOTO — patrón de referencia. `POST /api/email/send` → `/api/notifications/send-cv`. 4 tests. |
-| linkedin | ✅ | LinkedIn® Pro. Mismo path `/api/linkedin`. 8 funciones repo, 9 tests. |
-| interview | ✅ | Simulador. `/api/interview`. 5 tests. **Pendiente avatar premium** → spec `specs/2026-06-22-avatar-entrevista-premium.md`. |
-| mentor | ✅ | Chat ELVIA (general + manual). `/api/chat` y `/api/chat/manual`. Sin repository (no toca DB). 5 tests. |
-| jobs | ✅ | Vacantes/matches. `/api/jobs`. 612 LOC → providers/ssrf/ai/repo/service. 6 tests. |
-| cv | ✅ | Factoría Harvard (1028 LOC, 12 rutas). `/api/cv`. Reubicar+repository+**fix anti-patrón C-3** (quitado supabaseAdmin fallback). 5 tests. |
-| tenancy/company | ⏳ | siguiente (el más sensible: service_role, multi-tenant) |
-| admin, identity | ⏳ | |
-
-**Nota Fase 3:** el Gerente de Búsqueda (`ProyectoLaboral.jsx`, 3605 LOC, 6 pilares) casi no tiene backend (datos en `profiles.job_search_profile`); su refactor real es Fase 3 (frontend) — primer god-file a partir. Reglas: no tocar sessionStorage ni columna `soft_skills`.
-
-**Patrón establecido (replicar):** `<modulo>.routes.js` (wiring) → `.controller.js` (HTTP + envelope) → `.service.js` (negocio, errores de dominio con `code`) → `.repository.js` (ÚNICA capa que toca Supabase, queries con contexto) → `.schemas.js` (Zod). HTML/templates en `templates/`. Tests en `tests/modules/`.
-
-Pendientes anotados:
-- **Refactor `/admin`** (admin.js backend en F2; Admin.jsx + components/admin en F3).
-- Migrar gradualmente los 193 `res.json({error})` inline al envelope al tocar cada módulo.
-
-## Fases 3-6 (pendientes)
-3. Frontend features + partir god-files. 4. Monorepo workspaces. 5. Cutover Telefónica. 6. Agentes de calidad en CI.

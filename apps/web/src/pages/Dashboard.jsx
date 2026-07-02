@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
-import { supabase } from '../services/authService'
+import { dashboardApi } from '../features/dashboard/api'
 import { calcularProgreso, calcPerfilPts, calcularPorPilar } from '../utils/progresoLaboral'
 import { useTrackEvent } from '../hooks/useTrackEvent'
 import {
@@ -131,16 +131,10 @@ export default function Dashboard() {
     const cargarMetricas = async () => {
       setLoadingMetricas(true)
       const [cvRes, jobsRes, codeRes, profileRes] = await Promise.all([
-        supabase.from('cv_results').select('tipo, metadata, created_at').eq('user_id', user.id),
-        supabase.from('saved_jobs').select('estado'),
-        supabase
-          .from('code_redemptions')
-          .select('plan_granted, redeemed_at, access_codes(code)')
-          .eq('user_id', user.id)
-          .order('redeemed_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase.from('profiles').select('bienestar_data').eq('id', user.id).single()
+        dashboardApi.getCvResults(user.id),
+        dashboardApi.getSavedJobsEstados(),
+        dashboardApi.getUltimoCodigoRedimido(user.id),
+        dashboardApi.getBienestarData(user.id)
       ])
 
       const cvs         = cvRes.data || []

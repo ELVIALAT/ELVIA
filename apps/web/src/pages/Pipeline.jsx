@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
-import { supabase } from '../services/authService'
+import { jobsApi } from '../features/jobs/api'
 import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
 import DetalleVacanteDrawer from '../components/common/DetalleVacanteDrawer'
@@ -288,10 +288,7 @@ export default function Pipeline() {
   const cargarTodo = async () => {
     setLoading(true)
     try {
-      const [{ data: saved, error: errSaved }, { data: checks, error: errChecks }] = await Promise.all([
-        supabase.from('saved_jobs').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
-        supabase.from('job_checks').select('job_key, score, motivos').eq('user_id', user.id),
-      ])
+      const [{ data: saved, error: errSaved }, { data: checks, error: errChecks }] = await jobsApi.getVacantesYChecks(user.id)
 
       if (errSaved) console.error('Error cargando saved_jobs:', errSaved)
       if (errChecks) console.error('Error cargando job_checks:', errChecks)
@@ -340,23 +337,23 @@ export default function Pipeline() {
     if (nuevaEtapa !== ETAPA_PERDIDA && !etapasFechas[nuevaEtapa]) {
       etapasFechas[nuevaEtapa] = new Date().toISOString()
     }
-    await supabase.from('saved_jobs').update({ estado: nuevaEtapa, etapas_fechas: etapasFechas }).eq('id', item.id)
+    await jobsApi.moverEtapa(item.id, { estado: nuevaEtapa, etapas_fechas: etapasFechas })
     setVacantes(prev => prev.map(v => v.id === item.id ? { ...v, estado: nuevaEtapa, etapas_fechas: etapasFechas } : v))
   }
 
   const eliminar = async (item) => {
     if (!confirm(`¿Eliminar "${item.job_data?.title}"?`)) return
-    await supabase.from('saved_jobs').delete().eq('id', item.id)
+    await jobsApi.eliminarVacante(item.id)
     setVacantes(prev => prev.filter(v => v.id !== item.id))
   }
 
   const guardarNota = async (item, nota) => {
-    await supabase.from('saved_jobs').update({ notas: nota }).eq('id', item.id)
+    await jobsApi.guardarNota(item.id, nota)
     setVacantes(prev => prev.map(v => v.id === item.id ? { ...v, notas: nota } : v))
   }
 
   const guardarContacto = async (item, contacto) => {
-    await supabase.from('saved_jobs').update({ contacto }).eq('id', item.id)
+    await jobsApi.guardarContacto(item.id, contacto)
     setVacantes(prev => prev.map(v => v.id === item.id ? { ...v, contacto } : v))
   }
 

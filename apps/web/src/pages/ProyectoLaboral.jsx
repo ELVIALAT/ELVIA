@@ -6,7 +6,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { usePlan } from '../context/usePlan'
-import { supabase } from '../services/authService'
+import { supabase } from '../services/authService' // solo auth.getSession (inline); las queries van por careerProjectApi
+import { careerProjectApi } from '../features/career-project/api'
 import { extractarPerfilCV, descargarCV } from '../services/cvService'
 import { generarPdf } from '../utils/pdf'
 import ReporteCompensacion from '../components/ReporteCompensacion'
@@ -144,13 +145,7 @@ export default function ProyectoLaboral() {
       return
     }
     // Verificar si ya tiene una infografía generada
-    const { data: existing } = await supabase
-      .from('cv_results')
-      .select('id')
-      .eq('user_id', user.id)
-      .eq('tipo', 'optimize')
-      .filter('metadata->>subtipo', 'eq', 'infografia_proyecto')
-      .limit(1)
+    const { data: existing } = await careerProjectApi.getInfografiaProyectoExistente(user.id)
     if (existing?.length > 0) {
       setModalConfirmInfografia(true)
     } else {
@@ -190,15 +185,8 @@ export default function ProyectoLaboral() {
       reader.onloadend = () => resolve(reader.result.split(',')[1])
       reader.readAsDataURL(pdfBlob)
     })
-    const { data: existing } = await supabase.from('cv_results').select('id')
-      .eq('user_id', user.id).filter('metadata->>subtipo', 'eq', subtipo).limit(1)
     const payload = { contenido: JSON.stringify(contenido), metadata: { filename, frontend_pdf: true, subtipo, pdf_base64: pdfBase64 } }
-    const existingId = existing?.[0]?.id
-    if (existingId) {
-      await supabase.from('cv_results').update({ contenido: payload.contenido, metadata: payload.metadata }).eq('id', existingId)
-    } else {
-      await supabase.from('cv_results').insert({ user_id: user.id, tipo: 'optimize', ...payload })
-    }
+    await careerProjectApi.upsertReportePDF(user.id, { subtipo, contenido: payload.contenido, metadata: payload.metadata })
   }
 
   // Reporte de Compensación — trigger manual desde sub-tab Compensación de Mi Perfil
@@ -252,7 +240,7 @@ export default function ProyectoLaboral() {
 
       // Siempre validar contra la DB si no hay caché o si queremos frescura
       try {
-        const { data: res, error } = await supabase.from('profiles').select('job_search_profile').eq('id', user.id).maybeSingle()
+        const { data: res, error } = await careerProjectApi.getJobSearchProfile(user.id)
         if (mounted) {
           if (error) throw error
           if (res?.job_search_profile) {
@@ -333,7 +321,7 @@ export default function ProyectoLaboral() {
       console.log('Auto-poblando perfil desde CV...', updates)
       // Limpiar caché de perfil para forzar refresco
       sessionStorage.removeItem(`perfil_lp_${user.id}`)
-      supabase.from('profiles').update(updates).eq('id', user.id).then(function({ error }){
+      careerProjectApi.updatePerfilColumnas(user.id, updates).then(function({ error }){
         if (!error) {
           refreshPerfil() // Refrescar el estado global del perfil
         }
@@ -354,7 +342,7 @@ export default function ProyectoLaboral() {
 
     // Actualizar caché inmediatamente para que al regresar cargue instantáneo
     sessionStorage.setItem(`jsp_${user.id}`, JSON.stringify(sanitizedData))
-    supabase.from('profiles').update({job_search_profile:sanitizedData}).eq('id',user.id)
+    careerProjectApi.saveJobSearchProfile(user.id, sanitizedData)
       .then(function(){
         setSaving(false)
         setSaved(true)
@@ -382,7 +370,7 @@ export default function ProyectoLaboral() {
     const oldPorPilar = calcularPorPilar(data, perfil)
     const wasComplete = oldPorPilar.perfil === 100
 
-    const { error } = await supabase.from('profiles').update({
+    const { error } = await careerProjectApi.updatePerfilColumnas(user.id, {
       nombre1: lp.nombre1?.trim()||null,
       nombre2: lp.nombre2?.trim()||null,
       apellido1: lp.apellido1?.trim()||null,
@@ -408,7 +396,7 @@ export default function ProyectoLaboral() {
       bono_monto: lp.bono_monto||null,
       variable_monto: lp.variable_monto||null,
       prestaciones_otros: lp.prestaciones_otros||null,
-    }).eq('id',user.id)
+    })
     setSaving(false)
     if (!error) { 
       setSaved(true); 

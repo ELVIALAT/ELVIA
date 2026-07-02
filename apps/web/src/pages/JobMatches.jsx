@@ -5,7 +5,7 @@ import { useCV } from '../context/CVContext'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { useTenant } from '../context/TenantContext'
-import { supabase } from '../services/authService'
+import { jobsApi } from '../features/jobs/api'
 import { api } from '../services/api'
 import { useTrackEvent } from '../hooks/useTrackEvent'
 import Button from '../components/common/Button'
@@ -71,12 +71,7 @@ export default function JobMatches() {
   useEffect(() => {
     if (cvTextContexto || !user) return
     const SUBTIPOS_EXCLUIDOS = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada']
-    supabase.from('cv_results')
-      .select('id, contenido, tipo, metadata, created_at')
-      .eq('user_id', user.id)
-      .in('tipo', ['optimize', 'generar'])
-      .order('created_at', { ascending: false })
-      .limit(10)
+    jobsApi.getCvsBase(user.id)
       .then(({ data }) => {
         if (!data?.length) return
         const cvBase = (data || []).filter(r => {
@@ -172,7 +167,7 @@ export default function JobMatches() {
   // Cargar Perfilador: top5empresas + cargo_objetivo + avisos contextuales
   useEffect(() => {
     if (!user) return
-    supabase.from('profiles').select('job_search_profile').eq('id', user.id).maybeSingle()
+    jobsApi.getJobSearchProfileJobs(user.id)
       .then(({ data: p }) => {
         const jp = p?.job_search_profile || {}
 
@@ -220,7 +215,7 @@ export default function JobMatches() {
   // Cargar vacantes guardadas del usuario (liked=true para mostrar corazón activo)
   const recargarSavedKeys = async () => {
     if (!user) return
-    const { data } = await supabase.from('saved_jobs').select('job_key, liked')
+    const { data } = await jobsApi.getSavedJobsLiked()
     if (data) setSavedKeys(new Set(data.filter(r => r.liked).map(r => r.job_key)))
   }
 
@@ -243,18 +238,11 @@ export default function JobMatches() {
     })
 
     if (tienelike) {
-      const { error } = await supabase.from('saved_jobs')
-        .update({ liked: false })
-        .eq('job_key', key).eq('user_id', user.id)
+      const { error } = await jobsApi.unlikeJob(user.id, key)
       // Revertir si falla
       if (error) setSavedKeys(prev => new Set([...prev, key]))
     } else {
-      const { error } = await supabase.from('saved_jobs').upsert({
-        user_id: user.id,
-        job_key: key,
-        job_data: jobDataDe(v),
-        liked: true,
-      }, { onConflict: 'user_id,job_key' })
+      const { error } = await jobsApi.likeJob({ userId: user.id, key, jobData: jobDataDe(v) })
       // Revertir si falla
       if (error) {
         console.error('[toggleLike] error:', error.message)
@@ -267,12 +255,7 @@ export default function JobMatches() {
     if (!user) return
     const key = generarJobKey(v.title, v.company)
     // ignoreDuplicates: no sobreescribir si ya existe (no queremos quitar el liked)
-    await supabase.from('saved_jobs').upsert({
-      user_id: user.id,
-      job_key: key,
-      job_data: jobDataDe(v),
-      liked: false,
-    }, { onConflict: 'user_id,job_key', ignoreDuplicates: true })
+    await jobsApi.autoSaveJob({ userId: user.id, key, jobData: jobDataDe(v) })
     setSavedKeys(prev => new Set([...prev, key]))
   }
 

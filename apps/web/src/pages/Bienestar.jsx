@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
-import { supabase } from '../services/authService'
+import { wellbeingApi } from '../features/wellbeing/api'
 import {
   Heart, Wind, ChartBar, BookOpen, Play,
   CheckCircle, Smiley, SmileyMeh, SmileySad,
@@ -435,7 +435,7 @@ export default function Bienestar() {
 
   useEffect(() => {
     if (!user) return
-    supabase.from('profiles').select('bienestar_data').eq('id', user.id).single()
+    wellbeingApi.getBienestarData(user.id)
       .then(res => { if (res.data?.bienestar_data) setPerfil(res.data.bienestar_data) })
   }, [user])
 
@@ -443,7 +443,7 @@ export default function Bienestar() {
     const nuevo = { ...perfil, ...patch }
     setPerfil(nuevo)
     setSaving(true)
-    await supabase.from('profiles').update({ bienestar_data: nuevo }).eq('id', user.id)
+    await wellbeingApi.saveBienestarData(user.id, nuevo)
     setSaving(false)
   }
 

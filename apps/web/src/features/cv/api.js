@@ -94,4 +94,39 @@ export const cvApi = {
 
     return up.path
   },
+
+  // ── MisCVs / CVOptimizer (deuda #2: data-layer) ───────────────────────────
+  /** Documentos del usuario para MisCVs: cv_results + job_checks + saved_jobs (Promise.all). La página destructura. */
+  getMisDocumentos(userId) {
+    return Promise.all([
+      supabase.from('cv_results').select('id, tipo, contenido, metadata, created_at').eq('user_id', userId).order('created_at', { ascending: false }),
+      supabase.from('job_checks').select('id, job_key, score, motivos, job_data, created_at').eq('user_id', userId).order('score', { ascending: false }),
+      supabase.from('saved_jobs').select('job_key, job_data').eq('user_id', userId),
+    ])
+  },
+  /** Elimina un análisis de compatibilidad (MisCVs). SIN .eq user_id (RLS). */
+  deleteJobCheck(id) {
+    return supabase.from('job_checks').delete().eq('id', id)
+  },
+  /** Elimina varios análisis de compatibilidad (MisCVs). */
+  deleteJobChecks(ids) {
+    return supabase.from('job_checks').delete().in('id', ids)
+  },
+  /** CVs optimizados del usuario para CVOptimizer (la página aplica su filtro JS de JSON crudo). */
+  getOptimizedCVs(userId) {
+    return supabase.from('cv_results')
+      .select('id, contenido, metadata, created_at')
+      .eq('user_id', userId)
+      .eq('tipo', 'optimize')
+      .not('contenido', 'like', '{%')
+      .order('created_at', { ascending: false })
+  },
+  /** Descarga el archivo de CV del Storage `cvs`. La página maneja dlErr (throw). */
+  downloadCVFile(cvPath) {
+    return supabase.storage.from('cvs').download(cvPath)
+  },
+  /** Elimina CVs por id (limpieza de historial en CVOptimizer). SIN .eq user_id (RLS). */
+  deleteCVs(ids) {
+    return supabase.from('cv_results').delete().in('id', ids)
+  },
 }
