@@ -56,4 +56,38 @@ export const careerProjectApi = {
     const { data: { session } } = await supabase.auth.getSession()
     return session?.access_token ?? null
   },
+
+  // ── ProyectoLaboral (deuda #2: data-layer) ────────────────────────────────
+  /** ¿Ya existe la infografía del proyecto? Filtro JSONB metadata->>subtipo. */
+  getInfografiaProyectoExistente(userId) {
+    return supabase
+      .from('cv_results')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('tipo', 'optimize')
+      .filter('metadata->>subtipo', 'eq', 'infografia_proyecto')
+      .limit(1)
+  },
+  /** Upsert de un reporte PDF por subtipo (read-modify-write; el PDF/base64 se genera en la página). */
+  async upsertReportePDF(userId, { subtipo, contenido, metadata }) {
+    const { data: existing } = await supabase.from('cv_results').select('id')
+      .eq('user_id', userId).filter('metadata->>subtipo', 'eq', subtipo).limit(1)
+    const existingId = existing?.[0]?.id
+    if (existingId) {
+      return supabase.from('cv_results').update({ contenido, metadata }).eq('id', existingId)
+    }
+    return supabase.from('cv_results').insert({ user_id: userId, tipo: 'optimize', contenido, metadata })
+  },
+  /** job_search_profile del perfil. Devuelve {data,error} (el caller hace if(error) throw). */
+  getJobSearchProfile(userId) {
+    return supabase.from('profiles').select('job_search_profile').eq('id', userId).maybeSingle()
+  },
+  /** Update genérico de columnas del perfil (el caller arma el objeto). */
+  updatePerfilColumnas(userId, updates) {
+    return supabase.from('profiles').update(updates).eq('id', userId)
+  },
+  /** Guarda job_search_profile. THENABLE CRUDA (el caller usa .then/.catch; NO await). */
+  saveJobSearchProfile(userId, jsp) {
+    return supabase.from('profiles').update({ job_search_profile: jsp }).eq('id', userId)
+  },
 }
