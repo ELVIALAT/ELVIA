@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { useCV } from '../context/CVContext'
-import { supabase } from '../services/authService'
+import { jobsApi } from '../features/jobs/api'
 import JobActionPanel from '../components/common/JobActionPanel'
 import FeatureLocked from '../components/common/FeatureLocked'
 import { MagnifyingGlass } from '@phosphor-icons/react'
@@ -52,13 +52,7 @@ export default function MisVacantes() {
   // Cargar CVs guardados si no hay CV en contexto
   useEffect(() => {
     if (cvTextContexto || !user) return
-    supabase.from('cv_results')
-      .select('id, contenido, tipo, created_at')
-      .eq('user_id', user.id)
-      .in('tipo', ['optimize', 'match', 'generar'])
-      .not('contenido', 'like', '{%')
-      .order('created_at', { ascending: false })
-      .limit(10)
+    jobsApi.getCvsParaComparar(user.id)
       .then(({ data }) => {
         if (!data?.length) return
         setCvsSaved(data)
@@ -86,10 +80,7 @@ export default function MisVacantes() {
   const cargarTodo = async () => {
     setLoading(true)
     try {
-      const [{ data: saved, error: errSaved }, { data: checks, error: errChecks }] = await Promise.all([
-        supabase.from('saved_jobs').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
-        supabase.from('job_checks').select('job_key, score, motivos').eq('user_id', user.id),
-      ])
+      const [{ data: saved, error: errSaved }, { data: checks, error: errChecks }] = await jobsApi.getVacantesYChecks(user.id)
 
       if (errSaved) console.error('Error cargando saved_jobs en MisVacantes:', errSaved)
       if (errChecks) console.error('Error cargando job_checks en MisVacantes:', errChecks)
@@ -117,12 +108,12 @@ export default function MisVacantes() {
 
   const toggleLike = async (item) => {
     const nuevoLiked = !item.liked
-    await supabase.from('saved_jobs').update({ liked: nuevoLiked }).eq('id', item.id)
+    await jobsApi.toggleLike(item.id, nuevoLiked)
     setVacantes(prev => prev.map(v => v.id === item.id ? { ...v, liked: nuevoLiked } : v))
   }
 
   const eliminar = async (item) => {
-    await supabase.from('saved_jobs').delete().eq('id', item.id)
+    await jobsApi.eliminarVacante(item.id)
     setVacantes(prev => prev.filter(v => v.id !== item.id))
   }
 

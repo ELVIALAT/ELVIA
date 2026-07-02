@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { useCV } from '../context/CVContext'
 import { matchCVVacante, descargarCV } from '../services/cvService'
-import { supabase } from '../services/authService'
+import { jobsApi } from '../features/jobs/api'
 import { useTrackEvent } from '../hooks/useTrackEvent'
 import LanguageSelector from '../components/common/LanguageSelector'
 import Button from '../components/common/Button'
@@ -46,18 +46,8 @@ export default function CVvsJob() {
   useEffect(() => {
     if (!user) return
     Promise.all([
-      supabase
-        .from('profiles')
-        .select('nombre1, apellido1')
-        .eq('id', user.id)
-        .single(),
-      supabase
-        .from('cv_results')
-        .select('id, metadata, created_at')
-        .eq('user_id', user.id)
-        .eq('tipo', 'optimize')
-        .not('contenido', 'like', '{%')
-        .order('created_at', { ascending: false }),
+      jobsApi.getNombrePerfil(user.id),
+      jobsApi.getCvsOptimizados(user.id),
     ]).then(([{ data: profileData }, { data: cvData }]) => {
       if (profileData) {
         const nombre = `${profileData.nombre1 || ''} ${profileData.apellido1 || ''}`.trim()
@@ -121,17 +111,9 @@ export default function CVvsJob() {
       console.log('Guardando vacante — job_key:', key)
 
       // Insert alineado al schema real de saved_jobs (sin columnas fantasma)
-      const { data: savedRows, error: errJob } = await supabase
-        .from('saved_jobs')
-        .insert({
-          user_id:    user.id,
-          company_id: companyId || null,
-          job_key:    key,
-          job_data:   jobData,
-          estado:     saveForm.etapa,
-          notas:      '',
-        })
-        .select('id')
+      const { data: savedRows, error: errJob } = await jobsApi.insertSavedJob({
+        userId: user.id, companyId, jobKey: key, jobData, estado: saveForm.etapa, notas: '',
+      })
 
       if (errJob) {
         console.error('Error insertando en saved_jobs:', errJob)
@@ -144,12 +126,8 @@ export default function CVvsJob() {
       console.log('Vacante guardada en saved_jobs con ID:', saved.id)
 
       // Upsert en job_checks para vincular el score
-      const { error: errCheck } = await supabase.from('job_checks').upsert({
-        job_key:    key,
-        user_id:    user.id,
-        company_id: companyId || null,
-        score:      resultadoMatch.matchScore,
-        motivos:    resultadoMatch.analisis?.fortalezas ?? [],
+      const { error: errCheck } = await jobsApi.upsertJobCheck({
+        jobKey: key, userId: user.id, companyId, score: resultadoMatch.matchScore, motivos: resultadoMatch.analisis?.fortalezas ?? [],
       })
 
       if (errCheck) {
@@ -225,13 +203,7 @@ export default function CVvsJob() {
 
   useEffect(() => {
     if (!user) return
-    supabase
-      .from('cv_results')
-      .select('id, metadata, created_at')
-      .eq('user_id', user.id)
-      .eq('tipo', 'match')
-      .order('created_at', { ascending: false })
-      .limit(10)
+    jobsApi.getHistorialMatch(user.id)
       .then(({ data }) => setHistorialAnalisis(data || []))
   }, [user, savedToPipeline])
 
@@ -246,11 +218,7 @@ export default function CVvsJob() {
     const score = meta.matchScore ?? 0
     let tailoredCV = null
     try {
-      const { data: cvData } = await supabase
-        .from('cv_results')
-        .select('contenido')
-        .eq('id', item.id)
-        .single()
+      const { data: cvData } = await jobsApi.getContenidoCv(item.id)
       if (cvData?.contenido) tailoredCV = cvData.contenido
     } catch (err) {
       console.error('Error fetching tailored CV:', err)
@@ -439,11 +407,7 @@ export default function CVvsJob() {
                     const meta = duplicadoDetectado.metadata || {}
                     let tailoredCV = null
                     try {
-                      const { data: cvData } = await supabase
-                        .from('cv_results')
-                        .select('contenido')
-                        .eq('id', duplicadoDetectado.id)
-                        .single()
+                      const { data: cvData } = await jobsApi.getContenidoCv(duplicadoDetectado.id)
                       if (cvData?.contenido) tailoredCV = cvData.contenido
                     } catch (err) {
                       console.error('Error fetching tailored CV:', err)
