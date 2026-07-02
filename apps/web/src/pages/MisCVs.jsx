@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
-import { supabase } from '../services/authService'
+import { cvApi } from '../features/cv/api'
 import { descargarCV } from '../services/cvService'
 import { generarPdf } from '../utils/pdf'
 import FeatureLocked from '../components/common/FeatureLocked'
@@ -85,19 +85,7 @@ export default function MisCVs() {
 
   const cargarTodo = async () => {
     setLoading(true)
-    const [{ data: cvData }, { data: checkData }, { data: savedData }] = await Promise.all([
-      supabase.from('cv_results')
-        .select('id, tipo, contenido, metadata, created_at')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false }),
-      supabase.from('job_checks')
-        .select('id, job_key, score, motivos, job_data, created_at')
-        .eq('user_id', user.id)
-        .order('score', { ascending: false }),
-      supabase.from('saved_jobs')
-        .select('job_key, job_data')
-        .eq('user_id', user.id),
-    ])
+    const [{ data: cvData }, { data: checkData }, { data: savedData }] = await cvApi.getMisDocumentos(user.id)
 
     const savedMap = {}
     ;(savedData || []).forEach(s => { savedMap[s.job_key] = s.job_data })
@@ -245,14 +233,14 @@ export default function MisCVs() {
   }
 
   const eliminarCheck = async (id) => {
-    await supabase.from('job_checks').delete().eq('id', id)
+    await cvApi.deleteJobCheck(id)
     setChecks(prev => prev.filter(c => c.id !== id))
     setSeleccionados(prev => { const s = new Set(prev); s.delete(id); return s })
   }
 
   const eliminarSeleccionados = async () => {
     const ids = [...seleccionados]
-    await supabase.from('job_checks').delete().in('id', ids)
+    await cvApi.deleteJobChecks(ids)
     setChecks(prev => prev.filter(c => !seleccionados.has(c.id)))
     setSeleccionados(new Set())
   }
