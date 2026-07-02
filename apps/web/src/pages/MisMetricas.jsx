@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../services/authService'
+import { dashboardApi } from '../features/dashboard/api'
 import { useAuth } from '../context/AuthContext'
 import {
   ChartBar, Kanban, Target, TrendUp, CalendarCheck, ArrowRight
@@ -73,8 +73,8 @@ export default function MisMetricas() {
     if (!user) return
     const load = async () => {
       const [jobsRes, matchesRes] = await Promise.all([
-        supabase.from('saved_jobs').select('estado, etapas_fechas, created_at').eq('user_id', user.id),
-        supabase.from('cv_results').select('metadata, created_at').eq('tipo', 'match').eq('user_id', user.id).order('created_at', { ascending: true }),
+        dashboardApi.getMetricsJobs(user.id),
+        dashboardApi.getMetricsMatches(user.id),
       ])
       setJobs(jobsRes.data || [])
       setMatches(matchesRes.data || [])
