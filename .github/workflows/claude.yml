@@ -1,0 +1,48 @@
+name: Claude Code Review (on-demand)
+
+# Diseño cost-aware: NO revisa automáticamente en cada push. Se dispara solo cuando
+# alguien escribe "@claude" en un comentario de PR/issue — así el costo es a demanda,
+# no recurrente. Ver docs/superpowers/ESTADO_REFACTOR.md §Fase 6.
+#
+# Requiere UNO de estos secrets (Settings → Secrets and variables → Actions):
+#   CLAUDE_CODE_OAUTH_TOKEN — usa tu suscripción Claude Pro/Max, sin costo de API separado.
+#   ANTHROPIC_API_KEY       — facturación por API, si preferís no usar la suscripción.
+# Si un secret no existe, su valor resuelve a '' y la action usa el que sí esté seteado.
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  claude-review:
+    # Gate explícito ANTES de arrancar el job: si el comentario no menciona @claude,
+    # ni siquiera consume minutos de Actions (más allá del propio `if`).
+    if: contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          trigger_phrase: "@claude"
+          claude_args: |
+            --max-turns 8
+          prompt: |
+            Revisá este PR de ELVIA (SaaS B2B multi-tenant: Node/Express + React/Supabase).
+            Priorizá, en este orden:
+            1. Aislamiento multi-tenant: queries sin filtro por company_id/user_id, o uso de
+               supabaseAdmin (service_role) fuera de una capa repository.
+            2. PII de CVs/candidatos: cualquier dato personal debe pasar solo por providers
+               autorizados (ver docs/superpowers/AI_LAYER_MAPPING.md — política PII-lock).
+            3. Seguridad general: secrets hardcodeados, inyección, XSS, validación de input
+               en boundaries.
+            4. Regresiones y cobertura de tests para lógica con ramas, dinero o datos.
+            Sé conciso: listá hallazgos por severidad (crítico/alto/medio/bajo). No reescribas
+            el PR completo ni sugieras refactors fuera de scope del diff.
