@@ -83,8 +83,8 @@ Auditados los ~53 usos de `supabaseAdmin` en 15 archivos: **TODOS legítimos** (
 
 ## Fases 5–6 (pendientes, no son "refactor")
 
-5. **Cutover Telefónica** al stack nuevo (crear `elvia-b2b-prod`, ensayo de migración, runbook, cutover en ventana acordada).
-6. **Agentes de calidad en CI**: review bot en PRs (`anthropics/claude-code-action`) + security review + nightly E2E. Al tenerlo, subir branch protection de `main` a 1 review requerido.
+5. ~~Cutover Telefónica~~ → **BAJADA (decisión 2026-07-01):** no hay cutover. Este repo es la base greenfield para dev nuevo; el stack viejo queda separado, no se migra nada.
+6. **Agentes de calidad en CI** (opcional): review bot en PRs (`anthropics/claude-code-action`) + security review + nightly E2E. Al tenerlo, subir branch protection de `main` a 1 review requerido.
 
 ## Cómo correr los tests (paths actualizados al monorepo)
 ```bash
