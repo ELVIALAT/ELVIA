@@ -6,7 +6,8 @@
 // NO re-renderiza a los consumidores de perfil. Este contexto solo se actualiza
 // cuando cambia el usuario (login/logout) o se recarga el perfil explícitamente.
 import { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react'
-import { supabase } from '../services/authService'
+import { supabase } from '../services/authService' // solo auth (getUser / onAuthStateChange); las queries van por profileApi
+import { profileApi } from '../features/profile/api'
 import { calcularProgreso } from '../utils/progresoLaboral'
 import { useAuth } from './AuthContext'
 
@@ -46,11 +47,7 @@ export function ProfileProvider({ children }) {
   const [jpLoaded, setJpLoaded]           = useState(false)
 
   const fetchPerfil = useCallback(async (userId, email) => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle()
+    const { data } = await profileApi.getProfile(userId)
     if (data) {
       let perfActualizado = { ...data }
 
@@ -67,13 +64,13 @@ export function ProfileProvider({ children }) {
             telefono1:   meta.telefono1  || null,
             nombre:      nombreCompleto  || null,
           }
-          await supabase.from('profiles').update(updates).eq('id', userId)
+          await profileApi.updateProfile(userId, updates)
           perfActualizado = { ...perfActualizado, ...updates }
         }
       }
 
       if (email && !data.email_principal) {
-        await supabase.from('profiles').update({ email_principal: email }).eq('id', userId)
+        await profileApi.updateProfile(userId, { email_principal: email })
         perfActualizado.email_principal = email
       }
 
@@ -83,11 +80,7 @@ export function ProfileProvider({ children }) {
   }, [])
 
   const fetchJpData = useCallback(async (userId) => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('job_search_profile')
-      .eq('id', userId)
-      .maybeSingle()
+    const { data } = await profileApi.getJobSearchProfile(userId)
     setJpData(data?.job_search_profile || null)
     setJpLoaded(true)
   }, [])
