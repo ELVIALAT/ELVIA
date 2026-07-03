@@ -84,7 +84,11 @@ Auditados los ~53 usos de `supabaseAdmin` en 15 archivos: **TODOS legítimos** (
 ## Fases 5–6 (pendientes, no son "refactor")
 
 5. ~~Cutover Telefónica~~ → **BAJADA (decisión 2026-07-01):** no hay cutover. Este repo es la base greenfield para dev nuevo; el stack viejo queda separado, no se migra nada.
-6. **Agentes de calidad en CI** (opcional): review bot en PRs (`anthropics/claude-code-action`) + security review + nightly E2E. Al tenerlo, subir branch protection de `main` a 1 review requerido.
+6. **Agentes de calidad en CI — workflows creados (2026-07-02), pendiente activar secrets:**
+   - `.github/workflows/security-audit.yml` — `npm audit` en API+Web por PR, **report-only** (no bloquea: hay 15 vulns pre-existentes en deps, medidas 2026-07-02, sin relación a este refactor — subir a bloqueante cuando se resuelvan).
+   - `.github/workflows/claude.yml` — review bot **a demanda** (dispara solo con comentario `@claude` en el PR, no en cada push — diseño cost-aware). Necesita secret `CLAUDE_CODE_OAUTH_TOKEN` (usa la suscripción Claude Pro/Max, sin costo de API extra) **o** `ANTHROPIC_API_KEY`.
+   - `.github/workflows/e2e-nightly.yml` — Playwright contra staging 1x/noche (cron) + manual. Necesita secrets `E2E_SUPABASE_URL` / `E2E_SUPABASE_ANON_KEY` / `E2E_SUPABASE_SERVICE_ROLE_KEY` (namespaceados con `E2E_` para no mezclar con los placeholders de `ci.yml`; usar SIEMPRE credenciales de staging).
+   - **Pendiente del usuario:** correr los `gh secret set` para los 4 secrets de arriba (comandos en el mensaje de la sesión — nunca pegar valores en el chat). Una vez el review bot esté probado, subir `required_approving_review_count` a 1 en la protección de `main`.
 
 ## Cómo correr los tests (paths actualizados al monorepo)
 ```bash

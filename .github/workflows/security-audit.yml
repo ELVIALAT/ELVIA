@@ -1,0 +1,55 @@
+name: Security Audit (report-only)
+
+# npm audit en ambos servicios, en cada PR. NO bloquea el merge: hay deuda de
+# dependencias pre-existente (medida 2026-07-02, no introducida por este workflow)
+# y convertir esto en gate ahora pondría main en rojo por deuda ajena a cada cambio.
+# Sirve como visibilidad — subir a bloqueante una vez que la deuda esté resuelta.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  audit-api:
+    name: npm audit — API
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: services/api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: npm audit (informativo, no falla el job)
+        run: npm audit --omit=dev || true
+
+  audit-web:
+    name: npm audit — Web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: npm audit (informativo, no falla el job)
+        run: npm audit --omit=dev || true
