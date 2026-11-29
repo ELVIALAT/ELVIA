@@ -41,7 +41,7 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           trigger_phrase: "@claude"
           claude_args: |
-            --max-turns 8
+            --max-turns 20
           prompt: |
             Revisá este PR de ELVIA® (SaaS B2B multi-tenant: Node/Express + React/Supabase).
             Priorizá, en este orden:
