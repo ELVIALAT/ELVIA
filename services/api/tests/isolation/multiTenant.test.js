@@ -123,4 +123,16 @@ describeOrSkip('Aislamiento multi-tenant (RLS con JWT real)', () => {
       .eq('id', userA.id);
     expect(error).toBeTruthy();
   });
+
+  test('usuario A NO puede resetear sus contadores de cuota (usage_count / cv_optimizer_count / cv_match_count)', async () => {
+    const { error: e1 } = await clientA.from('profiles')
+      .update({ usage_count: 99 })
+      .eq('id', userA.id);
+    expect(e1).toBeTruthy();
+
+    const { error: e2 } = await clientA.from('profiles')
+      .update({ cv_optimizer_count: 5, cv_match_count: 5 })
+      .eq('id', userA.id);
+    expect(e2).toBeTruthy();
+  });
 });

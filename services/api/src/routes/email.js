@@ -20,16 +20,28 @@ if (!_resendKey) {
   }
 }
 
-// ── Rate limiter para endpoints públicos de email (usa req.ip con trust proxy) ──
+// ── Rate limiter para endpoints públicos de email (usa ipKeyGenerator nativo v8 para IPv6) ──
 const emailRateLimit = rateLimit({
   windowMs: 10 * 60 * 1000, // 10 minutos
   max: 3,
   standardHeaders: true,
   legacyHeaders: false,
-  validate: { keyGeneratorIpFallback: false },
-  keyGenerator: (req) => req.ip || req.socket?.remoteAddress || 'unknown',
   handler: (_req, res) => res.status(429).json({ error: 'Demasiadas solicitudes. Intenta más tarde.' }),
 });
+
+// Rate limiter por usuario autenticado para invitaciones B2B (evita abuso/spam)
+const inviteRateLimit = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => (req.user?.id ? `invite:${req.user.id}` : 'invite:anon'),
+  handler: (_req, res) => res.status(429).json({ error: 'Demasiadas invitaciones enviadas. Intenta más tarde.' }),
+});
+
+const safeUrlForLog = (rawUrl) => {
+  try { return new URL(rawUrl).origin; } catch { return '[invalid-url]'; }
+};
 
 // ── Validación estricta de origen para URLs de reset / invitación (anti-phishing) ──
 const PROD_ALLOWED_ORIGINS = new Set([
@@ -276,7 +288,7 @@ router.post('/recuperacion', emailRateLimit, async (req, res) => {
 
   // Validar origen exacto con URL parser (evita bypass tipo https://elvia.lat.evil.com)
   if (!isAllowedEmailUrl(resetUrl)) {
-    console.warn('[email/recuperacion] resetUrl bloqueada:', resetUrl)
+    console.warn('[email/recuperacion] resetUrl bloqueada:', safeUrlForLog(resetUrl))
     return res.status(400).json({ error: 'URL de restablecimiento inválida' })
   }
   if (!resend || !supabaseAdmin) {
@@ -432,18 +444,18 @@ const htmlInvitacion = (email, nombre, companyName, inviteUrl, expiresAt) => {
   `
 }
 
-// ── POST /api/email/invitacion — solo company_admin con tenant y MFA (anti-phishing) ──
-router.post('/invitacion', auth, requireRole('company_admin'), requireTenantContext, requireMFA, async (req, res) => {
+// ── POST /api/email/invitacion — solo company_admin con tenant, MFA y rate-limit (anti-phishing) ──
+router.post('/invitacion', auth, requireRole('company_admin'), requireTenantContext, requireMFA, inviteRateLimit, async (req, res) => {
   const { email, nombre, companyName, inviteUrl } = req.body || {}
 
-  if (!email || !companyName || !inviteUrl) {
-    return res.status(400).json({ error: 'Faltan datos: email, companyName, inviteUrl' })
+  if (!email || !inviteUrl) {
+    return res.status(400).json({ error: 'Faltan datos: email, inviteUrl' })
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Email inválido' })
   }
   if (!isAllowedEmailUrl(inviteUrl)) {
-    console.warn('[email/invitacion] inviteUrl bloqueada:', inviteUrl)
+    console.warn('[email/invitacion] inviteUrl bloqueada:', safeUrlForLog(inviteUrl))
     return res.status(400).json({ error: 'URL de invitación inválida' })
   }
   if (!resend) {
@@ -451,12 +463,26 @@ router.post('/invitacion', auth, requireRole('company_admin'), requireTenantCont
   }
 
   try {
+    // Derivar el nombre de empresa del tenant autenticado (evita suplantación de marca por body)
+    let resolvedCompanyName = companyName
+    if (req.companyId && supabaseAdmin) {
+      const { data: comp } = await supabaseAdmin
+        .from('companies')
+        .select('name')
+        .eq('id', req.companyId)
+        .maybeSingle()
+      if (comp?.name) resolvedCompanyName = comp.name
+    }
+    if (!resolvedCompanyName) {
+      return res.status(400).json({ error: 'Faltan datos: companyName' })
+    }
+
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString('es-MX', {
       day: '2-digit',
       month: 'long',
       year: 'numeric',
     })
-    const safeCompany = escapeHtml(companyName)
+    const safeCompany = escapeHtml(resolvedCompanyName)
     const safeNombre = escapeHtml(nombre || 'usuario')
     const safeEmail = escapeHtml(email)
 

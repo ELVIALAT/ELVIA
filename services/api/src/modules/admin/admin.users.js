@@ -79,9 +79,9 @@ router.delete('/users/:id', auth, requireRole('super_admin'), async (req, res) =
   }
 
   try {
-    // Hash SHA256 del email (GDPR).
+    // Hash SHA256 del email (GDPR). NULL si el usuario no tenía email (evita colisión de hash vacío).
     const targetEmail = targetUser.email || targetUser.user_metadata?.email || ''
-    const emailHash = crypto.createHash('sha256').update(targetEmail).digest('hex')
+    const emailHash = targetEmail ? crypto.createHash('sha256').update(targetEmail).digest('hex') : null
     const emailDomain = targetEmail.includes('@') ? targetEmail.split('@')[1] : null
 
     // Audit log ANTES de borrar (por si falla el borrado).

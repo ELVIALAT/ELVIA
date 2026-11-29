@@ -58,6 +58,21 @@ describe('P0-1: sanitizarContactoAlucinado — PII de teléfonos, emails y URLs'
     expect(cv).toContain('+57 310 555 1234');
     expect(hallucinated).toHaveLength(0);
   });
+
+  test('NO elimina montos financieros LATAM con separador de miles ni rangos de años con paréntesis', () => {
+    const cvOriginal = 'Directora Comercial | ana@ejemplo.com | Experiencia en reducción de costos';
+    const cvOptimizado =
+      'Directora Comercial | ana@ejemplo.com | Presupuesto USD 2.500.000 anual. Reduje costos 1.200.000 y ahorré $3.400.000 MXN | Gerente (2018 - 2020 (2 años))';
+    const { cv, hallucinated } = sanitizarContactoAlucinado(cvOptimizado, cvOriginal, {
+      email: 'ana@ejemplo.com',
+    });
+
+    expect(cv).toContain('USD 2.500.000');
+    expect(cv).toContain('1.200.000');
+    expect(cv).toContain('$3.400.000 MXN');
+    expect(cv).toContain('2018 - 2020 (2 años)');
+    expect(hallucinated).toHaveLength(0);
+  });
 });
 
 describe('P0-2: requireSuperAdminMFA — opt-in por env y fail-closed', () => {
@@ -129,6 +144,13 @@ describe('P0-3: routes/email.js — origen estricto, anti-enumeración y auth en
     jest.doMock('../src/lib/supabase', () => ({
       supabaseAdmin: {
         auth: { admin: { generateLink: mockGenerateLink } },
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { name: 'Empresa Real Tenant' } }),
+            }),
+          }),
+        }),
       },
     }));
     jest.doMock('../src/middleware/auth', () => (req, res, next) => {
@@ -199,6 +221,24 @@ describe('P0-3: routes/email.js — origen estricto, anti-enumeración y auth en
 
     expect(res.status).toBe(400);
     expect(mockResendSend).not.toHaveBeenCalled();
+  });
+
+  test('POST /api/email/invitacion ignora companyName falsificado y usa el nombre real del tenant', async () => {
+    const res = await request(emailApp)
+      .post('/api/email/invitacion')
+      .send({
+        email: 'candidato@empresa.com',
+        companyName: 'Banco Falso Phishing',
+        inviteUrl: 'https://www.elvia.lat/activar?token=ok123',
+      });
+
+    expect(res.status).toBe(200);
+    expect(mockResendSend).toHaveBeenCalledTimes(1);
+    const sent = mockResendSend.mock.calls[0][0];
+    expect(sent.subject).toContain('Empresa Real Tenant');
+    expect(sent.subject).not.toContain('Banco Falso Phishing');
+    expect(sent.html).toContain('Empresa Real Tenant');
+    expect(sent.html).not.toContain('Banco Falso Phishing');
   });
 });
 

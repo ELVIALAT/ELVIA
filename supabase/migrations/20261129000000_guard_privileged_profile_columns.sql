@@ -26,6 +26,9 @@ SET search_path = public
 AS $$
 BEGIN
   -- Permitir service_role, sesiones de migración/SQL admin y super_admin actual.
+  -- Nota post-enrolamiento TOTP: cuando superadmin@elvia.lat tenga MFA activo en
+  -- auth.users (y REQUIRE_SUPER_ADMIN_MFA=true), endurecer la línea de super_admin a:
+  --   OR (public.is_super_admin() AND (auth.jwt()->>'aal') = 'aal2')
   IF (auth.jwt()->>'role') = 'service_role'
      OR auth.uid() IS NULL
      OR public.is_super_admin() THEN
@@ -38,7 +41,10 @@ BEGIN
      OR NEW.suspended IS DISTINCT FROM OLD.suspended
      OR NEW.plan IS DISTINCT FROM OLD.plan
      OR NEW.plan_expires_at IS DISTINCT FROM OLD.plan_expires_at
-     OR NEW.free_trial_expires_at IS DISTINCT FROM OLD.free_trial_expires_at THEN
+     OR NEW.free_trial_expires_at IS DISTINCT FROM OLD.free_trial_expires_at
+     OR NEW.usage_count IS DISTINCT FROM OLD.usage_count
+     OR NEW.cv_optimizer_count IS DISTINCT FROM OLD.cv_optimizer_count
+     OR NEW.cv_match_count IS DISTINCT FROM OLD.cv_match_count THEN
     RAISE EXCEPTION 'Modification of privileged profile columns is forbidden'
       USING ERRCODE = '42501';
   END IF;
@@ -53,7 +59,7 @@ CREATE TRIGGER trg_guard_profiles_privileged_columns
   FOR EACH ROW
   EXECUTE FUNCTION public.guard_profiles_privileged_columns();
 
--- ── 2. Trigger guard en public.administrators ──────────────────────────────
+-- ── 2. Trigger guards en public.administrators (UPDATE + INSERT) ───────────
 CREATE OR REPLACE FUNCTION public.guard_administrators_privileged_columns()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -84,6 +90,30 @@ CREATE TRIGGER trg_guard_administrators_privileged_columns
   FOR EACH ROW
   EXECUTE FUNCTION public.guard_administrators_privileged_columns();
 
+CREATE OR REPLACE FUNCTION public.guard_administrators_privileged_insert()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- Defensa en profundidad: solo service_role o SQL admin puede insertar administradores.
+  IF (auth.jwt()->>'role') = 'service_role'
+     OR auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  RAISE EXCEPTION 'Inserting administrator rows is forbidden'
+    USING ERRCODE = '42501';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_guard_administrators_privileged_insert ON public.administrators;
+CREATE TRIGGER trg_guard_administrators_privileged_insert
+  BEFORE INSERT ON public.administrators
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_administrators_privileged_insert();
+
 -- ── 3. Blindar también INSERT en profiles (no permitir auto-insert privilegiado)
 CREATE OR REPLACE FUNCTION public.guard_profiles_privileged_insert()
 RETURNS TRIGGER
@@ -100,7 +130,14 @@ BEGIN
 
   IF COALESCE(NEW.is_admin, false) = true
      OR NEW.role IN ('super_admin', 'company_admin')
-     OR NEW.company_id IS NOT NULL THEN
+     OR NEW.company_id IS NOT NULL
+     OR COALESCE(NEW.suspended, false) = true
+     OR COALESCE(NEW.plan, 'free') <> 'free'
+     OR NEW.plan_expires_at IS NOT NULL
+     OR NEW.free_trial_expires_at IS NOT NULL
+     OR COALESCE(NEW.usage_count, 0) <> 0
+     OR COALESCE(NEW.cv_optimizer_count, 0) <> 0
+     OR COALESCE(NEW.cv_match_count, 0) <> 0 THEN
     RAISE EXCEPTION 'Setting privileged profile columns on insert is forbidden'
       USING ERRCODE = '42501';
   END IF;

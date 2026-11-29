@@ -4,7 +4,12 @@
 
 const _emailRegex = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const _urlRegex = /(https?:\/\/[^\s|<>"']+|(?:linkedin\.com|github\.com|behance\.net|dribbble\.com|medium\.com|notion\.so)\/[^\s|<>"']+)/gi;
-const _phoneRegex = /[+]?[\d][\d\s\-().]{6,}\d/g;
+// Teléfono real: opcional +código de país, opcional (código de área) balanceado, y bloques de dígitos.
+// Evita capturar paréntesis sueltos (ej. "2018 - 2020 (2") o cifras financieras con separadores de miles.
+const _phoneRegex = /(?:\+\d{1,3}[\s\-.]?)?(?:\(\d{1,4}\)[\s\-.]?)?\d[\d\s\-.]{5,}\d/g;
+const _thousandsNumberRegex = /^\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?$/;
+const _yearRangeRegex = /^(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}$/;
+const _currencyPrefixRegex = /(?:\$|USD|US\$|MXN|COP|EUR|PEN|CLP|ARS|BRL|GBP|€)\s*$/i;
 
 const extraerEmails = (text) => { if (!text) return new Set(); return new Set((text.match(_emailRegex) || []).map(s => s.toLowerCase().trim())); };
 const extraerUrls = (text) => { if (!text) return new Set(); return new Set((text.match(_urlRegex) || []).map(s => s.toLowerCase().trim().replace(/[.,;]$/, ''))); };
@@ -39,11 +44,16 @@ const sanitizarContactoAlucinado = (cvOptimizado, cvOriginal, perfilVerificado =
       cv = cv.replace(new RegExp(`\\s*\\|\\s*${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\|?\\s*`, 'gi'), '');
     }
   }
-  const telefonosEnOutput = cv.match(_phoneRegex) || [];
-  for (const rawPhone of telefonosEnOutput) {
-    const trimmed = rawPhone.trim();
-    // Evitar falsos positivos en rangos de años (ej. "2020 - 2024" o "2019-2023")
-    if (/^(19|20)\d{2}\s*[-–—]\s*(19|20)\d{2}$/.test(trimmed)) continue;
+  const phoneMatches = [...cv.matchAll(_phoneRegex)];
+  for (const m of phoneMatches) {
+    const trimmed = m[0].trim();
+    // Evitar falsos positivos: rangos de años ("2020 - 2024"), montos con separador de miles
+    // LATAM ("1.200.000", "2.500.000") y cifras precedidas por moneda ("$2.300.000", "USD 1500000").
+    if (_yearRangeRegex.test(trimmed)) continue;
+    if (_thousandsNumberRegex.test(trimmed)) continue;
+    const prefix = cv.slice(Math.max(0, m.index - 8), m.index);
+    if (_currencyPrefixRegex.test(prefix)) continue;
+
     const digits = trimmed.replace(/\D/g, '');
     if (digits.length < 7 || digits.length > 15) continue;
     let permitido = false;
@@ -56,7 +66,7 @@ const sanitizarContactoAlucinado = (cvOptimizado, cvOriginal, perfilVerificado =
     if (!permitido) {
       hallucinated.push(`phone:${trimmed}`);
       const esc = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      cv = cv.replace(new RegExp(`\\s*\\|\\s*${esc}|${esc}\\s*\\|?\\s*`, 'gi'), '');
+      cv = cv.replace(new RegExp(`\\s*\\|\\s*${esc}|${esc}\\s*\\|?\\s*`, 'i'), '');
     }
   }
   cv = cv.replace(/\s*\|\s*\|\s*/g, ' | ').replace(/^\s*\|\s*/gm, '').replace(/\s*\|\s*$/gm, '');
