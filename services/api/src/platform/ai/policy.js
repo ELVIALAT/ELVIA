@@ -8,7 +8,9 @@
 // claudeModel = tier a usar CUANDO corre en Claude ('sonnet' premium | 'haiku' extracción/chat).
 //
 // CÓMO FLIPEAR el bulk no-PII a Claude (sin tocar código):
-//   - Global:    AI_NONPII_PROVIDER=claude
+//   - Global:    AI_NONPII_PROVIDER=claude  (OBLIGATORIO en producción B2B / clientes enterprise
+//                con cláusulas de subprocesadores o SCCs, para operar 100% sobre Anthropic Claude
+//                con cero egreso hacia DeepSeek).
 //   - Por tarea: agregar `provider: 'claude'` a la fila correspondiente.
 
 const MODELS = {

@@ -39,17 +39,24 @@ app.set('trust proxy', 1);
 
 
 // --- CORS Configuración Segura ---
+const EXTRA_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 const PRODUCTION_ORIGINS = [
   'https://elvia.lat',
   'https://www.elvia.lat',
+  'https://elvialat.netlify.app',
   'https://gestioncv.netlify.app',
+  ...EXTRA_ORIGINS,
 ];
 
 // En desarrollo, permitir cualquier puerto localhost (Vite elige el puerto dinámicamente)
 const IS_DEV = process.env.NODE_ENV !== 'production';
 const LOCALHOST_REGEX = /^http:\/\/localhost:\d+$/;
-// Netlify deploy previews y branch deploys (*.netlify.app)
-const NETLIFY_PREVIEW_REGEX = /^https:\/\/[a-z0-9-]+\.netlify\.app$/;
+// Solo deploy previews y branch deploys de NUESTROS sitios en Netlify (nunca *.netlify.app genérico)
+const NETLIFY_PREVIEW_REGEX = /^https:\/\/(deploy-preview-\d+--|[a-z0-9-]+--)(elvialat|gestioncv)\.netlify\.app$/;
 
 app.use(cors({
   origin: function (origin, callback) {
@@ -140,8 +147,9 @@ app.use((err, req, res, next) => {
     res.setHeader('Access-Control-Allow-Credentials', 'true');
   }
 
-  res.status(err.status || 500).json({
-    error: err.message || 'Error interno del servidor',
+  const status = err.status || 500;
+  res.status(status).json({
+    error: status < 500 ? (err.message || 'Solicitud inválida') : 'Error interno del servidor',
   });
 });
 

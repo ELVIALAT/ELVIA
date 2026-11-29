@@ -101,4 +101,26 @@ describeOrSkip('Aislamiento multi-tenant (RLS con JWT real)', () => {
       .insert({ user_id: userB.id, tipo: 'optimize', contenido: 'intento de spoof' });
     expect(error).toBeTruthy(); // RLS WITH CHECK lo rechaza
   });
+
+  // Tests negativos de escalación de privilegios (trigger trg_guard_profiles_privileged_columns)
+  test('usuario A NO puede auto-escalarse is_admin=true en su propio profile', async () => {
+    const { error } = await clientA.from('profiles')
+      .update({ is_admin: true })
+      .eq('id', userA.id);
+    expect(error).toBeTruthy();
+  });
+
+  test('usuario A NO puede auto-escalarse role=super_admin en su propio profile', async () => {
+    const { error } = await clientA.from('profiles')
+      .update({ role: 'super_admin' })
+      .eq('id', userA.id);
+    expect(error).toBeTruthy();
+  });
+
+  test('usuario A NO puede cambiar su company_id a la empresa B', async () => {
+    const { error } = await clientA.from('profiles')
+      .update({ company_id: companyB })
+      .eq('id', userA.id);
+    expect(error).toBeTruthy();
+  });
 });

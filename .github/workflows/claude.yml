@@ -22,9 +22,11 @@ permissions:
 
 jobs:
   claude-review:
-    # Gate explícito ANTES de arrancar el job: si el comentario no menciona @claude,
-    # ni siquiera consume minutos de Actions (más allá del propio `if`).
-    if: contains(github.event.comment.body, '@claude')
+    # Gate explícito ANTES de arrancar el job: solo miembros autorizados del repo
+    # pueden disparar @claude (evita abuso de tokens/Actions por terceros).
+    if: >-
+      contains(github.event.comment.body, '@claude') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
     steps:
       - uses: anthropics/claude-code-action@v1
@@ -35,14 +37,16 @@ jobs:
           claude_args: |
             --max-turns 8
           prompt: |
-            Revisá este PR de ELVIA (SaaS B2B multi-tenant: Node/Express + React/Supabase).
+            Revisá este PR de ELVIA® (SaaS B2B multi-tenant: Node/Express + React/Supabase).
             Priorizá, en este orden:
-            1. Aislamiento multi-tenant: queries sin filtro por company_id/user_id, o uso de
-               supabaseAdmin (service_role) fuera de una capa repository.
-            2. PII de CVs/candidatos: cualquier dato personal debe pasar solo por providers
-               autorizados (ver docs/superpowers/AI_LAYER_MAPPING.md — política PII-lock).
-            3. Seguridad general: secrets hardcodeados, inyección, XSS, validación de input
-               en boundaries.
-            4. Regresiones y cobertura de tests para lógica con ramas, dinero o datos.
+            1. Aislamiento multi-tenant y escalación de privilegios: queries HR sin tenantQuery(db, companyId),
+               uso de supabaseAdmin (service_role) fuera de repositorios/tenancy autorizados, o cambios
+               RLS/SQL que permitan a un usuario modificar columnas privilegiadas en profiles/administrators.
+            2. PII de CVs/candidatos: cualquier dato personal debe pasar solo por providers autorizados
+               (ver services/api/src/platform/ai/policy.js — política PII-lock y 100% Claude en B2B)
+               y nunca loggear emails/teléfonos/CVs en texto claro.
+            3. Seguridad general: CORS restrictivo, validación de URLs con new URL().origin (no .startsWith),
+               requireMFA en rutas sensibles, sanitización XSS, secrets hardcodeados y validación en boundaries.
+            4. Regresiones y cobertura de tests para lógica con ramas, permisos o datos.
             Sé conciso: listá hallazgos por severidad (crítico/alto/medio/bajo). No reescribas
             el PR completo ni sugieras refactors fuera de scope del diff.

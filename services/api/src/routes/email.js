@@ -1,7 +1,11 @@
 const express = require('express');
 const router = express.Router();
+const rateLimit = require('express-rate-limit');
 const { Resend } = require('resend');
 const auth = require('../middleware/auth');
+const requireRole = require('../middleware/requireAdmin');
+const requireTenantContext = require('../middleware/requireTenantContext');
+const requireMFA = require('../middleware/requireMFA');
 const { supabaseAdmin } = require('../lib/supabase');
 
 let resend = null;
@@ -16,43 +20,44 @@ if (!_resendKey) {
   }
 }
 
-// ── Rate limiter en memoria para endpoints públicos de email ──────────────────
-// Evita abuso de relay de correo: máx 3 requests por IP cada 10 minutos
-const emailRateMap = new Map();
-const emailRateLimit = (req, res, next) => {
-  const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
-  const now = Date.now();
-  const windowMs = 10 * 60 * 1000; // 10 minutos
-  const maxReqs = 3;
+// ── Rate limiter para endpoints públicos de email (usa req.ip con trust proxy) ──
+const emailRateLimit = rateLimit({
+  windowMs: 10 * 60 * 1000, // 10 minutos
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { keyGeneratorIpFallback: false },
+  keyGenerator: (req) => req.ip || req.socket?.remoteAddress || 'unknown',
+  handler: (_req, res) => res.status(429).json({ error: 'Demasiadas solicitudes. Intenta más tarde.' }),
+});
 
-  const entry = emailRateMap.get(ip) || { count: 0, firstRequest: now };
-  if (now - entry.firstRequest > windowMs) {
-    entry.count = 1;
-    entry.firstRequest = now;
-  } else {
-    entry.count++;
-  }
-  emailRateMap.set(ip, entry);
-
-  if (entry.count > maxReqs) {
-    return res.status(429).json({ error: 'Demasiadas solicitudes. Intenta más tarde.' });
-  }
-  next();
-};
-
-// ── Dominios permitidos para resetUrl ────────────────────────────────────────
-const ALLOWED_RESET_ORIGINS = [
-  process.env.FRONTEND_URL || 'https://gestioncv.netlify.app',
+// ── Validación estricta de origen para URLs de reset / invitación (anti-phishing) ──
+const PROD_ALLOWED_ORIGINS = new Set([
   'https://www.elvia.lat',
   'https://elvia.lat',
-  'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:5175',
-  'http://localhost:5176',
-  'http://localhost:5177',
-  'http://localhost:5178',
-  'http://localhost:4173',
-];
+  'https://elvialat.netlify.app',
+  'https://gestioncv.netlify.app',
+  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
+].map((u) => { try { return new URL(u).origin; } catch { return null; } }).filter(Boolean));
+
+const IS_DEV = process.env.NODE_ENV !== 'production';
+const LOCALHOST_ORIGIN_RE = /^http:\/\/localhost:\d+$/;
+
+function isAllowedEmailUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' && !(IS_DEV && parsed.protocol === 'http:')) return false;
+    if (PROD_ALLOWED_ORIGINS.has(parsed.origin)) return true;
+    if (IS_DEV && LOCALHOST_ORIGIN_RE.test(parsed.origin)) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+const escapeHtml = (str) => String(str || '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 
 // NOTA: POST /api/email/send migrado al módulo notifications
 // (POST /api/notifications/send-cv). Ver src/modules/notifications/.
@@ -242,9 +247,12 @@ const htmlRecuperacion = (email, resetUrl) => `
 
 // ── POST /api/email/bienvenida — rate-limited, sin auth (se llama post-registro) ──
 router.post('/bienvenida', emailRateLimit, async (req, res) => {
-  const { email } = req.body
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  const { email } = req.body || {}
+  if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Email inválido' })
+  }
+  if (!resend) {
+    return res.status(503).json({ error: 'Servicio de email no disponible' })
   }
 
   try {
@@ -252,7 +260,7 @@ router.post('/bienvenida', emailRateLimit, async (req, res) => {
       from: 'ELVIA <soporte@elvia.lat>',
       to: [email],
       subject: '¡Bienvenido/a a ELVIA! 🎉 Tu cuenta está lista',
-      html: htmlBienvenida(email),
+      html: htmlBienvenida(escapeHtml(email)),
     })
     res.json({ ok: true })
   } catch (err) {
@@ -261,21 +269,21 @@ router.post('/bienvenida', emailRateLimit, async (req, res) => {
   }
 })
 
-// ── POST /api/email/recuperacion — rate-limited, valida dominio del resetUrl ──
+// ── POST /api/email/recuperacion — rate-limited, valida origen exacto (anti-phishing) ──
 router.post('/recuperacion', emailRateLimit, async (req, res) => {
-  const { email, resetUrl } = req.body
+  const { email, resetUrl } = req.body || {}
   if (!email || !resetUrl) return res.status(400).json({ error: 'Faltan datos' })
 
-  // Validar que resetUrl pertenezca a un origen permitido (anti-phishing)
-  const origenPermitido = ALLOWED_RESET_ORIGINS.some(origin => resetUrl.startsWith(origin))
-  if (!origenPermitido) {
+  // Validar origen exacto con URL parser (evita bypass tipo https://elvia.lat.evil.com)
+  if (!isAllowedEmailUrl(resetUrl)) {
     console.warn('[email/recuperacion] resetUrl bloqueada:', resetUrl)
     return res.status(400).json({ error: 'URL de restablecimiento inválida' })
   }
+  if (!resend || !supabaseAdmin) {
+    return res.status(503).json({ error: 'Servicio de recuperación no disponible' })
+  }
 
   try {
-    // Generar el link real de recuperación de Supabase (con el token de seguridad)
-    // Usamos el cliente admin para obtener este link sin enviar el correo por separado de Supabase
     const { data: linkData, error: linkErr } = await supabaseAdmin.auth.admin.generateLink({
       type: 'recovery',
       email: email,
@@ -284,13 +292,13 @@ router.post('/recuperacion', emailRateLimit, async (req, res) => {
 
     if (linkErr || !linkData?.properties?.action_link) {
       console.error('[email/recuperacion] Error generating link:', linkErr?.message);
-      
-      // Si el usuario no existe en Supabase Auth o no hay vínculo
+
+      // Anti-enumeración de cuentas: devolver 200 genérico si el correo no existe.
       const msg = linkErr?.message?.toLowerCase() || '';
       if (msg.includes('user not found') || msg.includes('not found') || linkErr?.status === 422) {
-        return res.status(404).json({ 
-          error: 'No encontramos ninguna cuenta vinculada a este correo.',
-          code: 'USER_NOT_FOUND'
+        return res.json({
+          ok: true,
+          message: 'Si existe una cuenta vinculada a este correo, recibirás un enlace de restablecimiento.',
         });
       }
 
@@ -299,19 +307,19 @@ router.post('/recuperacion', emailRateLimit, async (req, res) => {
 
     const actionLink = linkData.properties.action_link;
 
-    const { data: resendData, error: resendErr } = await resend.emails.send({
+    const { error: resendErr } = await resend.emails.send({
       from: 'ELVIA <soporte@elvia.lat>',
       to: [email],
       subject: 'Restablece tu contraseña de ELVIA',
-      html: htmlRecuperacion(email, actionLink),
+      html: htmlRecuperacion(escapeHtml(email), actionLink),
     })
 
     if (resendErr) {
       console.error('[email/recuperacion] Resend API error:', resendErr);
-      return res.status(500).json({ error: `Fallo de Resend API: ${resendErr.message}` });
+      return res.status(500).json({ error: 'No se pudo enviar el email de recuperación' });
     }
 
-    res.json({ ok: true, data: resendData })
+    res.json({ ok: true })
 
   } catch (err) {
     console.error('[email/recuperacion] Catch error:', err.message)
@@ -424,12 +432,22 @@ const htmlInvitacion = (email, nombre, companyName, inviteUrl, expiresAt) => {
   `
 }
 
-// ── POST /api/email/invitacion — enviar invitación a empresa B2B ──
-router.post('/invitacion', auth, async (req, res) => {
-  const { email, nombre, companyName, token, inviteUrl } = req.body
+// ── POST /api/email/invitacion — solo company_admin con tenant y MFA (anti-phishing) ──
+router.post('/invitacion', auth, requireRole('company_admin'), requireTenantContext, requireMFA, async (req, res) => {
+  const { email, nombre, companyName, inviteUrl } = req.body || {}
 
   if (!email || !companyName || !inviteUrl) {
     return res.status(400).json({ error: 'Faltan datos: email, companyName, inviteUrl' })
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Email inválido' })
+  }
+  if (!isAllowedEmailUrl(inviteUrl)) {
+    console.warn('[email/invitacion] inviteUrl bloqueada:', inviteUrl)
+    return res.status(400).json({ error: 'URL de invitación inválida' })
+  }
+  if (!resend) {
+    return res.status(503).json({ error: 'Servicio de email no disponible' })
   }
 
   try {
@@ -438,12 +456,15 @@ router.post('/invitacion', auth, async (req, res) => {
       month: 'long',
       year: 'numeric',
     })
+    const safeCompany = escapeHtml(companyName)
+    const safeNombre = escapeHtml(nombre || 'usuario')
+    const safeEmail = escapeHtml(email)
 
     await resend.emails.send({
       from: 'ELVIA <soporte@elvia.lat>',
       to: [email],
-      subject: `Invitación: Únete a ${companyName} en ELVIA`,
-      html: htmlInvitacion(email, nombre, companyName, inviteUrl, expiresAt),
+      subject: `Invitación: Únete a ${safeCompany} en ELVIA`,
+      html: htmlInvitacion(safeEmail, safeNombre, safeCompany, inviteUrl, expiresAt),
     })
 
     res.json({ ok: true, message: 'Invitación enviada exitosamente' })
@@ -455,10 +476,6 @@ router.post('/invitacion', auth, async (req, res) => {
 
 // ── POST /api/email/contacto-comercial — formulario "Quiero más información" ──
 // Público, rate-limited (3/10min por IP)
-const escapeHtml = (str) => String(str || '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#x27;')
-
 router.post('/contacto-comercial', emailRateLimit, async (req, res) => {
   const { nombre, empresa, email, telefono, mensaje } = req.body || {}
 

@@ -186,8 +186,28 @@ const runEmailTriggers = async (req, res) => {
     res.json({ ok: true, ...results })
   } catch (err) {
     console.error('[Cron] Error fatal:', err.message)
-    res.status(500).json({ ok: false, error: err.message })
+    res.status(500).json({ ok: false, error: 'Error ejecutando cron de emails' })
   }
 }
 
-module.exports = { runEmailTriggers }
+/**
+ * Ejecuta la purga de CVs expirados (>180 días) vía RPC purge_expired_cv_results().
+ * Ruta: POST /api/admin/cron/purge-expired-cvs (respaldo de Railway Cron para pg_cron).
+ */
+const runPurgeExpiredCVs = async (req, res) => {
+  if (!supabaseAdmin) {
+    return res.status(503).json({ ok: false, error: 'Supabase admin no configurado' })
+  }
+  try {
+    const { data, error } = await supabaseAdmin.rpc('purge_expired_cv_results')
+    if (error) throw error
+    const purged = Number(data?.[0]?.purged_count ?? data ?? 0)
+    console.log(`[Cron] purge-expired-cvs completado: ${purged} registros purgados`)
+    return res.json({ ok: true, purged_count: purged, executed_at: new Date().toISOString() })
+  } catch (err) {
+    console.error('[Cron] Error en purge-expired-cvs:', err.message)
+    return res.status(500).json({ ok: false, error: 'Error ejecutando purga de CVs' })
+  }
+}
+
+module.exports = { runEmailTriggers, runPurgeExpiredCVs }

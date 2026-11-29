@@ -136,7 +136,7 @@ export default function FormView() {
         </div>
 
         <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-4">
-          LinkedIn<span className="text-[#0077B5]">®</span> Óptimo
+          LinkedIn<span className="text-[#0077B5]">®</span> Pro
         </h1>
 
         <div className="flex flex-col items-center gap-3">
@@ -377,7 +377,7 @@ export default function FormView() {
                 ) : (
                   <>
                     <PI.Sparkle size={20} weight="fill" />
-                    Lanzar Inteligencia Optima
+                    Lanzar Inteligencia ELVIA®
                     <PI.ArrowRight size={18} weight="bold" />
                   </>
                 )}

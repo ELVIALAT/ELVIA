@@ -39,6 +39,26 @@ const sanitizarContactoAlucinado = (cvOptimizado, cvOriginal, perfilVerificado =
       cv = cv.replace(new RegExp(`\\s*\\|\\s*${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|${url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\|?\\s*`, 'gi'), '');
     }
   }
+  const telefonosEnOutput = cv.match(_phoneRegex) || [];
+  for (const rawPhone of telefonosEnOutput) {
+    const trimmed = rawPhone.trim();
+    // Evitar falsos positivos en rangos de años (ej. "2020 - 2024" o "2019-2023")
+    if (/^(19|20)\d{2}\s*[-–—]\s*(19|20)\d{2}$/.test(trimmed)) continue;
+    const digits = trimmed.replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 15) continue;
+    let permitido = false;
+    for (const ok of telefonosPermitidos) {
+      if (digits === ok || digits.endsWith(ok) || ok.endsWith(digits)) {
+        permitido = true;
+        break;
+      }
+    }
+    if (!permitido) {
+      hallucinated.push(`phone:${trimmed}`);
+      const esc = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      cv = cv.replace(new RegExp(`\\s*\\|\\s*${esc}|${esc}\\s*\\|?\\s*`, 'gi'), '');
+    }
+  }
   cv = cv.replace(/\s*\|\s*\|\s*/g, ' | ').replace(/^\s*\|\s*/gm, '').replace(/\s*\|\s*$/gm, '');
   return { cv: cv.trim(), hallucinated };
 };

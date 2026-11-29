@@ -521,7 +521,7 @@ export default function Auth() {
                   <input
                     type="text" value={codigoAcceso}
                     onChange={e => setCodigoAcceso(e.target.value.toUpperCase())}
-                    placeholder="EJ: OPTIMA2025" maxLength={30}
+                    placeholder="EJ: ELVIA2026" maxLength={30}
                     className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-colors uppercase tracking-widest"
                   />
                   <p className="text-xs text-gray-400 mt-1">¿Te compartieron un código? Ingrésalo aquí para activar tu plan.</p>
