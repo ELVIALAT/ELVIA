@@ -1,7 +1,7 @@
 export default function BotonesDescarga({ id, descargando, onDescargar, soloSiOptimizado = false, score = null }) {
-  if (soloSiOptimizado && score !== null && score < 70) {
+  if (soloSiOptimizado && score !== null && score < 75) {
     return (
-      <span className="text-xs text-gray-400 italic">No disponible (compatibilidad {'<'} 70%)</span>
+      <span className="text-xs text-gray-400 italic">No disponible (compatibilidad {'<'} 75%)</span>
     )
   }
   return (

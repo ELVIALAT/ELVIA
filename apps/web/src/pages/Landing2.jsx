@@ -19,6 +19,11 @@ import CTAFinal from '../features/landing/components/CTAFinal'
 import FooterLanding from '../features/landing/components/FooterLanding'
 import StickyCTA from '../features/landing/components/StickyCTA'
 
+const DEFAULT_API_URL = (typeof window !== 'undefined' && window.location.hostname === 'localhost')
+  ? 'http://localhost:3001'
+  : 'https://elvia-production.up.railway.app'
+const API_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_URL).replace(/\/+$/, '')
+
 // ─── Componente principal ──────────────────────────────────────────────────
 // modoComercial=true → oculta CTAs de registro abierto y muestra formulario "Solicitar información".
 // Se usa cuando la landing está montada en la raíz `/` como página comercial B2B.
@@ -58,8 +63,7 @@ export default function Landing({ modoComercial = false }) {
     }
     setContactoEnviando(true)
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'https://cv-optimizer-pro-production.up.railway.app'
-      const res = await fetch(`${apiUrl}/api/email/contacto-comercial`, {
+      const res = await fetch(`${API_URL}/api/email/contacto-comercial`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(contactoForm),
@@ -106,7 +110,6 @@ export default function Landing({ modoComercial = false }) {
             clearInterval(timer)
             setDemoTypingDone(true)
             // Analytics: Simulación terminada
-            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
             fetch(`${API_URL}/api/events/track`, {
                method: 'POST',
                headers: { 'Content-Type': 'application/json' },
@@ -134,14 +137,12 @@ export default function Landing({ modoComercial = false }) {
 
 
   useEffect(() => {
-    // Analytics: Registrar visita a la Landing
+    // Analytics: Registrar visita a la Landing (solo si VITE_API_URL está configurada o en prod)
     if (window.location.hostname !== 'localhost') {
-       fetch((import.meta.env.VITE_API_URL || 'https://optima-backend-production.up.railway.app') + '/api/waitlist/track', { method: 'POST' }).catch(() => {})
+      fetch(`${API_URL}/api/waitlist/track`, { method: 'POST' }).catch(() => {})
     }
 
-    // Dynamic Config: SEO & Headline
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
-    // LOW-2 fix: GET /api/events/track eliminado (generaba 404 en cada visita)
+    // Dynamic Config: SEO & Headline (usando cliente Supabase público)
 
     // Using Supabase client for simple public read
     import('@supabase/supabase-js').then(({ createClient }) => {

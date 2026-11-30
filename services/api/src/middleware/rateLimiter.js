@@ -63,4 +63,45 @@ const limiterResumen = rateLimit({
   skip:              (req) => req.planInfo?.isPaidPlan,
 });
 
-module.exports = { limiterOptimize, limiterMatch, limiterResumen, limiterGeneral };
+// ── Jobs Fetch URL: bucket dedicado (20 req / 15 min) ────────────────────
+const limiterFetchUrl = rateLimit({
+  windowMs:          15 * 60 * 1000,
+  max:               20,
+  standardHeaders:   true,
+  legacyHeaders:     false,
+  validate:          { keyGeneratorIpFallback: false },
+  keyGenerator:      (req) => req.user?.id || ipKeyGenerator(req),
+  handler:           (_req, res) => res.status(429).json(mensaje429('extracción de vacantes')),
+});
+
+// ── Jobs Compatibility: bucket dedicado (20 req / 15 min) ────────────────
+const limiterCompatibility = rateLimit({
+  windowMs:          15 * 60 * 1000,
+  max:               20,
+  standardHeaders:   true,
+  legacyHeaders:     false,
+  validate:          { keyGeneratorIpFallback: false },
+  keyGenerator:      (req) => req.user?.id || ipKeyGenerator(req),
+  handler:           (_req, res) => res.status(429).json(mensaje429('cálculo de compatibilidad')),
+});
+
+// ── Send CV Email: bucket dedicado anti-spam (15 envíos / 15 min) ────────
+const limiterSendCv = rateLimit({
+  windowMs:          15 * 60 * 1000,
+  max:               15,
+  standardHeaders:   true,
+  legacyHeaders:     false,
+  validate:          { keyGeneratorIpFallback: false },
+  keyGenerator:      (req) => req.user?.id || ipKeyGenerator(req),
+  handler:           (_req, res) => res.status(429).json(mensaje429('envío de CV por correo')),
+});
+
+module.exports = {
+  limiterOptimize,
+  limiterMatch,
+  limiterResumen,
+  limiterGeneral,
+  limiterFetchUrl,
+  limiterCompatibility,
+  limiterSendCv,
+};

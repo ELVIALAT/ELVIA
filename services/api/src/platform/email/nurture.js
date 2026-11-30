@@ -10,7 +10,8 @@ const sendOfertaValorCompletadaEmail = async (to, nombre) => {
     return
   }
   const nombreSafe = escapeHtml((nombre || '').trim())
-  const loginUrl = process.env.FRONTEND_URL || 'https://elvia.lat/login'
+  const baseUrl = (process.env.FRONTEND_URL || 'https://www.elvia.lat').replace(/\/+$/, '')
+  const loginUrl = `${baseUrl}/auth`
 
   return resend.emails.send({
     from: FROM_EMAIL,
@@ -31,7 +32,7 @@ const sendOfertaValorCompletadaEmail = async (to, nombre) => {
           Has finalizado con éxito la sección de <strong>Autoconocimiento</strong> y definido tu <strong>Oferta de Valor Profesional</strong>. ¡Este es el pilar fundamental de tu Proyecto Laboral!
         </p>
         <p style="color: #475569; margin: 0 0 24px; font-size: 15px;">
-          Ahora estás a solo un paso de desbloquear todas las herramientas inteligentes de la plataforma. Solo falta que generes y confirmes tu **CV optimizado** para activar el Simulador de Entrevistas, el Análisis de LinkedIn y el Match de Vacantes.
+          Ahora estás a solo un paso de desbloquear todas las herramientas inteligentes de la plataforma. Solo falta que generes y confirmes tu <strong>CV optimizado</strong> para activar el Simulador de Entrevistas, LinkedIn® Pro y el Match de Vacantes.
         </p>
 
         <div style="text-align: center; margin: 32px 0;">

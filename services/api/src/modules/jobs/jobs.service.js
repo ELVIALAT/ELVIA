@@ -137,6 +137,8 @@ async function findSimilar(query) {
   return { vacantes, total: vacantes.length };
 }
 
+const { consumeDailyCap } = require('../../middleware/dailyCap');
+
 // ── compatibility: score CV vs vacante (con cache, Claude por PII) ──
 async function checkCompatibility(db, userId, body) {
   const { cvText, jobTitle, jobCompany, jobSnippet, jobLink, jobLocation, jobVia } = body;
@@ -149,6 +151,12 @@ async function checkCompatibility(db, userId, body) {
   if (cached) return { score: cached.score, motivos: cached.motivos, fromCache: true };
 
   if (!isProviderReady(TASKS.JOBS_COMPAT)) throw new DomainError('Servicio de análisis no disponible temporalmente', 503);
+
+  // Descontar cuota diaria únicamente en cache miss (cuando realmente se invoca a Claude)
+  const cap = await consumeDailyCap(userId);
+  if (!cap.allowed) {
+    throw new DomainError(cap.error, 429, { scope: cap.scope, retryAfter: cap.retryAfter });
+  }
 
   const { score, motivos } = await analizarCompatibilidadVacante({ cvText, jobTitle, jobSnippet });
 

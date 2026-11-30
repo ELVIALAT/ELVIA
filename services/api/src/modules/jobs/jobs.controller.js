@@ -5,6 +5,8 @@ function handleDomainError(err, res, next) {
   if (typeof err.status === 'number') {
     const body = { error: err.message };
     if (err.maxChars) body.maxChars = err.maxChars;
+    if (err.scope) body.scope = err.scope;
+    if (err.retryAfter) body.retryAfter = err.retryAfter;
     return res.status(err.status).json(body);
   }
   next(err);

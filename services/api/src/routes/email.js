@@ -74,6 +74,9 @@ const escapeHtml = (str) => String(str || '')
 // NOTA: POST /api/email/send migrado al módulo notifications
 // (POST /api/notifications/send-cv). Ver src/modules/notifications/.
 
+const FRONTEND_URL = (process.env.FRONTEND_URL || 'https://www.elvia.lat').replace(/\/+$/, '');
+const LOGO_URL = `${FRONTEND_URL}/LOGOS/ELVIA_logo_fondo_transparente.png`;
+
 // ── Template: email de bienvenida ─────────────────────────────────────────────
 const htmlBienvenida = (email) => `
 <!DOCTYPE html>
@@ -87,7 +90,7 @@ const htmlBienvenida = (email) => `
         <!-- Header -->
         <tr>
           <td style="background:linear-gradient(135deg,#0A3D2A 0%,#0d5c3e 100%);padding:36px 40px 32px;text-align:center;">
-            <img src="https://www.elvia.lat/elvia-logo-transparent.png" alt="ELVIA" height="52" style="height:52px;width:auto;display:block;margin:0 auto 12px;" />
+            <img src="${LOGO_URL}" alt="ELVIA®" height="52" style="height:52px;width:auto;display:block;margin:0 auto 12px;" />
             <p style="margin:0;color:rgba(255,255,255,0.6);font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">Tu carrera, optimizada</p>
           </td>
         </tr>
@@ -95,11 +98,11 @@ const htmlBienvenida = (email) => `
         <!-- Cuerpo -->
         <tr>
           <td style="padding:40px 40px 32px;">
-            <h1 style="margin:0 0 8px;font-size:26px;font-weight:800;color:#111827;line-height:1.2;">¡Bienvenido/a a ELVIA! 🎉</h1>
+            <h1 style="margin:0 0 8px;font-size:26px;font-weight:800;color:#111827;line-height:1.2;">¡Bienvenido/a a ELVIA®! 🎉</h1>
             <p style="margin:0 0 24px;font-size:14px;color:#6b7280;">Tu cuenta ha sido creada con éxito.</p>
 
             <p style="margin:0 0 20px;font-size:15px;color:#374151;line-height:1.7;">
-              Hola, nos alegra mucho tenerte en la plataforma. Con <strong style="color:#0A3D2A;">ELVIA</strong> vas a tener acceso a las herramientas de IA más avanzadas para destacar en el mercado laboral de LATAM y USA.
+              Hola, nos alegra mucho tenerte en la plataforma. Con <strong style="color:#0A3D2A;">ELVIA®</strong> vas a tener acceso a las herramientas de IA más avanzadas para destacar en el mercado laboral de LATAM y USA.
             </p>
 
             <!-- Beneficios -->
@@ -107,9 +110,9 @@ const htmlBienvenida = (email) => `
               <tr><td style="background:#f8fafc;border-radius:14px;padding:20px 24px;">
                 <p style="margin:0 0 14px;font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:1px;">Lo que puedes hacer hoy:</p>
                 ${[
-                  ['📄', 'CV Optimizer', 'Transforma tu CV al formato Harvard en segundos'],
+                  ['📄', 'Factoría de CV Harvard', 'Construye y optimiza tu CV ATS-friendly en segundos'],
+                  ['💼', 'LinkedIn® Pro', 'Audita y potencia tu perfil profesional con IA'],
                   ['🎯', 'CV vs Vacante', 'Mide tu % de compatibilidad con cualquier oferta'],
-                  ['📊', 'Pipeline', 'Gestiona todas tus candidaturas en un tablero visual'],
                   ['🎤', 'Simulador de Entrevista', 'Practica con preguntas personalizadas para tu cargo'],
                 ].map(([icon, titulo, desc]) => `
                   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">
@@ -130,21 +133,11 @@ const htmlBienvenida = (email) => `
             <!-- CTA -->
             <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
               <tr><td style="text-align:center;">
-                <a href="https://gestioncv.netlify.app/cv-optimizer"
+                <a href="${FRONTEND_URL}/proyecto-laboral"
                    style="display:inline-block;background:#E8541A;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;padding:14px 36px;border-radius:12px;letter-spacing:0.3px;">
                   Comenzar ahora →
                 </a>
-                <p style="margin:10px 0 0;font-size:12px;color:#9ca3af;">2 análisis gratuitos incluidos. Sin tarjeta de crédito.</p>
-              </td></tr>
-            </table>
-
-            <!-- Créditos gratis -->
-            <table width="100%" cellpadding="0" cellspacing="0">
-              <tr><td style="background:linear-gradient(135deg,#fff7ed,#fef3c7);border:1px solid #fde68a;border-radius:12px;padding:16px 20px;">
-                <p style="margin:0;font-size:13px;color:#92400e;">
-                  <strong>🎁 2 créditos gratuitos</strong> activados en tu cuenta. Cada análisis de CV usa 1 crédito.
-                  Cuando los uses, puedes obtener más con nuestros planes Pro.
-                </p>
+                <p style="margin:10px 0 0;font-size:12px;color:#9ca3af;">Completa tu Gerente de Proyecto Laboral para desbloquear todas las herramientas.</p>
               </td></tr>
             </table>
           </td>
@@ -157,8 +150,8 @@ const htmlBienvenida = (email) => `
               Este correo fue enviado a <strong style="color:#6b7280;">${email}</strong>
             </p>
             <p style="margin:0;font-size:11px;color:#d1d5db;">
-              © ${new Date().getFullYear()} ELVIA · Todos los derechos reservados ·
-              <a href="https://gestioncv.netlify.app/privacidad" style="color:#9ca3af;text-decoration:underline;">Política de Privacidad</a>
+              © ${new Date().getFullYear()} ELVIA® · Todos los derechos reservados ·
+              <a href="${FRONTEND_URL}/privacidad" style="color:#9ca3af;text-decoration:underline;">Política de Privacidad</a>
             </p>
           </td>
         </tr>
@@ -182,7 +175,7 @@ const htmlRecuperacion = (email, resetUrl) => `
         <!-- Header -->
         <tr>
           <td style="background:#ffffff;padding:40px 40px 32px;text-align:center;border-bottom:1px solid #f1f5f9;">
-            <img src="https://www.elvia.lat/optima_logo_v3_clean_1.png" alt="ELVIA" height="48" style="height:48px;width:auto;display:block;margin:0 auto 8px;" />
+            <img src="${LOGO_URL}" alt="ELVIA®" height="48" style="height:48px;width:auto;display:block;margin:0 auto 8px;" />
             <p style="margin:0;color:#94a3b8;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">Seguridad de cuenta</p>
           </td>
         </tr>
@@ -245,8 +238,8 @@ const htmlRecuperacion = (email, resetUrl) => `
               Solicitud generada para <strong style="color:#6b7280;">${email}</strong>
             </p>
             <p style="margin:0;font-size:11px;color:#d1d5db;">
-              © ${new Date().getFullYear()} ELVIA · Todos los derechos reservados ·
-              <a href="https://gestioncv.netlify.app/privacidad" style="color:#9ca3af;text-decoration:underline;">Política de Privacidad</a>
+              © ${new Date().getFullYear()} ELVIA® · Todos los derechos reservados ·
+              <a href="${FRONTEND_URL}/privacidad" style="color:#9ca3af;text-decoration:underline;">Política de Privacidad</a>
             </p>
           </td>
         </tr>
@@ -343,10 +336,10 @@ router.post('/recuperacion', emailRateLimit, async (req, res) => {
 // ── Template: email de invitación a empresa B2B ─────────────────────────────
 const htmlInvitacion = (email, nombre, companyName, inviteUrl, expiresAt) => {
   const beneficios = [
-    { icon: '📄', titulo: 'CV Optimizer', desc: 'Transforma tu CV al formato Harvard' },
+    { icon: '📄', titulo: 'Factoría de CV Harvard', desc: 'Construye tu CV ATS-friendly al estándar Harvard' },
+    { icon: '💼', titulo: 'LinkedIn® Pro', desc: 'Optimiza tu perfil profesional con IA' },
     { icon: '🎯', titulo: 'CV vs Vacante', desc: 'Mide compatibilidad con ofertas' },
     { icon: '🎤', titulo: 'Simulador de Entrevista', desc: 'Practica preguntas de tu rol' },
-    { icon: '📊', titulo: 'Pipeline', desc: 'Gestiona candidaturas en tablero' },
   ]
 
   const beneficiosHtml = beneficios.map(({ icon, titulo, desc }) => `
@@ -375,7 +368,7 @@ const htmlInvitacion = (email, nombre, companyName, inviteUrl, expiresAt) => {
         <!-- Header -->
         <tr>
           <td style="background:linear-gradient(135deg,#1e40af 0%,#1e3a8a 100%);padding:36px 40px 32px;text-align:center;">
-            <img src="https://www.elvia.lat/elvia-logo-transparent.png" alt="ELVIA" height="52" style="height:52px;width:auto;display:block;margin:0 auto 12px;" />
+            <img src="${LOGO_URL}" alt="ELVIA®" height="52" style="height:52px;width:auto;display:block;margin:0 auto 12px;" />
             <p style="margin:0;color:rgba(255,255,255,0.6);font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">Invitación B2B</p>
           </td>
         </tr>
