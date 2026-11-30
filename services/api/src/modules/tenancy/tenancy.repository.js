@@ -26,7 +26,7 @@ const COMPANY_PUBLIC_FIELDS = `
   primary_color, secondary_color, accent_color,
   hero_title, hero_subtitle, hero_image_url, welcome_message,
   contact_email, support_email,
-  allowed_email_domain, require_invite,
+  allowed_email_domain, require_invite, require_mfa,
   branding_mode, show_program_badge, program_badge_text,
   show_pricing, enabled_features
 `
@@ -143,7 +143,7 @@ const auth = {
 async function listTenantUsers(db, companyId) {
   const tq = tenantQuery(db, companyId)
   const { data, error } = await tq('profiles')
-    .select('id, email_principal, nombre1, apellido1, role, plan, suspended, usage_count')
+    .select('id, email_principal, nombre1, apellido1, role, plan, suspended, usage_count, cv_optimizer_count, cv_match_count, hired_at, hired_company')
     .order('created_at', { ascending: false })
   if (error) throw error
   return data || []

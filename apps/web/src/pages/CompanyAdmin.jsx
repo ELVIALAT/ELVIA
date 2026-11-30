@@ -12,14 +12,61 @@ import TabInvitaciones from '../features/company-admin/components/TabInvitacione
 import TabConfig from '../features/company-admin/components/TabConfig'
 import InviteModal from '../features/company-admin/components/InviteModal'
 import CsvUploadModal from '../features/company-admin/components/CsvUploadModal'
+import { ShieldWarning } from '@phosphor-icons/react'
 
 export default function CompanyAdmin() {
   const ca = useCompanyAdmin()
 
-  if (ca.authLoading || (ca.loading && !ca.company)) {
+  if (ca.authLoading || (ca.loading && !ca.company && !ca.accessError)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="w-10 h-10 border-2 border-gray-200 border-t-gray-700 rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (ca.accessError) {
+    const isMfa = ca.accessError.code === 'MFA_REQUIRED'
+    const sectorPath = ca.tenant?.sector === 'university' ? 'universidades' : 'empresas'
+    const hrPath = ca.tenant?.slug ? `/${sectorPath}/${ca.tenant.slug}/hr` : '/auth'
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-6">
+        <div className="max-w-md w-full bg-white border border-gray-200 rounded-2xl p-8 text-center shadow-sm space-y-4">
+          <ShieldWarning size={48} weight="duotone" className="text-amber-500 mx-auto" />
+          <h1 className="text-xl font-bold text-gray-900">
+            {isMfa ? 'Verificación en dos pasos requerida' : 'Acceso al portal corporativo restringido'}
+          </h1>
+          <p className="text-sm text-gray-600 leading-relaxed">
+            {ca.accessError.message}
+          </p>
+          <div className="flex flex-col gap-2 pt-2">
+            {isMfa ? (
+              <button
+                type="button"
+                onClick={() => ca.navigate(hrPath, { replace: true })}
+                className="w-full py-3 rounded-xl text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+                style={{ backgroundColor: ca.primary }}
+              >
+                Completar verificación 2FA
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => ca.navigate(ca.perfil?.role === 'super_admin' ? '/admin' : '/', { replace: true })}
+                className="w-full py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 transition-colors"
+              >
+                {ca.perfil?.role === 'super_admin' ? 'Ir al Panel Super Admin' : 'Volver al inicio'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => ca.logout()}
+              className="w-full py-2.5 rounded-xl border border-gray-200 text-gray-600 text-sm font-medium hover:bg-gray-50 transition-colors"
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
       </div>
     )
   }

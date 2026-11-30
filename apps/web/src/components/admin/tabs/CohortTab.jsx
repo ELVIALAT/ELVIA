@@ -1,11 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { ArrowClockwise, Cpu, Eye, Lightning } from '@phosphor-icons/react'
 
-const COHORT_EMAILS = [
-  'mario.bahamonde@telefonica.com',
-  'vanessa.mejia@telefonica.com',
-  'elvia.quintero@telefonica.com',
-]
+const MAX_COHORT_PROFILES = 12
 
 const FEATURE_LABELS = {
   dashboard:        { label: 'Dashboard',       color: '#6366f1' },
@@ -46,11 +42,14 @@ export default function CohortTab({ db, theme }) {
   const [autoRefresh, setAutoRefresh] = useState(true)
 
   const fetchData = async () => {
-    // 1. Perfiles del cohort
-    const { data: perfiles, error: perfilesErr } = await db
+    // 1. Perfiles recientes de cohortes B2B activas (sin correos hardcodeados)
+    const { data: perfiles } = await db
       .from('profiles')
-      .select('id, nombre1, apellido1, email_principal, created_at')
-      .in('email_principal', COHORT_EMAILS)
+      .select('id, nombre1, apellido1, email_principal, created_at, company_id')
+      .not('company_id', 'is', null)
+      .neq('role', 'company_admin')
+      .order('created_at', { ascending: false })
+      .limit(MAX_COHORT_PROFILES)
     // Cargar job_search_profile por separado para evitar 400 en select combinado
     if (perfiles && perfiles.length > 0) {
       for (const p of perfiles) {
@@ -106,9 +105,8 @@ export default function CohortTab({ db, theme }) {
   const heatmap = Object.keys(FEATURE_LABELS).map(f => {
     const total = eventos.filter(e => e.feature === f).length
     const byUser = {}
-    COHORT_EMAILS.forEach(email => {
-      const uid = usuarios.find(u => u.email_principal === email)?.id
-      byUser[email] = uid ? eventos.filter(e => e.feature === f && e.user_id === uid).length : 0
+    usuarios.forEach(u => {
+      byUser[u.id] = eventos.filter(e => e.feature === f && e.user_id === u.id).length
     })
     return { feature: f, total, byUser }
   }).sort((a, b) => b.total - a.total)
@@ -135,7 +133,7 @@ export default function CohortTab({ db, theme }) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className={`text-lg font-black ${txt}`}>Cohort Telefónica</h2>
+          <h2 className={`text-lg font-black ${txt}`}>Cohorte B2B Activa</h2>
           <p className={`text-[11px] ${muted} mt-0.5`}>
             {lastRefresh ? `Actualizado ${fmtTs(lastRefresh.toISOString())}` : ''}
             {' · '}{eventos.length} eventos registrados
@@ -157,8 +155,12 @@ export default function CohortTab({ db, theme }) {
 
       {/* Tarjetas de usuario */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {COHORT_EMAILS.map(email => {
-          const u = usuarios.find(u => u.email_principal === email)
+        {usuarios.length === 0 ? (
+          <div className={`md:col-span-3 rounded-2xl p-8 text-center ${bg}`}>
+            <p className={`text-sm ${muted}`}>No hay candidatos B2B activos registrados todavía.</p>
+          </div>
+        ) : usuarios.map(u => {
+          const email = u.email_principal || u.id
           const jp = u?.job_search_profile || {}
           const pctPilar = {}
           PILARES.forEach(p => {
@@ -260,13 +262,13 @@ export default function CohortTab({ db, theme }) {
                 <div className="flex items-center justify-between">
                   <span className={`text-xs font-bold ${txt}`}>{cfg.label}</span>
                   <div className="flex items-center gap-3">
-                    {COHORT_EMAILS.map(email => {
-                      const cnt = byUser[email] || 0
-                      const name = email.split('.')[0]
+                    {usuarios.slice(0, 6).map(u => {
+                      const cnt = byUser[u.id] || 0
+                      const label = (u.nombre1 || u.email_principal || '?')[0].toUpperCase()
                       return (
-                        <span key={email} className={`text-[10px] font-black ${cnt > 0 ? '' : muted}`}
+                        <span key={u.id} className={`text-[10px] font-black ${cnt > 0 ? '' : muted}`}
                           style={{ color: cnt > 0 ? cfg.color : undefined }}>
-                          {name[0].toUpperCase()}: {cnt}
+                          {label}: {cnt}
                         </span>
                       )
                     })}
@@ -282,7 +284,7 @@ export default function CohortTab({ db, theme }) {
           })}
         </div>
         <p className={`text-[9px] mt-3 ${muted}`}>
-          M = Mario · V = Vanessa · E = Elvia
+          Resumen agregado por inicial del candidato activo en cohortes B2B (máx. {MAX_COHORT_PROFILES} perfiles recientes).
         </p>
       </div>
 

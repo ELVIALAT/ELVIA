@@ -20,8 +20,9 @@ const requireRole = (minRole = 'company_admin') => async (req, res, next) => {
       return res.status(403).json({ error: 'Acceso denegado' });
     }
 
-    // Exponer el flag de MFA del tenant para que requireMFA pueda actuar.
+    // Exponer el flag de MFA y estado operativo del tenant para middlewares posteriores.
     if (ctx.mfaRequired) req.companyRequiresMFA = true;
+    if (ctx.companyActive === false) req.companyActive = false;
 
     // Super admin siempre puede.
     if (ctx.role === 'super_admin') {

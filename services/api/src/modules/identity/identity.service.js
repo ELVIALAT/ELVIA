@@ -21,9 +21,9 @@ async function authenticate(token) {
 //      empresa exige MFA.
 // Devuelve { role, companyId, profile, mfaRequired }. role=null ⇒ sin acceso.
 async function resolveAdminContext(db, userId) {
-  // 1. ¿super_admin en administrators?
+  // 1. ¿super_admin activo en administrators?
   const { data: adminRecord, error: adminError } = await repo.getAdministratorRole(db, userId)
-  if (!adminError && adminRecord && adminRecord.role === 'super_admin') {
+  if (!adminError && adminRecord && adminRecord.role === 'super_admin' && adminRecord.is_active !== false) {
     return { role: 'super_admin', companyId: null, profile: adminRecord, mfaRequired: false }
   }
 
@@ -31,14 +31,18 @@ async function resolveAdminContext(db, userId) {
   const { data: userProfile, error } = await repo.getProfileRole(db, userId)
   if (!error && userProfile) {
     let mfaRequired = false
+    let companyActive = true
     if (userProfile.company_id) {
-      mfaRequired = await repo.getCompanyRequiresMfa(db, userProfile.company_id)
+      const state = await repo.getCompanyAccessState(db, userProfile.company_id)
+      mfaRequired = state.mfaRequired
+      companyActive = state.isActive
     }
     return {
       role: userProfile.role,
       companyId: userProfile.company_id,
       profile: userProfile,
       mfaRequired,
+      companyActive,
     }
   }
 

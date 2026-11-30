@@ -4,9 +4,9 @@
 // Tras login: si role=company_admin o super_admin -> /empresa-admin
 //             si role=user -> redirige al landing del candidato con error
 
-import { useState, useEffect } from 'react'
-import { useNavigate, useParams, Link } from 'react-router-dom'
-import { ArrowRight, Briefcase, ChartLine, CircleNotch, Export, Eye, EyeSlash, Lock, ShieldCheck, UsersThree, WarningCircle } from '@phosphor-icons/react'
+import { useState, useEffect, useCallback } from 'react'
+import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
+import { ArrowRight, Briefcase, ChartLine, CheckCircle, CircleNotch, Export, Eye, EyeSlash, Lock, ShieldCheck, UsersThree, WarningCircle } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { useTenant, DEFAULT_TENANT } from '../context/TenantContext'
@@ -16,6 +16,8 @@ import { supabase } from '../services/authService'
 export default function LoginHR() {
   const { slug } = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const justActivated = searchParams.get('activated') === '1'
   const { login, logout, user } = useAuth()
   const { perfil, perfilCargado } = useProfile()
   const { tenant, loading: tenantLoading, isUniversity, showTenantLogo, showElviaLogo, elviaProminent } = useTenant()
@@ -40,26 +42,75 @@ export default function LoginHR() {
   const secondary = tenant.secondary_color || DEFAULT_TENANT.secondary_color
   const sectorPath = isUniversity ? 'universidades' : 'empresas'
 
-  // Si ya esta logueado y es HR, validar tenant y redirigir
+  // Helper centralizado para validar MFA (aal2) o abrir pantalla enroll/verify.
+  // Retorna true si el acceso ya cumple MFA (o no es requerido), false si quedó en pantalla MFA.
+  const ensureMfaOrPrompt = useCallback(async () => {
+    if (!tenant?.require_mfa) return true
+    const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (aalData?.currentLevel === 'aal2') return true
+
+    if (aalData?.nextLevel === 'aal2') {
+      const { data: factors } = await supabase.auth.mfa.listFactors()
+      const verified = factors?.totp?.find(f => f.status === 'verified')
+      if (verified) {
+        const { data: ch } = await supabase.auth.mfa.challenge({ factorId: verified.id })
+        setMfaFactorId(verified.id)
+        setMfaChallengeId(ch?.id)
+        setMfaScreen('verify')
+        setLoading(false)
+        return false
+      }
+    }
+
+    const { data: enroll, error: enrollErr } = await supabase.auth.mfa.enroll({ factorType: 'totp' })
+    if (enrollErr || !enroll) {
+      setError('No fue posible inicializar la autenticación de dos factores. Intenta de nuevo.')
+      setLoading(false)
+      return false
+    }
+    setMfaFactorId(enroll.id)
+    setMfaTotpUri(enroll.totp?.qr_code)
+    setMfaScreen('enroll')
+    setLoading(false)
+    return false
+  }, [tenant?.require_mfa])
+
+  // Si ya está logueado, validar rol, tenant y MFA antes de redirigir.
+  // CRÍTICO: nunca redirigir a /empresa-admin mientras mfaScreen esté activo o falte aal2.
   useEffect(() => {
     if (!user || !perfilCargado || !perfil || !tenant?.id) return
+    if (mfaScreen) return
 
-    // super_admin tiene acceso global a cualquier tenant
-    if (perfil.role === 'super_admin') {
-      navigate('/empresa-admin', { replace: true })
-      return
-    }
+    let cancelled = false
 
-    if (perfil.role === 'company_admin') {
-      // Bloqueo de tenant cruzado: la cuenta HR debe pertenecer al tenant del slug
-      if (perfil.company_id && perfil.company_id !== tenant.id) {
-        setError(`Esta cuenta HR no pertenece al programa de ${tenant.name}. Cierra sesión y usa la cuenta correcta.`)
-        logout()
+    const evaluateSession = async () => {
+      if (perfil.role === 'super_admin') {
+        navigate('/admin', { replace: true })
         return
       }
-      navigate('/empresa-admin', { replace: true })
+
+      if (perfil.role === 'company_admin') {
+        // Bloqueo estricto de tenant cruzado o sin empresa asignada
+        if (!perfil.company_id || perfil.company_id !== tenant.id) {
+          setError(`Esta cuenta HR no pertenece al programa de ${tenant.name}. Cierra sesión y usa la cuenta correcta.`)
+          setLoading(false)
+          logout()
+          return
+        }
+        const mfaOk = await ensureMfaOrPrompt()
+        if (!cancelled && mfaOk) {
+          navigate('/empresa-admin', { replace: true })
+        }
+        return
+      }
+
+      // Usuario candidato intentando entrar por portal HR: detener spinner
+      setLoading(false)
     }
-  }, [user, perfil, perfilCargado, tenant, navigate, logout])
+
+    evaluateSession()
+    return () => { cancelled = true }
+  }, [user, perfil, perfilCargado, tenant, mfaScreen, ensureMfaOrPrompt, navigate, logout])
 
   useEffect(() => {
     if (tenant?.name) document.title = `${L.adminPanelTitle} · ${tenant.name} × ELVIA®`
@@ -82,36 +133,10 @@ export default function LoginHR() {
         return
       }
 
-      // Si el tenant requiere MFA, verificar el nivel de aseguramiento
-      if (tenant?.require_mfa) {
-        const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-        if (aalData?.currentLevel === 'aal2') {
-          // Ya verificado — el useEffect manejará el redirect
-        } else if (aalData?.nextLevel === 'aal2') {
-          // Tiene factores enrollados pero no verificados en esta sesión
-          const { data: factors } = await supabase.auth.mfa.listFactors()
-          const verified = factors?.totp?.find(f => f.status === 'verified')
-          if (verified) {
-            const { data: ch } = await supabase.auth.mfa.challenge({ factorId: verified.id })
-            setMfaFactorId(verified.id)
-            setMfaChallengeId(ch?.id)
-            setMfaScreen('verify')
-            setLoading(false)
-            return
-          }
-        } else {
-          // Sin MFA enrollado — iniciar enrollment
-          const { data: enroll } = await supabase.auth.mfa.enroll({ factorType: 'totp' })
-          if (enroll) {
-            setMfaFactorId(enroll.id)
-            setMfaTotpUri(enroll.totp?.qr_code)
-            setMfaScreen('enroll')
-            setLoading(false)
-            return
-          }
-        }
-      }
-      // Sin MFA o ya aal2 — el useEffect maneja el redirect
+      // Si el tenant requiere MFA, verificar/enrolar antes de redirigir
+      const mfaOk = await ensureMfaOrPrompt()
+      if (!mfaOk) return
+      // Sin MFA o ya aal2 — el useEffect valida rol/tenant y maneja el redirect
     } catch {
       setError('Error inesperado. Intenta de nuevo.')
       setLoading(false)
@@ -230,6 +255,13 @@ export default function LoginHR() {
             <p className="text-sm text-gray-500 mb-8">
               Gestiona el programa, la cohorte y revisa métricas agregadas anónimas de {L.programSubject}.
             </p>
+
+            {justActivated && !mfaScreen && (
+              <div className="mb-6 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-800 flex items-start gap-2.5">
+                <CheckCircle size={18} weight="fill" className="text-emerald-600 shrink-0 mt-0.5" />
+                <span>Tu cuenta HR quedó activada. Inicia sesión con tu correo y la contraseña que acabas de crear.</span>
+              </div>
+            )}
 
             {isLoggedAsUser && (
               <div className="mb-6 p-3 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800 flex items-start gap-2">

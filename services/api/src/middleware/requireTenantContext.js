@@ -15,6 +15,12 @@ const requireTenantContext = (req, res, next) => {
       code: 'MISSING_TENANT_CONTEXT',
     })
   }
+  if (req.companyActive === false) {
+    return res.status(403).json({
+      error: 'Esta organización se encuentra suspendida o inactiva. Contacta al equipo de ELVIA®.',
+      code: 'COMPANY_INACTIVE',
+    })
+  }
   next()
 }
 

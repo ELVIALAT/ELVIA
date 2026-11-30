@@ -37,7 +37,12 @@ export default function LoginEmpresa() {
     if (!perfilCargado) return
 
     if (isCompanyAdmin) {
-      navigate('/empresa-admin', { replace: true })
+      // Si el tenant exige MFA, dirigir al portal HR para completar aal2
+      if (tenant?.require_mfa) {
+        navigate(`/${sectorPath}/${slug}/hr`, { replace: true })
+      } else {
+        navigate('/empresa-admin', { replace: true })
+      }
     } else if (onboardingPendiente || bienvenidaPendiente) {
       navigate('/bienvenida', { replace: true })
     } else if (!featuresDesbloqueadas) {

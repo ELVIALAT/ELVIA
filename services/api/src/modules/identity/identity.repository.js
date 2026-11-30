@@ -9,16 +9,21 @@
 // — NO service_role. getUserFromToken usa el cliente base porque ESO es lo que
 // autentica (valida la firma del JWT y resuelve el usuario).
 
-const { supabase } = require('../../lib/supabase')
+const { supabase, supabaseAdmin } = require('../../lib/supabase')
 
 // Valida el JWT vía Supabase Auth → { data: { user }, error }.
 async function getUserFromToken(token) {
   return supabase.auth.getUser(token)
 }
 
-// Rol de super_admin desde administrators (B2C/global).
+// Rol de super_admin desde administrators (B2C/global). Solo cuentas activas.
 async function getAdministratorRole(db, userId) {
-  return db.from('administrators').select('role').eq('id', userId).single()
+  return db
+    .from('administrators')
+    .select('role, is_active')
+    .eq('id', userId)
+    .eq('is_active', true)
+    .single()
 }
 
 // Rol + company_id desde profiles (B2B company_admin).
@@ -26,15 +31,35 @@ async function getProfileRole(db, userId) {
   return db.from('profiles').select('role, company_id').eq('id', userId).single()
 }
 
-// Flag require_mfa de la empresa (para que requireMFA pueda exigir aal2).
+// Estado operativo + flag require_mfa de la empresa.
+// Usa supabaseAdmin cuando está disponible para evitar fail-open por RLS pública
+// (public_read_company_branding oculta filas con is_active = false).
+async function getCompanyAccessState(db, companyId) {
+  const client = supabaseAdmin || db
+  const { data, error } = await client
+    .from('companies')
+    .select('is_active, require_mfa')
+    .eq('id', companyId)
+    .maybeSingle()
+  if (error || !data) {
+    return { isActive: false, mfaRequired: false }
+  }
+  return {
+    isActive: data.is_active !== false,
+    mfaRequired: Boolean(data.require_mfa),
+  }
+}
+
+// Compatibilidad: expone flag require_mfa de la empresa.
 async function getCompanyRequiresMfa(db, companyId) {
-  const { data } = await db.from('companies').select('require_mfa').eq('id', companyId).maybeSingle()
-  return data?.require_mfa || false
+  const state = await getCompanyAccessState(db, companyId)
+  return state.mfaRequired
 }
 
 module.exports = {
   getUserFromToken,
   getAdministratorRole,
   getProfileRole,
+  getCompanyAccessState,
   getCompanyRequiresMfa,
 }
