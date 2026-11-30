@@ -164,4 +164,11 @@ describe('conjuntos derivados del registry', () => {
       expect(SKIP_ONBOARDING_PATHS.has(p)).toBe(true)
     }
   })
+  test('/expertos e /infografias requieren guard privado', async () => {
+    const { ROUTES } = await import('./registry')
+    for (const p of ['/expertos', '/infografias']) {
+      const entry = ROUTES.find((r) => r.path === p)
+      expect(entry?.guard).toBe('private')
+    }
+  })
 })

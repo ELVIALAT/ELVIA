@@ -84,7 +84,7 @@ export default function Auth() {
     } else if (onboardingPendiente) {
       navigate('/bienvenida', { replace: true })
     } else {
-      navigate('/cv-optimizer', { replace: true })
+      navigate('/proyecto-laboral', { replace: true })
     }
   }, [user, loginSuccess, isCompanyAdmin, onboardingPendiente, navigate, isRecovering, searchParams])
 
