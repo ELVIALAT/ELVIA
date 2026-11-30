@@ -1,6 +1,6 @@
 # Documentación de Gobierno y Casos de Uso — Biblioteca de Recursos de Carrera
 
-Este documento detalla la gobernanza técnica y funcional de la **Biblioteca de Recursos de Carrera (Biblioteca.jsx)** de la plataforma ELVIA.
+Este documento detalla la gobernanza técnica y funcional de la **Biblioteca de Recursos de Carrera (`Biblioteca.jsx`)** de la plataforma **ELVIA®**.
 
 ---
 
@@ -9,13 +9,13 @@ Este documento detalla la gobernanza técnica y funcional de la **Biblioteca de 
 | Campo | Respuesta |
 | :--- | :--- |
 | **Módulo** | Biblioteca de Recursos & Infografías de Carrera. |
-| **Responsabilidad** | **Qué resuelve**: Proporcionar a los candidatos un centro de conocimiento centralizado y estructurado con artículos especializados (Entrevistas, LinkedIn, CV, Networking) e infografías de alta resolución (Anatomía del CV, Funcionamiento ATS) para optimizar su búsqueda de empleo de manera autónoma e interactiva.<br>**Qué NO resuelve**: Creación de contenido dinámico al vuelo mediante IA (los artículos e infografías son estáticos, curados y validados por consultores humanos de outplacement). |
-| **Usuarios** | Roles: `user` (Candidato / Colaborador B2B). |
+| **Responsabilidad** | **Qué resuelve**: Proporcionar a los candidatos un centro de conocimiento centralizado y estructurado con artículos especializados (Entrevistas, LinkedIn®, CV, Networking) e infografías de alta resolución (Anatomía del CV, Funcionamiento ATS) para optimizar su búsqueda de empleo de manera autónoma e interactiva.<br>**Qué NO resuelve**: Creación de contenido dinámico al vuelo mediante IA (los artículos e infografías son estáticos, curados y validados por consultores humanos de outplacement). |
+| **Usuarios** | Roles: `user` (Colaborador B2B / Candidato). |
 | **Casos de uso incluidos** | `UC-CAN-BIB-001`, `UC-CAN-BIB-002`. |
 | **Datos que toca** | `ARTICULOS` (constante local estructurada en frontend), `INFOGRAFIAS` (recursos visuales locales en carpeta pública). |
-| **Endpoints** | No consume endpoints REST de escritura directa; consulta localmente mediante JSON estructurado. Valida la autorización con `useAuth().featuresDesbloqueadas`. |
-| **Reglas de negocio** | 1. **Puerta de Acceso (Unlock Gate)**: El módulo completo se renderiza bloqueado con `FeatureLocked` si la propiedad `featuresDesbloqueadas` del contexto de autenticación es falsa (requiere plan de pago B2C o habilitación corporativa B2B).<br>2. **Interactividad Cromática**: Cada categoría de artículo posee una firma de color estricta (Entrevistas: Azul, LinkedIn: Teal, CV: Púrpura, Networking: Ámbar) para consistencia visual con el resto del ecosistema.<br>3. **Seguridad de Descarga**: Las infografías expuestas deben descargarse directamente en formato PNG/PDF local con nomenclatura unificada de ELVIA para co-branding empresarial. |
-| **Dependencias** | Phosphor Icons (`@phosphor-icons/react`), context `AuthContext` (`useAuth`), componente `FeatureLocked` y `HelpBadge` para micro-tutoriales. |
+| **Endpoints** | No consume endpoints REST de escritura directa; consulta localmente mediante JSON estructurado. Valida el desbloqueo educativo con `useProfile().featuresDesbloqueadas`. |
+| **Reglas de negocio** | 1. **Puerta de Acceso Metodológica (Unlock Gate)**: El módulo se renderiza bloqueado con `FeatureLocked` mientras `featuresDesbloqueadas` en `ProfileContext` sea falso (`progresoLaboral < 100%` en el Gerente de Proyecto Laboral — gating educativo B2B, sin planes de pago B2C).<br>2. **Interactividad Cromática**: Cada categoría posee una firma visual coherente.<br>3. **Descarga Directa**: Las infografías se descargan con marca oficial **ELVIA®**. |
+| **Dependencias** | Phosphor Icons (`@phosphor-icons/react`), `ProfileContext` (`useProfile`), componente `FeatureLocked` y `HelpBadge`. |
 | **Riesgos** | Sobrecarga de carga visual en dispositivos móviles al abrir infografías grandes o descargar archivos masivos en redes inestables. |
 | **Definition of Done** | - El buscador local filtra instantáneamente por coincidencia parcial en título, descripción y etiquetas (tags) en menos de 100ms.<br>- El modal del artículo cuenta con scroll independiente y renderiza adecuadamente listas ordenadas, viñetas y cajas Pro-Tip. |
 
@@ -42,7 +42,7 @@ Este documento detalla la gobernanza técnica y funcional de la **Biblioteca de 
 * **Flujos alternos**:
   * *Sin resultados*: Si el término ingresado en el buscador no arroja coincidencias, el sistema oculta la cuadrícula y muestra un estado vacío (Empty State) premium con Phosphor Icon de libro abierto difuminado y sugerencias de búsqueda.
 * **Datos usados**: Constante estructurada local `ARTICULOS`.
-* **Permisos**: Cuenta activa con plan elegible.
+* **Permisos**: Candidato B2B autenticado con Proyecto Laboral completado al 100% (`featuresDesbloqueadas = true`).
 * **Resultado esperado**: Renderizado y filtrado inmediato con transiciones visuales fluidas.
 * **Criterios de aceptación**: El tiempo de respuesta de filtrado debe ser inferior a 150ms y el modal debe tener perfecta legibilidad en pantallas pequeñas (responsive modal margins).
 * **Pruebas mínimas**: Escribir un tag (ej: "SSI") y verificar que solo aparezcan artículos correspondientes al ecosistema de LinkedIn.
@@ -83,13 +83,11 @@ Este documento detalla la gobernanza técnica y funcional de la **Biblioteca de 
 
 ## 🔒 Formato D: Reglas de Seguridad (Biblioteca)
 
-### 1. SEC-BIB-001: Protección de Contenido Premium (Auth Gate)
-* **Declaración**: Ningún usuario sin suscripción activa o tenant corporativo B2B habilitado podrá saltarse la pantalla de bloqueo para acceder a las guías prácticas y descargas de infografías.
-* **Motivo**: Prevenir la piratería o uso no autorizado de materiales propietarios y altamente valorados del programa de outplacement de ELVIA.
+### 1. SEC-BIB-001: Protección de Contenido Metodológico (Progress Gate)
+* **Declaración**: Ningún usuario no autenticado o sin completar su Gerente de Proyecto Laboral al 100% (`featuresDesbloqueadas = true` en `ProfileContext`) accede al contenido completo de Biblioteca.
+* **Motivo**: Proteger la metodología propietaria de outplacement de **ELVIA®** y garantizar que el candidato haya completado su base de autoconocimiento antes de consumir materiales avanzados.
 * **Implementación**:
-  * Control del renderizado en React basado en el estado `featuresDesbloqueadas` suministrado por el `AuthContext`.
-  * Si es falso, se intercepta la visualización antes del montaje del componente principal y se sustituye por `FeatureLocked` con ilustración decorativa de candado y Phosphor Icons.
-* **Prueba**: Intentar ingresar directamente a la pestaña de Biblioteca editando variables locales de estado en consola. Validar que la interfaz se mantenga protegida y no se expongan las constantes de datos del archivo.
+  * Ruta protegida con `guard: 'private'` y `gated: true` en `routes/registry.jsx`, más render condicional con `FeatureLocked` desde `useProfile()`.
 * **Estado**: Verificado.
 
 ---

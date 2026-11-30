@@ -1,6 +1,6 @@
 # Documentación de Gobierno y Casos de Uso — Módulo B2B HR Admin
 
-Este documento detalla de forma exhaustiva la gobernanza técnica y funcional del **Módulo de Administración B2B (HR Admin)** de la plataforma ELVIA, estructurado según las plantillas del plan de gobierno.
+Este documento detalla de forma exhaustiva la gobernanza técnica y funcional del **Módulo de Administración B2B (HR Admin)** de la plataforma **ELVIA®**, aplicable tanto a programas corporativos (`/empresas/:slug/*`) como universitarios (`/universidades/:slug/*`).
 
 ---
 
@@ -8,16 +8,16 @@ Este documento detalla de forma exhaustiva la gobernanza técnica y funcional de
 
 | Campo | Respuesta |
 | :--- | :--- |
-| **Módulo** | Módulo de Administración Corporativa B2B (HR Admin Portal). |
-| **Responsabilidad** | **Qué resuelve**: Autogestión para directores de RRHH, permitiendo autorizar colaboradores, invitar candidatos B2B, ver analíticas consolidadas y verificar métricas de adopción bajo co-branding.<br>**Qué NO resuelve**: Modificación global de configuraciones del tenant (reservado a Superadmin), acceso a contenido confidencial de los candidatos (CVs o conversaciones con el chatbot). |
-| **Usuarios** | Roles: `company_admin`, `super_admin`. |
+| **Módulo** | Módulo de Administración Corporativa B2B (`CompanyAdmin` / `features/company-admin/`). |
+| **Responsabilidad** | **Qué resuelve**: Autogestión para directores de RRHH / gestores de programa, permitiendo autorizar colaboradores (CSV allowlist), invitar candidatos B2B con `license_days`, revisar analíticas agregadas anónimas y consultar/exportar costos de IA del tenant bajo co-branding.<br>**Qué NO resuelve**: Modificación global de tenants (reservado a `super_admin`), ni acceso a contenido confidencial de los candidatos (CVs, notas de pipeline, bienestar o conversaciones con el mentor IA). |
+| **Usuarios** | Rol: `company_admin` (con `company_id` activo). |
 | **Casos de uso incluidos** | `UC-B2B-001`, `UC-B2B-002`, `UC-B2B-003`, `UC-B2B-004`. |
-| **Datos que toca** | `company_allowlist`, `company_invitations`, `profiles` (campos de lectura agregada de adopción/uso), `companies` (perfil del tenant). |
-| **Endpoints** | `GET /api/company/profile`, `GET /api/company/users`, `GET /api/company/invitations`, `GET /api/company/dashboard`, `GET /api/company/allowlist`, `POST /api/company/allowlist/bulk`, `POST /api/company/invitations`, `PATCH /api/company/allowlist/:id`. |
-| **Reglas de negocio** | 1. El acceso está restringido únicamente a usuarios con `profile.role = 'company_admin'` y `requireMFA`. <br>2. Se prohíbe exponer PII sensible del candidato (CVs, mensajes) al HR Admin. <br>3. Las invitaciones expiran en un período de 1 hora. |
-| **Dependencias** | Supabase SDK (Base de datos en Railway), Resend (Servicio de emails branded). |
-| **Riesgos** | Escalación de privilegios de usuario regular a admin corporativo. (Mitigación: validación estricta en base de datos vía RLS y validación de rol en backend mediante middleware custom). |
-| **Definition of Done** | - Pasa validación estricta de MFA en producción.<br>- Toda acción administrativa sensible genera una entrada en `tenant_audit_log`. |
+| **Datos que toca** | `company_allowlist`, `company_invitations` (con `UNIQUE(company_id, email)`), `profiles` (lectura agregada de adopción/outcomes), `companies`, `ai_usage` (costos agregados por tenant). |
+| **Endpoints** | `GET /api/company/branding/:slug`, `GET/PATCH /api/company/profile`, `GET/POST /api/company/users`, `PATCH/DELETE /api/company/users/:id`, `GET/POST /api/company/invitations`, `DELETE /api/company/invitations/:id`, `GET /api/company/dashboard`, `GET /api/company/costs`, `POST /api/company/costs/export`, `GET /api/company/allowlist`, `POST /api/company/allowlist/bulk`, `PATCH/DELETE /api/company/allowlist/:id`, `POST /api/email/invitacion`. |
+| **Reglas de negocio** | 1. Cadena obligatoria de middlewares: `auth` → `requireRole('company_admin')` → `requireTenantContext` (bloquea `403 COMPANY_INACTIVE` si la empresa está suspendida) → `requireMFA` (`aal2` si `companies.require_mfa = true`).<br>2. Toda consulta de negocio HR se ejecuta vía `modules/tenancy/tenancy.client.js` + `tenantQuery(db, companyId)`.<br>3. Prohibido exponer PII sensible del candidato (CVs, bienestar, mensajes) al HR Admin.<br>4. Las invitaciones generan enlaces de activación de un solo uso (`/empresas/:slug/activar` o `/universidades/:slug/activar`). |
+| **Dependencias** | Backend Express en Railway (Node 22), Supabase PostgreSQL + Auth MFA, Resend (`elvia.lat` con SPF/DKIM/DMARC). |
+| **Riesgos** | Escalación de privilegios o acceso cruzado entre tenants. (Mitigación: `tenantQuery` obligatorio + triggers `guard_privileged_profile_columns.sql` + suite de aislamiento `npm run test:isolation`). |
+| **Definition of Done** | - Validación estricta de MFA (`aal2`) en tenants Enterprise.<br>- Suspensión de tenant (`is_active = false`) revoca acceso API de inmediato.<br>- Toda acción administrativa sensible queda auditada. |
 
 ---
 
@@ -36,7 +36,7 @@ Este documento detalla de forma exhaustiva la gobernanza técnica y funcional de
   3. El HR Admin selecciona su archivo local.
   4. El parser en frontend procesa el archivo fila por fila en milisegundos, verifica que contenga la columna `email` y valida el formato del correo mediante regex.
   5. El sistema muestra una vista previa en tiempo real de las primeras 50 filas válidas y el recuento total de correos.
-  6. El HR Admin puede indicar una cohorte por defecto (ej: `telefonica-2026-05`).
+  6. El HR Admin puede indicar una cohorte por defecto (ej: `empresa-demo-2026-05`).
   7. El HR Admin confirma la acción y hace clic en "Cargar entradas".
   8. El sistema envía las filas en un payload JSON al endpoint `/api/company/allowlist/bulk`.
   9. El backend realiza un `UPSERT` en la tabla `company_allowlist` asociándolas al `company_id` del administrador.
@@ -70,7 +70,7 @@ Este documento detalla de forma exhaustiva la gobernanza técnica y funcional de
   4. El backend intercepta la solicitud y valida que el correo no esté registrado previamente como administrador de otra compañía o superadmin (evita degradación accidental de roles).
   5. Crea el usuario en Supabase Auth de forma inactiva y genera un link de recuperación branded (`recovery` link).
   6. Inserta el registro en `company_invitations` con estado `pending` y `expires_at` a 1 hora.
-  7. Invoca a `resendService` para enviar un email premium branded con los colores y logos del tenant (ej: Telefónica) y el botón de "Activar mi cuenta".
+  7. Invoca a `resendService` para enviar un email premium branded con los colores y logos del tenant (ej: Empresa Demo) y el botón de "Activar mi cuenta".
   8. El listado se actualiza mostrando la invitación en estado "Pendiente".
 * **Flujos alternos**:
   * *El usuario ya está activado*: Si el correo ya existía en la base de datos y estaba activo, devuelve código `ALREADY_ACTIVATED` impidiendo reinvitar y sugiriendo inicio directo.
@@ -78,7 +78,7 @@ Este documento detalla de forma exhaustiva la gobernanza técnica y funcional de
 * **Datos usados**: `email`, `nombre`, `cohort`, `company_id`.
 * **Permisos**: `company_admin`.
 * **Resultado esperado**: Registro creado, email enviado.
-* **Criterios de aceptación**: El link generado debe redirigir al dominio branded específico de activación (ej: `/empresas/telefonica/activar`).
+* **Criterios de aceptación**: El link generado debe redirigir al dominio branded específico de activación (ej: `/empresas/empresa-demo/activar`).
 * **Eventos de auditoría**: Registro en `tenant_audit_log` con acción `user_invited`.
 * **Riesgos**: Fallo en el envío de emails por rebote de dominio corporativo.
 * **Pruebas mínimas**: Invitar a un correo de pruebas y validar llegada de correo formateado con colores de la compañía.
@@ -120,7 +120,7 @@ Este documento detalla de forma exhaustiva la gobernanza técnica y funcional de
     "users": [
       {
         "id": "u1-uuid...",
-        "email_principal": "juan.perez@telefonica.com",
+        "email_principal": "juan.perez@empresademo.com",
         "nombre1": "Juan",
         "apellido1": "Pérez",
         "role": "user",
@@ -162,11 +162,10 @@ Este documento detalla de forma exhaustiva la gobernanza técnica y funcional de
 ---
 
 ## 🤖 Formato G: Interacción con IA en B2B (Gobernanza)
-* **Caso**: Aunque el HR Admin no interactúa directamente con modelos de lenguaje, el módulo protege la confidencialidad técnica de las interacciones B2B.
-* **Datos Enviados**: El backend prohíbe que el `company_admin` consulte prompts o respuestas que el usuario B2B haya enviado a la IA en módulos como CVOptimizer o Simulador de Entrevistas.
-* **Proveedor/Modelo**: DeepSeek V3 (Inferencia corporativa aislada).
-* **Anonimización previa**: No aplica en admin.
-* **Criterio de Validación**: Toda analítica enviada a la vista de RRHH sobre el rendimiento de los colaboradores (ej: tasa de éxito en entrevistas) se calcula de forma abstracta e indirecta sin revelar datos textuales.
+* **Caso**: Aunque el HR Admin no interactúa directamente con modelos de lenguaje, el módulo garantiza confidencialidad absoluta de las interacciones IA de los candidatos y visibilidad financiera agregada (`/api/company/costs`).
+* **Datos Enviados**: El backend prohíbe que el `company_admin` consulte prompts, CVs o respuestas que el candidato haya enviado a la IA en Factoría de CV Harvard, LinkedIn® Pro o Simulador de Entrevistas.
+* **Proveedor/Modelo**: **Anthropic Claude 100%** en producción B2B (`AI_NONPII_PROVIDER=claude` + `piiLock: true`), sin entrenamiento con datos de clientes y cero egreso a DeepSeek.
+* **Anonimización previa**: No aplica en admin; las métricas de adopción y outcomes en `/api/company/dashboard` son agregadas sin texto libre.
 
 ---
 
@@ -174,6 +173,6 @@ Este documento detalla de forma exhaustiva la gobernanza técnica y funcional de
 
 | ID | Riesgo | Severidad | Impacto | Probabilidad | Mitigación | Dueño | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RSK-B2B-01** | Fuga de correos corporativos en carga masiva por intercepción de API. | Alta | Seguridad | Baja | Cifrado SSL/TLS 1.3 obligatorio. Validación estricta del JWT. | DevSecOps | Mitigado |
-| **RSK-B2B-02** | Degradación accidental de rol de administrador al ser invitado como candidato. | Crítica | Operacional | Media | Pre-flight check en `POST /invitations` que bloquea invitaciones si el correo ya es admin o superadmin. | Backend Lead | Cerrado |
-| **RSK-B2B-03** | Consumo excesivo de cuota de emails en invitaciones maliciosas masivas. | Media | Coste | Media | Aplicación de rate limiter en `/invitations` (máximo 100/hora por admin). | DevOps | Abierto |
+| **RSK-B2B-01** | Fuga de correos corporativos en carga masiva por intercepción de API. | Alta | Seguridad | Baja | Cifrado TLS 1.3 obligatorio, validación Zod (`allowlistBulk`, máx. 1000 filas/carga) y aislamiento por `tenantQuery`. | DevSecOps | Mitigado |
+| **RSK-B2B-02** | Degradación accidental de rol de administrador al ser invitado como candidato. | Crítica | Operacional | Media | Pre-flight check en `POST /api/company/invitations` que bloquea invitaciones si el correo ya es admin o superadmin. | Backend Lead | Cerrado |
+| **RSK-B2B-03** | Consumo excesivo de cuota de emails en invitaciones masivas. | Media | Coste | Media | Rate limiter `inviteRateLimit` (20 req/10min por usuario en `/api/email/invitacion`) + `limiterGeneral` en `/api/company/*`. | DevOps | Mitigado |

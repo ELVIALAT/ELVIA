@@ -1,6 +1,6 @@
 # Documentación de Gobierno y Casos de Uso — Ecosistema de Bienestar Emocional
 
-Este documento detalla la gobernanza técnica y funcional del **Ecosistema de Bienestar Emocional (Bienestar.jsx)** de la plataforma ELVIA.
+Este documento detalla la gobernanza técnica y funcional del **Ecosistema de Bienestar Emocional (`Bienestar.jsx`)** de la plataforma **ELVIA®**.
 
 ---
 
@@ -9,13 +9,13 @@ Este documento detalla la gobernanza técnica y funcional del **Ecosistema de Bi
 | Campo | Respuesta |
 | :--- | :--- |
 | **Módulo** | Ecosistema de Bienestar Emocional del Candidato. |
-| **Responsabilidad** | **Qué resuelve**: Ofrecer herramientas interactivas y clínicas de autorregulación nerviosa, registro de estado de ánimo diario, autoevaluación multidimensional de bienestar y recursos de acompañamiento (lecturas y videos de meditación guiada) específicos para personas enfrentando transiciones laborales o desempleo.<br>**Qué NO resuelve**: Tratamiento o terapia psicológica formal, diagnóstico médico-psiquiátrico, ni canalización de emergencias psicológicas (se provee con un descargo claro detallando su carácter meramente orientativo). |
-| **Usuarios** | Roles: `user` (Candidatos y Colaboradores B2B). |
+| **Responsabilidad** | **Qué resuelve**: Ofrecer herramientas interactivas de autorregulación nerviosa, registro de estado de ánimo diario, autoevaluación multidimensional de bienestar y recursos de acompañamiento específicos para personas en transición laboral.<br>**Qué NO resuelve**: Tratamiento o terapia psicológica formal, diagnóstico médico-psiquiátrico ni canalización de emergencias psicológicas. |
+| **Usuarios** | Roles: `user` (Colaboradores B2B / Candidatos). |
 | **Casos de uso incluidos** | `UC-CAN-BIE-001`, `UC-CAN-BIE-002`, `UC-CAN-BIE-003`. |
-| **Datos que toca** | `profiles.bienestar_data` (Lectura y actualización del campo JSONB en Supabase). |
-| **Endpoints** | Supabase direct call: `supabase.from('profiles').select('bienestar_data')` y `supabase.from('profiles').update({ bienestar_data: nuevo })`. |
-| **Reglas de negocio** | 1. **Privacidad Absoluta (Zero-Leak Policy)**: Bajo ninguna circunstancia los administradores de RRHH de las empresas contratantes B2B pueden ver los estados de ánimo, notas de check-in, o radar de bienestar individual de sus empleados (Gobernado por `SEC-B2B-EMP-001`).<br>2. **Control de Acceso**: Módulo restringido a cuentas con planes activos o habilitación corporativa (mediante compuerta `featuresDesbloqueadas`).<br>3. **Reset Semanal de Radar**: La evaluación multidimensional del radar se agrupa por identificadores de semana (`semana_WW_YYYY`) y se reinicia semanalmente para fomentar el hábito del monitoreo progresivo. |
-| **Dependencias** | Supabase Client SDK, Phosphor Icons (`@phosphor-icons/react`), Google Fonts (`Plus Jakarta Sans`), context `AuthContext`. |
+| **Datos que toca** | `profiles.bienestar_data` (JSONB en Supabase). |
+| **Endpoints / Capa de Datos** | Encapsulados en `apps/web/src/features/wellbeing/api.js` (0 llamadas `supabase.from(...)` directas en `src/pages/Bienestar.jsx`). |
+| **Reglas de negocio** | 1. **Privacidad Absoluta (Zero-Leak Policy)**: Bajo ninguna circunstancia los administradores de RRHH de las empresas contratantes B2B pueden ver emociones, notas de check-in o radar individual (`SEC-B2B-EMP-001`).<br>2. **Control de Acceso**: Ruta protegida para usuarios B2B autenticados (`guard: 'private'`), sin planes de pago B2C.<br>3. **Reset Semanal de Radar**: La evaluación multidimensional se agrupa por identificador de semana (`semana_WW_YYYY`). |
+| **Dependencias** | `features/wellbeing/api.js`, `ProfileContext` (`useProfile`), `@phosphor-icons/react`. |
 | **Riesgos** | Almacenar notas textuales con datos excesivamente sensibles o de autolesión (Mitigación: deshabilitar búsquedas semánticas sobre esas notas y aplicar anonimización). |
 | **Definition of Done** | - El anillo de progreso de respiración y la bola pulsante cambian de color e instrucciones en tiempo real según la secuencia exacta en milisegundos (ms).<br>- Los check-ins persisten en Supabase y el historial de 7 días renderiza cromáticamente de inmediato sin parpadeos. |
 
@@ -111,9 +111,8 @@ Este documento detalla la gobernanza técnica y funcional del **Ecosistema de Bi
 * **Declaración**: Los administradores de recursos humanos de las empresas patrocinadoras B2B jamás tendrán acceso a las notas, emociones de check-in, promedios de radar o historial de respiración de ningún empleado.
 * **Motivo**: Prevenir discriminación, represalias, evaluación de desempeño sesgada o invasión a la privacidad del empleado durante sus procesos de recolocación laboral.
 * **Implementación**:
-  * Las políticas de seguridad de fila de base de datos (RLS) en Supabase impiden de forma absoluta a cualquier usuario ajeno al propietario leer los campos de `profiles.bienestar_data`.
-  * La consulta SQL del dashboard de RRHH B2B se realiza mediante funciones PL/pgSQL restringidas que solo devuelven conteos globales consolidados y anónimos (ej: "34 colaboradores han completado check-ins esta semana") cuando el número de participantes es superior a 5 (para evitar desanominación en empresas pequeñas).
-* **Prueba**: Intentar ejecutar un query de lectura sobre el campo `bienestar_data` de un perfil de tercero con un token JWT del administrador de la empresa. El motor de Supabase debe retornar un conjunto de resultados vacío.
+  * Políticas RLS estrictas en `profiles` (`auth.uid() = id`) combinadas con los triggers anti-escalación de `20261129000000_guard_privileged_profile_columns.sql`.
+  * Los endpoints `/api/company/*` (`tenancy.repository.js`) excluyen explícitamente `bienestar_data` de todas sus consultas `SELECT`.
 * **Estado**: Verificada.
 
 ---
