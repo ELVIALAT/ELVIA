@@ -166,7 +166,7 @@ export const RECURSOS_DEFAULT = RECURSOS_DEFAULT_BASE
 export const DOCS_LIST = [
   { id:'cv',          label:'CV Inicial con ELVIA',               link:'/cv-desde-cero',  Icon:FileMagnifyingGlass, nota:'Tu CV base, construido y optimizado paso a paso con el estándar premium Harvard.' },
   { id:'linkedin',    label:'LinkedIn actualizado y auditado',     link:'/linkedin-pro',   Icon:LinkedinLogo, target:'_blank', nota:'Perfil LinkedIn® analizado y optimizado con keywords de tu industria.' },
-  { id:'cv_vacante',  label:'CV adaptado a una vacante objetivo',  link:'/cv-vs-job',      Icon:MagnifyingGlass,    nota:'CV personalizado para una vacante de alto interés, con match > 70%.'        },
+  { id:'cv_vacante',  label:'CV adaptado a una vacante objetivo',  link:'/cv-vs-job',      Icon:MagnifyingGlass,    nota:'CV personalizado para una vacante de alto interés, con match ≥ 75%.'        },
   { id:'entrevista',  label:'Práctica de entrevista realizada',    link:'/entrevista',     Icon:Robot,              nota:'Al menos una simulación de entrevista completa con feedback de ELVIA.'       },
   { id:'carta',       label:'Carta de presentación lista',         link:null,              Icon:Notepad,            nota:'Carta personalizada para tu vacante objetivo. Redáctala con ayuda de ELVIA.' },
   { id:'referencias', label:'Referencias profesionales confirmadas',link:null,             Icon:CheckCircle,        nota:'Al menos 2 referencias avisadas y listas para ser contactadas.'             },

@@ -10,7 +10,7 @@ import { Kanban, Headphones, Trash } from '@phosphor-icons/react'
 import BarraEtapas, { ETAPAS, ETAPA_PERDIDA, colorEtapa, formatFechaCorta } from '../components/pipeline/BarraEtapas'
 
 const badgeScore = (score) => {
-  if (score >= 70) return 'bg-green-100 text-green-700 border-green-200'
+  if (score >= 75) return 'bg-green-100 text-green-700 border-green-200'
   if (score >= 50) return 'bg-amber-100 text-amber-700 border-amber-200'
   return 'bg-red-100 text-red-600 border-red-200'
 }
@@ -264,7 +264,13 @@ const exportarExcel = (vacantes) => {
     ]
   })
 
-  const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n')
+  const escapeCsvCell = (val) => {
+    const raw = String(val ?? '').replace(/\r?\n/g, ' ')
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+    return `"${safe.replace(/"/g, '""')}"`
+  }
+
+  const csv = [headers, ...rows].map(r => r.map(escapeCsvCell).join(',')).join('\n')
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
   const url  = URL.createObjectURL(blob)
   const a    = document.createElement('a')
@@ -400,7 +406,7 @@ export default function Pipeline() {
         </div>
       </div>
 
-      {!loading && activas.length > 0 && (
+      {!loading && vacantes.length > 0 && (
         <div className="mb-6 flex gap-2 flex-wrap">
           {/* Todas las activas */}
           <button

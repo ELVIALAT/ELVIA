@@ -605,7 +605,6 @@ const optimizarResumenController = async (req, res, next) => {
     return res.json({
       optimizado: texto,
       exito: false,
-      error: err.message,
       mensaje: 'Servicio de IA temporalmente indisponible'
     });
   }
@@ -632,7 +631,7 @@ const fusionarResumenController = async (req, res) => {
   } catch (err) {
     console.error('[Controller] Error en fusionarResumen:', err.message);
     return res.status(500).json({
-      error: err.message,
+      error: 'No pudimos fusionar el resumen. Intenta de nuevo en un momento.',
       mensaje: 'No pudimos fusionar el resumen. Intenta de nuevo en un momento.'
     });
   }

@@ -50,7 +50,7 @@ const getWaitlistEmailTemplate = (nombre, situacion, referralLink) => {
   return `
     <div style="${baseStyles}">
       <div style="text-align: center; margin-bottom: 32px;">
-        <img src="https://elvia.lat/elvia-logo-transparent.png" alt="ELVIA Logo" style="width: 140px; height: auto;" />
+        <img src="${(process.env.FRONTEND_URL || 'https://www.elvia.lat').replace(/\/+$/, '')}/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA® Logo" style="width: 140px; height: auto;" />
       </div>
 
       <h2 style="color: #E8541A;">¡Hola ${nombre_escaped}! ${template.emoji}</h2>

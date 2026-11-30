@@ -86,7 +86,7 @@ router.post('/knowledge/upload', auth, requireRole('super_admin'), upload.single
     res.json({ ok: true, message: `Documento procesado. ${insertCount} fragmentos agregados a la IA.` })
   } catch (err) {
     console.error('[KnowledgeUpload] ERROR CRÍTICO:', err)
-    res.status(500).json({ error: `Error procesando el documento: ${err.message}` })
+    res.status(500).json({ error: 'Error interno procesando el documento.' })
   }
 })
 
