@@ -26,6 +26,7 @@ export function useCompanyAdmin() {
   const [allowlist, setAllowlist]   = useState([])
   const [dashboard, setDashboard]   = useState({ stats: {} })
   const [loading, setLoading]       = useState(true)
+  const [accessError, setAccessError] = useState(null) // { code, message }
   const [showInviteModal, setShowInviteModal] = useState(false)
   const [showCsvModal, setShowCsvModal] = useState(false)
 
@@ -47,6 +48,7 @@ export function useCompanyAdmin() {
   const fetchAll = useCallback(async () => {
     if (!session?.access_token) return
     setLoading(true)
+    setAccessError(null)
     const headers = { Authorization: `Bearer ${session.access_token}` }
     try {
       const [profileRes, usersRes, invRes, dashRes, alRes] = await Promise.all([
@@ -63,6 +65,26 @@ export function useCompanyAdmin() {
         dashRes.json().catch(() => ({})),
         alRes.json().catch(() => ({})),
       ])
+
+      // Detectar bloqueos de acceso (MFA_REQUIRED, COMPANY_INACTIVE, MISSING_TENANT_CONTEXT, 403/400)
+      const responses = [
+        [profileRes, pJson],
+        [usersRes, uJson],
+        [invRes, iJson],
+        [dashRes, dJson],
+        [alRes, alJson],
+      ]
+      const blocked = responses.find(([r]) => r.status === 403 || r.status === 400 || r.status === 401)
+      if (blocked) {
+        const [r, body] = blocked
+        setAccessError({
+          status: r.status,
+          code: body.code || (r.status === 403 ? 'ACCESS_DENIED' : 'REQUEST_ERROR'),
+          message: body.error || 'No fue posible validar tu acceso al portal corporativo.',
+        })
+        return
+      }
+
       if (pJson.company)     setCompany(pJson.company)
       if (uJson.users)       setUsers(uJson.users)
       if (iJson.invitations) setInvitations(iJson.invitations)
@@ -158,7 +180,7 @@ export function useCompanyAdmin() {
   // ── API expuesto por context ─────────────────────────────────────────────────
   return {
     // gating / loading
-    authLoading, loading,
+    authLoading, loading, accessError,
     // navegación de tabs
     tab, setTab,
     // datos

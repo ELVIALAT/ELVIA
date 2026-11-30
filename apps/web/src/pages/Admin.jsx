@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@supabase/supabase-js'
-import { ArrowRight, CircleNotch, Cpu, Envelope, Lock, Warning } from '@phosphor-icons/react'
+import { ArrowRight, CircleNotch, Cpu, Envelope, Lock, ShieldCheck, Warning } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'framer-motion'
 
 // Layout & Components
@@ -42,6 +42,8 @@ const AdminLogin = ({ onLogin }) => {
   const [password, setPassword] = useState('')
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
+  const [mfaStep, setMfaStep]   = useState(null) // null | { factorId, challengeId, userObj }
+  const [mfaCode, setMfaCode]   = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -54,7 +56,7 @@ const AdminLogin = ({ onLogin }) => {
     if (adminErr) {
       console.error('Supabase RLS/Query Error:', adminErr);
       await db.auth.signOut()
-      setError(`Error de base de datos: ${adminErr.message}`)
+      setError('No fue posible verificar permisos de administrador.')
       setLoading(false)
       return
     }
@@ -64,7 +66,46 @@ const AdminLogin = ({ onLogin }) => {
       setLoading(false)
       return
     }
+
+    // Si el Super Admin tiene TOTP enrolado, exigir verificación aal2 antes de abrir el panel
+    const { data: aalData } = await db.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (aalData?.nextLevel === 'aal2' && aalData?.currentLevel !== 'aal2') {
+      const { data: factors } = await db.auth.mfa.listFactors()
+      const verified = factors?.totp?.find(f => f.status === 'verified')
+      if (verified) {
+        const { data: ch, error: chErr } = await db.auth.mfa.challenge({ factorId: verified.id })
+        if (chErr || !ch) {
+          await db.auth.signOut()
+          setError('No fue posible iniciar la verificación 2FA.')
+          setLoading(false)
+          return
+        }
+        setMfaStep({ factorId: verified.id, challengeId: ch.id, userObj: { ...data.user, ...adminUser } })
+        setLoading(false)
+        return
+      }
+    }
+
     onLogin({ ...data.user, ...adminUser })
+    setLoading(false)
+  }
+
+  const handleMfaSubmit = async (e) => {
+    e.preventDefault()
+    if (!mfaStep || mfaCode.length !== 6) return
+    setError('')
+    setLoading(true)
+    const { error: verErr } = await db.auth.mfa.verify({
+      factorId: mfaStep.factorId,
+      challengeId: mfaStep.challengeId,
+      code: mfaCode,
+    })
+    if (verErr) {
+      setError('Código 2FA inválido o expirado.')
+      setLoading(false)
+      return
+    }
+    onLogin(mfaStep.userObj)
     setLoading(false)
   }
 
@@ -85,10 +126,49 @@ const AdminLogin = ({ onLogin }) => {
             />
           </div>
           <h1 className="text-white text-4xl font-black tracking-tighter uppercase italic">ADMIN <span className="text-indigo-500">CENTER</span></h1>
-          <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.3em] mt-2 italic">B2C Operations</p>
+          <p className="text-[10px] text-slate-500 font-black uppercase tracking-[0.3em] mt-2 italic">ELVIA® Operations</p>
         </div>
 
         <div className="bg-[#111827]/80 backdrop-blur-xl border border-slate-800 rounded-[2.5rem] p-10 shadow-2xl">
+          {mfaStep ? (
+            <form onSubmit={handleMfaSubmit} className="space-y-6">
+              <div className="flex items-center gap-3 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl p-4">
+                <ShieldCheck size={20} className="text-indigo-400 shrink-0" weight="duotone" />
+                <p className="text-[11px] text-indigo-200 font-semibold leading-snug">
+                  Ingresa el código de 6 dígitos de tu app autenticadora para completar el acceso Super Admin.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest italic ml-1">Código 2FA (TOTP)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={mfaCode}
+                  onChange={e => setMfaCode(e.target.value.replace(/\D/g, ''))}
+                  className="w-full bg-slate-950/50 border border-slate-800 rounded-2xl px-6 py-4 text-center font-mono tracking-[0.4em] text-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 font-bold"
+                  placeholder="000000"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  required
+                />
+              </div>
+              {error && (
+                <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-4 flex items-center gap-3">
+                  <Warning size={18} className="text-rose-500 shrink-0" />
+                  <p className="text-[10px] font-black text-rose-500 uppercase tracking-widest">{error}</p>
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={loading || mfaCode.length !== 6}
+                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-black uppercase tracking-widest py-5 rounded-2xl transition-all shadow-xl shadow-indigo-900/40 flex items-center justify-center gap-3 italic text-[11px]"
+              >
+                {loading ? <CircleNotch size={18} className="animate-spin" /> : <ShieldCheck size={18} weight="bold" />}
+                {loading ? 'Verificando...' : 'Verificar 2FA'}
+              </button>
+            </form>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
               <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest italic ml-1">Protocolo de Identidad</label>
@@ -101,7 +181,7 @@ const AdminLogin = ({ onLogin }) => {
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   className="w-full bg-slate-950/50 border border-slate-800 rounded-2xl pl-12 pr-6 py-4 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 font-bold transition-all"
-                  placeholder="admin@elvia.ai"
+                  placeholder="superadmin@elvia.lat"
                   required
                 />
               </div>
@@ -140,9 +220,10 @@ const AdminLogin = ({ onLogin }) => {
               {loading ? 'Validando...' : 'Iniciar Sesión'}
             </button>
           </form>
+          )}
         </div>
         
-        <p className="mt-8 text-center text-[10px] text-slate-600 font-bold uppercase tracking-[0.2em] italic">© 2026 ELVIA SYSTEM | B2C ADMIN</p>
+        <p className="mt-8 text-center text-[10px] text-slate-600 font-bold uppercase tracking-[0.2em] italic">© 2026 ELVIA® SYSTEM | ENTERPRISE ADMIN</p>
       </div>
     </div>
   )

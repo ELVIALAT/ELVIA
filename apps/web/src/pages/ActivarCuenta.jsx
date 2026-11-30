@@ -47,6 +47,8 @@ export default function ActivarCuenta() {
   const [exito, setExito]             = useState(false)
   const [tokenValido, setTokenValido] = useState(false)
   const [tokenExpirado, setTokenExpirado] = useState(false)
+  const [sinEnlace, setSinEnlace] = useState(false)
+  const [wasCompanyAdmin, setWasCompanyAdmin] = useState(false)
   const [candidateName, setCandidateName] = useState('')
   const [turnstileToken, setTurnstileToken] = useState(null)
   const turnstileRef = useRef(null)
@@ -95,8 +97,11 @@ export default function ActivarCuenta() {
         if (session) {
           setTokenValido(true)
           const meta = session.user?.user_metadata || {}
-          const name = [meta.nombre1, meta.apellido1].filter(Boolean).join(' ').trim()
+          const name = [meta.nombre1 || meta.nombre, meta.apellido1 || meta.apellido].filter(Boolean).join(' ').trim()
           if (name) setCandidateName(name)
+        } else {
+          // Evita spinner infinito cuando llegan desde "Activar mi cuenta" sin enlace de correo
+          setSinEnlace(true)
         }
       }
     }
@@ -153,6 +158,10 @@ export default function ActivarCuenta() {
     } catch (e) {
       console.warn('[activar] confirm-activation no crítico:', e.message)
     }
+
+    // Capturar si el usuario activado es company_admin antes de signOut (limpia perfil)
+    const activatedAsHr = Boolean(isCompanyAdmin)
+    setWasCompanyAdmin(activatedAsHr)
 
     // CRÍTICO: cerrar sesión + limpiar estado de recovery.
     // Esto rompe el cordón umbilical con AuthContext y garantiza que el siguiente
@@ -240,11 +249,16 @@ export default function ActivarCuenta() {
             con tu correo y la contraseña que acabas de crear.
           </p>
           <button
-            onClick={() => navigate(`/${sectorPath}/${slug}/login?activated=1`, { replace: true })}
+            onClick={() => navigate(
+              wasCompanyAdmin
+                ? `/${sectorPath}/${slug}/hr?activated=1`
+                : `/${sectorPath}/${slug}/login?activated=1`,
+              { replace: true }
+            )}
             className="w-full py-3.5 text-sm font-bold text-white rounded-xl shadow-sm hover:opacity-90 active:scale-[0.98] transition-all"
             style={{ backgroundColor: primary }}
           >
-            Iniciar sesión
+            {wasCompanyAdmin ? 'Ir al portal HR' : 'Iniciar sesión'}
           </button>
         </div>
       </div>
@@ -286,7 +300,24 @@ export default function ActivarCuenta() {
             </p>
           </div>
 
-          {!tokenValido ? (
+          {sinEnlace && !tokenValido ? (
+            <div className="bg-gray-50 border border-gray-200 rounded-2xl p-6 text-center space-y-4">
+              <p className="text-sm text-gray-600 leading-relaxed">
+                Para activar tu cuenta necesitas abrir el <strong>enlace personal de activación</strong> que enviamos a tu correo electrónico.
+              </p>
+              <p className="text-xs text-gray-500">
+                ¿No lo encuentras? Revisa tu carpeta de spam o solicita a tu equipo de Recursos Humanos que te reenvíe la invitación.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate(`/${sectorPath}/${slug}/login`)}
+                className="w-full py-3 text-sm font-bold text-white rounded-xl hover:opacity-90 transition-opacity"
+                style={{ backgroundColor: primary }}
+              >
+                Ya activé mi cuenta · Iniciar sesión
+              </button>
+            </div>
+          ) : !tokenValido ? (
             <div className="flex flex-col items-center gap-3 py-8 text-center">
               <div className="w-7 h-7 border-2 border-gray-200 border-t-gray-500 rounded-full animate-spin" />
               <p className="text-sm text-gray-400">Verificando enlace de activación…</p>

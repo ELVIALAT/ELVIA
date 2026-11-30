@@ -85,7 +85,7 @@ async function uploadLogo(companyId, file, which, actorUserId) {
   const { error: upErr } = await repo.uploadLogo(path, file.buffer, file.mimetype)
   if (upErr) {
     console.error('[Admin] Logo upload:', upErr.message)
-    throw new DomainError(500, 'LOGO_UPLOAD_FAILED', 'Error subiendo logo: ' + upErr.message)
+    throw new DomainError(500, 'LOGO_UPLOAD_FAILED', 'No se pudo subir el logo de la empresa')
   }
 
   const logoUrl = repo.getLogoPublicUrl(path)
@@ -123,12 +123,15 @@ async function createTenant(body, actorUserId) {
     logo_url, primary_color = '#0066FF', secondary_color = '#0D1B2A', accent_color = '#00D4FF',
     hero_title, hero_subtitle, welcome_message,
     branding_mode = 'cobranded', show_program_badge = true, program_badge_text,
-    allowed_email_domain, require_allowlist = false, require_invite = false,
+    allowed_email_domain, require_allowlist = false, require_invite = false, require_mfa = false,
     hr_nombre, hr_email, hr_apellido = '',
   } = body
 
   if (!ALLOWED_BRANDING_MODES.includes(branding_mode)) {
     throw new DomainError(400, 'INVALID_BRANDING_MODE', 'branding_mode inválido')
+  }
+  if (!ALLOWED_SECTORS.includes(sector)) {
+    throw new DomainError(400, 'INVALID_SECTOR', 'sector inválido')
   }
   if (!nombre || !slug || !hr_nombre || !hr_email) {
     throw new DomainError(400, 'MISSING_FIELDS', 'nombre, slug, hr_nombre y hr_email son requeridos')
@@ -160,7 +163,7 @@ async function createTenant(body, actorUserId) {
       show_program_badge,
       program_badge_text: program_badge_text || null,
       allowed_email_domain: allowed_email_domain || null,
-      require_allowlist, require_invite,
+      require_allowlist, require_invite, require_mfa: Boolean(require_mfa),
       is_active: true, is_template: false,
       created_by: actorUserId,
     })
@@ -174,7 +177,8 @@ async function createTenant(body, actorUserId) {
     })
     if (authErr) {
       await repo.deleteCompany(company.id).catch(() => {})
-      throw new DomainError(500, 'HR_AUTH_FAILED', `Error creando usuario HR: ${authErr.message}`)
+      console.error('[Admin/Tenants] createHrAuthUser falló:', authErr.code || authErr.name || 'auth_error')
+      throw new DomainError(500, 'HR_AUTH_FAILED', 'No se pudo crear el usuario administrador HR')
     }
     hrUserId = authUser.user.id
 
@@ -193,21 +197,29 @@ async function createTenant(body, actorUserId) {
     } catch (profileErr) {
       await repo.deleteAuthUser(hrUserId).catch(() => {})
       await repo.deleteCompany(company.id).catch(() => {})
-      throw new DomainError(500, 'HR_PROFILE_FAILED', `Error creando perfil HR: ${profileErr.message}`)
+      console.error('[Admin/Tenants] upsertHrProfile falló:', profileErr.code || profileErr.name || 'profile_error')
+      throw new DomainError(500, 'HR_PROFILE_FAILED', 'No se pudo crear el perfil administrador HR')
     }
 
-    // 4. Recovery link para que el HR setee su contraseña.
-    const frontendUrl = process.env.FRONTEND_URL || 'https://elvia.lat'
-    const hrUrl = `${frontendUrl}/empresas/${slug}/hr`
-    const { data: linkData, error: linkErr } = await repo.generateRecoveryLink(hr_email, `${frontendUrl}/reset-password`)
+    // 4. Recovery link co-brandeado para que el HR active su contraseña.
+    const frontendUrl = process.env.FRONTEND_URL || 'https://www.elvia.lat'
+    const sectorPath = sector === 'university' ? 'universidades' : 'empresas'
+    const hrUrl = `${frontendUrl}/${sectorPath}/${slug}/hr`
+    const activateUrl = `${frontendUrl}/${sectorPath}/${slug}/activar`
+    const { data: linkData, error: linkErr } = await repo.generateRecoveryLink(hr_email, activateUrl)
     if (linkErr) {
-      console.error('[Admin/Tenants] generateLink falló:', linkErr.message)
+      console.error('[Admin/Tenants] generateLink falló:', linkErr.code || linkErr.name || 'link_error')
     }
-    const setupLink = linkData?.properties?.action_link || `${frontendUrl}/reset-password`
+    const setupLink = linkData?.properties?.action_link || activateUrl
 
-    // 5. Email de bienvenida (no bloqueante) — incluye magic link, NO la password.
-    sendHRWelcomeEmail(hr_email, { hrNombre: hr_nombre, companyName: nombre, hrUrl, setupLink })
-      .catch(e => console.error('[Admin/Tenants] Email HR no enviado:', e.message))
+    // 5. Email de bienvenida — incluye magic link de activación, NO la password.
+    let emailSent = true
+    try {
+      await sendHRWelcomeEmail(hr_email, { hrNombre: hr_nombre, companyName: nombre, hrUrl, setupLink })
+    } catch (e) {
+      emailSent = false
+      console.error('[Admin/Tenants] Email HR no enviado:', e.code || e.name || 'email_error')
+    }
 
     // 6. Audit log.
     await logAudit(supabaseAdmin, {
@@ -216,15 +228,15 @@ async function createTenant(body, actorUserId) {
       action: 'tenant_created',
       entity: 'companies',
       entity_id: company.id,
-      metadata: { slug, hr_email, sector, plan },
+      metadata: { slug, sector, plan, require_mfa: Boolean(require_mfa), email_sent: emailSent },
     })
 
-    console.log(`[Admin] Tenant "${slug}" creado por ${actorUserId}. HR: ${hr_email}`)
-    return { company, hr_email, hr_url: hrUrl }
+    console.log(`[Admin] Tenant "${slug}" creado por ${actorUserId} (email_sent=${emailSent})`)
+    return { company, hr_email, hr_url: hrUrl, email_sent: emailSent }
   } catch (err) {
     if (err instanceof DomainError) throw err
     console.error('[Admin/Tenants] Error:', err.message)
-    throw new DomainError(500, 'TENANT_CREATE_FAILED', err.message)
+    throw new DomainError(500, 'TENANT_CREATE_FAILED', 'No se pudo crear la empresa cliente')
   }
 }
 

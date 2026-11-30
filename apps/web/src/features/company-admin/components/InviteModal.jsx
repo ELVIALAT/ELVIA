@@ -15,7 +15,7 @@ export default function InviteModal({ onClose, onSubmit, primary }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!email) return
+    if (!email.trim() || !nombre.trim()) return
     setLoading(true)
     await onSubmit(email.trim(), nombre.trim(), apellido.trim(), parseInt(licenseDays, 10) || 90)
     setLoading(false)
@@ -40,9 +40,9 @@ export default function InviteModal({ onClose, onSubmit, primary }) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">Primer nombre</label>
+              <label className="block text-xs font-semibold text-gray-700 mb-1.5">Primer nombre *</label>
               <input
-                type="text" value={nombre} onChange={e => setNombre(e.target.value)}
+                type="text" value={nombre} onChange={e => setNombre(e.target.value)} required
                 placeholder="Ej: María"
                 className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2"
                 style={{ '--tw-ring-color': `${primary}40` }}
@@ -84,7 +84,7 @@ export default function InviteModal({ onClose, onSubmit, primary }) {
               className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-700 text-sm font-semibold hover:bg-gray-50">
               Cancelar
             </button>
-            <button type="submit" disabled={loading || !email}
+            <button type="submit" disabled={loading || !email.trim() || !nombre.trim()}
               className="flex-1 py-3 rounded-xl text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity"
               style={{ background: primary }}>
               {loading ? 'Enviando...' : 'Enviar invitación'}

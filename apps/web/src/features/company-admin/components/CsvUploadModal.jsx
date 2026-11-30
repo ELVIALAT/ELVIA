@@ -35,7 +35,7 @@ export default function CsvUploadModal({ onClose, onSubmit, primary, defaultCoho
         apellido:     headers.indexOf('apellido'),
         cohort:       headers.indexOf('cohort'),
         area:         headers.indexOf('area'),
-        cargo_actual: headers.findIndex(h => h === 'cargoactual' || h === 'cargo'),
+        cargo_actual: headers.findIndex(h => h === 'cargo_actual' || h === 'cargoactual' || h === 'cargo'),
         license_days: headers.findIndex(h => h === 'licensedays' || h === 'diaslicencia' || h === 'dias' || h === 'licencia' || h === 'license_days' || h === 'dias_licencia'),
       }
 

@@ -14,31 +14,41 @@ async function authenticate(token) {
   return { user: data.user }
 }
 
-// Resuelve el contexto admin de un usuario (réplica fiel de la lógica que vivía
-// inline en requireAdmin):
-//   1. administrators → super_admin (global).
-//   2. profiles → role + company_id (B2B); si tiene company_id, resuelve si la
-//      empresa exige MFA.
-// Devuelve { role, companyId, profile, mfaRequired }. role=null ⇒ sin acceso.
-async function resolveAdminContext(db, userId) {
-  // 1. ¿super_admin en administrators?
+// Roles permitidos vía fallback de profiles. `super_admin` SOLO puede otorgarse
+// desde un registro activo en `administrators` (jamás desde profiles.role).
+const PROFILE_ALLOWED_ROLES = new Set(['company_admin', 'user'])
+
+// Resuelve el contexto admin de un usuario:
+//   1. administrators (is_active=true) → super_admin (global).
+//   2. profiles → únicamente `company_admin` o `user`; si tiene company_id,
+//      resuelve estado operativo + require_mfa de la empresa.
+// Devuelve { role, companyId, profile, mfaRequired, [companyActive] }. role=null ⇒ sin acceso.
+async function resolveAdminContext(db, userId, { adminDb = null } = {}) {
+  // 1. ¿super_admin activo en administrators?
   const { data: adminRecord, error: adminError } = await repo.getAdministratorRole(db, userId)
-  if (!adminError && adminRecord && adminRecord.role === 'super_admin') {
+  if (!adminError && adminRecord && adminRecord.role === 'super_admin' && adminRecord.is_active !== false) {
     return { role: 'super_admin', companyId: null, profile: adminRecord, mfaRequired: false }
   }
 
-  // 2. Fallback a profiles (company_admin / user).
+  // 2. Fallback a profiles (únicamente company_admin / user).
   const { data: userProfile, error } = await repo.getProfileRole(db, userId)
   if (!error && userProfile) {
+    if (!PROFILE_ALLOWED_ROLES.has(userProfile.role)) {
+      return { role: null, companyId: null, profile: null, mfaRequired: false }
+    }
     let mfaRequired = false
+    let companyActive = true
     if (userProfile.company_id) {
-      mfaRequired = await repo.getCompanyRequiresMfa(db, userProfile.company_id)
+      const state = await repo.getCompanyAccessState(db, userProfile.company_id, adminDb)
+      mfaRequired = state.mfaRequired
+      companyActive = state.isActive
     }
     return {
       role: userProfile.role,
       companyId: userProfile.company_id,
       profile: userProfile,
       mfaRequired,
+      companyActive,
     }
   }
 

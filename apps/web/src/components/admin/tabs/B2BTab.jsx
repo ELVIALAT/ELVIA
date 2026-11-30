@@ -41,7 +41,7 @@ const INITIAL_DATA = {
   logo_url: '', primary_color: '#0066FF', secondary_color: '#0D1B2A', accent_color: '#00D4FF',
   hero_title: '', welcome_message: '',
   branding_mode: 'cobranded', show_program_badge: true, program_badge_text: '',
-  allowed_email_domain: '', require_allowlist: false, require_invite: false,
+  allowed_email_domain: '', require_allowlist: false, require_invite: false, require_mfa: true,
   hr_nombre: '', hr_apellido: '', hr_email: '',
 }
 
@@ -78,18 +78,22 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
 
   const checkSlug = async () => {
     const slug = data.slug.trim()
-    if (!slug) return
-    if (!/^[a-z0-9-]{2,60}$/.test(slug)) { setSlugStatus('invalid'); return }
+    if (!slug) return false
+    if (!/^[a-z0-9-]{2,60}$/.test(slug)) { setSlugStatus('invalid'); return false }
     setSlugStatus('checking')
     try {
       const { data: { session } } = await db.auth.getSession()
       const res = await fetch(`${API_URL}/api/admin/tenants/check-slug/${slug}`, {
         headers: { Authorization: `Bearer ${session.access_token}` }
       })
-      const json = await res.json()
-      setSlugStatus(json.available ? 'available' : 'taken')
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) { setSlugStatus(null); toast.error(json.error || 'No se pudo verificar el slug'); return false }
+      const available = Boolean(json.available)
+      setSlugStatus(available ? 'available' : 'taken')
+      return available
     } catch {
       setSlugStatus(null)
+      return false
     }
   }
 
@@ -155,9 +159,11 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
         <div>
           <label className={labelCls}>Slug (URL identificador) *</label>
           <div className="relative">
-            <span className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-600 text-xs font-bold select-none">elvia.lat/empresas/</span>
+            <span className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-600 text-xs font-bold select-none">
+              elvia.lat/{data.sector === 'university' ? 'universidades' : 'empresas'}/
+            </span>
             <input type="text" value={data.slug} onChange={handleSlugChange} onBlur={checkSlug}
-              className={`${inputCls} pl-[152px]`} placeholder="telefonica" />
+              className={`${inputCls} ${data.sector === 'university' ? 'pl-[182px]' : 'pl-[152px]'}`} placeholder="empresa-latam" />
             <div className="absolute right-4 top-1/2 -translate-y-1/2"><SlugStatusIcon /></div>
           </div>
           {slugStatus === 'taken'   && <p className="text-rose-400 text-[10px] font-bold mt-1 ml-1">Slug en uso — elige otro</p>}
@@ -345,6 +351,12 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
               desc: 'Solo candidatos con link de invitación activo pueden acceder',
               icon: EnvelopeSimple,
             },
+            {
+              field: 'require_mfa',
+              label: 'Requerir MFA (2FA) para HR Admin',
+              desc: 'Exige autenticador TOTP para ingresar al portal corporativo (recomendado Enterprise)',
+              icon: ShieldCheck,
+            },
           ].map(({ field, label, desc, icon: Icon }) => (
             <label key={field}
               className="flex items-start gap-4 p-4 rounded-2xl border border-slate-800 hover:border-indigo-500/30 cursor-pointer transition-colors">
@@ -389,10 +401,10 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
         <div className="bg-indigo-500/5 border border-indigo-500/20 rounded-2xl p-4">
           <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">¿Qué pasa al crear?</p>
           <p className="text-xs text-slate-400">
-            Se creará una cuenta con rol <span className="text-indigo-400 font-bold">company_admin</span> y se enviará un email con contraseña temporal al gestor HR. La URL de acceso será:
+            Se creará una cuenta con rol <span className="text-indigo-400 font-bold">company_admin</span> y se enviará un correo con enlace seguro de activación al gestor HR (sin contraseñas en texto plano). La URL de acceso será:
           </p>
           <p className="text-xs font-mono text-indigo-300 mt-2">
-            elvia.lat/empresas/<span className="text-white">{data.slug || 'slug'}</span>/hr
+            www.elvia.lat/{data.sector === 'university' ? 'universidades' : 'empresas'}/<span className="text-white">{data.slug || 'slug'}</span>/hr
           </p>
         </div>
 
@@ -448,8 +460,11 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
               <Copy size={14} />
             </button>
           </div>
-          <p className="text-[10px] text-slate-500">
-            Se envió email de bienvenida con contraseña temporal a <span className="text-white">{data.hr_email}</span>
+          <p className={`text-[10px] ${result.email_sent === false ? 'text-amber-400' : 'text-slate-500'}`}>
+            {result.email_sent === false
+              ? <>Tenant creado, pero el correo de activación a <span className="text-white">{data.hr_email}</span> no pudo enviarse. Verifica Resend o solicita recuperación desde el portal HR.</>
+              : <>Se envió un enlace seguro de activación a <span className="text-white">{data.hr_email}</span>.</>
+            }
           </p>
         </div>
       </div>
@@ -530,8 +545,14 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
               )}
               {step < 4 ? (
                 <button
-                  onClick={() => { if (step === 1 && slugStatus === null) checkSlug().then(() => setTimeout(() => setStep(s => s + 1), 300)); else setStep(s => s + 1) }}
-                  disabled={!canNext()}
+                  onClick={async () => {
+                    if (step === 1) {
+                      const ok = slugStatus === 'available' ? true : await checkSlug()
+                      if (!ok) return
+                    }
+                    setStep(s => s + 1)
+                  }}
+                  disabled={!canNext() || slugStatus === 'checking'}
                   className="flex-1 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-black uppercase tracking-widest py-4 rounded-2xl transition-all text-[11px] italic">
                   Siguiente →
                 </button>
@@ -558,18 +579,27 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
 const B2BTab = ({ db, API_URL }) => {
   const [companies, setCompanies]     = useState([])
   const [loading, setLoading]         = useState(true)
+  const [fetchError, setFetchError]   = useState('')
   const [showWizard, setShowWizard]   = useState(false)
 
   const fetchCompanies = useCallback(async () => {
     try {
       setLoading(true)
+      setFetchError('')
       const { data: { session } } = await db.auth.getSession()
       const res = await fetch(`${API_URL}/api/admin/companies`, {
-        headers: { Authorization: `Bearer ${session.access_token}` }
+        headers: { Authorization: `Bearer ${session?.access_token}` }
       })
-      const json = await res.json()
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        const msg = json.error || `Error ${res.status} al cargar alianzas`
+        setFetchError(msg)
+        toast.error(msg)
+        return
+      }
       setCompanies(json.companies || [])
     } catch {
+      setFetchError('Error al sincronizar alianzas')
       toast.error('Error al sincronizar alianzas')
     } finally {
       setLoading(false)
@@ -641,7 +671,13 @@ const B2BTab = ({ db, API_URL }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/50">
-              {companies.length === 0 && !loading ? (
+              {fetchError && !loading ? (
+                <tr>
+                  <td colSpan={5} className="px-10 py-16 text-center text-rose-400 text-xs font-bold">
+                    {fetchError}
+                  </td>
+                </tr>
+              ) : companies.length === 0 && !loading ? (
                 <tr>
                   <td colSpan={5} className="px-10 py-24 text-center text-slate-600 text-[10px] font-black uppercase tracking-widest">
                     No hay alianzas registradas — crea el primer tenant

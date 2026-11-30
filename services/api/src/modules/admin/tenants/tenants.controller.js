@@ -47,8 +47,7 @@ async function checkSlug(req, res) {
     const result = await service.checkSlug(req.params.slug)
     res.json(result)
   } catch (err) {
-    // El original devolvía 500 con err.message crudo aquí.
-    res.status(500).json({ error: err.message })
+    sendError(res, err, 'Error validando disponibilidad del slug')
   }
 }
 

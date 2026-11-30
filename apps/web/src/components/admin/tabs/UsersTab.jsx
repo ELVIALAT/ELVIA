@@ -426,7 +426,7 @@ const DetailItem = ({ label, value, isBadge, color }) => (
 const EditUserModal = ({ user, onClose, onSave }) => {
   const [formData, setFormData] = useState({
     plan: user.plan || 'free',
-    role: user.role || 'usuario',
+    role: user.role === 'usuario' ? 'user' : (user.role || 'user'),
     suspended: !!user.suspended
   })
   const [loading, setLoading] = useState(false)
@@ -475,7 +475,7 @@ const EditUserModal = ({ user, onClose, onSave }) => {
               onChange={e => setFormData({ ...formData, role: e.target.value })}
               className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-6 py-4 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 font-black uppercase italic"
             >
-              <option value="usuario">USUARIO ESTÁNDAR</option>
+              <option value="user">USUARIO ESTÁNDAR</option>
               <option value="super_admin">ADMIN MAESTRO</option>
               <option value="company_admin">ADMIN EMPRESA</option>
             </select>
