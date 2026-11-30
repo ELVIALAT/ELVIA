@@ -1,6 +1,6 @@
 # Documentación de Gobierno y Casos de Uso — Dashboard de Colaborador B2B (V2)
 
-Este documento detalla la gobernanza técnica y funcional del **Dashboard de Colaborador B2B V2 (Ecosistema de Carrera & Bienestar Emocional)** de la plataforma ELVIA.
+Este documento detalla la gobernanza técnica y funcional del **Dashboard de Colaborador B2B V2 (Ecosistema de Carrera & Bienestar Emocional)** de la plataforma **ELVIA®**.
 
 ---
 
@@ -9,15 +9,15 @@ Este documento detalla la gobernanza técnica y funcional del **Dashboard de Col
 | Campo | Respuesta |
 | :--- | :--- |
 | **Módulo** | Dashboard Ejecutivo B2B & Bienestar Emocional del Colaborador (V2). |
-| **Responsabilidad** | **Qué resuelve**: Panel unificado de control de carrera para colaboradores corporativos. Permite ver el progreso estratégico de autoconocimiento, evaluar la salud mental durante la transición de carrera y medir la compatibilidad (Match) de su currículum frente al mercado.<br>**Qué NO resuelve**: Modificación directa del perfil corporativo de la empresa, descarga o alteración de bases de datos colectivas. |
+| **Responsabilidad** | **Qué resuelve**: Panel unificado de control de carrera para colaboradores corporativos (y programas universitarios). Permite ver el progreso estratégico de autoconocimiento (6 pilares), evaluar la salud mental durante la transición de carrera y medir la compatibilidad (Match) de su currículum frente al mercado.<br>**Qué NO resuelve**: Modificación directa del perfil corporativo de la empresa, descarga o alteración de bases de datos colectivas. |
 | **Usuarios** | Roles: `user` (Colaborador B2B / Candidato). |
 | **Casos de uso incluidos** | `UC-B2B-EMP-001`, `UC-B2B-EMP-002`. |
-| **Datos que toca** | `profiles.bienestar_data` (JSONB), `cv_results` (lectura de historial de match), `saved_jobs` (lectura de estatus de postulaciones). |
-| **Endpoints** | Lecturas/Escrituras directas mediante Supabase Client (`authService` y llamadas a base de datos de Supabase). |
-| **Reglas de negocio** | 1. Ocultar de manera estricta los créditos de IA para usuarios vinculados a un tenant corporativo B2B.<br>2. Habilitar la infografía de autoconocimiento en formato Harvard solo cuando el Grado de Autoconocimiento sea superior al 70%. |
-| **Dependencias** | Supabase JS SDK, Lucide/Phosphor Icons, `@phosphor-icons/react`. |
+| **Datos que toca** | `profiles.bienestar_data` (JSONB), `profiles.job_search_profile` (JSONB), `cv_results` (lectura de historial de match), `saved_jobs` (lectura de estatus de postulaciones). |
+| **Endpoints / Capa de Datos** | Encapsulados en `apps/web/src/features/dashboard/api.js` y `apps/web/src/features/wellbeing/api.js` (0 llamadas `supabase.from(...)` directas en `src/pages/`). |
+| **Reglas de negocio** | 1. **Modelo 100% B2B**: no existen contadores ni compras de créditos B2C; el acceso a las herramientas se gobierna por `featuresDesbloqueadas` (`progresoLaboral >= 100%` en `ProfileContext`).<br>2. La infografía visual del Proyecto Laboral se habilita al completar el avance requerido en los **6 pilares estratégicos** (`progresoLaboral.js`). |
+| **Dependencias** | Supabase JS SDK, `ProfileContext`, `TenantContext`, `@phosphor-icons/react`. |
 | **Riesgos** | Fatiga del usuario por completar encuestas emocionales continuas o desinterés en el autoconocimiento. |
-| **Definition of Done** | - El Gauge circular de Match renderiza a 85% por defecto si no existen análisis previos.<br>- Los check-ins diarios se almacenan y muestran cromáticamente con colores armónicos y accesibles. |
+| **Definition of Done** | - El Gauge circular de Match refleja análisis reales o estado inicial orientativo.<br>- Los check-ins diarios se almacenan en `profiles.bienestar_data` y muestran cromáticamente con colores armónicos y accesibles. |
 
 ---
 
@@ -27,23 +27,23 @@ Este documento detalla la gobernanza técnica y funcional del **Dashboard de Col
 * **ID**: `UC-B2B-EMP-001`
 * **Nombre**: Visualización de Dashboard Ejecutivo B2B y Progreso de Autoconocimiento.
 * **Actor principal**: `user` (Colaborador B2B).
-* **Actores secundarios**: Supabase DB.
-* **Objetivo**: Proveer al colaborador una visión 360° de su avance en el programa de transición laboral, destacando el co-branding institucional de su empresa.
-* **Precondiciones**: Usuario autenticado y vinculado a un tenant activo (ej: Telefónica).
+* **Actores secundarios**: Supabase DB (`features/dashboard/api.js`).
+* **Objetivo**: Proveer al colaborador una visión 360° de su avance en el programa de transición laboral, destacando el co-branding institucional de su organización (corporativa o universitaria).
+* **Precondiciones**: Usuario autenticado y vinculado a un tenant activo (`company_id`), con onboarding completado y `featuresDesbloqueadas = true` (`progresoLaboral >= 100%`).
 * **Flujo principal**:
   1. El Colaborador inicia sesión o accede a la ruta `/dashboard`.
-  2. El sistema detecta su contexto de tenant y carga la cabecera branded: *"operado por ELVIA · [Nombre de Empresa] Corporativo"* con el logo oficial de la empresa.
-  3. El sistema calcula en tiempo real el **Grado de Autoconocimiento** sumando los puntos acumulados en sus 5 Pilares Estratégicos (Mi Perfil, Autoconocimiento, Oferta de Valor, Semana Laboral, Recursos Activos).
-  4. Muestra un Dial circular SVG Premium de Match indicando su compatibilidad promedio contra vacantes objetivo (o un indicador simulado al 85% de target si aún no tiene análisis).
-  5. Habilita una campana con notificaciones ejecutivas personalizadas según los pilares que le falte completar.
+  2. El sistema detecta su contexto de tenant (`TenantContext`) y carga la cabecera según `branding_mode` (`cobranded`, `tenant_only` o `elvia_only`).
+  3. El sistema calcula en tiempo real el **Grado de Autoconocimiento** sumando los **6 Pilares Estratégicos** (`utils/progresoLaboral.js`): Mi Perfil (25%), Competencias/Autoconocimiento (15%), Horario Semanal (10%), Gastos/Recursos (10%), Oferta de Valor + Ikigai (30%) y Optimizador de CV (10%).
+  4. Muestra el resumen de compatibilidad contra vacantes objetivo (umbral Top Match `≥ 75%`) y acceso rápido a las herramientas de carrera (`LinkedIn® Pro`, `CV vs Vacante`, `Buscar Vacantes`, `Pipeline`, `Simulador de Entrevistas`).
+  5. Habilita notificaciones ejecutivas personalizadas según los hitos y pilares del candidato.
 * **Flujos alternos**:
-  * *Usuario sin tenant (B2C)*: El sistema renderiza la cabecera estándar de ELVIA Pro, habilita la visualización de créditos de IA restantes y oculta las referencias del tenant corporativo.
+  * *Progreso < 100%*: `FeatureLocked` guía al colaborador a completar su Gerente de Proyecto Laboral (`/proyecto-laboral`) para desbloquear `/dashboard` y las herramientas IA.
 * **Datos usados**: `perfil`, `jpData` (Career Project Data).
-* **Permisos**: Rol `user` o `company_admin`.
-* **Resultado esperado**: Renderizado responsivo del dashboard con cabecera premium y barra de progreso de autoconocimiento.
-* **Criterios de aceptación**: Hilos de carga en menos de 1.5s; el gauge circular se adapta perfectamente a dispositivos móviles.
-* **Eventos de auditoría**: Registro básico de sesión en logs.
-* **Pruebas mínimas**: Iniciar sesión con cuenta demo pre-aprobada y validar que el co-branding del partner aparezca al 100% y se oculten los créditos de IA.
+* **Permisos**: Rol `user` propietario (`auth.uid() = id`).
+* **Resultado esperado**: Renderizado responsivo del dashboard con co-branding y avance real de los 6 pilares.
+* **Criterios de aceptación**: Carga < 1.5s; adaptación móvil completa; 0 llamadas directas a `supabase.from(...)` en la página.
+* **Eventos de auditoría**: Registro básico de actividad de sesión sin PII.
+* **Pruebas mínimas**: Iniciar sesión con cuenta B2B de prueba y validar co-branding según `branding_mode` y ausencia de componentes de créditos/planes B2C.
 
 ---
 
@@ -81,11 +81,10 @@ Este documento detalla la gobernanza técnica y funcional del **Dashboard de Col
 * **Prueba**: Intentar consultar un registro de `cv_results` perteneciente a un colaborador utilizando el JWT del HR Admin. El sistema debe denegar el acceso.
 * **Estado**: Verificado.
 
-### 2. SEC-B2B-EMP-002: Ocultación de Créditos IA en B2B
-* **Declaración**: Si el usuario pertenece a una cohorte B2B (`perfil.company_id IS NOT NULL`), la interfaz del Dashboard debe omitir de forma absoluta el recuento y compra de créditos IA.
-* **Motivo**: Evitar confusión, ya que el coste de inferencia de IA en B2B está completamente cubierto de forma ilimitada por la corporación.
-* **Implementación**: Render condicional en frontend utilizando la variable reactiva `isB2B` provista por el `TenantContext`.
-* **Prueba**: Iniciar sesión como usuario B2B y verificar la ausencia de componentes de compra o contadores de saldo de créditos IA en el header y barra lateral.
+### 2. SEC-B2B-EMP-002: Gating Educativo y Protección de Columnas Privilegiadas
+* **Declaración**: El acceso a las herramientas de carrera se controla exclusivamente por el progreso del Gerente de Proyecto Laboral (`featuresDesbloqueadas` en `ProfileContext`), y un usuario `authenticated` jamás puede modificar sus columnas privilegiadas (`role`, `company_id`, `is_admin`, `suspended`, `plan`, contadores).
+* **Motivo**: Garantizar la metodología de acompañamiento B2B sin flujos B2C de venta de créditos y prevenir escalación de privilegios.
+* **Implementación**: `ProfileContext.jsx` + triggers PostgreSQL `20261129000000_guard_privileged_profile_columns.sql` (`ERRCODE 42501`).
 * **Estado**: Verificado.
 
 ---
@@ -101,10 +100,6 @@ Este documento detalla la gobernanza técnica y funcional del **Dashboard de Col
       "2026-05-26": {
         "emocion": "confiado",
         "timestamp": "2026-05-26T13:52:00Z"
-      },
-      "2026-05-25": {
-        "emocion": "ansioso",
-        "timestamp": "2026-05-25T11:30:00Z"
       }
     },
     "radar": {
@@ -123,14 +118,11 @@ Este documento detalla la gobernanza técnica y funcional del **Dashboard de Col
 
 ---
 
-## 🤖 Formato G: Interacción con IA en Dashboard de Colaborador
-* **Caso**: Generación de viñetas de experiencia profesional redactadas dinámicamente con estándar de acción Harvard.
-* **Proveedor/Modelo**: DeepSeek V3.
-* **Datos Enviados**: Historial laboral raw ingresado por el candidato.
-* **PII Incluida**: Nombres de empresas previas y puestos. (Mitigación: se sanitizan datos personales antes del envío al LLM).
-* **Prompt Base**: *"Eres un consultor de outplacement experto. Reescribe los siguientes logros profesionales bajo el formato STAR (Situación, Tarea, Acción, Resultado), utilizando verbos de acción fuertes y métricas cuantificables al inicio de cada viñeta, respetando estrictamente el formato de Harvard Business School..."*
-* **Validación Posterior**: El sistema realiza un análisis sintáctico en NodeJS para comprobar que la salida del LLM no contenga placeholders genéricos y cumpla el formato markdown plano requerido.
-* **Fallback**: Si falla la API de DeepSeek, la plataforma restaura el texto original del usuario y ofrece tips locales sin interrumpir el flujo.
+## 🤖 Formato G: Interacción con IA (Capa `platform/ai/`)
+* **Caso**: Las tareas asistidas por IA accesibles desde el ecosistema del colaborador (optimización Harvard, compatibilidad, LinkedIn® Pro, entrevista) se enrutan por la capa única `services/api/src/platform/ai/`.
+* **Proveedor/Modelo**: **Anthropic Claude** (`claude-sonnet-4-6` y `claude-haiku-4-5-20251001`) — **100% Claude en producción B2B** (`AI_NONPII_PROVIDER=claude`) con `piiLock: true` estructural y cero egreso a DeepSeek.
+* **Protección PII**: `sanitizarContactoAlucinado` (`platform/ai/shared/pii.js`) remueve correos, URLs y teléfonos no presentes en el CV fuente; `dailyCap` (AI Hard Cap) y ledger `ai_usage` sin almacenamiento de prompts ni PII.
+* **Fallback**: Ante indisponibilidad del proveedor, la plataforma devuelve mensaje genérico seguro (sin `err.message` crudo) y preserva los textos originales del usuario.
 
 ---
 
@@ -138,5 +130,5 @@ Este documento detalla la gobernanza técnica y funcional del **Dashboard de Col
 
 | ID | Riesgo | Severidad | Impacto | Probabilidad | Mitigación | Dueño | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RSK-EMP-01** | El usuario confunde el check-in emocional con un reporte obligatorio para RRHH. | Media | UX | Alta | Inclusión de un mensaje amigable con Phosphor Icon de candado detallando: *"Tus datos son 100% privados y encriptados, RRHH nunca los verá"*. | UX Lead | Mitigado |
-| **RSK-EMP-02** | Fuga accidental de datos a LLMs al enviar currículos completos. | Alta | Privacidad | Baja | Sanitización y anonimización de emails, teléfonos y nombres antes de enviar al endpoint de DeepSeek V3. | DevSecOps | Mitigado |
+| **RSK-EMP-01** | El usuario confunde el check-in emocional con un reporte obligatorio para RRHH. | Media | UX | Alta | Inclusión de mensaje explícito detallando privacidad y aislamiento: *"Tus datos son 100% privados y cifrados, RRHH nunca los verá"*. | UX Lead | Mitigado |
+| **RSK-EMP-02** | Fuga accidental de PII a proveedores de IA no autorizados o alucinación de datos de contacto. | Alta | Privacidad | Baja | `piiLock: true` + `AI_NONPII_PROVIDER=claude` (100% Anthropic Claude sin entrenamiento) + `sanitizarContactoAlucinado` + purga automática a 180 días. | DevSecOps | Mitigado |

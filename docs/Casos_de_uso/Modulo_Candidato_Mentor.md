@@ -1,6 +1,6 @@
 # Documentación de Gobierno y Casos de Uso — Mentor Experto 1-a-1
 
-Este documento detalla la gobernanza técnica y funcional del **Módulo Mentor Experto 1-a-1 (Expertos.jsx)** de la plataforma ELVIA.
+Este documento detalla la gobernanza técnica y funcional del **Módulo Mentor Experto 1-a-1 (`Expertos.jsx`)** de la plataforma **ELVIA®**.
 
 ---
 
@@ -8,16 +8,16 @@ Este documento detalla la gobernanza técnica y funcional del **Módulo Mentor E
 
 | Campo | Respuesta |
 | :--- | :--- |
-| **Módulo** | Mentor Experto 1-a-1 & Videocoach Humano. |
-| **Responsabilidad** | **Qué resuelve**: Ofrecer una ventanilla de agendamiento confidencial para asesorías especializadas de 1 hora con consultores seniors de outplacement (preparación de entrevistas STAR, análisis estratégico de cartas de ofertas salariales y planes de transición laboral). Incorpora una interfaz inmersiva mediante bucles de video real de coaches (`Optima video mentor 0.mp4`) y la lectura explícita de políticas de privacidad internacionales.<br>**Qué NO resuelve**: Resolver disputas legales laborales, impartir asesoría jurídica o tributaria, ni mediar directamente entre el candidato y su empleador anterior o futuro. |
-| **Usuarios** | Roles: `user` (Candidato / Colaborador B2B con accesos desbloqueados). |
+| **Módulo** | Mentor Experto 1-a-1. |
+| **Responsabilidad** | **Qué resuelve**: Ofrecer una ventanilla confidencial para solicitar sesiones especializadas de **50 minutos** con consultores seniors de outplacement (preparación de entrevistas STAR, análisis de cartas oferta y estrategia de transición laboral), junto con política explícita de privacidad y alcance.<br>**Qué NO resuelve**: Asesoría jurídica, tributaria, mediación con empleadores ni terapia psicológica. |
+| **Usuarios** | Roles: `user` (Colaboradores B2B). |
 | **Casos de uso incluidos** | `UC-CAN-MEN-001`, `UC-CAN-MEN-002`. |
-| **Datos que toca** | Selección del tipo de asesoría, descripción del requerimiento de carrera, aceptación de términos y envío mediante cliente de correo electrónico o backend. |
-| **Endpoints** | Enlace transaccional cliente: `mailto:expertos@elvia.lat?subject=...&body=...` (vía `window.open` con codificación URI robusta) y validaciones en frontend del campo `featuresDesbloqueadas`. |
-| **Reglas de negocio** | 1. **Límites de Entrada (Validation Rules)**: El botón de envío está bloqueado hasta que el usuario elija un servicio válido y redacte al menos **20 caracteres** con el detalle del requerimiento.<br>2. **Sello de Confidencialidad**: Los mentores asignados deben contar con acuerdos NDA firmados previamente en el sistema interno de ELVIA.<br>3. **Restricción de Alcance**: Mapeo estricto del alcance en la interfaz: se detallan de forma clara e inequívoca las temáticas cubiertas y las temáticas explícitamente fuera de alcance. |
-| **Dependencias** | Assets de video (`/Optima video mentor 0.mp4`), póster estático (`/mentor_hero_human.png`), logos transparentes corporativos, y Phosphor Icons. |
-| **Riesgos** | Candidatos compartiendo contraseñas de empresa o información altamente protegida por error en el formulario libre. (Mitigación: inclusión de alerta de advertencia en fondo ámbar antes del envío). |
-| **Definition of Done** | - La reproducción de video incluye propiedades responsivas nativas (`playsInline`, `webkit-playsinline`, `muted`, `autoPlay`, `loop`) para asegurar compatibilidad total en dispositivos móviles iOS y Android.<br>- El modal de políticas de privacidad se abre con scroll adaptativo independiente y requiere confirmación del usuario para proceder. |
+| **Datos que toca** | Selección del tipo de asesoría y descripción del requerimiento (mínimo 20 caracteres). |
+| **Endpoints** | Enlace transaccional `mailto:expertos@elvia.lat?subject=...&body=...`. *(Brecha documentada: añadir `guard: 'private'` y `gated: true` a `/expertos` en `routes/registry.jsx`; actualmente el bloqueo vive únicamente en `Sidebar.jsx`).* |
+| **Reglas de negocio** | 1. **Duración de sesión**: 50 minutos con mentor senior bajo NDA.<br>2. **Límites de Entrada**: botón de envío bloqueado hasta elegir servicio y escribir ≥ 20 caracteres.<br>3. **Restricción de Alcance**: exclusión explícita de asesoría legal/clínica. |
+| **Dependencias** | Imagen editorial oficial `/Avatar-Elvia-HD.webp`, logos **ELVIA®** y `@phosphor-icons/react`. |
+| **Riesgos** | Candidatos compartiendo contraseñas o información confidencial de terceros en el campo libre (mitigado con aviso visual ámbar). |
+| **Definition of Done** | - Renderizado limpio de `/Avatar-Elvia-HD.webp` y aviso de confidencialidad.<br>- Modal de política de privacidad con scroll independiente y derechos ARCO/GDPR. |
 
 ---
 
@@ -29,10 +29,10 @@ Este documento detalla la gobernanza técnica y funcional del **Módulo Mentor E
 * **Actor principal**: `user` (Candidato / Colaborador).
 * **Actores secundarios**: Consultor Senior (Mentor).
 * **Objetivo**: Conectar al candidato con un experto humano que revise su caso particular (ej: practicar preguntas STAR para una entrevista inminente).
-* **Precondiciones**: Suscripción de pago o acceso corporativo habilitado.
+* **Precondiciones**: Acceso corporativo B2B habilitado y Proyecto Laboral al 100%.
 * **Flujo principal**:
-  1. El Candidato ingresa a la pestaña "Mentor Experto 1-a-1".
-  2. El sistema reproduce automáticamente un bucle de video en alta calidad del videocoach humano con una marca de agua translúcida de la marca ELVIA en la parte superior izquierda.
+  1. El Candidato ingresa a "Mentor Experto" (`/expertos`).
+  2. El sistema presenta el bloque editorial con `/Avatar-Elvia-HD.webp`, detalle de sesiones de **50 minutos** y la tarjeta de confidencialidad.
   3. El usuario visualiza la tarjeta de aviso de confidencialidad en color ámbar.
   4. El usuario selecciona uno de los 5 tipos de asesoría en el menú desplegable:
      * Asesoría de Entrevista
@@ -123,4 +123,4 @@ Este documento detalla la gobernanza técnica y funcional del **Módulo Mentor E
 | ID | Riesgo | Severidad | Impacto | Probabilidad | Mitigación | Dueño | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **RSK-MEN-01** | El usuario comparte información bancaria o credenciales corporativas en la descripción del formulario. | Media | Seguridad | Media | Inclusión de una etiqueta de advertencia parpadeante o color ámbar al pie del formulario que detalla: *"No compartas contraseñas ni datos bancarios"* | DevOps Lead | Mitigado |
-| **RSK-MEN-02** | Incompatibilidad de reproducción del video loop `Optima video mentor 0.mp4` en navegadores antiguos o móviles con ahorro de batería. | Baja | UX | Media | Configuración de una imagen de respaldo `/mentor_hero_human.png` de alta definición mediante el atributo `poster` de la etiqueta `<video>` de HTML5 para renderizar el fondo estático en caso de fallo de reproducción. | UI Lead | Mitigado |
+| **RSK-MEN-02** | Acceso directo por URL a `/expertos` sin completar el 100% del Proyecto Laboral. | Baja | Control de acceso | Baja | Brecha identificada en auditoría de casos de uso: agregar `guard: 'private'` y `gated: true` a `/expertos` en `routes/registry.jsx`. | Frontend Lead | Identificado |

@@ -1,23 +1,25 @@
-# Documentación de Gobierno y Casos de Uso — Waitlist & Sistema de Referidos
+# Documentación de Gobierno y Casos de Uso — Waitlist & Sistema de Referidos (Legacy / Deprecado en Frontend)
 
-Este documento detalla la gobernanza técnica y funcional del **Módulo de Lista de Espera & Motor de Referidos (Waitlist & Referral Engine)** de la plataforma ELVIA.
+> **Estado actual (Modo 100% B2B — ELVIA®)**: Este módulo B2C está **deprecado en el frontend de producción**. La ruta `/waitlist` redirige automáticamente a `/` (`Landing2.jsx` en `modoComercial: true`), donde la captación comercial B2B se atiende mediante `POST /api/email/contacto-comercial` (rate limit estricto de 3 peticiones / 10 min por IP). Los endpoints `/api/waitlist` permanecen montados en el backend únicamente para lectura histórica/auditoría por `super_admin` y telemetría agregada sin PII de vistas de landing.
+
+Este documento conserva la gobernanza histórica y técnica del **Módulo de Lista de Espera & Motor de Referidos (Waitlist & Referral Engine)** de la plataforma **ELVIA®**.
 
 ---
 
-## 🧩 Formato B: Ficha de Módulo — Waitlist & Referidos
+## 🧩 Formato B: Ficha de Módulo — Waitlist & Referidos (Legacy)
 
 | Campo | Respuesta |
 | :--- | :--- |
-| **Módulo** | Lista de Espera & Motor de Referidos Virales (Waitlist). |
-| **Responsabilidad** | **Qué resuelve**: Captura de leads B2C de alta calidad interesados en la plataforma, asignación de código de referidos único (`UC-WT-001`), validación de códigos de invitación (`UC-WT-002`), contador de visualizaciones de landing page y envío de notificaciones de bienvenida branded.<br>**Qué NO resuelve**: Creación de cuentas o perfiles de candidatos en la base de datos Supabase Auth (se mantiene como una lista de leads externa pre-onboarding). |
-| **Usuarios** | Roles: Público (Candidatos anónimos en lista de espera), `super_admin` (Auditor de leads). |
-| **Casos de uso incluidos** | `UC-WT-001`, `UC-WT-002`, `UC-WT-003`. |
-| **Datos que toca** | `waitlist_leads` (Inserción y lectura paginada). |
-| **Endpoints** | `GET /api/waitlist` (Listar leads), `POST /api/waitlist` (Registrar lead), `GET /api/waitlist/check-code/:code` (Validar código), `POST /api/waitlist/track` (Incrementar vistas). |
-| **Reglas de negocio** | 1. **Rate Limiting Estricto**: Máximo 5 registros de lista de espera por hora por IP para prevenir ataques de denegación de servicio (DDoS) o spam.<br>2. **Código Único Determinístico**: El código de referidos se genera uniendo las primeras 3 letras del nombre con un string aleatorio de 4 caracteres en mayúscula (ej: `CAR-4X8F`).<br>3. **Whitelist de Situación**: Se valida estrictamente en backend que la situación laboral del candidato coincida con los 3 valores aprobados. |
-| **Dependencias** | Resend (Emails de bienvenida a lista de espera), Supabase pg_rpc (Contador views). |
-| **Riesgos** | Spam de registros falsos o inyección de dominios de email temporales. |
-| **Definition of Done** | - El email de bienvenida se envía de forma asíncrona sin bloquear la respuesta HTTP 201 en backend.<br>- El código de referido validado devuelve `{ valid: true }` o `{ valid: false }` según corresponda. |
+| **Módulo** | Lista de Espera & Motor de Referidos (Legacy B2C — reemplazado en frontend por captación comercial B2B). |
+| **Responsabilidad** | **Estado actual**: En frontend, `/waitlist` redirige a `/` (`Landing2.jsx`, `modoComercial: true`) con formulario corporativo `POST /api/email/contacto-comercial`. En backend, `/api/waitlist` conserva lectura administrativa de leads históricos (`GET /api/waitlist` restringido a `super_admin`) y tracking agregado de visitas.<br>**Qué NO resuelve**: No crea cuentas ni perfiles en Supabase Auth; el acceso a ELVIA® es exclusivamente B2B por invitación corporativa o universitaria. |
+| **Usuarios** | Roles: `super_admin` (Auditor de leads históricos), Público (solo redirección a landing comercial B2B y `POST /api/email/contacto-comercial`). |
+| **Casos de uso incluidos** | `UC-WT-001` (Legacy), `UC-WT-002` (Legacy), `UC-WT-003` (Captación Comercial B2B vigente). |
+| **Datos que toca** | `waitlist_leads` (solo lectura histórica / compatibilidad). |
+| **Endpoints** | • **Vigente B2B**: `POST /api/email/contacto-comercial` (Rate limit: 3 req / 10 min / IP, validación estricta y correo vía Resend).<br>• **Legacy backend**: `GET /api/waitlist` (`super_admin`), `POST /api/waitlist`, `GET /api/waitlist/check-code/:code`, `POST /api/waitlist/track`. |
+| **Reglas de negocio** | 1. **Modo 100% B2B**: Ningún usuario final puede auto-registrarse B2C desde la landing; el punto de contacto comercial es `POST /api/email/contacto-comercial`.<br>2. **Rate Limiting Estricto**: Máximo 3 envíos / 10 min por IP en contacto comercial B2B y 5 registros / hora por IP en el endpoint legacy de waitlist.<br>3. **Dominio unificado**: Cualquier enlace generado apunta exclusivamente a `FRONTEND_URL` (`https://www.elvia.lat`). |
+| **Dependencias** | Resend (correos transaccionales en `elvia.lat`), `express-rate-limit`. |
+| **Riesgos** | Spam de formularios públicos o abuso de cuota de correo transaccional (mitigado por rate-limit + Cloudflare WAF/Turnstile). |
+| **Definition of Done** | - `/waitlist` redirige limpiamente a `/` sin exponer copy B2C.<br>- `POST /api/email/contacto-comercial` valida entradas, aplica rate limit y envía notificación comercial sin exponer PII en logs. |
 
 ---
 
@@ -63,6 +65,19 @@ Este documento detalla la gobernanza técnica y funcional del **Módulo de Lista
 * **Flujos alternos**:
   * *Código inexistente*: Si no hay coincidencias, devuelve HTTP 404 `{ valid: false }` y el frontend alerta al usuario.
 * **Pruebas mínimas**: Consultar el endpoint con un código aleatorio inválido y confirmar la respuesta `{ valid: false }`.
+
+---
+
+### 3. UC-WT-003: Captación Comercial B2B Vigente (`Landing2`)
+* **ID**: `UC-WT-003`
+* **Nombre**: Solicitud de demostración o contacto comercial B2B desde `https://www.elvia.lat`.
+* **Actor principal**: Directivo de RRHH / Compras corporativas o universitarias.
+* **Actores secundarios**: `POST /api/email/contacto-comercial`, Resend Service.
+* **Objetivo**: Canalizar leads empresariales en modo 100% B2B con protección anti-spam.
+* **Flujo principal**:
+  1. El visitante accede a `/` (o intenta `/waitlist`, que redirige automáticamente a `/`).
+  2. Completa el formulario comercial en `Landing2.jsx` (`modoComercial: true`).
+  3. El backend valida los campos, aplica rate limit (3 solicitudes / 10 min por IP) y envía el correo transaccional al equipo comercial de ELVIA® vía Resend sin registrar PII en logs.
 
 ---
 

@@ -1,23 +1,23 @@
 # Documentación de Gobierno y Casos de Uso — Creador de CV Harvard-Style (CVDesdeCero)
 
-Este documento detalla la gobernanza técnica y funcional del **Creador de CV Harvard-Style (CVDesdeCero, CVOptimizer & cvController)** de la plataforma ELVIA.
+Este documento detalla la gobernanza técnica y funcional de la **Factoría de CV Harvard-Style ATS-Friendly (`CVDesdeCero`, `features/cv/` y `services/api/src/modules/cv/`)** de la plataforma **ELVIA®**. *(Nota: la ruta legacy `/cv-optimizer` permanece oculta del menú en Fase 0 del refactor).*
 
 ---
 
-## 🧩 Formato B: Ficha de Módulo — CVDesdeCero & CV Harvard
+## 🧩 Formato B: Ficha de Módulo — Factoría de CV Harvard (`CVDesdeCero`)
 
 | Campo | Respuesta |
 | :--- | :--- |
-| **Módulo** | Creador y Optimizador de CV Harvard-Style (CVDesdeCero). |
-| **Responsabilidad** | **Qué resuelve**: Asistente de creación de CV por pasos, importación/extracción inteligente de perfiles mediante NLP, evaluación interactiva de calidad bajo estándares Harvard/Google (fórmula STAR) y generación final del currículum optimizado exportable en PDF/Word.<br>**Qué NO resuelve**: Almacenamiento o exportación de formatos visuales creativos complejos (se ciñe estrictamente al formato sobrio, monocromático y de alta tasa de éxito de Harvard Business School). |
-| **Usuarios** | Roles: `user` (Candidatos B2C / Colaboradores B2B). |
+| **Módulo** | Factoría de CV Harvard-Style ATS-Friendly (`CVDesdeCero`). |
+| **Responsabilidad** | **Qué resuelve**: Asistente paso a paso de construcción de CV Harvard, importación/extracción inteligente desde PDF/DOCX, optimización asistida de resumen y experiencias (fórmula STAR/Google), fusión con Oferta de Valor, evaluación interactiva en tiempo real y exportación PDF client-side (`html2pdf.js`) y Word (`.docx`).<br>**Qué NO resuelve**: Plantillas gráficas no-ATS (se ciñe estrictamente al estándar sobrio Harvard ATS-Friendly). |
+| **Usuarios** | Roles: `user` (Colaboradores B2B / Candidatos). |
 | **Casos de uso incluidos** | `UC-CAN-CV-001`, `UC-CAN-CV-002`, `UC-CAN-CV-003`. |
-| **Datos que toca** | `profiles.job_search_profile.cv_borrador` (borrador temporal auto-guardado), `profiles.cv_path` (enlace al Storage), `cv_results` (registro histórico de generaciones). |
-| **Endpoints** | `POST /api/cv/extract`, `POST /api/cv/generate`, `POST /api/cv/optimize-summary`. |
-| **Reglas de negocio** | 1. Si un usuario intenta subir un currículum ajeno a su perfil (discrepancia de nombres), se activa una bandera de alerta de identidad (`mismatch: true`) para evitar el raspado o robo de identidad de currículos de terceros.<br>2. El sistema aplica un guardado automático local en `sessionStorage` y remoto en Supabase cada 2 segundos.<br>3. El análisis de calidad clasifica el currículum de forma interactiva en *Excelente/Bueno/Incompleto* con un Score numérico sobre 100. |
-| **Dependencias** | DeepSeek V3 (Inferencia y Optimización NLP), Supabase Storage (Almacenamiento de archivos `.txt`), Librería de render de PDF en backend. |
-| **Riesgos** | Sobrecarga de costes por peticiones masivas a los servicios de Inteligencia Artificial. |
-| **Definition of Done** | - Pasa el doble check de identidad de extracción (Backend + Frontend).<br>- La optimización del resumen profesional compara diferencias semánticas resaltando palabras nuevas en negrita. |
+| **Datos que toca** | `profiles.job_search_profile.cv_borrador`, `profiles.job_search_profile.cv_datos_originales`, `profiles.cv_path` (Storage bucket privado `cvs`, ruta `${userId}/cv_original.txt`), `cv_results` (con TTL `expires_at = NOW() + 180 días`). |
+| **Endpoints** | `POST /api/cv/extract-profile`, `POST /api/cv/generar`, `POST /api/cv/optimizar-resumen`, `POST /api/cv/optimizar-experiencia`, `POST /api/cv/fusionar-resumen`, `POST /api/cv/carta`, `GET /api/cv/download/:id`. Capa frontend encapsulada en `apps/web/src/features/cv/api.js`. |
+| **Reglas de negocio** | 1. **Anti-scraping por identidad (`mismatch: true`)**: alerta cuando el CV cargado no coincide con el titular de la cuenta.<br>2. **Auto-guardado** progresivo del borrador en `profiles.job_search_profile.cv_borrador` vía `cvApi.saveDraft`.<br>3. **PII-Lock + Anti-Alucinación**: toda invocación IA corre en **Anthropic Claude** (`piiLock: true`), aplica `sanitizarContactoAlucinado` (`platform/ai/shared/pii.js`) y está acotada por `dailyCap` + rate-limit.<br>4. **Retención 180 días**: resultados en `cv_results` purgados automáticamente por `pg_cron` (`purge_expired_cv_results()`) y respaldo cron `/api/admin/cron/purge-expired-cvs` (que también purga archivos huérfanos >180d en Storage `cvs`, protegiendo `profiles.cv_path`). |
+| **Dependencias** | **Anthropic Claude** (`claude-sonnet-4-6` / `claude-haiku-4-5-20251001` vía `platform/ai/`), Supabase Storage privado `cvs`, `html2pdf.js` (PDF client-side vía `apps/web/src/utils/pdf.js`), `docx` (Word en backend). |
+| **Riesgos** | Consumo excesivo de tokens IA o alucinación de datos de contacto. (Mitigado con `dailyCap`, rate limiting y `sanitizarContactoAlucinado`). |
+| **Definition of Done** | - Doble verificación de identidad en extracción.<br>- Optimización de resumen/experiencia con diff visual.<br>- 0 llamadas directas `supabase.from(...)` en páginas; 100% encapsulado en `features/cv/api.js`. |
 
 ---
 
@@ -27,15 +27,15 @@ Este documento detalla la gobernanza técnica y funcional del **Creador de CV Ha
 * **ID**: `UC-CAN-CV-001`
 * **Nombre**: Creación de Currículum desde cero e Importación/Extracción NLP.
 * **Actor principal**: `user` (Candidato).
-* **Actores secundarios**: DeepSeek V3 (Parser NLP), Supabase Storage.
+* **Actores secundarios**: **Anthropic Claude Haiku** (`cv.extractProfile`, `piiLock: true`), Supabase Storage (`cvs`).
 * **Objetivo**: Permitir al usuario rellenar los datos de su CV de forma interactiva, o acelerarlo arrastrando su CV existente para que el motor extraiga la información estructurada.
 * **Precondiciones**: Sesión activa de usuario.
 * **Flujo principal**:
   1. El Candidato ingresa a la ruta `/cv-desde-cero`.
   2. El sistema comprueba si ya existe un currículum previo; si es así, avisa con un banner de confirmación antes de sobreescribir.
   3. El Candidato arrastra un archivo local `.pdf` o `.docx` en la zona de carga de archivos.
-  4. El frontend envía el binario en un payload multipart al endpoint `/api/cv/extract`.
-  5. El backend parsea el texto, invoca a DeepSeek V3 y extrae una estructura JSON válida (Nombre, correo, teléfono, experiencias con fecha, educación, habilidades e idiomas).
+  4. El frontend envía el binario en un payload multipart al endpoint `POST /api/cv/extract-profile`.
+  5. El backend parsea el texto, invoca a **Anthropic Claude Haiku** (`piiLock: true`) y extrae una estructura JSON válida (Nombre, correo, teléfono, experiencias con fecha, educación, habilidades e idiomas).
   6. El backend e hilos de frontend realizan la verificación cruzada de identidad normalizada de los nombres.
   7. El formulario se pre-llena de forma instantánea con todos sus datos estructurados y el Candidato avanza por el Wizard de 6 pasos.
 * **Flujos alternos**:
@@ -52,13 +52,13 @@ Este documento detalla la gobernanza técnica y funcional del **Creador de CV Ha
 * **ID**: `UC-CAN-CV-002`
 * **Nombre**: Optimización de resumen profesional mediante LLM.
 * **Actor principal**: `user`.
-* **Actores secundarios**: DeepSeek V3.
+* **Actores secundarios**: **Anthropic Claude Sonnet** (`claude-sonnet-4-6`).
 * **Objetivo**: Tomar un borrador informal de perfil y transformarlo en un resumen ejecutivo potente alineado con la fórmula STAR e HBS.
 * **Precondiciones**: El Candidato ha escrito al menos 20 caracteres en el cuadro de texto de Resumen.
 * **Flujo principal**:
   1. El Candidato se posiciona en el Paso 2 (Resumen Profesional).
   2. Hace clic en "Optimizar con IA" (Sparkle / Magic Wand Icon).
-  3. El frontend llama al endpoint `/api/cv/optimize-summary` enviando el texto raw.
+  3. El frontend llama al endpoint `POST /api/cv/optimizar-resumen` (o `POST /api/cv/fusionar-resumen` para integrar la Oferta de Valor).
   4. El LLM reescribe el perfil bajo directrices específicas (años de experiencia, competencias core, logros numéricos e impacto, estilo sobrio).
   5. El frontend recibe el texto y renderiza un cuadro comparativo dinámico (**Diff visual**) donde se marcan en negrita las palabras nuevas sugeridas por la IA.
   6. El Candidato revisa, ajusta si es necesario y hace clic en "Aplicar cambios".
@@ -122,13 +122,11 @@ Este documento detalla la gobernanza técnica y funcional del **Creador de CV Ha
 
 ---
 
-## 🤖 Formato G: Interacción con IA en CVDesdeCero
-* **Caso**: Generación de estructura y redacción del CV Harvard completo.
-* **Proveedor/Modelo**: DeepSeek V3.
-* **PII Incluida**: Trayectoria académica, datos personales, historial laboral. (Mitigación: se eliminan direcciones físicas precisas, DNI o datos financieros sensibles antes del envío).
-* **Prompt Base**: *"Reescribe y formatea el siguiente perfil en el estándar oficial de Harvard Business School. La salida debe ser estrictamente en texto plano, ordenado de forma cronológica inversa, estructurando cada rol con la fórmula Google de logros (Logré X medido por Y al hacer Z)..."*
-* **Validación Posterior**: Comprobación sintáctica para confirmar que no se han filtrado claves, prompts base o alucinaciones del modelo.
-* **Fallback**: Si falla la llamada al LLM, la aplicación guarda la estructura manual del formulario en base de datos para que el usuario pueda exportarla de forma tradicional.
+## 🤖 Formato G: Interacción con IA en Factoría de CV Harvard
+* **Caso**: Extracción de perfil (`cv.extractProfile`), generación/optimización de CV Harvard (`cv.optimize` / `POST /api/cv/generar`) y mejora de resumen/experiencia.
+* **Proveedor/Modelo**: **Anthropic Claude** (`claude-sonnet-4-6` y `claude-haiku-4-5-20251001`) vía `services/api/src/platform/ai/`, con **`piiLock: true`** estructural y `AI_NONPII_PROVIDER=claude` (100% Claude en B2B, cero entrenamiento con datos de clientes).
+* **Validación Posterior**: `sanitizarContactoAlucinado` (`platform/ai/shared/pii.js`) elimina emails, URLs y teléfonos inventados por la IA que no figuren en el CV fuente; `dailyCap` (AI Hard Cap) y ledger `ai_usage` controlan costos.
+* **Fallback**: Si falla la llamada al LLM, la API responde con mensaje genérico seguro (sin `err.message` crudo) y preserva el borrador estructurado del usuario.
 
 ---
 
@@ -136,5 +134,5 @@ Este documento detalla la gobernanza técnica y funcional del **Creador de CV Ha
 
 | ID | Riesgo | Severidad | Impacto | Probabilidad | Mitigación | Dueño | Estado |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RSK-CV-01** | Consumo excesivo de cuotas de tokens de DeepSeek V3 por ataques de bots. | Alta | Coste | Media | Implementación de Cloudflare Turnstile en registro y rate limiter en `/api/cv/*` (máximo 10 solicitudes de extracción al día por cuenta). | DevOps | Mitigado |
-| **RSK-CV-02** | Alucinaciones del LLM que introducen certificaciones o universidades ficticias en el CV. | Crítica | Reputación | Baja | Los campos optimizados por IA se previsualizan de forma obligatoria en pantalla, requiriendo confirmación del usuario antes de guardarse en el perfil (`confirmarYGuardar`). | Product Lead | Cerrado |
+| **RSK-CV-01** | Consumo excesivo de tokens IA por abuso automatizado. | Alta | Coste | Media | Rate limiters (`limiterOptimize`, `limiterResumen`) + `dailyCap` (AI Hard Cap) en todas las rutas `/api/cv/*`. | DevOps | Mitigado |
+| **RSK-CV-02** | Alucinaciones de datos de contacto o certificaciones ficticias en el CV. | Crítica | Reputación / PII | Baja | `sanitizarContactoAlucinado` + vista previa obligatoria antes de confirmar (`confirmarYGuardar`). | Product / Security | Cerrado |

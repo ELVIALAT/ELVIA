@@ -1,6 +1,6 @@
 # Documentación de Gobierno y Casos de Uso — Portal de Acceso B2B, Autenticación MFA y Registro Co-Branded
 
-Este documento detalla la gobernanza técnica y funcional del **Portal de Acceso B2B, Autenticación MFA y Registro Co-Branded (LoginHR.jsx, RegistroEmpresa.jsx y TenantContext.jsx)** de la plataforma ELVIA.
+Este documento detalla la gobernanza técnica y funcional del **Portal de Acceso B2B, Autenticación MFA y Registro Co-Branded (`LoginHR.jsx`, `LoginEmpresa.jsx`, `ActivarCuenta.jsx`, `RegistroEmpresa.jsx` y `TenantContext.jsx`)** de la plataforma **ELVIA®** (soporte para `/empresas/:slug/*` y `/universidades/:slug/*`).
 
 ---
 
@@ -9,15 +9,15 @@ Este documento detalla la gobernanza técnica y funcional del **Portal de Acceso
 | Campo | Respuesta |
 | :--- | :--- |
 | **Módulo** | Portal de Acceso B2B, Autenticación Multi-Factor (MFA) y Registro Co-Branded. |
-| **Responsabilidad** | **Qué resuelve**: Autenticación segura de administradores de empresas (`company_admin`), enrolamiento y validación obligatoria de MFA TOTP (Google Authenticator/Authy) en tenants regulados, bloqueo de inicio de sesión de roles candidatas (`user`) en el portal HR, aislamiento cross-tenant (bloqueo de accesos cruzados entre empresas) y auto-registro co-branded de empleados por slug corporativo permitiendo la vinculación de cuentas existentes sin duplicidades.<br>**Qué NO resuelve**: Restablecimiento manual de llaves MFA (gestionado por el Superadmin desde el CRM de soporte), ni creación de tenants (gestionado por Superadmin). |
-| **Usuarios** | Roles: `company_admin`, `super_admin`, `user` (para auto-registro B2B inicial). |
+| **Responsabilidad** | **Qué resuelve**: Autenticación segura de administradores de empresas (`company_admin`) con enrolamiento y verificación TOTP (`aal2`), acceso de candidatos (`/login`) y activación de invitaciones (`/activar`), bloqueo de candidatos en `/hr`, aislamiento cross-tenant, revocación inmediata ante suspensión (`403 COMPANY_INACTIVE`) y auto-registro co-brandeado rechazando auto-relink silencioso (`409 EMAIL_EXISTS`).<br>**Qué NO resuelve**: Restablecimiento manual de llaves MFA ni creación de tenants (reservado a `super_admin` con `requireSuperAdminMFA`). |
+| **Usuarios** | Roles: `company_admin`, `super_admin` (redirigido a `/admin`), `user`. |
 | **Casos de uso incluidos** | `UC-B2B-ATH-001`, `UC-B2B-ATH-002`, `UC-B2B-ATH-003`. |
-| **Datos que toca** | `profiles.role`, `profiles.company_id`, `companies` (lectura de configuraciones de seguridad `require_mfa`, domain restrictions, etc.), `supabase.auth.factors` (metadatos MFA Supabase). |
-| **Endpoints** | `POST /api/company/registration/:slug` (registro/vinculación de cuentas), consultas Supabase de AAL (Authenticator Assurance Level) y factores TOTP en frontend. |
-| **Reglas de negocio** | 1. **Doble Factor Obligatorio (MFA Enforcement)**: Si el tenant posee `require_mfa = true`, el sistema bloquea el redireccionamiento a `/empresa-admin` hasta que el administrador complete el reto MFA, elevando el token de sesión a nivel de seguridad `aal2`.<br>2. **Rechazo de Candidato (Candidate Rejection Gate)**: Si un usuario con rol `user` intenta loguearse en la ruta `/empresas/:slug/hr`, el sistema deniega el acceso, borra la sesión local (`logout`) y lo redirige al landing de candidato con un mensaje de advertencia.<br>3. **Aislamiento Cruzado (Cross-Tenant Lock)**: Un `company_admin` con un `company_id` asignado tiene prohibido ingresar al portal HR de cualquier otro slug corporativo, forzando la desconexión del usuario. |
-| **Dependencias** | Supabase Auth MFA APIs (`supabase.auth.mfa`), Turnstile captcha de Cloudflare (`@marsidev/react-turnstile`), `TenantContext` para renderizado dinámico de temas de color de marca y Phosphor Icons. |
+| **Datos que toca** | `profiles.role`, `profiles.company_id`, `companies` (`is_active`, `require_mfa`, `allowed_email_domain`, `require_allowlist`, `require_invite`), `supabase.auth.factors`. |
+| **Endpoints** | `GET /api/company/branding/:slug` (incluye `require_mfa`), `POST /api/company/registration/:slug`, `POST /api/company/confirm-activation`, APIs MFA de Supabase Auth (`aal2`). |
+| **Reglas de negocio** | 1. **Doble Factor Obligatorio (MFA Enforcement)**: Si el tenant posee `require_mfa = true`, `LoginHR` exige completar TOTP (`aal2`) antes de navegar a `/empresa-admin` y el backend lo refuerza con `requireMFA`. Para `super_admin`, `requireSuperAdminMFA` aplica el mismo principio cuando `REQUIRE_SUPER_ADMIN_MFA=true`.<br>2. **Rechazo de Candidato**: Usuarios con rol `user` no pueden acceder al portal HR (`/hr`).<br>3. **Aislamiento Cruzado y Suspensión**: Un `company_admin` sin `company_id` coincidente con el tenant es bloqueado; si `companies.is_active = false`, el backend responde `403 COMPANY_INACTIVE`.<br>4. **Bloqueo Anti-Relink (Audit P0)**: `POST /api/company/registration/:slug` **jamás** re-vincula cuentas existentes (`409 EMAIL_EXISTS`). |
+| **Dependencias** | Supabase Auth MFA APIs (`supabase.auth.mfa`), Cloudflare Turnstile (`@marsidev/react-turnstile`), `TenantContext`, Phosphor Icons. |
 | **Riesgos** | Pérdida del dispositivo autenticador (MFA Lockout) por parte del administrador corporativo. |
-| **Definition of Done** | - El flujo de MFA realiza la transición limpia de estados (`enroll` con código QR, `verify` con token numérico) persistiendo la sesión de forma encriptada.<br>- El enlace de cuentas preexistentes (`linked`) se ejecuta en el backend bajo una única transacción de base de datos Postgres sin duplicados en Supabase Auth. |
+| **Definition of Done** | - El flujo de MFA transita de forma serializada (sin enrolls duplicados) entre `enroll` (QR) y `verify` (6 dígitos) hasta `aal2`.<br>- Correos existentes en `POST /api/company/registration/:slug` reciben `409 EMAIL_EXISTS` sin modificar cuentas previas. |
 
 ---
 
@@ -62,7 +62,7 @@ Este documento detalla la gobernanza técnica y funcional del **Portal de Acceso
 * **Objetivo**: Neutralizar el acceso no autorizado de colaboradores a las herramientas de control y evitar fugas de datos entre diferentes empresas clientes.
 * **Precondiciones**: Intento de inicio de sesión en un slug B2B específico.
 * **Flujo principal (Rechazo de Rol Candidato)**:
-  1. Un Colaborador regular (`role = 'user'`) intenta loguearse en `/empresas/telefonica/hr`.
+  1. Un Colaborador regular (`role = 'user'`) intenta loguearse en `/empresas/empresa-demo/hr`.
   2. Introduce sus credenciales y presiona iniciar sesión.
   3. El sistema valida las credenciales básicas de Supabase Auth.
   4. El hook de efecto intercepta que el perfil de usuario tiene el rol `'user'`.
@@ -71,35 +71,28 @@ Este documento detalla la gobernanza técnica y funcional del **Portal de Acceso
   1. Un Administrador corporativo de la empresa "A" (`company_id = company_a_uuid`) intenta ingresar a `/empresas/empresa_b/hr`.
   2. El hook de autenticación cruza el ID del tenant asociado al slug del navegador (`company_b_uuid`) contra el `company_id` del perfil de usuario (`company_a_uuid`).
   3. Al detectar la incompatibilidad, el sistema muestra el error: *"Esta cuenta HR no pertenece al programa de [Empresa B]..."*, destruye la sesión y bloquea la navegación.
-* **Pruebas mínimas**: Iniciar sesión como candidato regular en la ruta HR de Telefónica y verificar que el sistema cierre la sesión automáticamente e impida el acceso.
+* **Pruebas mínimas**: Iniciar sesión como candidato regular en la ruta HR de un tenant corporativo y verificar que el sistema cierre la sesión automáticamente e impida el acceso.
 
 ---
 
-### 3. UC-B2B-ATH-003: Auto-Registro de Empleado por Slug y Enlace de Cuentas Existentes
+### 3. UC-B2B-ATH-003: Auto-Registro de Colaborador por Slug (Sin Auto-Relink Silencioso)
 * **ID**: `UC-B2B-ATH-003`
-* **Nombre**: Auto-registro B2B por slug con validación de allowlist y enlace no destructivo.
-* **Actor principal**: `user` (Colaborador).
-* **Actores secundarios**: Supabase DB, NodeJS backend.
-* **Objetivo**: Permitir a los colaboradores corporativos auto-registrarse de forma autónoma garantizando co-branding visual, validando su pertenencia en la lista aprobada y enlazando perfiles existentes si ya contaban con cuenta candidata en el sistema.
-* **Precondiciones**: Registro en allowlist en estado `pending`.
+* **Nombre**: Auto-registro B2B por slug con validación de allowlist y bloqueo anti-secuestro (`409 EMAIL_EXISTS`).
+* **Actor principal**: `user` (Colaborador / Estudiante).
+* **Actores secundarios**: Supabase DB, Backend Node.js (`tenancy.registration.service.js`).
+* **Objetivo**: Permitir a los colaboradores auto-registrarse bajo co-branding validando su pertenencia al programa y bloqueando cualquier intento de re-vinculación silenciosa de cuentas existentes.
+* **Precondiciones**: Registro en allowlist en estado `pending` (si `require_allowlist = true`).
 * **Flujo principal**:
-  1. El Colaborador ingresa a `/empresas/:slug/registro`.
-  2. El sistema carga los logos y colores de marca asociados al slug.
-  3. El usuario completa nombre, apellido, correo corporativo y contraseña de alta seguridad.
-  4. Marca obligatoriamente la casilla de consentimiento y protección de datos.
-  5. Envía la solicitud. El backend NodeJS intercepta el payload:
-     * Verifica que el dominio coincida con el dominio del tenant, si aplica.
-     * Comprueba que el correo electrónico exista en `company_allowlist` con estado `'pending'`.
-  6. **Sub-flujo A (Nuevo Usuario)**:
-     1. El backend crea el usuario en Supabase Auth, asigna su rol a `user`, vincula su `company_id` y actualiza la allowlist a `'activated'`.
-     2. Muestra pantalla de éxito y redirige a la Bienvenida B2B.
-  7. **Sub-flujo B (Vinculación / Link Account)**:
-     1. El backend detecta que el email ya posee una cuenta B2C activa.
-     2. En lugar de arrojar error de duplicados en la base de datos, actualiza el perfil del usuario asignándole el `company_id` del tenant corporativo y marca la allowlist como `'activated'`.
-     3. Muestra la pantalla premium: *"Cuenta vinculada al programa"*, indicando que mantenga su contraseña original.
+  1. El Colaborador ingresa a `/empresas/:slug/registro` (o `/universidades/:slug/registro`).
+  2. El sistema carga logos y colores del tenant desde `GET /api/company/registration/:slug`.
+  3. El usuario completa nombre, apellido, correo autorizado y contraseña segura, y acepta el aviso de privacidad.
+  4. El backend valida `allowed_email_domain`, `company_allowlist` y `require_invite` con rate limit (5 req/h/IP).
+  5. Si el correo es nuevo, crea el usuario en Supabase Auth, asigna `role = 'user'` y `company_id`, marca la allowlist como `'activated'` y redirige a `/bienvenida`.
+* **Flujo alterno de seguridad (Audit P0 — Correo Existente)**:
+  * Si el correo ya existe en Supabase Auth, el backend **NO** modifica ni vincula la cuenta existente: responde `409 Conflict` con código `EMAIL_EXISTS` indicando iniciar sesión o contactar a RRHH.
 * **Datos usados**: `email`, `nombre`, `apellido`, `password`.
-* **Eventos de auditoría**: Registro en logs administrativos con etiquetas `allowlist_link_success` o `user_registered_b2b`.
-* **Pruebas mínimas**: Intentar auto-registrarse con un email ausente en la allowlist y verificar la respuesta de alerta en color ámbar.
+* **Eventos de auditoría**: Registro en logs administrativos con etiqueta `user_registered_b2b` (sin PII en logs de servidor).
+* **Pruebas mínimas**: Verificar bloqueo `403` para correo fuera de allowlist y `409 EMAIL_EXISTS` para correo ya registrado.
 
 ---
 
@@ -127,7 +120,7 @@ Este documento detalla la gobernanza técnica y funcional del **Portal de Acceso
 * **Propósito**: Configuración de restricciones funcionales y de seguridad por cada tenant corporativo.
 * **Columnas Críticas de Gobierno**:
   * `require_mfa` (BOOLEAN): Indica si los administradores de este tenant deben contar obligatoriamente con segundo factor verificado.
-  * `allowed_email_domain` (VARCHAR): Dominio de correo exclusivo permitido para el auto-registro (ej: `telefonica.com`).
+  * `allowed_email_domain` (VARCHAR): Dominio de correo exclusivo permitido para el auto-registro (ej: `empresademo.com`).
   * `require_allowlist` (BOOLEAN): Si es true, el auto-registro de colaboradores requiere comprobación estricta de la tabla `company_allowlist`.
   * `support_email` (VARCHAR) & `contact_email` (VARCHAR): Direcciones institucionales para incidencias de enrolamiento.
 
@@ -136,36 +129,28 @@ Este documento detalla la gobernanza técnica y funcional del **Portal de Acceso
 ## 🌐 Formato E: Contratos de Endpoints (Registro B2B)
 
 ### 1. POST `/api/company/registration/:slug`
-* **Acceso**: Público (Validación por Cloudflare Turnstile).
+* **Acceso**: Público con rate limit estricto (5 req/h/IP) y validación Zod (`companyRegistration`).
 * **Input**:
   ```json
   {
-    "email": "mario.bahamonde@telefonica.com",
+    "email": "colaborador@empresa-demo.com",
     "password": "StrongPassword123!",
-    "nombre": "Mario",
-    "apellido": "Bahamonde"
+    "nombre": "Ana",
+    "apellido": "García"
   }
   ```
 * **Output (Nuevo Registro)**:
   ```json
   {
     "success": true,
-    "user_id": "u-uuid...",
-    "linked": false
-  }
-  ```
-* **Output (Vinculación de Cuenta Existente)**:
-  ```json
-  {
-    "success": true,
-    "user_id": "u-uuid...",
-    "linked": true
+    "user_id": "u-uuid..."
   }
   ```
 * **Errores**:
-  * `400 Bad Request` (Password no cumple requisitos de fuerza).
-  * `403 Forbidden` (El correo no se encuentra registrado en el allowlist del tenant).
-  * `409 Conflict` (El correo ya está registrado con privilegios administrativos en otra empresa).
+  * `400 Bad Request` (Payload inválido o contraseña débil).
+  * `403 Forbidden` (El correo no está en allowlist o no coincide con `allowed_email_domain`).
+  * `409 Conflict` (`EMAIL_EXISTS` — cuenta existente bloqueada contra auto-relink silencioso).
+  * `429 Too Many Requests` (Exceso de intentos por IP).
 
 ---
 
