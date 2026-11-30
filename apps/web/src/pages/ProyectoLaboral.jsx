@@ -141,7 +141,7 @@ export default function ProyectoLaboral() {
   const handleClickGenerarInfografia = async () => {
     const ofertaCompleta = porPilar?.oferta === 100
     if (pct < 50 && !ofertaCompleta) {
-      alert("Debes completar al menos el 50% de tu Proyecto Laboral o tener tu Oferta de Valor al 100% para generar la infografía ejecutiva. ¡Sigue avanzando!")
+      toast.error('Completa al menos el 50% de tu Proyecto Laboral o el 100% de tu Oferta de Valor para generar tu infografía.')
       return
     }
     // Verificar si ya tiene una infografía generada
@@ -158,7 +158,8 @@ export default function ProyectoLaboral() {
     setGenerandoPdf(true)
     try {
       const { data: { session } } = await supabase.auth.getSession()
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+      const rawUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3001').trim().replace(/\/+$/, '')
+      const apiUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`
       const res = await fetch(`${apiUrl}/api/cv/infografia-proyecto`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` }
@@ -167,7 +168,7 @@ export default function ProyectoLaboral() {
       if (!res.ok) throw new Error(respData.error || 'Error al generar infografía')
       window.open(`/reporte-visual/${respData.id}`, '_blank')
     } catch(e) {
-      alert("Error: " + e.message)
+      toast.error(e.message || 'No pudimos generar la infografía en este momento.')
     } finally {
       setGenerandoPdf(false)
     }
@@ -398,6 +399,13 @@ export default function ProyectoLaboral() {
       prestaciones_otros: lp.prestaciones_otros||null,
     })
     setSaving(false)
+    if (error) {
+      console.error('Error guardando columnas de perfil:', error)
+      if (!silent) {
+        toast.error('No pudimos guardar algunos campos del perfil. Intenta nuevamente.')
+      }
+      return
+    }
     if (!error) { 
       setSaved(true); 
       setTimeout(()=>setSaved(false),2500); 
@@ -429,9 +437,15 @@ export default function ProyectoLaboral() {
   },[user, refreshPerfil, data, perfil])
 
   const updatePilar = useCallback(function(key,val){
-    const nd = Object.assign({},data,{[key]:val})
-    setData(nd); saveData(nd)
-  },[data,saveData])
+    setData(prev => {
+      const merged = (key === 'perfil' && val && typeof val === 'object')
+        ? { ...(prev?.perfil || {}), ...val }
+        : val
+      const nd = { ...prev, [key]: merged }
+      saveData(nd)
+      return nd
+    })
+  },[saveData])
 
   // Callback para PilarMiPerfil: al guardar desde sub-tab Compensación
   // Genera el Reporte de Compensación y muestra el modal de sección con mensaje de reporte

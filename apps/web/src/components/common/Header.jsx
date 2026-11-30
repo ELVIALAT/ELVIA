@@ -25,57 +25,61 @@ export default function Header({ onMenuToggle }) {
     : user?.email?.split('@')[0]
 
 
-  // Evita flash B2C→B2B: mostrar header neutro hasta que el tenant esté resuelto
-  if (!tenantResolved) {
-    return <header className="sticky top-0 z-20 h-24 bg-slate-900 shadow-md" />
-  }
+  // Header siempre muestra hamburguesa (móvil) y botón Cerrar sesión (móvil + desktop),
+  // incluso mientras tenantResolved termina de cargar (evita barra superior vacía en 390px y onboarding).
+  const activeHeaderClass = !tenantResolved
+    ? 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-4 md:px-5 gap-3 md:gap-4 bg-slate-900 shadow-md'
+    : (isB2B
+      ? 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-4 md:px-5 gap-3 md:gap-4 shadow-md'
+      : 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-4 md:px-5 gap-3 md:gap-4 bg-gradient-to-r from-[#0A3D2A] to-[#0D2B4E] shadow-md')
 
   return (
-    <header className={headerClass} style={headerStyle}>
+    <header className={activeHeaderClass} style={tenantResolved ? headerStyle : undefined}>
 
       {/* Hamburguesa — móvil */}
       <button
+        type="button"
         onClick={onMenuToggle}
-        className="md:hidden p-2 -ml-1 rounded-xl text-white/80 hover:bg-white/10 transition-colors"
+        className="md:hidden p-2 -ml-1 rounded-xl text-white/90 hover:bg-white/10 transition-colors"
         aria-label="Abrir menú"
       >
-        <List size={22} />
+        <List size={24} weight="bold" />
       </button>
 
       {/* Logo — solo en móvil; respeta branding_mode del tenant */}
-      <Link to="/dashboard" className="flex items-center gap-2 md:hidden">
-        {isB2B && !elviaProminent ? (
+      <Link to="/proyecto-laboral" className="flex items-center gap-2 md:hidden">
+        {tenantResolved && isB2B && !elviaProminent ? (
           <>
             {showTenantLogo && (
-              <img src={tenant.logo_url} alt={tenant.name} className="h-[42px] object-contain transition-all duration-300 hover:scale-105" />
+              <img src={tenant.logo_url} alt={tenant.name} className="h-[38px] object-contain transition-all duration-300 hover:scale-105" />
             )}
             {showElviaLogo && (
               <>
                 {showTenantLogo && <div className="h-4 w-px bg-white/30" />}
-                <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-4 opacity-80 object-contain" />
+                <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-4 opacity-80 object-contain" />
               </>
             )}
           </>
         ) : (
-          <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-10 w-auto object-contain py-1" />
+          <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-9 w-auto object-contain py-1" />
         )}
       </Link>
 
       <div className="flex-1" />
 
-      {/* Info usuario — desktop */}
+      {/* Info usuario — móvil + desktop */}
       {user ? (
-        <div className="hidden md:flex items-center gap-3">
+        <div className="flex items-center gap-2 md:gap-3">
           {/* Badge de programa del tenant (B2B con showProgramBadge) */}
-          {isB2B && showProgramBadge && (
-            <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold border bg-white/15 text-white border-white/20 backdrop-blur-sm">
+          {tenantResolved && isB2B && showProgramBadge && (
+            <div className="hidden md:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold border bg-white/15 text-white border-white/20 backdrop-blur-sm">
               <Crown size={13} weight="duotone" />
               {programBadgeText}
             </div>
           )}
 
-          {/* Avatar + nombre — sin dropdown */}
-          <div className="flex items-center gap-2 px-2 py-1.5">
+          {/* Avatar + nombre */}
+          <div className="hidden sm:flex items-center gap-2 px-2 py-1.5">
             <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
               <span className="text-xs font-bold text-white">
                 {(perfil?.nombre1 || user.email)?.[0]?.toUpperCase()}
@@ -87,11 +91,13 @@ export default function Header({ onMenuToggle }) {
           </div>
 
           <button
+            type="button"
             onClick={async () => { await logout(); navigate('/') }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/20 hover:bg-white/10 text-white/90 hover:text-white transition-all text-sm shrink-0"
+            aria-label="Cerrar sesión"
+            className="flex items-center gap-1.5 px-2.5 md:px-3 py-1.5 rounded-xl border border-white/20 hover:bg-white/10 text-white/90 hover:text-white transition-all text-xs md:text-sm shrink-0"
           >
             <SignOut size={16} />
-            <span>Cerrar sesión</span>
+            <span className="hidden sm:inline">Cerrar sesión</span>
           </button>
         </div>
       ) : (
@@ -99,9 +105,6 @@ export default function Header({ onMenuToggle }) {
           <Link to="/auth"
             className="text-sm font-medium text-white/80 hover:text-white transition-colors px-4 py-2 rounded-xl hover:bg-white/10">
             Iniciar sesión
-          </Link>
-          <Link to="/auth?register=true" className="btn-primary text-sm">
-            Registrarse gratis
           </Link>
         </div>
       )}

@@ -481,11 +481,12 @@ const generarInfografiaProyecto = async (req, res, next) => {
 
     const { data: profile, error } = await db
       .from('profiles')
-      .select('job_search_profile, nombre1, apellido1, salario_esperado, experiencia_anos')
+      .select('*')
       .eq('id', userId)
       .single();
 
     if (error || !profile) {
+      if (error) console.error('[generarInfografiaProyecto] Profile lookup error:', error.code || error.message);
       return res.status(400).json({ error: 'No se encontró el perfil de búsqueda laboral.' });
     }
 

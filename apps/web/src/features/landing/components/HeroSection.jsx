@@ -52,7 +52,7 @@ export default function HeroSection({ modoComercial, navigate }) {
             ELVIA es el sistema comprobado que te acompaña de inicio a fin, y no se queda solo en documentos.
           </motion.p>
           <motion.p variants={fadeInUp} className="text-base text-gray-500 leading-relaxed mb-10 max-w-lg">
-            El AUTOCONOCIMIENTO es la base de ELVIA, entre más información relevante de ti, mejores resultados. A veces no es cuestión de una CV bonita, es de realmente entender que quieres en tu siguiente paso profesional.
+            El AUTOCONOCIMIENTO es la base de ELVIA®: entre más información relevante de ti, mejores resultados. A veces no es cuestión de un CV atractivo, sino de entender realmente qué quieres en tu siguiente paso profesional.
           </motion.p>
 
           <motion.div variants={fadeInUp} className="mt-8 flex flex-col sm:flex-row items-center sm:items-start gap-6">
@@ -92,7 +92,7 @@ export default function HeroSection({ modoComercial, navigate }) {
                     <div className="flex items-center gap-0.5 mt-0.5">
                       {[1,2,3,4,5].map(i => <Star key={i} size={14} weight="fill" className="text-amber-500" />)}
                     </div>
-                    <p className="text-xs mt-0.5"><strong className="text-gray-900">+500</strong> en lista</p>
+                    <p className="text-xs mt-0.5"><strong className="text-gray-900">+500</strong> profesionales acompañados</p>
                   </div>
                 </div>
               </>

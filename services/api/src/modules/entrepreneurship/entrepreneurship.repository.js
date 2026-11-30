@@ -10,22 +10,22 @@ async function getUserContext(db, userId) {
     .maybeSingle();
   if (profErr) throw profErr;
 
-  // Último CV del usuario (excluyendo infografías JSON)
+  // Último CV del usuario (excluyendo infografías JSON) — columna real: contenido
   const { data: cvRows } = await db
     .from('cv_results')
-    .select('cv_optimizado, created_at')
+    .select('contenido, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(5);
 
   const latestCv = (cvRows || []).find((r) => {
-    const txt = String(r?.cv_optimizado || '').trim();
+    const txt = String(r?.contenido || '').trim();
     return txt.length > 40 && !txt.startsWith('{');
   });
 
   return {
     profile: profile || null,
-    cvText: latestCv?.cv_optimizado || '',
+    cvText: latestCv?.contenido || '',
   };
 }
 

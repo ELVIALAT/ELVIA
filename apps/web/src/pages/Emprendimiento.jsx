@@ -168,7 +168,7 @@ export default function Emprendimiento() {
             <span className="text-[10px] font-black uppercase tracking-[0.2em] text-teal-300">
               ELVIA® · Rutas Independientes y Globales
             </span>
-            <h1 className="text-2xl font-extrabold tracking-tight mt-0.5">Emprendimiento</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight mt-0.5 text-white">Emprendimiento</h1>
             <p className="text-sm text-slate-200/90 mt-1 max-w-2xl">
               Explora alternativas de alto valor más allá de la búsqueda tradicional: consultoría independiente, liderazgo fractional, vacantes remotas en tus idiomas y modelos de franquicia.
             </p>
