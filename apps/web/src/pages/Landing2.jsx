@@ -19,7 +19,10 @@ import CTAFinal from '../features/landing/components/CTAFinal'
 import FooterLanding from '../features/landing/components/FooterLanding'
 import StickyCTA from '../features/landing/components/StickyCTA'
 
-const API_URL = (import.meta.env.VITE_API_URL || 'https://elvia-production.up.railway.app').replace(/\/+$/, '')
+const DEFAULT_API_URL = (typeof window !== 'undefined' && window.location.hostname === 'localhost')
+  ? 'http://localhost:3001'
+  : 'https://elvia-production.up.railway.app'
+const API_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_URL).replace(/\/+$/, '')
 
 // ─── Componente principal ──────────────────────────────────────────────────
 // modoComercial=true → oculta CTAs de registro abierto y muestra formulario "Solicitar información".

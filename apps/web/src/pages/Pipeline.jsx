@@ -257,7 +257,7 @@ const exportarExcel = (vacantes) => {
       ef['Pruebas/Assessment'] ? new Date(ef['Pruebas/Assessment']).toLocaleDateString('es-MX') : '',
       ef['En entrevistas'] ? new Date(ef['En entrevistas']).toLocaleDateString('es-MX') : '',
       ef['Ofertado'] ? new Date(ef['Ofertado']).toLocaleDateString('es-MX') : '',
-      (v.notas || '').replace(/,/g, ';'),
+      v.notas || '',
       ct.nombre || '',
       ct.email || '',
       ct.telefono || '',
@@ -266,7 +266,9 @@ const exportarExcel = (vacantes) => {
 
   const escapeCsvCell = (val) => {
     const raw = String(val ?? '').replace(/\r?\n/g, ' ')
-    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+    // Preservar teléfonos internacionales (+52 55...) y números simples; neutralizar fórmulas (=, +, -, @, tab, CR)
+    const isPlainPhoneOrNum = /^[+\-]?[\d\s()-]+$/.test(raw)
+    const safe = (/^[=+\-@\t\r]/.test(raw) && !isPlainPhoneOrNum) ? `'${raw}` : raw
     return `"${safe.replace(/"/g, '""')}"`
   }
 

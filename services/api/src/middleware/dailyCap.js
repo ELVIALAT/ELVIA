@@ -11,16 +11,14 @@ const BLOCK_MESSAGES = {
   user:   'Alcanzaste tu límite diario de análisis. Intenta de nuevo mañana.',
 };
 
-const dailyCap = async (req, res, next) => {
+async function consumeDailyCap(userId = null) {
+  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
   if (!supabaseAdmin) {
     console.warn('[Daily Cap] Supabase no disponible, permitiendo análisis');
-    return next();
+    return { allowed: true, date: today };
   }
 
   try {
-    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-    const userId = req.user?.id || null;
-
     // Resolver company_id del usuario (para el cap per-tenant)
     let companyId = null;
     if (userId) {
@@ -43,8 +41,7 @@ const dailyCap = async (req, res, next) => {
     if (error) {
       // Si la RPC no existe (ej. primer deploy), degradar con gracia
       console.error('[Daily Cap] RPC error — permitiendo análisis:', error.message);
-      req.dailyCapDate = today;
-      return next();
+      return { allowed: true, date: today };
     }
 
     const result = data?.[0];
@@ -53,20 +50,34 @@ const dailyCap = async (req, res, next) => {
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
       const scope = result?.blocked_scope || 'global';
-      return res.status(429).json({
-        error: BLOCK_MESSAGES[scope] || BLOCK_MESSAGES.global,
+      return {
+        allowed: false,
+        date: today,
         scope,
+        error: BLOCK_MESSAGES[scope] || BLOCK_MESSAGES.global,
         retryAfter: tomorrow.toISOString().split('T')[0],
-      });
+      };
     }
 
-    req.dailyCapDate = today;
-    next();
+    return { allowed: true, date: today };
   } catch (err) {
     console.error('[Daily Cap] Middleware error:', err);
     // Graceful degradation: no bloquear al usuario si hay error inesperado
-    next();
+    return { allowed: true, date: today };
   }
+}
+
+const dailyCap = async (req, res, next) => {
+  const cap = await consumeDailyCap(req.user?.id || null);
+  if (!cap.allowed) {
+    return res.status(429).json({
+      error: cap.error,
+      scope: cap.scope,
+      retryAfter: cap.retryAfter,
+    });
+  }
+  req.dailyCapDate = cap.date;
+  return next();
 };
 
 // Mantenido por compatibilidad con controladores que lo llamen directamente.
@@ -75,4 +86,4 @@ const incrementDailyCap = async (_date) => {
   // No-op: el incremento se realiza atómicamente en dailyCap()
 };
 
-module.exports = { dailyCap, incrementDailyCap };
+module.exports = { dailyCap, consumeDailyCap, incrementDailyCap };

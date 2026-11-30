@@ -39,14 +39,14 @@ router.post('/infografia-proyecto', auth, limiterResumen, dailyCap, generarInfog
 // Carta de presentación
 router.post('/carta', auth, dailyCap, limiterMatch, generarCartaPresentacion);
 
-// Optimiza el resumen profesional
-router.post('/optimizar-resumen', auth, limiterResumen, dailyCap, optimizarResumen);
+// Optimiza el resumen profesional (micro-edición Haiku: rate-limited sin agotar dailyCap de análisis pesados)
+router.post('/optimizar-resumen', auth, limiterResumen, optimizarResumen);
 
-// Optimiza descripción de experiencia laboral
-router.post('/optimizar-experiencia', auth, limiterResumen, dailyCap, optimizarExp);
+// Optimiza descripción de experiencia laboral (micro-edición Haiku: rate-limited sin agotar dailyCap)
+router.post('/optimizar-experiencia', auth, limiterResumen, optimizarExp);
 
-// Fusiona resumen del CV + Oferta de Valor
-router.post('/fusionar-resumen', auth, limiterResumen, dailyCap, fusionarResumen);
+// Fusiona resumen del CV + Oferta de Valor (micro-edición Haiku: rate-limited sin agotar dailyCap)
+router.post('/fusionar-resumen', auth, limiterResumen, fusionarResumen);
 
 // Genera borrador de Oferta de Valor con IA
 router.post('/oferta-valor-ia', auth, limiterResumen, dailyCap, generarOfertaValorIA);
