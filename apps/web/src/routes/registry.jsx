@@ -51,6 +51,7 @@ const LoginEmpresa         = lazy(() => import('../pages/LoginEmpresa'))
 const ActivarCuenta        = lazy(() => import('../pages/ActivarCuenta'))
 const Privacidad           = lazy(() => import('../pages/Privacidad'))
 const CompanyAdmin         = lazy(() => import('../pages/CompanyAdmin'))
+const Emprendimiento       = lazy(() => import('../pages/Emprendimiento'))
 
 // Orden preservado del <Routes> original (catch-all al final).
 export const ROUTES = [
@@ -93,6 +94,7 @@ export const ROUTES = [
   { path: '/proyecto-laboral', Component: ProyectoLaboral, guard: 'private', layout: 'app', skipOnboardingGuard: true },
   { path: '/reporte-visual/:id', Component: ReporteLaboral, guard: 'private', layout: 'full' },
   { path: '/bienestar', Component: Bienestar, guard: 'private', layout: 'app' },
+  { path: '/emprendimiento', Component: Emprendimiento, guard: 'private', layout: 'app' },
 
   // Privadas (Auth + Onboarding). `gated` = requieren features desbloqueadas.
   { path: '/dashboard',     Component: Dashboard,   guard: 'private', layout: 'app', gated: true },

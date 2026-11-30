@@ -9,7 +9,7 @@ import {
   Folders, BookmarkSimple, Kanban,
   X, Crown, House, CaretDown,
   MicrophoneStage, Books, LinkedinLogo, UsersThree, Target, Heart,
-  Lock, SpinnerGap, ChartBar, Question,
+  Lock, SpinnerGap, ChartBar, Question, RocketLaunch,
 } from '@phosphor-icons/react'
 
 const STORAGE_KEY = 'elvia_sidebar_groups_v1'
@@ -380,7 +380,7 @@ export default function Sidebar({ open, onClose }) {
             </div>
           )}
 
-          {/* Accesos directos permanentes: Dashboard + Bienestar */}
+          {/* Accesos directos permanentes: Dashboard + Bienestar + Emprendimiento */}
           <div className="space-y-1">
             {locked
               ? <LockedNavItem label="Dashboard" Icon={House} />
@@ -389,6 +389,11 @@ export default function Sidebar({ open, onClose }) {
                 : <NavItem to="/dashboard" label="Dashboard" Icon={House} onClick={onClose} />
             }
             <BienestarItem onClick={onClose} locked={locked || featureLocked} />
+            {user && (
+              locked
+                ? <LockedNavItem label="Emprendimiento" Icon={RocketLaunch} />
+                : <NavItem to="/emprendimiento" label="Emprendimiento" Icon={RocketLaunch} onClick={onClose} badge="Nuevo" />
+            )}
           </div>
 
           <div className="border-t border-outline-variant/15 pt-2.5 space-y-2">

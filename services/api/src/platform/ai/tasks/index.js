@@ -4,5 +4,6 @@ const interview = require('./interview');
 const linkedin = require('./linkedin');
 const mentor = require('./mentor');
 const jobs = require('./jobs');
+const entrepreneurship = require('./entrepreneurship');
 
-module.exports = { ...cv, ...interview, ...linkedin, ...mentor, ...jobs };
+module.exports = { ...cv, ...interview, ...linkedin, ...mentor, ...jobs, ...entrepreneurship };

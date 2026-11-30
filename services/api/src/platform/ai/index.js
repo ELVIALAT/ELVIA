@@ -27,6 +27,8 @@ const DISPATCH = {
   [TASKS.JOBS_CLEAN]:           (p, ctx) => tasks.limpiarDescripcionVacante(p.texto, ctx),
   [TASKS.JOBS_FILTER]:          (p, ctx) => tasks.filtrarVacantesIndices(p, ctx),
   [TASKS.JOBS_COMPAT]:          (p, ctx) => tasks.analizarCompatibilidadVacante(p, ctx),
+  [TASKS.ENTREPRENEURSHIP_CONSULTING]: (p, ctx) => tasks.generarPlanConsultoria(p, ctx),
+  [TASKS.ENTREPRENEURSHIP_FRACTIONAL]: (p, ctx) => tasks.generarOfertaFractional(p, ctx),
 };
 
 function routeTask({ task, payload = {}, tenant } = {}) {
