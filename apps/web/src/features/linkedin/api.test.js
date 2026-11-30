@@ -153,31 +153,6 @@ describe('linkedinApi.analizar', () => {
   })
 })
 
-// ── generateAnalysis ──────────────────────────────────────────────────────────
-
-describe('linkedinApi.generateAnalysis', () => {
-  test('POST a /api/linkedin/generate-analysis y devuelve { ok, data }', async () => {
-    const responseData = { informe: 'texto detallado' }
-    h.fetchResponses.push({ ok: true, body: responseData })
-
-    const result = await linkedinApi.generateAnalysis({ campos: { titular: 'Dev' }, contextoLaboral: null })
-
-    expect(result.ok).toBe(true)
-    expect(result.data).toEqual(responseData)
-    const [url] = mockFetch.mock.calls[0]
-    expect(url).toContain('/api/linkedin/generate-analysis')
-  })
-
-  test('devuelve { ok: false, error } cuando el servidor falla', async () => {
-    h.fetchResponses.push({ ok: false, body: { error: 'Error interno' } })
-
-    const result = await linkedinApi.generateAnalysis({ campos: {}, contextoLaboral: null })
-
-    expect(result.ok).toBe(false)
-    expect(result.error).toBe('Error interno')
-  })
-})
-
 // ── extraerPDF ────────────────────────────────────────────────────────────────
 
 describe('linkedinApi.extraerPDF', () => {

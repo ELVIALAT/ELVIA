@@ -15,14 +15,13 @@ import TabAspiraciones from '../features/profile/components/TabAspiraciones'
 export default function Perfil() {
   const { user, loading: authLoading } = useAuth()
   const { perfil, refreshPerfil } = useProfile()
-  const { creditosRestantes, LIMITE_PLAN, usageCount, isPaidPlan } = usePlan()
+  const { isPaidPlan } = usePlan()
   const navigate = useNavigate()
 
   const bloqueado = !!(perfil?.nombre1 && perfil?.apellido1)
 
   const [saving, setSaving]     = useState(false)
   const [guardado, setGuardado] = useState(false)
-  const [copiado, setCopiado]   = useState(false)
   const [ciudadInput, setCiudadInput] = useState('')
   const [tab, setTab]           = useState('personal')
 
@@ -194,24 +193,13 @@ export default function Perfil() {
     if (!error) { setGuardado(true); refreshPerfil(); setTimeout(() => setGuardado(false), 3000) }
   }
 
-  const copiarCodigo = () => {
-    if (!perfil?.referral_code) return
-    navigator.clipboard.writeText(perfil.referral_code)
-    setCopiado(true); setTimeout(() => setCopiado(false), 2000)
-  }
-  const compartirLink = () => {
-    const link = `${window.location.origin}/auth?ref=${perfil?.referral_code}`
-    navigator.clipboard.writeText(link)
-    setCopiado(true); setTimeout(() => setCopiado(false), 2000)
-  }
-
   if (authLoading) return null
 
   const TABS = [
     { id: 'personal',      label: 'Datos personales' },
     { id: 'compensacion',  label: 'Compensación' },
     { id: 'aspiraciones',  label: 'Aspiraciones' },
-    { id: 'plan',          label: 'Plan' },
+    { id: 'plan',          label: 'Mi Programa' },
   ]
 
   return (
@@ -270,78 +258,44 @@ export default function Perfil() {
         />
       )}
 
-      {/* ── TAB: Plan ── */}
+      {/* ── TAB: Mi Programa (100% B2B) ── */}
       {tab === 'plan' && (
         <div className="space-y-5">
-          {/* Plan y créditos */}
           <div className="bg-white rounded-2xl border border-gray-200 p-6">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
               <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
-                Mi Plan y Créditos
+                Licencia de Programa ELVIA®
                 <HelpBadge id="perfil.plan" />
               </h2>
             </div>
             {(() => {
-              const planLabel   = 'Gratuito'
-              const expiresAt   = perfil?.plan_expires_at ? new Date(perfil.plan_expires_at) : null
-              const diasRest    = expiresAt ? Math.max(0, Math.ceil((expiresAt - new Date()) / (1000*60*60*24))) : null
-              const creditosDisp = isPaidPlan ? '∞' : Math.max(0, creditosRestantes)
-              const barPct       = isPaidPlan ? 100 : Math.round((Math.max(0,creditosRestantes) / LIMITE_PLAN) * 100)
+              const expiresAt = perfil?.plan_expires_at ? new Date(perfil.plan_expires_at) : null
+              const diasRest  = expiresAt ? Math.max(0, Math.ceil((expiresAt - new Date()) / (1000 * 60 * 60 * 24))) : null
+              const programaLabel = perfil?.company_id ? 'Licencia Corporativa B2B' : 'Programa ELVIA®'
               return (
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className={`text-2xl font-black ${isPaidPlan ? 'text-primary' : 'text-gray-900'}`}>{planLabel}</span>
-                      {isPaidPlan && <span className="bg-primary/10 text-primary text-xs font-bold px-2 py-0.5 rounded-full">Activo</span>}
-                    </div>
-                    {expiresAt && (
-                      <p className={`text-sm font-medium mb-3 ${diasRest <= 7 ? 'text-amber-600' : 'text-gray-600'}`}>
-                        📅 Vigente hasta: <strong>{expiresAt.toLocaleDateString('es-MX', { day:'2-digit', month:'long', year:'numeric' })}</strong>
-                        {diasRest !== null && <span className="ml-2 text-xs text-gray-400">({diasRest} días restantes)</span>}
-                      </p>
-                    )}
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-bold text-gray-900">{creditosDisp}</span>
-                      <span className="text-gray-400">/ {isPaidPlan ? '∞' : LIMITE_PLAN} créditos disponibles</span>
-                    </div>
-                    <p className="text-sm text-gray-500 mt-1">{usageCount} utilizados</p>
-                    <div className="w-48 bg-gray-100 rounded-full h-1.5 mt-2">
-                      <div className={`h-1.5 rounded-full ${!isPaidPlan && creditosRestantes === 0 ? 'bg-red-400' : !isPaidPlan && creditosRestantes === 1 ? 'bg-amber-400' : 'bg-green-500'}`}
-                        style={{ width: `${barPct}%` }} />
-                    </div>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="text-2xl font-black text-primary">{programaLabel}</span>
+                    <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                      {isPaidPlan || perfil?.company_id ? 'Activa' : 'Acceso Habilitado'}
+                    </span>
                   </div>
-                  <div className="flex flex-col items-start gap-2 shrink-0">
-                    <button className="bg-primary text-white text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-blue-700 transition-colors">
-                      {isPaidPlan ? 'Ver todos los planes →' : 'Mejorar plan — Próximamente'}
-                    </button>
-                    {!isPaidPlan && <p className="text-xs text-gray-400">Planes desde $9 USD/mes</p>}
+                  {expiresAt && (
+                    <p className={`text-sm font-medium ${diasRest <= 7 ? 'text-amber-600' : 'text-gray-600'}`}>
+                      Vigente hasta: <strong>{expiresAt.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' })}</strong>
+                      {diasRest !== null && <span className="ml-2 text-xs text-gray-400">({diasRest} días restantes)</span>}
+                    </p>
+                  )}
+                  <p className="text-sm text-gray-600 leading-relaxed">
+                    Tu acceso incluye la suite completa de acompañamiento en transición laboral de <strong>ELVIA®</strong>:
+                    Gerente de Proyecto Laboral, Factoría de CV Harvard ATS-Friendly, LinkedIn® Pro, Simulador de Entrevistas y herramientas de carrera.
+                  </p>
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-600 leading-relaxed">
+                    ¿Necesitas extender la vigencia de tu licencia o soporte técnico? Contacta al responsable de tu programa de transición laboral o escríbenos desde el centro de ayuda.
                   </div>
                 </div>
               )
             })()}
-          </div>
-
-          {/* Referidos */}
-          <div className="bg-white rounded-2xl border border-gray-200 p-6">
-            <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-1">Programa de referidos</h2>
-            <p className="text-sm text-gray-500 mb-4">Comparte tu código y gana <strong>2 créditos</strong> por cada persona que se registre.</p>
-            {perfil?.referral_code ? (
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 flex-1">
-                  <span className="text-xs text-gray-400 font-medium">Tu código:</span>
-                  <span className="font-mono font-bold text-gray-900 tracking-widest text-sm">{perfil.referral_code.toUpperCase()}</span>
-                </div>
-                <button onClick={copiarCodigo} className="text-sm font-medium border border-gray-300 rounded-xl px-4 py-2.5 hover:border-primary hover:text-primary transition-colors">
-                  {copiado ? '✓ Copiado' : 'Copiar código'}
-                </button>
-                <button onClick={compartirLink} className="text-sm font-medium bg-primary text-white rounded-xl px-4 py-2.5 hover:bg-blue-700 transition-colors">
-                  Compartir link
-                </button>
-              </div>
-            ) : <div className="text-sm text-gray-400">Cargando código...</div>}
-            {perfil?.bonus_credits > 0 && (
-              <p className="mt-3 text-sm text-green-600 font-medium">🎉 Has ganado {perfil.bonus_credits} créditos por referidos</p>
-            )}
           </div>
         </div>
       )}

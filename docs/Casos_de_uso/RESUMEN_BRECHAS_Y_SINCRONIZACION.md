@@ -37,14 +37,14 @@
 5. **Capa de Gobernanza de IA y Costos (`services/api/src/platform/ai/`)**: Política `piiLock`, ledger de costos (`ai_usage_ledger`) y `AI Hard Cap` (`dailyCap`).
 6. **Nuevo Módulo `Emprendimiento` + Rediseño de `Sidebar.jsx`**: Especificación y plan redactados en `docs/superpowers/specs/2026-11-30-sidebar-y-emprendimiento-design.md` (pendiente de aprobación antes de implementar código).
 
-### B. Hallazgos técnicos menores detectados durante la auditoría (Backlog recomendado post-PR)
-| Prioridad | Ubicación | Brecha Detectada | Acción Recomendada |
+### B. Hallazgos técnicos menores detectados durante la auditoría (Estado)
+| Prioridad | Ubicación | Brecha Detectada | Estado |
 | :--- | :--- | :--- | :--- |
-| **Media** | `apps/web/src/routes/registry.jsx` | Las rutas `/expertos` e `/infografias` no declaran `guard: 'private'` explícito en el registro de rutas. | Añadir `guard: 'private'` en un PR de hardening de rutas y validar redirección a login. |
-| **Baja** | `apps/web/src/pages/Auth.jsx` | Redirección residual hacia `/cv-optimizer` (ruta oculta/reemplazada por `/cv-desde-cero`). | Unificar destino hacia `/proyecto-laboral` o `/cv-desde-cero`. |
-| **Baja** | `apps/web/src/pages/Perfil.jsx` | Restos de UI histórica relacionada con contadores de créditos B2C. | Limpiar bloques visuales legacy para alinear 100% con licenciamiento B2B. |
-| **Baja** | `apps/web/src/features/linkedin/api.js` | Función auxiliar apuntando a ruta no montada (`/generate-analysis`). | Eliminar código muerto si no tiene consumidores activos. |
-| **Baja** | `apps/web/src/` (`sessionStorage`) | Claves internas históricas `optima_recovery_*` usadas en flujo de recuperación de contraseña. | Migrar de forma coordinada a `elvia_recovery_*` manteniendo lectura dual temporal durante una ventana de release para no romper sesiones en curso. |
+| **Media** | `apps/web/src/routes/registry.jsx` | Las rutas `/expertos` e `/infografias` no declaraban `guard: 'private'` explícito. | **Resuelto** (`guard: 'private'` añadido). |
+| **Baja** | `apps/web/src/pages/Auth.jsx` | Redirección residual hacia `/cv-optimizer` (ruta oculta). | **Resuelto** (redirige a `/proyecto-laboral`). |
+| **Baja** | `apps/web/src/pages/Perfil.jsx` | Restos de UI histórica relacionada con contadores de créditos B2C y referidos. | **Resuelto** (reemplazado por vista 100% B2B *Licencia de Programa ELVIA®*). |
+| **Baja** | `apps/web/src/features/linkedin/api.js` | Función auxiliar muerta apuntando a ruta no montada (`/generate-analysis`). | **Resuelto** (eliminada). |
+| **Baja** | `apps/web/src/` (`sessionStorage`) | Claves internas históricas `optima_recovery_*` usadas en flujo de recuperación de contraseña. | **Backlog futuro** (migrar con lectura dual en ventana controlada para no afectar sesiones activas). |
 
 ---
 

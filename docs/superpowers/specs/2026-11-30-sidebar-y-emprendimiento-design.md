@@ -1,6 +1,11 @@
 # Especificación de Diseño y Plan de Implementación — Rediseño del Menú Lateral (`Sidebar`) y Módulo Condicional `Emprendimiento`
 
-> **Estado:** Propuesta de Diseño y Planificación (**PENDIENTE DE APROBACIÓN — NO IMPLEMENTADO AÚN**).  
+> **Estado:** **APROBADO** (decisiones confirmadas vía `/grill-me` el 30 de noviembre de 2026).  
+> **Decisiones aprobadas:**
+> 1. **Sidebar:** Opción 1 — Acordeón por Fases de Carrera + 1 entrada `Emprendimiento` con 4 tabs internos.
+> 2. **Disponibilidad de `Emprendimiento`:** **Habilitado para todos los usuarios autenticados** (sin gate oculto en Autoconocimiento; los tabs IA guían con CTA si aún falta CV/Autoconocimiento, mientras Vacantes Remotas y Franquicias funcionan desde el día 1).
+> 3. **Vacantes Remotas:** Regla por defecto **`Nativo + C2 + C1`** con **toggle manual opcional para incluir `B2`**.
+> 4. **Franquicias:** **MVP administrable desde SuperAdmin** con **kill-switch global y por empresa cliente** (`franchises_enabled`) para encender/apagar sin despliegues mientras se consolidan alianzas (AMF u otras).
 > **Fecha:** 30 de noviembre de 2026  
 > **Aplica a:** ELVIA® Plataforma SaaS B2B Multi-Tenant (`apps/web/` + `services/api/` + `supabase/migrations/`).
 

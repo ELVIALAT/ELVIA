@@ -134,41 +134,6 @@ export const linkedinApi = {
   },
 
   /**
-   * Genera un análisis detallado (endpoint separado).
-   * Mismo contrato que analizar().
-   * @param {{ campos: Object, contextoLaboral?: any }} payload
-   * @returns {Promise<{ ok: boolean, data: any, error?: string }>}
-   */
-  async generateAnalysis({ campos, contextoLaboral }) {
-    const token = await linkedinApi.getAccessToken()
-
-    const res = await fetch(`${API}/api/linkedin/generate-analysis`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ ...campos, contextoLaboral }),
-    })
-
-    if (!res.ok) {
-      try {
-        const data = await res.json()
-        return { ok: false, data: null, error: data.error || 'Error al generar el análisis' }
-      } catch {
-        return { ok: false, data: null, error: 'Error al generar el análisis' }
-      }
-    }
-
-    try {
-      const data = await res.json()
-      return { ok: true, data }
-    } catch {
-      return { ok: false, data: null, error: 'Respuesta inválida del servidor.' }
-    }
-  },
-
-  /**
    * Guarda el informe PDF generado en Mis Documentos del backend.
    * No lanza: si falla, el informe ya fue descargado; solo el registro no se crea.
    * @param {{ analisis: Object, editables: Object, original: Object, filename: string }} payload
