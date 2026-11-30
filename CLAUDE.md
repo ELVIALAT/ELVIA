@@ -1,62 +1,75 @@
-# ELVIA® — Ecosistema Integral de Acompañamiento en Transición Laboral
+# ELVIA® — Guía de Arquitectura y Reglas de Desarrollo
 
-## 🚀 Misión y Propósito
-ELVIA® es el **copiloto estratégico de clase mundial** diseñado para democratizar el acceso a mentoría de carrera de elite. No es solo una factoría de CVs; es un sistema de acompañamiento humano y tecnológico que cuida a la persona mientras potencia su perfil profesional.
+## Misión y Producto
+ELVIA® es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transición laboral (outplacement y carrera) para Hispanoamérica (LATAM + USA Hispano). Combina mentoría estratégica asistida por IA con herramientas de alto impacto (Gerente de Búsqueda, Factoría de CV Harvard Standard ATS-Friendly, LinkedIn® Pro, Simulador de Entrevistas y Portal Corporativo de RRHH).
 
-- **Alcance**: Cualquier profesional en transición de carrera (actual o planeada).
-- **Democratización**: Desde recién egresados hasta perfiles Senior/C-Level. El valor no depende del seniority.
-- **Impacto**: Resultados de alto impacto con un costo razonable y justo.
-- **Promesa #1**: La **Confidencialidad y Seguridad** de la información son nuestra prioridad absoluta.
+- **Prioridad #1**: Confidencialidad, aislamiento multi-tenant y seguridad de datos de candidatos y empresas cliente.
+- **Tono de producto**: Español neutro pero cercano, profesional, empático y sin frialdad corporativa.
+- **Branding**: Usar siempre `ELVIA®` y `LinkedIn® Pro`. Nunca dejar referencias legacy a `Optima`.
 
-## 🌍 Localización y Tono
-- **Mercado Inicial**: Hispanoamérica (LATAM + USA Hispano).
-- **Lenguaje**: Texto **neutro pero cercano**, eliminando el bias y la frialdad corporativa.
+---
 
-## 🏗 Arquitectura del Sistema (Fase 1: Búsqueda)
+## Estructura del Monorepo
+- `apps/web/` — Frontend SPA (**Vite + React + Tailwind CSS**, **Node 24** / npm 11 por compatibilidad de `@rollup/rollup-linux-x64-gnu` en CI).
+  - `src/features/*/` — Módulos por dominio (`api.js` encapsula toda llamada a Supabase/backend; **0 llamadas `supabase.from(...)` directas en `src/pages/`**).
+  - `src/utils/pdf.js` — Helper único de generación PDF client-side con `html2pdf.js` (snapshot DOM→canvas→PDF, NO `pdf-lib`).
+- `services/api/` — Backend REST (**Node.js 22 LTS + Express**, desplegado en Railway).
+  - `src/modules/` — Módulos por dominio (`tenancy`, `hr`, `admin`, `cv`, `interview`, `linkedin`, `jobs`, `mentor`).
+  - `src/platform/ai/` — Capa única de IA (`policy.js`, `runner.js`, `providers/`, `cost/`, `shared/pii.js`).
+  - `src/middleware/` — `auth.js`, `requireRole.js`, `requireMFA.js`, `auditAdmin.js`.
+- `supabase/migrations/` — Migraciones PostgreSQL + RLS + triggers de seguridad + `pg_cron`.
+- `packages/` — Paquetes compartidos del monorepo.
+- `docs/superpowers/` — Documentación de arquitectura y estado del refactor (`HANDOFF_REFACTOR.md`, `ESTADO_REFACTOR.md`, `AI_LAYER_MAPPING.md`).
 
-### 1. Centro de Control y Onboarding
-- **Gerente de Búsqueda**: 6 pilares estratégicos (Perfil, Autoconocimiento, Aspiraciones, LinkedIn® Pro, Mercado y Estrategia).
-- **Factoría Harvard Standard**: Generación de CVs ATS-Friendly con protección de identidad.
-- **Bienestar Corporativo**: Módulo de salud mental y soporte emocional.
+---
 
-### 2. Inteligencia de Valor (Bot Elite)
-- **Más que un Chatbot**: El bot de ELVIA® debe **agregar valor real**, analizando contexto, sugiriendo palabras clave y actuando como un mentor activo, no solo respondiendo preguntas.
+## Stack e Infraestructura
+- **Frontend**: Netlify (`netlify.toml` con CSP estricta, HSTS y headers OWASP; sin Microsoft Clarity).
+- **Backend**: Railway (Node 22, Express, `helmet`, `express-rate-limit`).
+- **Base de datos / Auth / Storage**: Supabase (PostgreSQL con RLS, Supabase Auth con TOTP MFA).
+- **Correo transaccional**: Resend (SPF/DKIM/DMARC en `elvia.lat`).
+- **Seguridad perimetral**: Cloudflare (DNS, WAF/Turnstile anti-bot, Web Analytics sin cookies/PII).
+- **IA Engine**: Anthropic Claude (`claude-sonnet-4-6` y `claude-haiku-4-5-20251001`) vía `services/api/src/platform/ai/`.
+  - **PII-Lock estructural**: toda tarea con PII (`piiLock: true`) está bloqueada a Claude en código.
+  - **Producción B2B / Enterprise**: configurar `AI_NONPII_PROVIDER=claude` para operar **100% en Anthropic Claude** (cero egreso a DeepSeek).
 
-## 🔮 Roadmap y Escalabilidad (Fase 2+)
-- **B2C y B2B**: Plataforma diseñada para escalar a modelos corporativos y de consumo masivo.
-- **Los Primeros 90 Días**: Expansión del ecosistema para acompañar al usuario en su **onboarding y éxito** en el nuevo empleo.
-- **Omnicanalidad**: Expansión a **WhatsApp, Telegram y Mobile App**.
-- **Infraestructura de Mercado**: Extensiones para **Chrome** para capturar información de vacantes directamente desde portales de empleo.
+---
 
-## 🛡️ Seguridad y Robustez Técnica
+## Reglas de Seguridad e Invariantes (Obligatorias)
+1. **Aislamiento Multi-Tenant**:
+   - Las rutas HR operan vía `modules/tenancy/tenancy.client.js` (`service_role` + `tenantQuery(db, companyId)`). Nunca ejecutar queries de negocio HR sin `tenantQuery` ni sin validar el `company_id` del usuario autenticado (`requireTenantContext`).
+   - En PostgreSQL, los triggers de `20261129000000_guard_privileged_profile_columns.sql` impiden que un usuario `authenticated` modifique `is_admin`, `role`, `company_id`, `suspended`, `plan`, `plan_expires_at` o `free_trial_expires_at` en `profiles` o columnas privilegiadas en `administrators`. Jamás debilitar estos triggers ni abrir policies `UPDATE` sin guard.
+2. **MFA y Control de Acceso**:
+   - Rutas HR/B2B protegidas con `auth`, `requireRole(...)`, `requireTenantContext` y `requireMFA`.
+   - Rutas `super_admin` soportan `requireSuperAdminMFA` (activar con `REQUIRE_SUPER_ADMIN_MFA=true` una vez enrolado TOTP).
+3. **Protección PII y Sanitización**:
+   - Cero PII en logs, telemetría o analítica (hashear emails con SHA-256 en auditoría GDPR).
+   - `sanitizarContactoAlucinado` (`services/api/src/platform/ai/shared/pii.js`) elimina emails, URLs y teléfonos alucinados por IA no presentes en el CV fuente.
+   - Validar URLs de redirección/enlaces con `new URL(rawUrl).origin` contra whitelist exacta (nunca `.startsWith()`).
+   - En frontend, sanitizar HTML dinámico con `DOMPurify`.
+   - Retención de resultados de CV: purga automática a 180 días (`purge_expired_cv_results()` vía `pg_cron` y respaldo cron `/api/admin/cron/purge-expired-cvs`).
+4. **Estabilidad y Costos**:
+   - Límite diario por usuario/plan (AI Hard Cap) y ledger de costos en `platform/ai/cost/`.
+   - Paginación sistemática con `.range()` en backend y `sessionStorage` para flujos críticos (Password Recovery).
+   - Nunca exponer `err.message` crudo al cliente en errores `5xx`.
 
-### Protección de Datos
-- **MFA & RLS**: Seguridad a nivel de fila en Supabase y tokens sincronizados.
-- **PII Shield**: Cero almacenamiento de datos personales en analítica de telemetría.
-- **SSRF & XSS Guard**: Sanitización con `DOMPurify` y whitelists de dominios.
+---
 
-### Estabilidad de Operación
-- **AI Hard Cap**: Límites diarios en Claude API para control de presupuesto y prevención de abuso.
-- **Paginación & Locks**: `.range()` sistemático en backend y `sessionStorage` para estados críticos (Password Recovery).
+## Comandos de Verificación y Flujo de Trabajo
 
-## 🛠 Stack Técnico
-- **Frontend**: Vite + React + Tailwind CSS (UX/UI de clase mundial).
-- **Backend**: Node.js + Express (Netlify/Railway).
-- **Persistencia**: Supabase (PostgreSQL + Storage + Auth).
-- **IA Engine**: Claude 3 (Haiku/Sonnet).
-- **PDF Engine**: `html2pdf.js` (snapshot visual DOM→canvas→PDF, client-side; helper único en `frontend/src/utils/pdf.js`). NO es `pdf-lib`: los CVs/informes se capturan como componentes React estilizados, no se dibujan por coordenadas.
-
-## ⚙️ Reglas de Desarrollo (Manual de Estilo)
-
-### Shell & CLI (Windows PowerShell)
-- **Chaining**: NUNCA usar `&&`. Siempre usar `;` para comandos secuenciales.
+### Windows PowerShell (Obligatorio)
+- **Chaining**: NUNCA usar `&&`. Usar siempre `;` para comandos secuenciales.
   - Correcto: `git add . ; git commit -m "..."`
 
-### Branding y Calidad
-- **Propiedad Intelectual**: Siempre usar `LinkedIn® Pro` y `ELVIA®`.
-- **Sello de Mentoría**: Todo entregable debe llevar el sello de validación de mentores expertos.
-- **Accesibilidad**: Diseño inclusivo con tipografía *Plus Jakarta Sans* y altos contrastes.
+### Verificación antes de cualquier PR o merge
+- Backend (`services/api`, Node 22):
+  - `cd services/api ; npm run check ; npm test`
+- Frontend (`apps/web`, Node 24 en CI):
+  - `cd apps/web ; npx vitest run ; npm run build`
+- Aislamiento multi-tenant (solo manual contra staging, nunca en CI):
+  - `cd services/api ; npm run test:isolation`
 
-### Gestión de Datos
-- **Privacidad**: Comparar siempre la identidad del CV subido con el perfil del usuario (`extractProfile`).
-- **Caching**: Priorizar `sessionStorage` para mantener la fluidez entre tabs del Proyecto Laboral.
+### Reglas Git y PRs
+- Trabajar siempre en ramas de feature/fix y abrir Pull Request hacia `main` (nunca push directo a `main` en producción).
+- No subir documentación confidencial de clientes/licitaciones al repositorio.
+- Mantener `AGENTS.md` y `CLAUDE.md` sincronizados cuando cambie la arquitectura.

@@ -26,19 +26,21 @@ router.post('/users/delete-otp-request/:id', auth, requireRole('super_admin'), a
   }
 
   // Verificar que el usuario a borrar existe.
-  const { data: targetUser, error: userError } = await supabaseAdmin.auth.admin.getUserById(targetId)
+  const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(targetId)
+  const targetUser = userData?.user || userData
   if (userError || !targetUser) {
     return res.status(404).json({ error: 'Usuario no encontrado' })
   }
 
+  const targetEmail = targetUser.email || targetUser.user_metadata?.email || 'Usuario desconocido'
   const otp = createOTP(req.user.id, req.user.email)
 
   try {
-    await sendOTPEmail(req.user.email, otp, targetUser.user_metadata?.email || 'Usuario desconocido')
+    await sendOTPEmail(req.user.email, otp, targetEmail)
     res.json({
       ok: true,
       message: 'Código OTP enviado a tu email. Válido por 10 minutos.',
-      targetEmail: targetUser.user_metadata?.email || 'Usuario desconocido',
+      targetEmail,
     })
   } catch (err) {
     console.error('[Admin] Error enviando OTP:', err.message)
@@ -69,15 +71,18 @@ router.delete('/users/:id', auth, requireRole('super_admin'), async (req, res) =
   }
 
   // Datos del usuario a borrar (para audit log).
-  const { data: targetUser, error: userError } = await supabaseAdmin.auth.admin.getUserById(targetId)
+  // supabase-js v2 devuelve { data: { user }, error }; soportamos también forma plana para tests.
+  const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(targetId)
+  const targetUser = userData?.user || userData
   if (userError || !targetUser) {
     return res.status(404).json({ error: 'Usuario no encontrado' })
   }
 
   try {
-    // Hash SHA256 del email (GDPR).
-    const emailHash = crypto.createHash('sha256').update(targetUser.email).digest('hex')
-    const emailDomain = targetUser.email.split('@')[1]
+    // Hash SHA256 del email (GDPR). NULL si el usuario no tenía email (evita colisión de hash vacío).
+    const targetEmail = targetUser.email || targetUser.user_metadata?.email || ''
+    const emailHash = targetEmail ? crypto.createHash('sha256').update(targetEmail).digest('hex') : null
+    const emailDomain = targetEmail.includes('@') ? targetEmail.split('@')[1] : null
 
     // Audit log ANTES de borrar (por si falla el borrado).
     const { error: auditError } = await supabaseAdmin
@@ -87,7 +92,7 @@ router.delete('/users/:id', auth, requireRole('super_admin'), async (req, res) =
         deleted_user_email_hash: emailHash,
         deleted_user_email_domain: emailDomain,
         admin_id: req.user.id,
-        admin_email: profile.email_principal,
+        admin_email: profile?.email_principal || req.user.email || null,
         status: 'completed',
         completed_at: new Date().toISOString(),
       })

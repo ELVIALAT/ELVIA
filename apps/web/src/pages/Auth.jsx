@@ -181,11 +181,7 @@ export default function Auth() {
 
       if (!response.ok) {
         const data = await response.json()
-        if (data.code === 'USER_NOT_FOUND') {
-          setError('__NO_REGISTRADO__')
-        } else {
-          setError(data.error || 'No se pudo enviar el correo de recuperación.')
-        }
+        setError(data.error || 'No se pudo enviar el correo de recuperación.')
       } else {
         setResetEnviado(true)
       }
@@ -342,15 +338,7 @@ export default function Auth() {
 
               {error && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">
-                  {error === '__NO_REGISTRADO__' ? (
-                    <span>
-                      No encontramos una cuenta con este email.{' '}
-                      <button type="button" onClick={() => cambiarModo('register')}
-                        className="underline font-semibold hover:text-red-800 cursor-pointer">
-                        ¿Quieres crear una cuenta gratis?
-                      </button>
-                    </span>
-                  ) : error}
+                  {error}
                 </div>
               )}
 
@@ -521,7 +509,7 @@ export default function Auth() {
                   <input
                     type="text" value={codigoAcceso}
                     onChange={e => setCodigoAcceso(e.target.value.toUpperCase())}
-                    placeholder="EJ: OPTIMA2025" maxLength={30}
+                    placeholder="EJ: ELVIA2026" maxLength={30}
                     className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-colors uppercase tracking-widest"
                   />
                   <p className="text-xs text-gray-400 mt-1">¿Te compartieron un código? Ingrésalo aquí para activar tu plan.</p>

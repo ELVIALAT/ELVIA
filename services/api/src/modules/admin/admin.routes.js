@@ -10,14 +10,15 @@
 const express = require('express')
 const auth = require('../../middleware/auth')
 const auditAdmin = require('../../middleware/auditAdmin')
+const { requireSuperAdminMFA } = require('../../middleware/requireMFA')
 
 const router = express.Router()
 
 // 1. Cron (sin auth de usuario).
 router.use(require('./admin.cron'))
 
-// 2. Gate global: autenticación + auditoría de acciones del panel.
-router.use(auth, auditAdmin)
+// 2. Gate global: autenticación + MFA super_admin (si REQUIRE_SUPER_ADMIN_MFA=true) + auditoría.
+router.use(auth, requireSuperAdminMFA, auditAdmin)
 
 // 3. Funcionalidades autenticadas.
 router.use(require('./admin.system'))
