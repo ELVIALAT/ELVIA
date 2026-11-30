@@ -27,6 +27,7 @@ router.use(require('./admin.config'))
 router.use(require('./admin.audit'))
 router.use(require('./admin.knowledge'))
 router.use(require('./admin.aiCost'))
+router.use(require('./admin.franchises'))
 router.use(require('./tenants/tenants.routes'))
 
 module.exports = router

@@ -52,6 +52,7 @@ describe('Sidebar — Opción 1 (Acordeón por Fases de Carrera)', () => {
     expect(screen.getByText('100%')).toBeTruthy()
     expect(screen.getByText('Dashboard')).toBeTruthy()
     expect(screen.getByText('Bienestar')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Emprendimiento/i }).getAttribute('href')).toBe('/emprendimiento')
 
     expect(screen.getByRole('button', { name: /Preparación & IA/i }).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('button', { name: /Búsqueda & Seguimiento/i }).getAttribute('aria-expanded')).toBe('false')

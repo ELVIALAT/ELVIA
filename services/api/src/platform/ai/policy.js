@@ -38,6 +38,8 @@ const TASKS = {
   JOBS_COMPAT: 'jobs.compatibility',
   JOBS_CLEAN: 'jobs.cleanDescription',
   JOBS_FILTER: 'jobs.filterRelevance',
+  ENTREPRENEURSHIP_CONSULTING: 'entrepreneurship.consultingPlan',
+  ENTREPRENEURSHIP_FRACTIONAL: 'entrepreneurship.fractionalOffer',
 };
 
 // piiLock=true → Claude-lock (privacidad). claudeModel = tier en Claude.
@@ -64,6 +66,9 @@ const POLICY = {
   [TASKS.JOBS_COMPAT]:          { claudeModel: 'haiku',  piiLock: true },  // cvText = PII → Claude Haiku
   [TASKS.JOBS_CLEAN]:           { claudeModel: 'haiku',  piiLock: false }, // limpia HTML público scrapeado
   [TASKS.JOBS_FILTER]:          { claudeModel: 'haiku',  piiLock: false }, // filtra índices por relevancia
+  // ── Emprendimiento (lleva CV y Autoconocimiento → PII-lock a Claude Sonnet) ─
+  [TASKS.ENTREPRENEURSHIP_CONSULTING]: { claudeModel: 'sonnet', piiLock: true },
+  [TASKS.ENTREPRENEURSHIP_FRACTIONAL]: { claudeModel: 'sonnet', piiLock: true },
 };
 
 // Resuelve provider + modelo para una tarea. Aplica el lock de PII de forma estructural:
