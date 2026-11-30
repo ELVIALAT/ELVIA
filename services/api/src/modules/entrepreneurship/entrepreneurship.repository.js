@@ -2,9 +2,10 @@
 const { supabaseAdmin } = require('../../lib/supabase');
 
 async function getUserContext(db, userId) {
+  // select('*') tolera diferencias de columnas opcionales entre instancias Supabase (RLS restringe a auth.uid() = id)
   const { data: profile, error: profErr } = await db
     .from('profiles')
-    .select('id, company_id, pais, ciudad, nivel_cargo, area, industrias_deseadas, idiomas, job_search_profile')
+    .select('*')
     .eq('id', userId)
     .maybeSingle();
   if (profErr) throw profErr;
