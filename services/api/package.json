@@ -11,12 +11,11 @@
     "dev": "nodemon server.js",
     "test": "jest --testPathIgnorePatterns tests/isolation",
     "test:isolation": "jest tests/isolation",
-    "check": "node --check src/app.js src/routes/*.js src/middleware/*.js src/lib/*.js src/services/*.js src/platform/**/*.js src/modules/**/*.js src/schemas/*.js",
+    "check": "node --check src/app.js src/routes/*.js src/controllers/*.js src/middleware/*.js src/lib/*.js src/services/*.js src/platform/**/*.js src/modules/**/*.js src/schemas/*.js",
     "manual:sync": "node ../scripts/sync-manual.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.30.0",
-    "@google/generative-ai": "^0.24.1",
     "@sentry/node": "^10.46.0",
     "@supabase/supabase-js": "^2.45.4",
     "cors": "^2.8.5",
