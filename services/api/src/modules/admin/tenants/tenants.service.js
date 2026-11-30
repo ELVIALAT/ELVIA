@@ -177,7 +177,7 @@ async function createTenant(body, actorUserId) {
     })
     if (authErr) {
       await repo.deleteCompany(company.id).catch(() => {})
-      console.error('[Admin/Tenants] createHrAuthUser falló:', authErr.message)
+      console.error('[Admin/Tenants] createHrAuthUser falló:', authErr.code || authErr.name || 'auth_error')
       throw new DomainError(500, 'HR_AUTH_FAILED', 'No se pudo crear el usuario administrador HR')
     }
     hrUserId = authUser.user.id
@@ -197,7 +197,7 @@ async function createTenant(body, actorUserId) {
     } catch (profileErr) {
       await repo.deleteAuthUser(hrUserId).catch(() => {})
       await repo.deleteCompany(company.id).catch(() => {})
-      console.error('[Admin/Tenants] upsertHrProfile falló:', profileErr.message)
+      console.error('[Admin/Tenants] upsertHrProfile falló:', profileErr.code || profileErr.name || 'profile_error')
       throw new DomainError(500, 'HR_PROFILE_FAILED', 'No se pudo crear el perfil administrador HR')
     }
 
@@ -208,7 +208,7 @@ async function createTenant(body, actorUserId) {
     const activateUrl = `${frontendUrl}/${sectorPath}/${slug}/activar`
     const { data: linkData, error: linkErr } = await repo.generateRecoveryLink(hr_email, activateUrl)
     if (linkErr) {
-      console.error('[Admin/Tenants] generateLink falló:', linkErr.message)
+      console.error('[Admin/Tenants] generateLink falló:', linkErr.code || linkErr.name || 'link_error')
     }
     const setupLink = linkData?.properties?.action_link || activateUrl
 
@@ -218,7 +218,7 @@ async function createTenant(body, actorUserId) {
       await sendHRWelcomeEmail(hr_email, { hrNombre: hr_nombre, companyName: nombre, hrUrl, setupLink })
     } catch (e) {
       emailSent = false
-      console.error('[Admin/Tenants] Email HR no enviado:', e.message)
+      console.error('[Admin/Tenants] Email HR no enviado:', e.code || e.name || 'email_error')
     }
 
     // 6. Audit log.

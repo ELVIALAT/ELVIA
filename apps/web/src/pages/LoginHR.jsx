@@ -4,7 +4,7 @@
 // Tras login: si role=company_admin o super_admin -> /empresa-admin
 //             si role=user -> redirige al landing del candidato con error
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
 import { ArrowRight, Briefcase, ChartLine, CheckCircle, CircleNotch, Export, Eye, EyeSlash, Lock, ShieldCheck, UsersThree, WarningCircle } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
@@ -37,42 +37,58 @@ export default function LoginHR() {
   const [mfaCode, setMfaCode]         = useState('')
   const [mfaLoading, setMfaLoading]   = useState(false)
   const [mfaError, setMfaError]       = useState('')
+  const mfaInitInFlightRef            = useRef(false)
 
   const primary   = tenant.primary_color   || DEFAULT_TENANT.primary_color
   const secondary = tenant.secondary_color || DEFAULT_TENANT.secondary_color
   const sectorPath = isUniversity ? 'universidades' : 'empresas'
 
   // Helper centralizado para validar MFA (aal2) o abrir pantalla enroll/verify.
-  // Retorna true si el acceso ya cumple MFA (o no es requerido), false si quedó en pantalla MFA.
+  // Protegido con ref anti-concurrencia para evitar enrolls TOTP duplicados.
   const ensureMfaOrPrompt = useCallback(async () => {
     if (!tenant?.require_mfa) return true
-    const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-    if (aalData?.currentLevel === 'aal2') return true
+    if (mfaInitInFlightRef.current) return false
+    mfaInitInFlightRef.current = true
+    try {
+      const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+      if (aalData?.currentLevel === 'aal2') return true
 
-    if (aalData?.nextLevel === 'aal2') {
       const { data: factors } = await supabase.auth.mfa.listFactors()
       const verified = factors?.totp?.find(f => f.status === 'verified')
       if (verified) {
-        const { data: ch } = await supabase.auth.mfa.challenge({ factorId: verified.id })
+        const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId: verified.id })
+        if (chErr || !ch) {
+          setError('No fue posible iniciar el reto 2FA. Intenta de nuevo.')
+          setLoading(false)
+          return false
+        }
         setMfaFactorId(verified.id)
-        setMfaChallengeId(ch?.id)
+        setMfaChallengeId(ch.id)
         setMfaScreen('verify')
         setLoading(false)
         return false
       }
-    }
 
-    const { data: enroll, error: enrollErr } = await supabase.auth.mfa.enroll({ factorType: 'totp' })
-    if (enrollErr || !enroll) {
-      setError('No fue posible inicializar la autenticación de dos factores. Intenta de nuevo.')
+      // Limpiar factores TOTP unverified huérfanos antes de enrolar uno nuevo
+      const unverifiedList = (factors?.totp || []).filter(f => f.status !== 'verified')
+      for (const stale of unverifiedList) {
+        await supabase.auth.mfa.unenroll({ factorId: stale.id }).catch(() => {})
+      }
+
+      const { data: enroll, error: enrollErr } = await supabase.auth.mfa.enroll({ factorType: 'totp' })
+      if (enrollErr || !enroll) {
+        setError('No fue posible inicializar la autenticación de dos factores. Intenta de nuevo.')
+        setLoading(false)
+        return false
+      }
+      setMfaFactorId(enroll.id)
+      setMfaTotpUri(enroll.totp?.qr_code)
+      setMfaScreen('enroll')
       setLoading(false)
       return false
+    } finally {
+      mfaInitInFlightRef.current = false
     }
-    setMfaFactorId(enroll.id)
-    setMfaTotpUri(enroll.totp?.qr_code)
-    setMfaScreen('enroll')
-    setLoading(false)
-    return false
   }, [tenant?.require_mfa])
 
   // Si ya está logueado, validar rol, tenant y MFA antes de redirigir.
@@ -133,10 +149,8 @@ export default function LoginHR() {
         return
       }
 
-      // Si el tenant requiere MFA, verificar/enrolar antes de redirigir
-      const mfaOk = await ensureMfaOrPrompt()
-      if (!mfaOk) return
-      // Sin MFA o ya aal2 — el useEffect valida rol/tenant y maneja el redirect
+      // Una vez autenticado, el useEffect valida rol/tenant y dispara MFA (fuente única
+      // de verdad: evita enrolls duplicados y evita enrolar 2FA a cuentas de candidatos).
     } catch {
       setError('Error inesperado. Intenta de nuevo.')
       setLoading(false)

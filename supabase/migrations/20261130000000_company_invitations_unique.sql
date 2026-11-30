@@ -1,20 +1,32 @@
--- Garantiza unicidad por (company_id, email) en company_invitations.
+-- Garantiza unicidad por (company_id, email) case-insensitive en company_invitations.
 -- Requerido por tenancy.repository.js upsertInvitation(..., { onConflict: 'company_id,email' }),
 -- que en bases nuevas desde migraciones fallaba con Postgres 42P10.
 
 BEGIN;
 
--- 1. Limpiar posibles duplicados previos preservando la invitación más reciente.
-DELETE FROM public.company_invitations a
-USING public.company_invitations b
-WHERE a.company_id = b.company_id
-  AND a.email = b.email
-  AND (
-    a.created_at < b.created_at
-    OR (a.created_at = b.created_at AND a.id::text < b.id::text)
-  );
+-- 1. Deduplicar por (company_id, lower(trim(email))), priorizando invitaciones ya aceptadas
+--    (preserva historial de aceptación) y luego la invitación más reciente.
+WITH ranked AS (
+  SELECT
+    id,
+    ROW_NUMBER() OVER (
+      PARTITION BY company_id, lower(trim(email))
+      ORDER BY
+        CASE WHEN status = 'accepted' THEN 0 ELSE 1 END ASC,
+        created_at DESC NULLS LAST,
+        id DESC
+    ) AS rn
+  FROM public.company_invitations
+)
+DELETE FROM public.company_invitations
+WHERE id IN (SELECT id FROM ranked WHERE rn > 1);
 
--- 2. Añadir constraint UNIQUE idempotente si no existe aún.
+-- 2. Normalizar emails restantes a minúsculas sin espacios.
+UPDATE public.company_invitations
+SET email = lower(trim(email))
+WHERE email IS NOT NULL AND email <> lower(trim(email));
+
+-- 3. Añadir constraint UNIQUE (company_id, email) requerida por ON CONFLICT (company_id, email).
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -29,5 +41,9 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- 4. Defensa adicional case-insensitive ante futuras inserciones sin normalizar.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_company_invitations_company_lower_email
+  ON public.company_invitations (company_id, lower(email));
 
 COMMIT;

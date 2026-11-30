@@ -6,10 +6,13 @@
 // fuera de Express (p.ej. futuros flujos de SSO, account management, jobs).
 //
 // Las queries de rol reciben `db` (el cliente autenticado del request, con RLS)
-// — NO service_role. getUserFromToken usa el cliente base porque ESO es lo que
-// autentica (valida la firma del JWT y resuelve el usuario).
+// — NO service_role. Excepción acotada y documentada: `getCompanyAccessState`
+// acepta `adminDb` (`service_role` inyectado por `requireAdmin`) exclusivamente
+// para leer `companies(is_active, require_mfa)` por `companyId`, ya que la policy
+// pública `public_read_company_branding` oculta empresas con `is_active = false`
+// y causaría fail-open al verificar suspensión/MFA.
 
-const { supabase, supabaseAdmin } = require('../../lib/supabase')
+const { supabase } = require('../../lib/supabase')
 
 // Valida el JWT vía Supabase Auth → { data: { user }, error }.
 async function getUserFromToken(token) {
@@ -31,11 +34,9 @@ async function getProfileRole(db, userId) {
   return db.from('profiles').select('role, company_id').eq('id', userId).single()
 }
 
-// Estado operativo + flag require_mfa de la empresa.
-// Usa supabaseAdmin cuando está disponible para evitar fail-open por RLS pública
-// (public_read_company_branding oculta filas con is_active = false).
-async function getCompanyAccessState(db, companyId) {
-  const client = supabaseAdmin || db
+// Estado operativo + flag require_mfa de la empresa (fail-closed en error/null).
+async function getCompanyAccessState(db, companyId, adminDb = null) {
+  const client = adminDb || db
   const { data, error } = await client
     .from('companies')
     .select('is_active, require_mfa')
@@ -51,8 +52,8 @@ async function getCompanyAccessState(db, companyId) {
 }
 
 // Compatibilidad: expone flag require_mfa de la empresa.
-async function getCompanyRequiresMfa(db, companyId) {
-  const state = await getCompanyAccessState(db, companyId)
+async function getCompanyRequiresMfa(db, companyId, adminDb = null) {
+  const state = await getCompanyAccessState(db, companyId, adminDb)
   return state.mfaRequired
 }
 

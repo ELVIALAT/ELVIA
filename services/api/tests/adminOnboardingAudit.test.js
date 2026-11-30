@@ -1,14 +1,14 @@
 // Tests de regresión de auditoría SuperAdmin → empresa → company_admin → MFA → portal HR
-const fs = require('fs')
-const path = require('path')
 const express = require('express')
 const request = require('supertest')
 
 const identityService = require('../src/modules/identity/identity.service')
+const identityRepo = require('../src/modules/identity/identity.repository')
 const requireTenantContext = require('../src/middleware/requireTenantContext')
+const tenancyRepo = require('../src/modules/tenancy/tenancy.repository')
 const { allowlistBulk } = require('../src/modules/tenancy/tenancy.schemas')
 
-function mockDb(rows = {}) {
+function mockDb(rows = {}, { companiesError = null } = {}) {
   const make = (table) => {
     const chain = {
       select() { return chain },
@@ -16,7 +16,12 @@ function mockDb(rows = {}) {
       single: async () => (rows[table]
         ? { data: rows[table], error: null }
         : { data: null, error: { message: 'no rows' } }),
-      maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),
+      maybeSingle: async () => {
+        if (table === 'companies' && companiesError) {
+          return { data: null, error: { message: companiesError } }
+        }
+        return { data: rows[table] ?? null, error: null }
+      },
     }
     return chain
   }
@@ -33,41 +38,80 @@ describe('Auditoría Admin/HR — Seguridad de identidad y suspensión de tenant
     expect(ctx.role).toBe('user')
   })
 
-  test('company_admin cuya empresa está suspendida (is_active=false) devuelve companyActive=false y requireTenantContext bloquea con 403', async () => {
+  test('fallback de profiles NUNCA otorga super_admin (incluso si profiles.role="super_admin")', async () => {
     const db = mockDb({
+      administrators: null,
+      profiles: { role: 'super_admin', company_id: null },
+    })
+    const ctx = await identityService.resolveAdminContext(db, 'u-deactivated-super')
+    expect(ctx.role).toBeNull()
+  })
+
+  test('getCompanyAccessState falla cerrado ante error de BD o data null', async () => {
+    const dbErr = mockDb({}, { companiesError: 'db_down' })
+    expect(await identityRepo.getCompanyAccessState(dbErr, 'co-1')).toEqual({
+      isActive: false,
+      mfaRequired: false,
+    })
+
+    const dbNull = mockDb({ companies: null })
+    expect(await identityRepo.getCompanyAccessState(dbNull, 'co-missing')).toEqual({
+      isActive: false,
+      mfaRequired: false,
+    })
+  })
+
+  test('integración requireRole → requireTenantContext bloquea con 403 COMPANY_INACTIVE si la empresa está suspendida', async () => {
+    jest.resetModules()
+    const suspendedCompanyDb = mockDb({
       administrators: null,
       profiles: { role: 'company_admin', company_id: 'co-suspended' },
       companies: { is_active: false, require_mfa: true },
     })
-    const ctx = await identityService.resolveAdminContext(db, 'u-hr-suspended')
-    expect(ctx.role).toBe('company_admin')
-    expect(ctx.companyActive).toBe(false)
-    expect(ctx.mfaRequired).toBe(true)
+    jest.doMock('../src/lib/supabase', () => ({
+      supabase: null,
+      supabaseAdmin: suspendedCompanyDb,
+    }))
 
-    const res = {
-      statusCode: null,
-      body: null,
-      status(c) { this.statusCode = c; return this },
-      json(b) { this.body = b; return this },
-    }
-    const next = jest.fn()
-    requireTenantContext({ companyId: ctx.companyId, companyActive: ctx.companyActive }, res, next)
-    expect(res.statusCode).toBe(403)
+    const requireRole = require('../src/middleware/requireAdmin')
+    const tenantCtx = require('../src/middleware/requireTenantContext')
+
+    const app = express()
+    app.get(
+      '/hr-test',
+      (req, _res, next) => { req.user = { id: 'u-hr-susp' }; req.supabase = suspendedCompanyDb; next() },
+      requireRole('company_admin'),
+      tenantCtx,
+      (_req, res) => res.json({ ok: true })
+    )
+
+    const res = await request(app).get('/hr-test')
+    expect(res.status).toBe(403)
     expect(res.body.code).toBe('COMPANY_INACTIVE')
-    expect(next).not.toHaveBeenCalled()
   })
 
-  test('COMPANY_PUBLIC_FIELDS incluye require_mfa y listTenantUsers incluye campos de funnel/outcomes', () => {
-    const src = fs.readFileSync(
-      path.join(__dirname, '../src/modules/tenancy/tenancy.repository.js'),
-      'utf8'
-    )
-    const publicFieldsBlock = src.slice(src.indexOf('COMPANY_PUBLIC_FIELDS'), src.indexOf('COMPANY_MYTENANT_FIELDS'))
-    expect(publicFieldsBlock).toContain('require_mfa')
-    expect(src).toContain('cv_optimizer_count')
-    expect(src).toContain('cv_match_count')
-    expect(src).toContain('hired_at')
-    expect(src).toContain('hired_company')
+  test('getActiveCompanyBySlug selecciona require_mfa y listTenantUsers selecciona métricas de funnel/outcomes', async () => {
+    const selectedFields = {}
+    const spyDb = {
+      from: (table) => {
+        const chain = {
+          select(fields) { selectedFields[table] = fields; return chain },
+          eq() { return chain },
+          order: async () => ({ data: [], error: null }),
+          single: async () => ({ data: { id: 'co-1', require_mfa: true }, error: null }),
+        }
+        return chain
+      },
+    }
+
+    await tenancyRepo.getActiveCompanyBySlug(spyDb, 'acme')
+    expect(selectedFields.companies).toContain('require_mfa')
+
+    await tenancyRepo.listTenantUsers(spyDb, 'co-1')
+    expect(selectedFields.profiles).toContain('cv_optimizer_count')
+    expect(selectedFields.profiles).toContain('cv_match_count')
+    expect(selectedFields.profiles).toContain('hired_at')
+    expect(selectedFields.profiles).toContain('hired_company')
   })
 })
 
@@ -133,6 +177,32 @@ describe('Auditoría Admin/HR — createTenant co-brandeado y sin fuga 5xx', () 
     )
     expect(result.hr_url).toContain('/universidades/tec-demo/hr')
     expect(result.email_sent).toBe(true)
+  })
+
+  test('rechaza sector inválido con INVALID_SECTOR y reporta email_sent=false si falla Resend', async () => {
+    jest.resetModules()
+    const repoMock = {
+      findCompanyBySlug: jest.fn().mockResolvedValue(null),
+      insertCompany: jest.fn().mockResolvedValue({ id: 'co-2', slug: 'acme-2' }),
+      createHrAuthUser: jest.fn().mockResolvedValue({ data: { user: { id: 'hr-2' } }, error: null }),
+      upsertHrProfile: jest.fn().mockResolvedValue(undefined),
+      generateRecoveryLink: jest.fn().mockResolvedValue({ data: null, error: { name: 'AuthError' } }),
+    }
+    jest.doMock('../src/modules/admin/tenants/tenants.repository', () => repoMock)
+    jest.doMock('../src/services/resendService', () => ({
+      sendHRWelcomeEmail: jest.fn().mockRejectedValue(Object.assign(new Error('resend fail'), { code: 'RESEND_ERR' })),
+    }))
+    jest.doMock('../src/lib/logAudit', () => jest.fn().mockResolvedValue(undefined))
+
+    const tenantsService = require('../src/modules/admin/tenants/tenants.service')
+    await expect(tenantsService.createTenant({
+      nombre: 'X', slug: 'x-co', sector: 'invalid-sector', hr_nombre: 'A', hr_email: 'a@x.com',
+    }, 'super-1')).rejects.toMatchObject({ code: 'INVALID_SECTOR' })
+
+    const res = await tenantsService.createTenant({
+      nombre: 'Acme 2', slug: 'acme-2', hr_nombre: 'Luis', hr_email: 'luis@acme.com',
+    }, 'super-1')
+    expect(res.email_sent).toBe(false)
   })
 
   test('checkSlug no expone err.message interno en errores 500', async () => {

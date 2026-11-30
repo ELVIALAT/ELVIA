@@ -7,6 +7,7 @@
 //      router.get('/ruta', auth, requireRole('company_admin'), handler)
 
 const { resolveAdminContext } = require('../modules/identity/identity.service');
+const { supabaseAdmin } = require('../lib/supabase');
 
 const requireRole = (minRole = 'company_admin') => async (req, res, next) => {
   if (!req.user) {
@@ -14,7 +15,7 @@ const requireRole = (minRole = 'company_admin') => async (req, res, next) => {
   }
 
   try {
-    const ctx = await resolveAdminContext(req.supabase, req.user.id);
+    const ctx = await resolveAdminContext(req.supabase, req.user.id, { adminDb: supabaseAdmin });
 
     if (!ctx.role) {
       return res.status(403).json({ error: 'Acceso denegado' });
