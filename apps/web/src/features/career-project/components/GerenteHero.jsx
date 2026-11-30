@@ -87,8 +87,8 @@ export default function GerenteHero({ generandoPdf, handleClickGenerarInfografia
               </p>
 
               {/* Stat inline - Premium Glass */}
-              <div className="inline-flex items-center gap-3 bg-white border border-slate-200 shadow-xl shadow-slate-200/40 rounded-2xl px-5 py-3.5 group transition-all hover:scale-[1.02]">
-                <div className="w-10 h-10 rounded-full bg-violet-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-violet-200">73%</div>
+              <div className="inline-flex items-center gap-3 bg-white border border-slate-200 shadow-xl shadow-slate-200/40 rounded-2xl px-4 sm:px-5 py-3.5 group transition-all hover:scale-[1.02]">
+                <div className="w-11 h-11 rounded-full bg-violet-600 flex items-center justify-center text-white font-black text-sm sm:text-base shrink-0 shadow-lg shadow-violet-200">73%</div>
                 <span className="text-[13px] font-bold text-slate-600 leading-tight max-w-[220px]">de quienes lo completan <span className="text-violet-600">ganan claridad inmediata</span> sobre su oferta de valor</span>
               </div>
 
@@ -147,9 +147,9 @@ export default function GerenteHero({ generandoPdf, handleClickGenerarInfografia
                       const v = porPilar[l.id] || 0
                       return(
                       <div key={l.label} className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{l.label}</span>
-                          <span className={`text-[11px] font-black ${v>=80?'text-emerald-400':v>=40?'text-amber-400':'text-slate-400'}`}>{v}%</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate">{l.label}</span>
+                          <span className={`text-[11px] font-black shrink-0 ${v>=80?'text-emerald-400':v>=40?'text-amber-400':'text-slate-400'}`}>{v}%</span>
                         </div>
                         <div className="h-1 bg-slate-800 rounded-full overflow-hidden w-full">
                           <div className={`h-full ${l.color} transition-all duration-1000`} style={{width: v+'%'}}/>

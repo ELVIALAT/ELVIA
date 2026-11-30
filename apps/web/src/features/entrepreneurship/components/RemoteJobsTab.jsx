@@ -25,13 +25,17 @@ export default function RemoteJobsTab({
   const navigate = useNavigate()
   const [savedIds, setSavedIds] = useState({})
   const [savingId, setSavingId] = useState(null)
+  const [saveError, setSaveError] = useState('')
 
   const handleSave = async (job) => {
     setSavingId(job.id)
+    setSaveError('')
     const res = await onSaveToPipeline(job)
     setSavingId(null)
     if (res?.ok) {
       setSavedIds((prev) => ({ ...prev, [job.id]: true }))
+    } else {
+      setSaveError(res?.error || 'No pudimos guardar la vacante en tu Pipeline.')
     }
   }
 
@@ -70,7 +74,7 @@ export default function RemoteJobsTab({
             </p>
           </div>
           <Link
-            to="/perfil"
+            to="/proyecto-laboral"
             className="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-xl hover:bg-teal-100 transition-colors shrink-0 self-start"
           >
             Editar mis idiomas →
@@ -181,9 +185,9 @@ export default function RemoteJobsTab({
           </label>
         </div>
 
-        {error && (
+        {(error || saveError) && (
           <p className="text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
-            {error}
+            {error || saveError}
           </p>
         )}
       </div>

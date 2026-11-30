@@ -16,10 +16,13 @@ const DOCS_IDS = ['cv', 'linkedin', 'cv_vacante', 'entrevista', 'carta', 'refere
 
 export function calcPerfilPts(perfil, jpData) {
   let pts = 0
+  const pais = perfil?.pais || jpData?.perfil?.pais || ''
+  const tel = perfil?.telefono1 || jpData?.perfil?.telefono1 || ''
+  const sal = perfil?.salario_esperado || jpData?.perfil?.salario_monto || ''
   if (String(perfil?.nombre1||'').trim().length>1) pts+=7
-  if (String(perfil?.pais||'').trim().length>1) pts+=3
-  if (String(perfil?.telefono1||'').trim().length>4) pts+=3
-  if (String(perfil?.salario_esperado||'').trim().length>1) pts+=3
+  if (String(pais).trim().length>1) pts+=3
+  if (String(tel).trim().length>4) pts+=3
+  if (String(sal).trim().length>1) pts+=3
   if (String(jpData?.perfil?.nivel_educativo||'').length>1) pts+=2
   if (String(jpData?.perfil?.anios_experiencia||'').length>0) pts+=2
   // Top 5 Compañías — movido desde Autoconocimiento al Perfilador (lectura dual para migración gradual)

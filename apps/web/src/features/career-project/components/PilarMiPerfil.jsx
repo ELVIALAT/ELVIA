@@ -19,7 +19,9 @@ import PanelPerfilador from './PanelPerfilador'
 
 export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfil, onSaveComp, saving, isPaidPlan, data, userId, pct }) {
   const d = extraData || {}
-  const up = (key, val) => onChange({ ...d, [key]: val })
+  const dRef = useRef(d)
+  useEffect(() => { dRef.current = d }, [d])
+  const up = (key, val) => onChange({ ...dRef.current, [key]: val })
   const [subTab, setSubTab] = useState('datos')
   const isComplete = (pct || 0) >= 100
   const [citySearch, setCitySearch] = useState('')
@@ -143,18 +145,25 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
     setTimeout(() => { lpLoaded.current = true }, 100)
   },[perfil, userId])
 
+  const buildMergedPerfilPatch = (src) => ({
+    ...dRef.current,
+    ...(src.pais ? { pais: src.pais } : {}),
+    ...(src.ciudad ? { ciudad: src.ciudad } : {}),
+    ...(src.telefono1 ? { telefono1: src.telefono1 } : {}),
+    ...(src.salario_monto ? { salario_monto: src.salario_monto } : {}),
+    ...(src.moneda ? { moneda: src.moneda } : {}),
+    fondo_ahorro_monto: src.fondo_ahorro_monto,
+    bonos_extra: src.bonos_extra,
+    expectativa_salarial_monto: src.expectativa_salarial_monto,
+    expectativa_prestaciones: src.expectativa_prestaciones,
+    area_otro: src.area_otro,
+    industria_otro: src.industria_otro,
+  })
+
   const onSavePerfilLocal = async (p) => {
     await onSavePerfil(p)
-    // También guardar de forma síncrona en el estado del padre al hacer clic en guardar principal
-    onChange({
-      ...d,
-      fondo_ahorro_monto: p.fondo_ahorro_monto,
-      bonos_extra: p.bonos_extra,
-      expectativa_salarial_monto: p.expectativa_salarial_monto,
-      expectativa_prestaciones: p.expectativa_prestaciones,
-      area_otro: p.area_otro,
-      industria_otro: p.industria_otro,
-    })
+    // Merge seguro sobre dRef.current para nunca sobrescribir idiomas, cargo ni top5empresas
+    onChange(buildMergedPerfilPatch(p))
     setJustSaved(true)
     setTimeout(() => setJustSaved(false), 3000)
     if (subTab === 'datos') setSubTab('comp')
@@ -165,25 +174,13 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
   }
 
   // Auto-save con debounce de 1.5s — solo después de que el usuario haya editado
-  // Usamos refs para onSavePerfil y onChange para evitar que el cambio de referencia
-  // de esas props cause re-renders del padre mientras el usuario está tipeando.
   useEffect(() => {
     if (!lpLoaded.current) return
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current)
     autoSaveTimer.current = setTimeout(() => {
       onSavePerfilRef.current(lp, { silent: true })
-      // Propagar al parent — usa ref para no disparar re-render por cambio de prop
-      onChangeRef.current({
-        ...d,
-        fondo_ahorro_monto: lp.fondo_ahorro_monto,
-        bonos_extra: lp.bonos_extra,
-        expectativa_salarial_monto: lp.expectativa_salarial_monto,
-        expectativa_prestaciones: lp.expectativa_prestaciones,
-        area_otro: lp.area_otro,
-        industria_otro: lp.industria_otro,
-      })
+      onChangeRef.current(buildMergedPerfilPatch(lp))
     }, 1500)
-    // No cancelar el timer en el cleanup del debounce — solo al montar/desmontar
   }, [lp]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Flush inmediato al desmontar — guarda en sessionStorage (síncrono) + Supabase (async)
@@ -192,18 +189,9 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
       if (autoSaveTimer.current) {
         clearTimeout(autoSaveTimer.current)
         if (lpLoaded.current) {
-          // Guardar en sessionStorage de forma síncrona para carga instantánea al volver
           if (userId) sessionStorage.setItem(`perfil_lp_${userId}`, JSON.stringify(lpRef.current))
           onSavePerfilRef.current(lpRef.current, { silent: true })
-          onChangeRef.current({
-            ...d,
-            fondo_ahorro_monto: lpRef.current.fondo_ahorro_monto,
-            bonos_extra: lpRef.current.bonos_extra,
-            expectativa_salarial_monto: lpRef.current.expectativa_salarial_monto,
-            expectativa_prestaciones: lpRef.current.expectativa_prestaciones,
-            area_otro: lpRef.current.area_otro,
-            industria_otro: lpRef.current.industria_otro,
-          })
+          onChangeRef.current(buildMergedPerfilPatch(lpRef.current))
         }
       }
     }
@@ -443,9 +431,9 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
           </div>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { k: 'nombre1',   label: 'Primer nombre *',   isReadOnly: true },
+              { k: 'nombre1',   label: 'Primer nombre *',   isReadOnly: Boolean(perfil?.nombre1) },
               { k: 'nombre2',   label: 'Segundo nombre',     isReadOnly: false },
-              { k: 'apellido1', label: 'Primer apellido *', isReadOnly: true },
+              { k: 'apellido1', label: 'Primer apellido *', isReadOnly: Boolean(perfil?.apellido1) },
               { k: 'apellido2', label: 'Segundo apellido',   isReadOnly: false }
             ].map(({ k, label, isReadOnly }) => (
               <div key={k}>

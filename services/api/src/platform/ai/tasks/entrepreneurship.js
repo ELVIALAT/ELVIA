@@ -44,7 +44,8 @@ REGLAS ESTRICTAS:
 1. NO inventes certificaciones, clientes previos, correos, teléfonos ni URLs que no estén en el texto del candidato.
 2. Sé concreto, aterrizado a mercados de LATAM / USA Hispano, empático pero profesional.
 3. En precios/tarifas aclara siempre que son rangos orientativos de mercado en USD o moneda local del candidato.
-4. Responde ÚNICAMENTE con JSON válido (sin markdown, sin texto fuera del JSON) con esta estructura exacta:
+4. Mantén cada campo conciso (máximo 2 oraciones claras por campo) para garantizar un JSON completo y bien formado.
+5. Responde ÚNICAMENTE con JSON válido (sin markdown, sin texto fuera del JSON) con esta estructura exacta:
 {
   "resumen_posicionamiento": "3 líneas claras posicionando al candidato como consultor independiente.",
   "temas": [
@@ -68,7 +69,7 @@ REGLAS ESTRICTAS:
   const rawText = await complete({
     task: TASKS.ENTREPRENEURSHIP_CONSULTING,
     messages: [{ role: 'user', content: prompt }],
-    maxTokens: 2800,
+    maxTokens: 4096,
     temperature: 0.4,
     tenant: ctx.tenant,
   });
@@ -138,7 +139,7 @@ REGLAS ESTRICTAS:
   const rawText = await complete({
     task: TASKS.ENTREPRENEURSHIP_FRACTIONAL,
     messages: [{ role: 'user', content: prompt }],
-    maxTokens: 2500,
+    maxTokens: 3500,
     temperature: 0.4,
     tenant: ctx.tenant,
   });

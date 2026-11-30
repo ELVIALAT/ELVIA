@@ -60,16 +60,8 @@ export default function AiChatBot() {
     resetConversation();
   };
 
-  // Auto-abrir en Dashboard solo la primera vez que el usuario ve el dashboard (ever)
-  useEffect(() => {
-    if (location.pathname !== '/dashboard') return
-    if (localStorage.getItem('elvia_bot_greeted')) return
-    const timer = setTimeout(() => {
-      setIsOpen(true)
-      localStorage.setItem('elvia_bot_greeted', '1')
-    }, 1400)
-    return () => clearTimeout(timer)
-  }, [])
+  // Inicia colapsado para no tapar tarjetas de progreso ni badges en desktop/móvil;
+  // el usuario abre el asistente explícitamente desde el FAB.
 
   // Auto-scroll to bottom of chat
   useEffect(() => {

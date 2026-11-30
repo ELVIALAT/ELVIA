@@ -4,7 +4,7 @@ import { Heart, LinkedinLogo, FileMagnifyingGlass, MagnifyingGlass, ChartLine, B
 
 const FEATURES_PREVIEW=[
   {label:'CV Optimizer',desc:'Analiza y mejora tu CV con IA',Icon:FileMagnifyingGlass,color:'violet'},
-  {label:'LinkedIn Optimo',desc:'Optimiza tu perfil para reclutadores',Icon:LinkedinLogo,color:'blue'},
+  {label:'LinkedIn® Pro',desc:'Optimiza tu perfil para reclutadores',Icon:LinkedinLogo,color:'blue'},
   {label:'CV vs Vacante',desc:'Compara tu CV con cualquier vacante',Icon:MagnifyingGlass,color:'teal'},
   {label:'Buscar Vacantes',desc:'Encuentra oportunidades personalizadas',Icon:Briefcase,color:'indigo'},
   {label:'Entrevistas IA',desc:'Practica con entrevistas simuladas',Icon:MicrophoneStage,color:'rose'},
@@ -28,7 +28,7 @@ export default function FeaturePreviewGrid() {
         <div>
           <p className="text-[10px] font-black text-violet-600 uppercase tracking-widest mb-0.5">Lo que te espera</p>
           <h3 className="font-black text-slate-800 text-base leading-snug">Completa tu perfil para desbloquear todas las herramientas</h3>
-          <p className="text-xs text-slate-500 mt-1">Una vez que termines el Gerente de Búsqueda, toda la plataforma se activa automáticamente.</p>
+          <p className="text-xs text-slate-500 mt-1">Una vez que termines Mi Proyecto Laboral, toda la plataforma se activa automáticamente.</p>
         </div>
       </div>
       <div className="p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">

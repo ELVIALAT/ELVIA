@@ -44,39 +44,47 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter }
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <select
-            value={sector}
-            onChange={(e) => applyFilter({ sector: e.target.value })}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-          >
-            {SECTORS.map((s) => (
-              <option key={s} value={s}>{s === 'todos' ? 'Todos los sectores' : s}</option>
-            ))}
-          </select>
+        {(() => {
+          const filtersDisabled = !loading && (franchises || []).length === 0 && sector === 'todos' && country === 'todos' && !maxInvestment
+          return (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <select
+                value={sector}
+                disabled={filtersDisabled}
+                onChange={(e) => applyFilter({ sector: e.target.value })}
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+              >
+                {SECTORS.map((s) => (
+                  <option key={s} value={s}>{s === 'todos' ? 'Todos los sectores' : s}</option>
+                ))}
+              </select>
 
-          <select
-            value={country}
-            onChange={(e) => applyFilter({ country: e.target.value })}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-          >
-            {COUNTRIES.map((c) => (
-              <option key={c.value} value={c.value}>{c.label}</option>
-            ))}
-          </select>
+              <select
+                value={country}
+                disabled={filtersDisabled}
+                onChange={(e) => applyFilter({ country: e.target.value })}
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+              >
+                {COUNTRIES.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
+              </select>
 
-          <select
-            value={maxInvestment}
-            onChange={(e) => applyFilter({ maxInvestment: e.target.value })}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-          >
-            <option value="">Cualquier inversión</option>
-            <option value="25000">Hasta USD $25,000</option>
-            <option value="50000">Hasta USD $50,000</option>
-            <option value="100000">Hasta USD $100,000</option>
-            <option value="250000">Hasta USD $250,000</option>
-          </select>
-        </div>
+              <select
+                value={maxInvestment}
+                disabled={filtersDisabled}
+                onChange={(e) => applyFilter({ maxInvestment: e.target.value })}
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+              >
+                <option value="">Cualquier inversión</option>
+                <option value="25000">Hasta USD $25,000</option>
+                <option value="50000">Hasta USD $50,000</option>
+                <option value="100000">Hasta USD $100,000</option>
+                <option value="250000">Hasta USD $250,000</option>
+              </select>
+            </div>
+          )
+        })()}
       </div>
 
       {/* Catálogo o guía educativa MVP en estado vacío */}

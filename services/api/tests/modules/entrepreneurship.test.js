@@ -57,6 +57,16 @@ describe('Emprendimiento — Vacantes Remotas (idiomas Nativo + Avanzados + B2 o
     expect(detectJobLanguage('Desenvolvedor Full Stack', 'Vaga remota com experiência em equipe e conhecimentos de desenvolvimento')).toBe('pt')
   })
 
+  test('stripHtml elimina HTML doblemente escapado (ej. WeWorkRemotely RSS) y truncateClean corta en límite de palabra', () => {
+    const { stripHtml, truncateClean } = require('../../src/modules/entrepreneurship/remoteJobs.service')
+    const rawWwr = '&lt;img src=&quot;https://we-work-remotely.imgix.net/logo.png&quot; /&gt; &lt;p&gt;&lt;strong&gt;Headquarters:&lt;/strong&gt; Remote Americas&lt;/p&gt;&lt;h3&gt;Description&lt;/h3&gt;Looking for senior leaders.'
+    const clean = stripHtml(rawWwr)
+    expect(clean).not.toContain('<')
+    expect(clean).not.toContain('&lt;')
+    expect(clean).toContain('Headquarters: Remote Americas')
+    expect(truncateClean('One two three four five six seven eight nine', 22)).toBe('One two three four…')
+  })
+
   test('fetchRemoteJobs tolera fallo de proveedores (Promise.allSettled), no envía PII y aplica filtro de idioma', async () => {
     const requestedUrls = []
     const mockFetch = jest.fn(async (url) => {

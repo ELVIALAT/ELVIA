@@ -137,16 +137,36 @@ function detectJobLanguage(title = '', description = '', location = '') {
   return bestScore > 0 ? best : 'en';
 }
 
+function decodeHtmlEntities(str) {
+  return String(str || '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCharCode(parseInt(h, 16)));
+}
+
 function stripHtml(html) {
-  return String(html || '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+  // Decodificar dos veces por feeds RSS doblemente escapados (ej. WeWorkRemotely) ANTES de quitar etiquetas
+  const decoded = decodeHtmlEntities(decodeHtmlEntities(html));
+  return decoded
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function truncateClean(text, maxLen = 280) {
+  const clean = String(text || '').trim();
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const base = lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced;
+  return `${base.replace(/[,;:\-–—]+$/, '').trim()}…`;
 }
 
 function isSafeHttpsUrl(rawUrl) {
@@ -194,7 +214,7 @@ async function fetchRemotive(query, fetchImpl) {
   const data = await res.json();
   const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
   return jobs.slice(0, 20).map((j) => {
-    const snippet = stripHtml(j.description).slice(0, 320);
+    const snippet = truncateClean(stripHtml(j.description), 280);
     return {
       id: `remotive-${j.id}`,
       title: String(j.title || '').trim(),
@@ -227,7 +247,7 @@ async function fetchHimalayas(query, fetchImpl) {
       const location = Array.isArray(j.locationRestrictions) && j.locationRestrictions.length
         ? j.locationRestrictions.join(', ')
         : 'Worldwide';
-      const snippet = stripHtml(j.excerpt || j.description || '').slice(0, 320);
+      const snippet = truncateClean(stripHtml(j.excerpt || j.description || ''), 280);
       const jobUrl = j.applicationLink || j.guid || '';
       return {
         id: `himalayas-${j.guid || idx}`,
@@ -258,7 +278,7 @@ async function fetchJobicy(query, fetchImpl) {
   const jobs = Array.isArray(data?.jobs) ? data.jobs : [];
   return jobs.slice(0, 20).map((j) => {
     const location = String(j.jobGeo || 'Worldwide').trim();
-    const snippet = stripHtml(j.jobExcerpt || j.jobDescription || '').slice(0, 320);
+    const snippet = truncateClean(stripHtml(j.jobExcerpt || j.jobDescription || ''), 280);
     return {
       id: `jobicy-${j.id}`,
       title: String(j.jobTitle || '').trim(),
@@ -289,7 +309,7 @@ async function fetchRemoteOk(query, fetchImpl) {
     .slice(0, 20)
     .map((j) => {
       const location = String(j.location || 'Worldwide').trim();
-      const snippet = stripHtml(j.description || '').slice(0, 320);
+      const snippet = truncateClean(stripHtml(j.description || ''), 280);
       return {
         id: `remoteok-${j.id}`,
         title: String(j.position || '').trim(),
@@ -329,7 +349,7 @@ async function fetchWeWorkRemotely(query, fetchImpl) {
     const company = titleParts.length ? companyPart.trim() : 'WeWorkRemotely';
     const title = titleParts.length ? titleParts.join(':').trim() : rawTitle;
     const region = stripHtml(parseRssTag(items[i], 'region')) || 'Worldwide';
-    const description = stripHtml(parseRssTag(items[i], 'description')).slice(0, 320);
+    const description = truncateClean(stripHtml(parseRssTag(items[i], 'description')), 280);
     const link = parseRssTag(items[i], 'link');
     const pubDate = parseRssTag(items[i], 'pubDate') || null;
 
@@ -435,6 +455,8 @@ function clearRemoteJobsCache() {
 module.exports = {
   resolveCandidateLanguages,
   detectJobLanguage,
+  stripHtml,
+  truncateClean,
   fetchRemoteJobs,
   clearRemoteJobsCache,
 };

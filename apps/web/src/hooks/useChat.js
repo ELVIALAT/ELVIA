@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../services/api';
 import { usePlan } from '../context/usePlan';
@@ -7,17 +7,17 @@ import { useTrackEvent } from './useTrackEvent';
 const MAX_MENSAJES_FREE = 20;
 const MAX_MENSAJES_PRO  = 50;
 
-const MENSAJE_DASHBOARD = `¡Hola! Soy **ELVIA**, tu mentora de carrera 24/7. 👋
+const MENSAJE_DASHBOARD = `¡Hola! Soy **ELVIA®**, tu mentora de carrera 24/7. 👋
 
 Estás en tu **Dashboard** — tu centro de control.
 
-Este es el mejor momento para tomarte un respiro y dedicar el tiempo que necesitas para llenar tu **Gerente de Búsqueda**. Ahí construyes tu estrategia completa: perfil, recursos, semana de búsqueda y propuesta de valor. Cuanto antes lo completes, antes se desbloquean todas las herramientas.
+Este es el mejor momento para dedicar el tiempo que necesitas a completar **Mi Proyecto Laboral**. Ahí construyes tu estrategia completa: perfil, competencias, recursos, semana de búsqueda y propuesta de valor.
 
 ¿En qué te puedo ayudar hoy?`;
 
-const MENSAJE_GENERAL = `Hola, soy **ELVIA**, tu asistente y mentora en todo tu proceso de crecimiento profesional. Puedes preguntarme cómo usar cualquier función de la app o pedirme consejos sobre tu carrera.`;
+const MENSAJE_GENERAL = `Hola, soy **ELVIA®**, tu asistente y mentora en todo tu proceso de transición y crecimiento profesional. Puedes preguntarme cómo usar cualquier función de la plataforma o pedirme consejos sobre tu carrera.`;
 
-const MENSAJE_MANUAL = `📖 **Modo manual activado.** Respondo solo con información oficial del manual de uso de ELVIA. Si no encuentro la respuesta ahí, te lo digo y te conecto con un mentor.`;
+const MENSAJE_MANUAL = `📖 **Modo manual activado.** Respondo solo con información oficial del manual de uso de ELVIA®. Si no encuentro la respuesta ahí, te lo digo y te conecto con un mentor.`;
 
 export function useChat({ mode = 'general' } = {}) {
   const location = useLocation();
@@ -33,6 +33,16 @@ export function useChat({ mode = 'general' } = {}) {
   const [messages, setMessages] = useState([
     { role: 'assistant', content: initialMessage }
   ]);
+
+  // Mantener saludo sincronizado con la ruta actual si el usuario aún no ha enviado mensajes
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0]?.role === 'assistant') {
+        return [{ role: 'assistant', content: initialMessage }];
+      }
+      return prev;
+    });
+  }, [initialMessage]);
   const [inputVal, setInputVal] = useState('');
   const [loading, setLoading] = useState(false);
 
