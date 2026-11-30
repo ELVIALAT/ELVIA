@@ -1,54 +1,88 @@
-// Sidebar de navegación — desktop fijo, móvil como drawer
-// Modo: normal (desbloqueado) o frosted-lock (onboarding pendiente)
-import { NavLink, Link } from 'react-router-dom'
+// Sidebar de navegación — Opción 1 (Acordeón por Fases de Carrera)
+// Desktop fijo, móvil como drawer. Soporta modo normal, onboarding locked y featureLocked.
+import { useState, useEffect, useMemo } from 'react'
+import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useProfile } from '../../context/ProfileContext'
 import {
-  FileMagnifyingGlass, MagnifyingGlass, Briefcase,
+  MagnifyingGlass, Briefcase,
   Folders, BookmarkSimple, Kanban,
-  X, Crown, House,
+  X, Crown, House, CaretDown,
   MicrophoneStage, Books, LinkedinLogo, UsersThree, Target, Heart,
-  Lock, SpinnerGap, ChartBar, Question
+  Lock, SpinnerGap, ChartBar, Question,
 } from '@phosphor-icons/react'
 
-const INICIO = [
-  { to: '/dashboard', label: 'Dashboard', Icon: House },
+const STORAGE_KEY = 'elvia_sidebar_groups_v1'
+
+export const SIDEBAR_GROUPS = [
+  {
+    id: 'preparacion',
+    label: 'Preparación & IA',
+    items: [
+      { to: '/linkedin-pro', label: 'LinkedIn® Pro', Icon: LinkedinLogo },
+      { to: '/cv-vs-job', label: 'CV vs Vacante', Icon: MagnifyingGlass },
+      { to: '/entrevista', label: 'Prepara tu Entrevista', Icon: MicrophoneStage },
+      { to: '/mis-cvs', label: 'Mis documentos', Icon: Folders, requiresUser: true },
+    ],
+  },
+  {
+    id: 'busqueda',
+    label: 'Búsqueda & Seguimiento',
+    items: [
+      { to: '/jobs', label: 'Buscar Vacantes', Icon: Briefcase },
+      { to: '/mis-vacantes', label: 'Mis Vacantes', Icon: BookmarkSimple, requiresUser: true },
+      { to: '/pipeline', label: 'Pipeline', Icon: Kanban, requiresUser: true },
+      { to: '/mis-metricas', label: 'Mis Métricas', Icon: ChartBar, requiresUser: true },
+    ],
+  },
+  {
+    id: 'acompanamiento',
+    label: 'Acompañamiento & Ayuda',
+    items: [
+      { to: '/expertos', label: 'Mentor Experto', Icon: UsersThree, requiresUser: true },
+      { to: '/biblioteca', label: 'Biblioteca', Icon: Books },
+      { to: '/ayuda', label: 'Manual de uso', Icon: Question, alwaysUnlocked: true },
+    ],
+  },
 ]
 
-const HERRAMIENTAS = [
-  // CV Optimizer oculto en Fase 0 del refactor — ver REFACTOR_CV_INICIAL.md (ruta /cv-optimizer sigue accesible por URL)
-  // { to: '/cv-optimizer',    label: 'CV Optimizer',          Icon: FileMagnifyingGlass },
-  { to: '/linkedin-pro',     label: 'LinkedIn® Pro',          Icon: LinkedinLogo },
-  { to: '/cv-vs-job',       label: 'CV vs Vacante',         Icon: MagnifyingGlass },
-  { to: '/jobs',            label: 'Buscar Vacantes',       Icon: Briefcase },
-  { to: '/entrevista',      label: 'Prepara tu Entrevista', Icon: MicrophoneStage },
-]
+function loadSavedGroups() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return { preparacion: true, busqueda: false, acompanamiento: false }
+    const parsed = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object') return parsed
+  } catch {
+    // storage bloqueado o corrupto
+  }
+  return { preparacion: true, busqueda: false, acompanamiento: false }
+}
 
-const MI_CARRERA = [
-  { to: '/mis-cvs',       label: 'Mis documentos',       Icon: Folders },
-  { to: '/mis-vacantes',  label: 'Mis Vacantes',  Icon: BookmarkSimple },
-  { to: '/pipeline',      label: 'Pipeline',      Icon: Kanban },
-  { to: '/mis-metricas',  label: 'Mis Métricas',  Icon: ChartBar },
-  { to: '/expertos',      label: 'Mentor Experto', Icon: UsersThree },
-]
+function saveGroups(state) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  } catch {
+    // no bloqueante
+  }
+}
 
-const RECURSOS = [
-  { to: '/biblioteca', label: 'Biblioteca', Icon: Books },
-  { to: '/ayuda', label: 'Manual de uso', Icon: Question },
-]
-
-const HABLEMOS = [
-  { to: '/expertos', label: 'Mentor Experto', Icon: UsersThree },
-]
+function findGroupForPath(pathname) {
+  for (const group of SIDEBAR_GROUPS) {
+    if (group.items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))) {
+      return group.id
+    }
+  }
+  return null
+}
 
 // Item normal activo
-function NavItem({ to, label, Icon, onClick, premium }) {
+function NavItem({ to, label, Icon, onClick, badge }) {
   return (
     <NavLink
       to={to}
       onClick={onClick}
       className={({ isActive }) =>
-        `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150
+        `flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium transition-all duration-150
          ${isActive
            ? 'bg-primary text-on-primary shadow-card'
            : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary'
@@ -57,11 +91,15 @@ function NavItem({ to, label, Icon, onClick, premium }) {
     >
       {({ isActive }) => (
         <>
-          <Icon size={19} weight={isActive ? 'duotone' : 'regular'} />
-          <span className="flex-1">{label}</span>
-          {premium && (
-            <span className="text-[9px] font-bold uppercase tracking-widest bg-amber-400/20 text-amber-600 border border-amber-300 rounded-full px-1.5 py-0.5">
-              Pro
+          <Icon size={18} weight={isActive ? 'duotone' : 'regular'} className="shrink-0" />
+          <span className="flex-1 truncate">{label}</span>
+          {badge && (
+            <span className={`text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border shrink-0 ${
+              isActive
+                ? 'bg-white/20 text-white border-white/30'
+                : 'bg-teal-50 text-teal-700 border-teal-200'
+            }`}>
+              {badge}
             </span>
           )}
         </>
@@ -73,9 +111,9 @@ function NavItem({ to, label, Icon, onClick, premium }) {
 // Item bloqueado (durante onboarding)
 function LockedNavItem({ label, Icon }) {
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-on-surface-variant/40 cursor-not-allowed select-none relative">
-      <Icon size={19} weight="regular" className="opacity-40" />
-      <span className="flex-1 opacity-40">{label}</span>
+    <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/40 cursor-not-allowed select-none relative">
+      <Icon size={18} weight="regular" className="opacity-40 shrink-0" />
+      <span className="flex-1 truncate opacity-40">{label}</span>
       <Lock size={12} weight="bold" className="text-slate-400/60 shrink-0" />
     </div>
   )
@@ -85,9 +123,9 @@ function LockedNavItem({ label, Icon }) {
 function FeatureLockedNavItem({ label, Icon }) {
   return (
     <div className="relative group">
-      <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-on-surface-variant/40 cursor-not-allowed select-none">
-        <Icon size={19} weight="regular" className="opacity-40" />
-        <span className="flex-1 opacity-40">{label}</span>
+      <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/40 cursor-not-allowed select-none">
+        <Icon size={18} weight="regular" className="opacity-40 shrink-0" />
+        <span className="flex-1 truncate opacity-40">{label}</span>
         <Lock size={12} weight="bold" className="text-slate-400/60 shrink-0" />
       </div>
       {/* Tooltip — desktop solamente */}
@@ -101,14 +139,15 @@ function FeatureLockedNavItem({ label, Icon }) {
   )
 }
 
-// Botón especial para Gerente de Búsqueda — siempre resaltado, siempre al tope
-function GerenciaItem({ onClick, locked }) {
+// CTA superior compacto para Proyecto Laboral con barra de progreso
+function GerenciaItem({ onClick, locked, progreso, jpLoaded }) {
+  const pct = Math.min(100, Math.max(0, Math.round(progreso || 0)))
   return (
     <NavLink
       to="/proyecto-laboral"
       onClick={onClick}
       className={({ isActive }) =>
-        `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-all duration-150
+        `block px-3 py-2.5 rounded-xl text-sm font-bold transition-all duration-150
          ${isActive
            ? 'bg-slate-800 text-white shadow-md'
            : 'bg-slate-800/6 text-slate-700 border border-slate-200 hover:bg-slate-800/10 hover:text-slate-900'
@@ -117,34 +156,47 @@ function GerenciaItem({ onClick, locked }) {
     >
       {({ isActive }) => (
         <>
-          <Target size={19} weight={isActive ? 'fill' : 'duotone'} className={`shrink-0 ${isActive ? 'text-teal-300' : 'text-teal-600'}`} />
-          <span className="flex-1 leading-tight text-[12.5px]">Autoconocimiento - Gerente de proyecto laboral</span>
-          {locked
-            ? (
+          <div className="flex items-center gap-2.5">
+            <Target size={18} weight={isActive ? 'fill' : 'duotone'} className={`shrink-0 ${isActive ? 'text-teal-300' : 'text-teal-600'}`} />
+            <span className="flex-1 leading-tight text-[13px]">Mi Proyecto Laboral</span>
+            {locked ? (
               <span className="text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border bg-amber-50 text-amber-600 border-amber-200 animate-pulse shrink-0">
                 Activo
               </span>
-            )
-            : (
-              <span className={`text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border shrink-0 ${isActive ? 'bg-teal-400/20 text-teal-200 border-teal-400/40' : 'bg-teal-50 text-teal-600 border-teal-200'}`}>
-                Pro
+            ) : jpLoaded ? (
+              <span className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 border shrink-0 ${
+                isActive
+                  ? 'bg-teal-400/20 text-teal-200 border-teal-400/40'
+                  : pct >= 100
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-teal-50 text-teal-700 border-teal-200'
+              }`}>
+                {pct}%
               </span>
-            )
-          }
+            ) : null}
+          </div>
+          {!locked && jpLoaded && (
+            <div className={`mt-2 h-1 w-full rounded-full overflow-hidden ${isActive ? 'bg-white/15' : 'bg-slate-200'}`}>
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${isActive ? 'bg-teal-300' : pct >= 100 ? 'bg-emerald-500' : 'bg-teal-600'}`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          )}
         </>
       )}
     </NavLink>
   )
 }
 
-// Botón especial para Bienestar
+// Acceso directo compacto para Bienestar
 function BienestarItem({ onClick, locked }) {
   if (locked) {
     return (
-      <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold cursor-not-allowed opacity-40 bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 select-none">
-        <Heart size={19} weight="duotone" className="text-rose-300" />
+      <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-semibold cursor-not-allowed opacity-40 bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 select-none">
+        <Heart size={18} weight="duotone" className="text-rose-300 shrink-0" />
         <span className="flex-1 text-rose-400">Bienestar</span>
-        <Lock size={12} weight="bold" className="text-slate-400" />
+        <Lock size={12} weight="bold" className="text-slate-400 shrink-0" />
       </div>
     )
   }
@@ -153,39 +205,100 @@ function BienestarItem({ onClick, locked }) {
       to="/bienestar"
       onClick={onClick}
       className={({ isActive }) =>
-        `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-all duration-150 group
+        `flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-semibold transition-all duration-150 group
          ${isActive
            ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-md'
-           : 'bg-gradient-to-r from-rose-50 to-pink-50 text-rose-600 border border-rose-200 hover:from-rose-100 hover:to-pink-100'
+           : 'bg-gradient-to-r from-rose-50 to-pink-50 text-rose-600 border border-rose-200/80 hover:from-rose-100 hover:to-pink-100'
          }`
       }
     >
       {({ isActive }) => (
         <>
-          <Heart size={19} weight={isActive ? 'fill' : 'duotone'} className={`transition-transform group-hover:scale-110 ${isActive ? 'text-white' : 'text-rose-500'}`} />
+          <Heart size={18} weight={isActive ? 'fill' : 'duotone'} className={`shrink-0 transition-transform group-hover:scale-110 ${isActive ? 'text-white' : 'text-rose-500'}`} />
           <span className="flex-1">Bienestar</span>
-          <span className={`text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border ${isActive ? 'bg-white/20 text-white border-white/30' : 'bg-emerald-50 text-emerald-600 border-emerald-200'}`}>
-            Nuevo
-          </span>
         </>
       )}
     </NavLink>
   )
 }
 
+function AccordionGroup({ group, items, isOpen, hasActiveRoute, onToggle, locked, featureLocked, onClose }) {
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isOpen}
+        aria-controls={`sidebar-group-${group.id}`}
+        className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.12em] text-outline hover:text-on-surface hover:bg-surface-container-low/70 transition-colors"
+      >
+        <span className="flex items-center gap-1.5 truncate">
+          <span>{group.label}</span>
+          {!isOpen && hasActiveRoute && (
+            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
+          )}
+        </span>
+        <span className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[10px] font-semibold text-outline/70">{items.length}</span>
+          <CaretDown
+            size={12}
+            weight="bold"
+            className={`transition-transform duration-150 ${isOpen ? 'rotate-0' : '-rotate-90'}`}
+          />
+        </span>
+      </button>
+
+      {isOpen && (
+        <div id={`sidebar-group-${group.id}`} className="mt-1 space-y-0.5">
+          {items.map((item) => {
+            if (!item.alwaysUnlocked && locked) {
+              return <LockedNavItem key={item.to} label={item.label} Icon={item.Icon} />
+            }
+            if (!item.alwaysUnlocked && featureLocked) {
+              return <FeatureLockedNavItem key={item.to} label={item.label} Icon={item.Icon} />
+            }
+            return <NavItem key={item.to} to={item.to} label={item.label} Icon={item.Icon} onClick={onClose} />
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function Sidebar({ open, onClose }) {
   const { user } = useAuth()
-  const { perfil, isAdmin, onboardingPendiente, featuresDesbloqueadas, jpLoaded } = useProfile()
+  const { isAdmin, onboardingPendiente, featuresDesbloqueadas, jpLoaded, progresoLaboral } = useProfile()
+  const location = useLocation()
 
   const locked = !!onboardingPendiente
   // featureLocked: post-onboarding pero progreso < 100% (usar jpLoaded para evitar flash)
   const featureLocked = jpLoaded && !locked && !featuresDesbloqueadas
 
+  const activeGroupId = useMemo(() => findGroupForPath(location.pathname), [location.pathname])
 
+  const [openGroups, setOpenGroups] = useState(() => {
+    const saved = loadSavedGroups()
+    const current = findGroupForPath(location.pathname)
+    return current ? { ...saved, [current]: true } : saved
+  })
 
-  // Cuando está bloqueado, interceptar clicks en el overlay móvil
-  const handleLockedNavClick = (e) => {
-    e.preventDefault()
+  // Auto-expandir el grupo correspondiente si el usuario navega a una ruta dentro de él
+  useEffect(() => {
+    if (!activeGroupId) return
+    setOpenGroups((prev) => {
+      if (prev[activeGroupId]) return prev
+      const next = { ...prev, [activeGroupId]: true }
+      saveGroups(next)
+      return next
+    })
+  }, [activeGroupId])
+
+  const toggleGroup = (groupId) => {
+    setOpenGroups((prev) => {
+      const next = { ...prev, [groupId]: !prev[groupId] }
+      saveGroups(next)
+      return next
+    })
   }
 
   return (
@@ -208,11 +321,16 @@ export default function Sidebar({ open, onClose }) {
       `}>
 
         {/* Logo */}
-        <div className="flex justify-center items-center relative w-full px-5 py-4 h-24 border-b border-outline-variant/20 shrink-0">
+        <div className="flex justify-center items-center relative w-full px-5 py-3.5 h-20 border-b border-outline-variant/20 shrink-0">
           <Link to={locked ? '/proyecto-laboral' : '/dashboard'} onClick={onClose} className="flex items-center">
-            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-[4.5rem] w-auto object-contain" />
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-[3.8rem] w-auto object-contain" />
           </Link>
-          <button onClick={onClose} className="absolute right-4 top-1/2 -translate-y-1/2 md:hidden text-on-surface-variant hover:bg-surface-container p-1 rounded-lg transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar menú"
+            className="absolute right-4 top-1/2 -translate-y-1/2 md:hidden text-on-surface-variant hover:bg-surface-container p-1 rounded-lg transition-colors"
+          >
             <X size={18} />
           </button>
         </div>
@@ -221,104 +339,82 @@ export default function Sidebar({ open, onClose }) {
         {locked && (
           <div className="px-3 pt-3 pb-0">
             <div className="bg-gradient-to-r from-violet-50 to-teal-50 border border-violet-200 rounded-xl px-3 py-2.5">
-              <div className="flex items-center gap-2 mb-1.5">
+              <div className="flex items-center gap-2 mb-1">
                 <SpinnerGap size={12} weight="bold" className="text-violet-500 animate-spin" />
                 <span className="text-[10px] font-black text-violet-700 uppercase tracking-widest">Configurando tu perfil</span>
               </div>
               <p className="text-[10px] text-violet-600/80 leading-snug">
-                Completa el Gerente de Búsqueda para desbloquear todas las funciones
+                Completa tu Proyecto Laboral para desbloquear todas las funciones
               </p>
             </div>
           </div>
         )}
+
         {/* Banner progreso insuficiente (post-onboarding) */}
         {featureLocked && (
           <div className="px-3 pt-3 pb-0">
             <div className="bg-green-900 border border-green-700 rounded-xl px-3 py-2.5">
-              <div className="flex items-center gap-2 mb-1.5">
+              <div className="flex items-center gap-2 mb-1">
                 <Target size={12} weight="bold" className="text-green-300" />
                 <span className="text-[10px] font-black text-white uppercase tracking-widest">Desbloquea las herramientas</span>
               </div>
               <p className="text-[11px] text-green-100 leading-snug font-medium">
-                Llena toda la información de autoconocimiento para desbloquear las funcionalidades.
+                Completa tu Autoconocimiento al 100% para habilitar toda la suite.
               </p>
             </div>
           </div>
         )}
 
         {/* Nav scrollable */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-3 py-3.5 space-y-3.5">
 
-          {/* Gerente de Proyecto — PRIMERO, siempre visible */}
+          {/* CTA principal: Mi Proyecto Laboral */}
           {user && (
             <div>
-              <GerenciaItem onClick={onClose} locked={locked} />
+              <GerenciaItem
+                onClick={onClose}
+                locked={locked}
+                progreso={progresoLaboral}
+                jpLoaded={jpLoaded}
+              />
             </div>
           )}
 
-          {/* Dashboard — gateado por progreso */}
-          <div className="space-y-0.5">
+          {/* Accesos directos permanentes: Dashboard + Bienestar */}
+          <div className="space-y-1">
             {locked
               ? <LockedNavItem label="Dashboard" Icon={House} />
               : featureLocked
                 ? <FeatureLockedNavItem label="Dashboard" Icon={House} />
-                : INICIO.map(item => <NavItem key={item.to} {...item} onClick={onClose} />)
+                : <NavItem to="/dashboard" label="Dashboard" Icon={House} onClick={onClose} />
             }
             <BienestarItem onClick={onClose} locked={locked || featureLocked} />
           </div>
 
-          {/* Herramientas */}
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-outline px-3 mb-2">
-              Herramientas
-            </p>
-            <div className="space-y-0.5">
-              {locked
-                ? HERRAMIENTAS.map(item => <LockedNavItem key={item.to} {...item} />)
-                : featureLocked
-                  ? HERRAMIENTAS.map(item => <FeatureLockedNavItem key={item.to} {...item} />)
-                  : HERRAMIENTAS.map(item => <NavItem key={item.to} {...item} onClick={onClose} />)
-              }
-            </div>
+          <div className="border-t border-outline-variant/15 pt-2.5 space-y-2">
+            {SIDEBAR_GROUPS.map((group) => {
+              const visibleItems = group.items.filter((item) => !item.requiresUser || Boolean(user))
+              if (visibleItems.length === 0) return null
+              return (
+                <AccordionGroup
+                  key={group.id}
+                  group={group}
+                  items={visibleItems}
+                  isOpen={Boolean(openGroups[group.id])}
+                  hasActiveRoute={activeGroupId === group.id}
+                  onToggle={() => toggleGroup(group.id)}
+                  locked={locked}
+                  featureLocked={featureLocked}
+                  onClose={onClose}
+                />
+              )
+            })}
           </div>
-
-          {/* Mi Carrera */}
-          {user && (
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-outline px-3 mb-2">
-                Mi Carrera
-              </p>
-              <div className="space-y-0.5">
-                {locked
-                  ? MI_CARRERA.map(item => <LockedNavItem key={item.to} {...item} />)
-                  : featureLocked
-                    ? MI_CARRERA.map(item => <FeatureLockedNavItem key={item.to} {...item} />)
-                    : MI_CARRERA.map(item => <NavItem key={item.to} {...item} onClick={onClose} />)
-                }
-              </div>
-            </div>
-          )}
-
-          {/* Recursos */}
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-outline px-3 mb-2">
-              Recursos
-            </p>
-            <div className="space-y-0.5">
-              {locked
-                ? <><LockedNavItem label="Biblioteca" Icon={Books} /><NavItem to="/ayuda" label="Manual de uso" Icon={Question} onClick={onClose} /></>
-                : featureLocked
-                  ? <><FeatureLockedNavItem label="Biblioteca" Icon={Books} /><NavItem to="/ayuda" label="Manual de uso" Icon={Question} onClick={onClose} /></>
-                  : RECURSOS.map(item => <NavItem key={item.to} {...item} onClick={onClose} />)
-              }
-            </div>
-          </div>
-
         </nav>
 
         {/* Footer del sidebar */}
         {user && isAdmin && !locked && (
-          <div className="px-3 py-4 border-t border-outline-variant/20 space-y-1 shrink-0">
+          <div className="px-3 py-3 border-t border-outline-variant/20 space-y-1 shrink-0">
             <NavItem to="/admin" label="Admin Panel" Icon={Crown} onClick={onClose} />
           </div>
         )}

@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+
+const mockAuth = { user: { id: 'u-1', email: 'candidato@empresa.com' } }
+const mockProfile = {
+  isAdmin: false,
+  onboardingPendiente: false,
+  featuresDesbloqueadas: true,
+  jpLoaded: true,
+  progresoLaboral: 100,
+}
+
+vi.mock('../../context/AuthContext', () => ({
+  useAuth: () => mockAuth,
+}))
+
+vi.mock('../../context/ProfileContext', () => ({
+  useProfile: () => mockProfile,
+}))
+
+import Sidebar from './Sidebar'
+
+function renderSidebar(initialPath = '/dashboard') {
+  return render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <Sidebar open={true} onClose={vi.fn()} />
+    </MemoryRouter>,
+  )
+}
+
+afterEach(() => {
+  cleanup()
+})
+
+beforeEach(() => {
+  localStorage.clear()
+  mockAuth.user = { id: 'u-1', email: 'candidato@empresa.com' }
+  mockProfile.isAdmin = false
+  mockProfile.onboardingPendiente = false
+  mockProfile.featuresDesbloqueadas = true
+  mockProfile.jpLoaded = true
+  mockProfile.progresoLaboral = 100
+})
+
+describe('Sidebar — Opción 1 (Acordeón por Fases de Carrera)', () => {
+  test('muestra por defecto Preparación & IA expandido y colapsa Búsqueda y Acompañamiento para reducir saturación', () => {
+    renderSidebar('/dashboard')
+
+    expect(screen.getByText('Mi Proyecto Laboral')).toBeTruthy()
+    expect(screen.getByText('100%')).toBeTruthy()
+    expect(screen.getByText('Dashboard')).toBeTruthy()
+    expect(screen.getByText('Bienestar')).toBeTruthy()
+
+    expect(screen.getByRole('button', { name: /Preparación & IA/i }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: /Búsqueda & Seguimiento/i }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('button', { name: /Acompañamiento & Ayuda/i }).getAttribute('aria-expanded')).toBe('false')
+
+    expect(screen.getByText('LinkedIn® Pro')).toBeTruthy()
+    expect(screen.queryByText('Pipeline')).toBeNull()
+  })
+
+  test('auto-expande automáticamente el grupo que contiene la ruta actual', () => {
+    renderSidebar('/pipeline')
+
+    expect(screen.getByRole('button', { name: /Búsqueda & Seguimiento/i }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Pipeline')).toBeTruthy()
+  })
+
+  test('persiste el estado expandido/colapsado en localStorage al hacer clic', () => {
+    renderSidebar('/dashboard')
+
+    const btnBusqueda = screen.getByRole('button', { name: /Búsqueda & Seguimiento/i })
+    fireEvent.click(btnBusqueda)
+
+    expect(btnBusqueda.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Pipeline')).toBeTruthy()
+
+    const saved = JSON.parse(localStorage.getItem('elvia_sidebar_groups_v1'))
+    expect(saved.busqueda).toBe(true)
+  })
+
+  test('en modo featureLocked mantiene Manual de uso accesible y bloquea herramientas', () => {
+    mockProfile.featuresDesbloqueadas = false
+    mockProfile.progresoLaboral = 60
+
+    renderSidebar('/ayuda')
+
+    expect(screen.getByText('60%')).toBeTruthy()
+    const linkAyuda = screen.getByRole('link', { name: /Manual de uso/i })
+    expect(linkAyuda.getAttribute('href')).toBe('/ayuda')
+    // LinkedIn® Pro no debe renderizarse como enlace navegable
+    expect(screen.queryByRole('link', { name: /LinkedIn® Pro/i })).toBeNull()
+  })
+
+  test('muestra Admin Panel solo para super_admin cuando no está bloqueado', () => {
+    mockProfile.isAdmin = true
+    renderSidebar('/dashboard')
+    expect(screen.getByRole('link', { name: /Admin Panel/i })).toBeTruthy()
+  })
+})
