@@ -1,8 +1,9 @@
 // features/landing/components/NavLanding.jsx
-// Navbar ejecutivo B2B con toggle instantáneo ES | EN, navegación por anclas y menú móvil.
+// Navbar ejecutivo B2B: logo oficial ELVIA® con arco cyan intacto, toggle ES | EN,
+// y accesos claramente diferenciados para Usuarios vs. Empresas (RRHH) sin botón de demo.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { List, X, ArrowRight, GlobeSimple } from '@phosphor-icons/react'
+import { List, X, ArrowRight, GlobeSimple, User, Buildings } from '@phosphor-icons/react'
 
 export default function NavLanding({ user, navigate, lang, setLang, t }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -10,6 +11,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t }) {
   const links = [
     { href: '#solucion', label: t.nav.solucion },
     { href: '#mentor-experto', label: t.nav.mentor },
+    { href: '#comunidad', label: t.nav.comunidad },
     { href: '#para-quien', label: t.nav.audiencias },
     { href: '#seguridad', label: t.nav.seguridad },
   ]
@@ -22,18 +24,18 @@ export default function NavLanding({ user, navigate, lang, setLang, t }) {
 
   return (
     <header className="sticky top-0 z-50 bg-[#0B1F36]/95 backdrop-blur-md border-b border-white/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex items-center justify-between gap-4">
-        {/* Logo ELVIA® en blanco sobre Navy */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+        {/* Logo oficial ELVIA® con arco cyan preservado sobre fondo Navy */}
         <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="ELVIA®">
           <img
-            src="/LOGOS/ELVIA_logo_fondo_transparente.png"
+            src="/LOGOS/ELVIA_logo_dark_bg.svg"
             alt="ELVIA®"
-            className="h-8 sm:h-9 w-auto object-contain brightness-0 invert"
+            className="h-8 sm:h-9 w-auto object-contain"
           />
         </Link>
 
         {/* Navegación desktop */}
-        <nav className="hidden lg:flex items-center gap-7" aria-label="Principal">
+        <nav className="hidden lg:flex items-center gap-6" aria-label="Principal">
           {links.map((item) => (
             <button
               key={item.href}
@@ -46,8 +48,8 @@ export default function NavLanding({ user, navigate, lang, setLang, t }) {
           ))}
         </nav>
 
-        {/* Controles derecha */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* Controles derecha: Toggle idioma + Accesos diferenciados */}
+        <div className="flex items-center gap-2 sm:gap-2.5">
           {/* Toggle ES | EN */}
           <div
             className="inline-flex items-center rounded-full bg-white/10 border border-white/15 p-0.5"
@@ -87,23 +89,24 @@ export default function NavLanding({ user, navigate, lang, setLang, t }) {
               <ArrowRight size={14} weight="bold" />
             </button>
           ) : (
-            <>
+            <div className="hidden md:flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => navigate('/auth')}
-                className="hidden md:inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-200 border border-white/20 hover:border-white/40 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-100 bg-white/5 border border-white/20 hover:border-white/40 hover:bg-white/10 transition-colors whitespace-nowrap"
               >
-                {t.nav.acceso}
+                <User size={14} weight="duotone" className="text-slate-300" />
+                {t.nav.accesoUsuarios}
               </button>
               <button
                 type="button"
-                onClick={() => scrollTo('#contacto-comercial')}
-                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#14B8C4] text-[#0B1F36] hover:bg-[#22d3ee] transition-colors shadow-sm"
+                onClick={() => navigate('/empresa-admin')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#5eead4] bg-[#14B8C4]/15 border border-[#14B8C4]/50 hover:bg-[#14B8C4]/25 transition-colors whitespace-nowrap"
               >
-                {t.nav.demo}
-                <ArrowRight size={14} weight="bold" />
+                <Buildings size={14} weight="duotone" className="text-[#14B8C4]" />
+                {t.nav.accesoEmpresas}
               </button>
-            </>
+            </div>
           )}
 
           {/* Hamburguesa móvil */}
@@ -145,17 +148,19 @@ export default function NavLanding({ user, navigate, lang, setLang, t }) {
               <>
                 <button
                   type="button"
-                  onClick={() => scrollTo('#contacto-comercial')}
-                  className="w-full py-2.5 rounded-xl text-sm font-bold bg-[#14B8C4] text-[#0B1F36]"
+                  onClick={() => { setMenuOpen(false); navigate('/auth') }}
+                  className="w-full py-2.5 rounded-xl text-sm font-semibold text-white bg-white/10 border border-white/20 flex items-center justify-center gap-2"
                 >
-                  {t.nav.demo}
+                  <User size={16} weight="duotone" />
+                  {t.nav.accesoUsuarios}
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMenuOpen(false); navigate('/auth') }}
-                  className="w-full py-2.5 rounded-xl text-sm font-semibold text-white border border-white/20"
+                  onClick={() => { setMenuOpen(false); navigate('/empresa-admin') }}
+                  className="w-full py-2.5 rounded-xl text-sm font-bold text-[#5eead4] bg-[#14B8C4]/15 border border-[#14B8C4]/50 flex items-center justify-center gap-2"
                 >
-                  {t.nav.acceso}
+                  <Buildings size={16} weight="duotone" />
+                  {t.nav.accesoEmpresas}
                 </button>
               </>
             )}

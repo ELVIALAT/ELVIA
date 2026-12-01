@@ -1,22 +1,76 @@
 // features/landing/components/SuiteHerramientasSection.jsx
-// Sección 5: Ecosistema real de 6 módulos en producción con selector interactivo
-// y vistas previas limpias de la UI real de ELVIA®.
+// Sección 5: Ecosistema real de 6 módulos con Autoconocimiento Estratégico como núcleo (#1 por defecto).
 import { useState } from 'react'
 import {
-  Heart, FileText, Microphone, LinkedinLogo, Briefcase, RocketLaunch,
+  Compass, Heart, FileText, Microphone, LinkedinLogo, RocketLaunch,
   CheckCircle, Sparkle,
 } from '@phosphor-icons/react'
 
 const ICONS = {
+  autoconocimiento: Compass,
   'mentor-bienestar': Heart,
   'cv-ats': FileText,
   entrevista: Microphone,
   linkedin: LinkedinLogo,
-  gerente: Briefcase,
   emprendimiento: RocketLaunch,
 }
 
 function ModuleVisualPreview({ activeId, lang }) {
+  if (activeId === 'autoconocimiento') {
+    const pilares = lang === 'en'
+      ? [
+          { title: 'Purpose & Core Strengths', status: '100%', detail: 'Clarifies unique strengths and ideal next role' },
+          { title: 'Executive Value Proposition', status: 'Ready', detail: 'Distills measurable achievements into clear narrative' },
+          { title: 'Annualized Compensation', status: 'Calculated', detail: 'Salary, bonuses, benefits & gross target' },
+          { title: 'Weekly Search Rhythm', status: 'Mon–Sun', detail: 'Sustainable cadence + visual Kanban pipeline' },
+        ]
+      : [
+          { title: 'Propósito y Fortalezas', status: '100%', detail: 'Claridad sobre talento diferenciador y siguiente rol' },
+          { title: 'Oferta de Valor Ejecutiva', status: 'Lista', detail: 'Convierte logros reales en una narrativa convincente' },
+          { title: 'Compensación Anualizada', status: 'Calculada', detail: 'Sueldo, prestaciones, bonos y expectativa bruta' },
+          { title: 'Ritmo Semanal y Pipeline', status: 'Lun–Dom', detail: 'Cadencia saludable + seguimiento visual Kanban' },
+        ]
+
+    return (
+      <div className="rounded-2xl bg-[#0B1F36] text-white border border-[#14B8C4]/40 shadow-xl p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#5eead4]">
+              <Compass size={14} weight="fill" className="text-[#14B8C4]" />
+              {lang === 'en' ? 'Core Foundation · Step 1' : 'Núcleo de la Plataforma · Paso 1'}
+            </span>
+            <p className="text-base font-extrabold text-white mt-0.5">
+              {lang === 'en' ? 'Strategic Self-Discovery Blueprint' : 'Mapa de Autoconocimiento Estratégico'}
+            </p>
+          </div>
+          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 shrink-0">
+            {lang === 'en' ? 'Core Engine' : 'Motor Central'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {pilares.map((p, idx) => (
+            <div key={idx} className="rounded-xl bg-white/10 border border-white/10 p-3.5 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-white">{p.title}</p>
+                <span className="text-[10px] font-bold text-[#5eead4] bg-[#14B8C4]/20 px-2 py-0.5 rounded-full">
+                  {p.status}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-300 leading-snug">{p.detail}</p>
+            </div>
+          ))}
+        </div>
+
+        <p className="text-xs text-slate-300 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 leading-relaxed">
+          {lang === 'en'
+            ? 'Every CV, LinkedIn® audit, and mock interview in ELVIA® automatically draws from this self-discovery foundation.'
+            : 'Cada CV, diagnóstico de LinkedIn® Pro y simulación de entrevista en ELVIA® se alimenta automáticamente de esta base de autoconocimiento.'}
+        </p>
+      </div>
+    )
+  }
+
   if (activeId === 'entrevista') {
     return (
       <div className="rounded-2xl overflow-hidden bg-[#0B1F36] border border-slate-700/60 shadow-xl">
@@ -67,7 +121,9 @@ function ModuleVisualPreview({ activeId, lang }) {
       <div className="rounded-2xl bg-white border border-slate-200 shadow-xl p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[#0891B2]">Harvard Standard ATS</p>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[#0891B2]">
+              {lang === 'en' ? 'Smart CV Generator · Harvard ATS' : 'Generador Inteligente de CVs · Harvard ATS'}
+            </p>
             <p className="text-sm font-bold text-[#0B1F36] mt-0.5">
               {lang === 'en' ? 'Executive Operations Director' : 'Dirección de Operaciones LATAM'}
             </p>
@@ -78,7 +134,7 @@ function ModuleVisualPreview({ activeId, lang }) {
         </div>
         <div className="space-y-2.5">
           {[
-            lang === 'en' ? 'Quantified achievements & P&L impact verified' : 'Logros cuantificados e impacto en P&L verificados',
+            lang === 'en' ? 'Grounded in your real self-discovery & quantified impact' : 'Basado en tu autoconocimiento real e impacto cuantificado',
             lang === 'en' ? 'Zero hallucinated phone numbers, emails or URLs' : 'Sanitizador anti-alucinación de datos de contacto',
             lang === 'en' ? 'Clean export to PDF & editable Word (.docx)' : 'Exportación limpia a PDF y Word editable (.docx)',
           ].map((line, i) => (
@@ -119,19 +175,12 @@ function ModuleVisualPreview({ activeId, lang }) {
     )
   }
 
-  // Vista limpia y consistente para Mentor+Bienestar, Gerente y Emprendimiento
   const visualCopy = {
     'mentor-bienestar': {
       title: lang === 'en' ? '24/7 AI Mentor + Wellbeing Radar' : 'Mentor IA 24/7 + Radar de Bienestar',
       kpis: lang === 'en'
         ? [['Emotional Check-In', 'Balanced'], ['Weekly Rhythm', '5/5 Goals'], ['Mentor Response', '24/7 Live']]
         : [['Pulso Emocional', 'Estable'], ['Ritmo Semanal', '5/5 Metas'], ['Guía Mentor', '24/7 Activa']],
-    },
-    gerente: {
-      title: lang === 'en' ? 'Annualized Compensation & Pipeline' : 'Compensación Anualizada y Pipeline',
-      kpis: lang === 'en'
-        ? [['Target Package', 'Total Comp'], ['Active Processes', 'Kanban View'], ['Career Infographic', 'PDF Ready']]
-        : [['Paquete Anualizado', 'Sueldo + Bonos'], ['Procesos Activos', 'Vista Kanban'], ['Infografía Ejecutiva', 'PDF Listo']],
     },
     emprendimiento: {
       title: lang === 'en' ? 'Consulting & Fractional Executive' : 'Consultoría y Ejecutivo Fraccional',
@@ -170,7 +219,8 @@ function ModuleVisualPreview({ activeId, lang }) {
 }
 
 export default function SuiteHerramientasSection({ t, lang }) {
-  const [activeId, setActiveId] = useState(t.suite.items[2]?.id || t.suite.items[0].id)
+  // Autoconocimiento es el CORE y queda activo por defecto desde el inicio
+  const [activeId, setActiveId] = useState(t.suite.items[0].id)
   const activeItem = t.suite.items.find((i) => i.id === activeId) || t.suite.items[0]
 
   return (
@@ -188,7 +238,6 @@ export default function SuiteHerramientasSection({ t, lang }) {
           </p>
         </div>
 
-        {/* Selector de 6 módulos + panel de detalle interactivo */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
             {t.suite.items.map((item) => {
@@ -233,7 +282,6 @@ export default function SuiteHerramientasSection({ t, lang }) {
             })}
           </div>
 
-          {/* Panel derecho: Detalle + Preview */}
           <div className="lg:col-span-6 space-y-5 lg:sticky lg:top-24">
             <ModuleVisualPreview activeId={activeItem.id} lang={lang} />
 

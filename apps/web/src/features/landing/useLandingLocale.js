@@ -74,6 +74,7 @@ export function useLandingLocale() {
     setLangState(next)
     try {
       if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, next)
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('elvia-lang-change', { detail: next }))
     } catch { /* noop */ }
   }, [])
 

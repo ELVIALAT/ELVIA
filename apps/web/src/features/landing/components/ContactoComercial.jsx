@@ -83,10 +83,10 @@ export default function ContactoComercial({
                 </div>
               ) : (
                 <form onSubmit={enviarContactoComercial} className="space-y-4">
-                  {/* Selector de tipo de organización */}
+                  {/* Selector de tipo de organización (Empresas / Universidades) */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-2">{c.tipoLabel}</label>
-                    <div className="grid grid-cols-3 gap-2">
+                    <p className="block text-xs font-bold text-slate-700 mb-2">{c.tipoLabel}</p>
+                    <div className="grid grid-cols-2 gap-2.5">
                       {c.tipos.map((tipo) => {
                         const active = contactoForm.tipo === tipo.value
                         return (
@@ -94,7 +94,7 @@ export default function ContactoComercial({
                             key={tipo.value}
                             type="button"
                             onClick={() => setContactoForm((f) => ({ ...f, tipo: tipo.value }))}
-                            className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-colors ${
+                            className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-colors ${
                               active
                                 ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
                                 : 'bg-[#F5F8FC] text-slate-700 border-slate-200 hover:border-[#14B8C4]'

@@ -1,301 +1,362 @@
-// Política de Privacidad y Tratamiento de Datos — ELVIA
+// Política de Privacidad y Tratamiento de Datos — ELVIA® (Bilingüe ES / EN, actualizada a B2B Multi-Tenant)
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ShieldCheck } from '@phosphor-icons/react'
+import { ArrowLeft, ShieldCheck, GlobeSimple } from '@phosphor-icons/react'
+import { useLandingLocale } from '../features/landing/useLandingLocale'
 
-const SECCIONES = [
-  {
-    num: '1',
-    titulo: 'Responsable del tratamiento de datos',
-    contenido: (
-      <div className="space-y-1 text-sm text-gray-600">
-        <p><strong className="text-gray-800">Empresa:</strong> Elvia SA de CV</p>
-        <p><strong className="text-gray-800">Domicilio:</strong> Chicontepec 57</p>
-        <p><strong className="text-gray-800">Correo de privacidad:</strong> privacidad@elvia.lat</p>
-        <p><strong className="text-gray-800">Sitio web:</strong> www.elvia.lat</p>
-      </div>
-    ),
+const CONTENT = {
+  es: {
+    back: 'Volver al inicio',
+    badge: 'Privacidad y Datos',
+    title: 'Política de Privacidad y Tratamiento de Datos',
+    updated: 'Vigente desde: 25/03/2026 · Última actualización: 01/12/2026',
+    intro:
+      'En ELVIA® ("la Plataforma", "nosotros") nos comprometemos a proteger la confidencialidad y los datos personales de los participantes y organizaciones que utilizan nuestra plataforma B2B multi-tenant de autoconocimiento, outplacement y transición laboral. Esta Política explica qué datos tratamos, con qué finalidad, cómo los protegemos y cómo ejercer tus derechos.',
+    sections: [
+      {
+        num: '1',
+        titulo: 'Responsable del tratamiento de datos',
+        body: [
+          'Empresa: Elvia SA de CV',
+          'Domicilio: Chicontepec 57, Ciudad de México, México',
+          'Correo de privacidad: privacidad@elvia.lat',
+          'Sitio web: www.elvia.lat',
+        ],
+      },
+      {
+        num: '2',
+        titulo: 'Datos personales que recopilamos',
+        table: [
+          ['Datos de identidad profesional', 'Nombre, apellidos, correo electrónico, país/ciudad y cargo actual o deseado.'],
+          ['Trayectoria y CV', 'Historial laboral, formación académica, competencias, idiomas y documentos de currículum o LinkedIn® que decidas cargar.'],
+          ['Autoconocimiento y proyecto laboral', 'Propósito, fortalezas, expectativas salariales, oferta de valor y métricas de avance que registras en tu espacio privado.'],
+          ['Actividad y seguridad técnica', 'Registros de autenticación (sesión, MFA), prevención anti-bot y métricas agregadas de uso sin perfiles publicitarios.'],
+          ['Facturación corporativa (B2B)', 'Datos fiscales de la empresa o universidad cliente. ELVIA® no almacena datos de tarjetas bancarias.'],
+        ],
+        note: 'No solicitamos ni recopilamos datos sensibles como origen étnico, afiliación política, creencias religiosas, estado de salud ni datos biométricos.',
+      },
+      {
+        num: '3',
+        titulo: 'Finalidad del tratamiento y separación con la empresa cliente',
+        bullets: [
+          'Brindar las herramientas de autoconocimiento, generador inteligente de CVs, LinkedIn® Pro, simulador de entrevistas, mentoría IA 24/7 y sesiones 1-a-1 con Mentores Expertos.',
+          'Gestionar tu cuenta, autenticación segura, doble factor (MFA) y recuperación de contraseña.',
+          'Entregar a la empresa o universidad patrocinadora únicamente indicadores agregados y 100% anonimizados de adopción del programa — nunca el contenido de tu CV, entrevistas, chats ni notas privadas.',
+          'Enviar comunicaciones transaccionales estrictamente necesarias (invitaciones, alertas de seguridad y recuperación de acceso).',
+        ],
+      },
+      {
+        num: '4',
+        titulo: 'Base legal del tratamiento',
+        bullets: [
+          'Ejecución del contrato de licencia corporativa o universitaria y términos de uso aceptados al activar tu cuenta.',
+          'Consentimiento expreso e informado al cargar tu CV o activar funciones opcionales como el análisis visual efímero de cámara.',
+          'Interés legítimo en garantizar la seguridad, prevención de fraude y disponibilidad de la plataforma.',
+          'Cumplimiento de obligaciones legales y regulatorias aplicables en cada país.',
+        ],
+      },
+      {
+        num: '5',
+        titulo: 'Procesamiento con Inteligencia Artificial y Simulador de Entrevistas',
+        callout:
+          'ELVIA® implementa arquitectura PII-Lock: toda tarea que involucra tu CV o información personal se enruta exclusivamente hacia infraestructura empresarial de Anthropic Claude bajo acuerdos de confidencialidad.',
+        bullets: [
+          'Cero entrenamiento con datos privados: tu CV, respuestas de entrevista y conversaciones jamás se utilizan para entrenar modelos públicos de IA.',
+          'Sanitización anti-alucinación: filtros estructurales evitan inventar teléfonos, correos o enlaces que no existan en tu CV original.',
+          'Simulador de Entrevistas 100% local: las grabaciones de video y audio para autoevaluación permanecen exclusivamente en la memoria de tu navegador y nunca se suben a nuestros servidores.',
+          'Coach de entorno en cámara (opcional): si autorizas expresamente evaluar tu fondo o iluminación, se procesa un único fotograma efímero en memoria que nunca se almacena en base de datos ni Storage.',
+        ],
+      },
+      {
+        num: '6',
+        titulo: 'Subprocesadores y transferencias internacionales',
+        bullets: [
+          'No vendemos ni alquilamos tus datos personales a terceros.',
+          'Operamos con subprocesadores empresariales sujetos a acuerdos de protección de datos (DPA) y cláusulas contractuales estándar: infraestructura en la nube y base de datos aislada (Supabase / Railway / Netlify), seguridad perimetral (Cloudflare), correo transaccional (Resend), IA empresarial (Anthropic Claude) y síntesis de voz (Google Cloud Text-to-Speech).',
+          'Solo revelamos información ante requerimiento judicial o administrativo fundado de autoridad competente.',
+        ],
+      },
+      {
+        num: '7',
+        titulo: 'Conservación y purga automática de datos',
+        bullets: [
+          'Resultados de CV y documentos generados: purga automática programada a los 180 días.',
+          'Reportes del Simulador de Entrevistas: retención temporal de 14 días en Mis Documentos.',
+          'Eliminación verificada de cuenta (GDPR / ARCO): borrado inmediato de tu perfil y documentos, conservando únicamente un registro de auditoría irreversible con correo hasheado (SHA-256) sin PII.',
+        ],
+      },
+      {
+        num: '8',
+        titulo: 'Derechos del titular (ARCO / GDPR / LGPD)',
+        grid: [
+          ['Acceso', 'Conocer qué datos personales tratamos sobre ti y obtener una copia.'],
+          ['Rectificación', 'Corregir datos inexactos o desactualizados en cualquier momento.'],
+          ['Cancelación / Supresión', 'Solicitar la eliminación definitiva de tu cuenta y documentos.'],
+          ['Oposición y Portabilidad', 'Oponerte a tratamientos específicos o exportar tu información en formato estándar.'],
+        ],
+        contactBox:
+          'Para ejercer tus derechos escribe a privacidad@elvia.lat indicando tu nombre completo, correo registrado y solicitud. Respondemos en un plazo máximo de 15 a 20 días hábiles.',
+      },
+      {
+        num: '9',
+        titulo: 'Medidas técnicas y organizativas de seguridad',
+        bullets: [
+          'Aislamiento estricto multi-tenant mediante PostgreSQL Row Level Security (RLS) por organización.',
+          'Autenticación de doble factor (TOTP MFA) obligatoria para portales corporativos de RRHH y administración.',
+          'Cifrado en tránsito (TLS/HTTPS con HSTS) y cifrado en reposo.',
+          'Cero analítica invasiva: medición web agregada mediante Cloudflare Web Analytics sin cookies ni PII.',
+        ],
+      },
+      {
+        num: '10',
+        titulo: 'Legislación aplicable y contacto',
+        body: [
+          'ELVIA® alinea su tratamiento de datos a las principales normativas internacionales y latinoamericanas: LFPDPPP (México), LGPD (Brasil), GDPR (Unión Europea), Ley 1581 (Colombia), Ley 25.326 (Argentina), Ley 19.628 (Chile), Ley 29733 (Perú) y LOPDP (Ecuador).',
+          'Contacto oficial de privacidad: privacidad@elvia.lat · Chicontepec 57, Ciudad de México, México.',
+        ],
+      },
+    ],
+    footerRights: 'Todos los derechos reservados',
   },
-  {
-    num: '2',
-    titulo: 'Datos personales que recopilamos',
-    contenido: (
-      <div className="space-y-3 text-sm text-gray-600">
-        <p>Al usar ELVIA recopilamos las siguientes categorías de datos:</p>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr className="bg-gray-50">
-                <th className="border border-gray-200 px-3 py-2 text-left font-semibold text-gray-700 w-1/3">Tipo de datos</th>
-                <th className="border border-gray-200 px-3 py-2 text-left font-semibold text-gray-700">Descripción</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ['Datos de identidad', 'Cargo, nombre, apellidos, fecha de nacimiento, sexo, fotografía, nacionalidad, estado civil y datos de residencia.'],
-                ['Datos de contacto', 'Dirección física y electrónica, números de teléfono y datos de contacto en caso de emergencia.'],
-                ['Datos históricos', 'Historial educativo, credenciales, historial de empleo, habilidades y cualificaciones.'],
-                ['Datos relativos al empleo', 'Remuneración actual, puesto buscado, áreas de interés y comentarios de evaluación.'],
-                ['Datos de pago', 'Información de facturación (nombre y dirección fiscal). Los datos de tarjeta son procesados directamente por el proveedor de pagos; nosotros no los almacenamos.'],
-                ['Datos técnicos', 'Dirección IP, tipo y versión de navegador, sistema operativo y datos de ubicación.'],
-                ['Datos de uso', 'Cómo utilizas, interactúas y navegas por nuestros sitios web.'],
-                ['Datos comerciales', 'Preferencias de comunicación e información comercial.'],
-              ].map(([tipo, desc]) => (
-                <tr key={tipo} className="even:bg-gray-50/50">
-                  <td className="border border-gray-200 px-3 py-2 font-medium text-gray-700 align-top">{tipo}</td>
-                  <td className="border border-gray-200 px-3 py-2 text-gray-600">{desc}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="italic text-gray-500 text-xs">No recopilamos datos sensibles como origen racial, estado de salud, creencias religiosas o datos biométricos.</p>
-      </div>
-    ),
+  en: {
+    back: 'Back to home',
+    badge: 'Privacy & Data Protection',
+    title: 'Privacy Policy & Data Processing Notice',
+    updated: 'Effective: March 25, 2026 · Last updated: December 1, 2026',
+    intro:
+      'At ELVIA® ("the Platform", "we"), we are committed to safeguarding the confidentiality and personal data of participants and institutional clients using our multi-tenant B2B self-discovery, outplacement, and career transition platform. This Policy explains what data we process, why we process it, how we protect it, and how to exercise your rights.',
+    sections: [
+      {
+        num: '1',
+        titulo: 'Data Controller',
+        body: [
+          'Entity: Elvia SA de CV',
+          'Registered address: Chicontepec 57, Mexico City, Mexico',
+          'Privacy contact: privacidad@elvia.lat',
+          'Website: www.elvia.lat',
+        ],
+      },
+      {
+        num: '2',
+        titulo: 'Personal Data We Process',
+        table: [
+          ['Professional identity', 'Full name, email address, city/country, and current or target role.'],
+          ['Career history & CV', 'Work experience, education, skills, languages, and CV or LinkedIn® content you choose to upload.'],
+          ['Self-discovery & career plan', 'Purpose, strengths, compensation targets, value proposition, and progress milestones stored in your private workspace.'],
+          ['Security & technical telemetry', 'Authentication logs (session, MFA), anti-bot protection, and anonymized platform health metrics without ad tracking.'],
+          ['Corporate billing (B2B)', 'Company or university invoicing details. ELVIA® never stores credit or debit card data.'],
+        ],
+        note: 'We do not request or collect sensitive categories of personal data such as racial origin, political opinions, religious beliefs, medical records, or biometric identifiers.',
+      },
+      {
+        num: '3',
+        titulo: 'Purposes of Processing & Separation from Sponsoring Organizations',
+        bullets: [
+          'Deliver our Strategic Self-Discovery, Smart CV Generator, LinkedIn® Pro, Interview Simulator, 24/7 AI Mentor, and optional 1-on-1 Expert Mentor sessions.',
+          'Manage user authentication, Two-Factor Authentication (TOTP MFA), and secure password recovery.',
+          'Provide sponsoring enterprises or universities strictly aggregated and 100% anonymized program adoption metrics—never individual CVs, interview recordings, chat transcripts, or private career notes.',
+          'Send strictly transactional emails (program invitations, security alerts, and account recovery).',
+        ],
+      },
+      {
+        num: '4',
+        titulo: 'Legal Basis for Processing',
+        bullets: [
+          'Performance of the enterprise or university license agreement and platform terms accepted upon account activation.',
+          'Explicit, informed consent when uploading CVs or enabling optional features such as ephemeral camera environment coaching.',
+          'Legitimate interest in platform security, fraud prevention, and service reliability.',
+          'Compliance with applicable national and international data-protection regulations.',
+        ],
+      },
+      {
+        num: '5',
+        titulo: 'AI Processing & Local Interview Simulator',
+        callout:
+          'ELVIA® enforces a structural PII-Lock architecture: any task involving CVs or personal information is routed exclusively through enterprise Anthropic Claude endpoints under strict confidentiality agreements.',
+        bullets: [
+          'Zero AI training on private data: your CV, interview responses, and mentor conversations are never used to train public AI models.',
+          'Anti-hallucination safeguards: deterministic filters prevent fabricated phone numbers, emails, or URLs from appearing in generated documents.',
+          '100% browser-local Interview Simulator recordings: self-review video and audio clips remain solely in your browser memory and are never uploaded to ELVIA® servers.',
+          'Optional camera environment check: only with explicit opt-in, a single compressed frame is evaluated ephemerally in memory and immediately discarded without database or storage persistence.',
+        ],
+      },
+      {
+        num: '6',
+        titulo: 'Subprocessors & International Transfers',
+        bullets: [
+          'We never sell, rent, or broker personal data to third parties.',
+          'We rely on vetted enterprise subprocessors bound by Data Processing Agreements (DPAs) and Standard Contractual Clauses: isolated cloud/database infrastructure (Supabase, Railway, Netlify), edge security (Cloudflare), transactional email (Resend), enterprise AI (Anthropic Claude), and speech synthesis (Google Cloud Text-to-Speech).',
+          'Disclosures occur only when legally mandated by a competent judicial or regulatory authority.',
+        ],
+      },
+      {
+        num: '7',
+        titulo: 'Data Retention & Automated Purge',
+        bullets: [
+          'Generated CV results and career documents: automatically purged after 180 days via scheduled database retention jobs.',
+          'Interview Simulator reports: 14-day temporary retention in My Documents.',
+          'Verified GDPR / ARCO deletion: immediate erasure of user profile and documents, retaining only a PII-free SHA-256 hashed compliance audit record.',
+        ],
+      },
+      {
+        num: '8',
+        titulo: 'Your Data Subject Rights (GDPR / ARCO / LGPD)',
+        grid: [
+          ['Access', 'Confirm what personal data we process about you and request a copy.'],
+          ['Rectification', 'Update or correct inaccurate or incomplete personal information at any time.'],
+          ['Erasure', 'Request permanent deletion of your account and stored documents.'],
+          ['Objection & Portability', 'Object to specific processing or receive your data in a structured, portable format.'],
+        ],
+        contactBox:
+          'To exercise your rights, email privacidad@elvia.lat with your full name, registered email, and request details. We respond within 15 to 20 business days.',
+      },
+      {
+        num: '9',
+        titulo: 'Technical & Organizational Security Measures',
+        bullets: [
+          'Strict multi-tenant isolation enforced via PostgreSQL Row Level Security (RLS) per organization.',
+          'Two-Factor Authentication (TOTP MFA) enforced for corporate HR and administrative portals.',
+          'Encryption in transit (TLS/HTTPS with HSTS) and encryption at rest.',
+          'Zero invasive tracking: privacy-first aggregate telemetry via Cloudflare Web Analytics without cookies or PII.',
+        ],
+      },
+      {
+        num: '10',
+        titulo: 'Applicable Frameworks & Contact',
+        body: [
+          'ELVIA® aligns its privacy program with GDPR (European Union), LFPDPPP (Mexico), LGPD (Brazil), Law 1581 (Colombia), Law 25.326 (Argentina), Law 19.628 (Chile), Law 29733 (Peru), and LOPDP (Ecuador).',
+          'Official privacy contact: privacidad@elvia.lat · Chicontepec 57, Mexico City, Mexico.',
+        ],
+      },
+    ],
+    footerRights: 'All rights reserved',
   },
-  {
-    num: '3',
-    titulo: 'Finalidad del tratamiento',
-    contenido: (
-      <ul className="space-y-2 text-sm text-gray-600 list-disc pl-5">
-        {[
-          'Prestación del servicio: optimizar, reformatear y generar tu currículum mediante inteligencia artificial.',
-          'Gestión de cuenta: crear y administrar tu perfil, autenticación y recuperación de contraseña.',
-          'Procesamiento de pagos: gestionar suscripciones, cobros y facturación de los planes contratados.',
-          'Comunicaciones transaccionales: confirmaciones de pago, actualizaciones del servicio y notificaciones de seguridad.',
-          'Mejora del servicio: analizar patrones de uso de forma agregada y anonimizada.',
-          'Marketing (solo con consentimiento previo y expreso): información sobre nuevas funcionalidades u ofertas. Puedes revocar este consentimiento en cualquier momento.',
-        ].map((item, i) => <li key={i}>{item}</li>)}
-      </ul>
-    ),
-  },
-  {
-    num: '4',
-    titulo: 'Base legal del tratamiento',
-    contenido: (
-      <ul className="space-y-2 text-sm text-gray-600 list-disc pl-5">
-        {[
-          'Ejecución del contrato de servicio que aceptas al registrarte.',
-          'Consentimiento expreso que otorgas al subir tu CV y al aceptar esta política.',
-          'Interés legítimo de ELVIA para operar y mejorar la plataforma.',
-          'Cumplimiento de obligaciones legales aplicables.',
-        ].map((item, i) => <li key={i}>{item}</li>)}
-      </ul>
-    ),
-  },
-  {
-    num: '5',
-    titulo: 'Procesamiento mediante inteligencia artificial',
-    contenido: (
-      <div className="space-y-3 text-sm text-gray-600">
-        <div className="bg-blue-50 border-l-4 border-blue-400 px-4 py-3 rounded-r-xl">
-          <p className="font-semibold text-blue-700 text-xs uppercase tracking-wide mb-1">Sección relevante</p>
-          <p>Al subir tu CV, su contenido es procesado por modelos de inteligencia artificial para brindarte el servicio.</p>
-        </div>
-        <p>Al respecto, ELVIA garantiza que:</p>
-        <ul className="space-y-1.5 list-disc pl-5">
-          {[
-            'Tu CV se procesa con el único propósito de brindarte el servicio solicitado.',
-            'No utilizamos el contenido de tu CV para entrenar modelos de IA propios sin tu consentimiento explícito.',
-            'Los proveedores de IA están sujetos a acuerdos de confidencialidad y solo procesan los datos para prestar el servicio.',
-            'Las decisiones automatizadas que afecten significativamente tus derechos son susceptibles de revisión humana a tu solicitud.',
-          ].map((item, i) => <li key={i}>{item}</li>)}
-        </ul>
-      </div>
-    ),
-  },
-  {
-    num: '6',
-    titulo: 'Datos de pago',
-    contenido: (
-      <div className="space-y-2 text-sm text-gray-600">
-        <p>ELVIA no almacena datos de tarjetas de crédito o débito en sus propios servidores. Los pagos son procesados por proveedores certificados bajo el estándar PCI DSS. Solo conservamos:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li>El historial de transacciones (fecha, monto, plan) para efectos de facturación y cumplimiento fiscal.</li>
-          <li>Los últimos cuatro dígitos del instrumento de pago y su tipo, como referencia para el usuario.</li>
-        </ul>
-      </div>
-    ),
-  },
-  {
-    num: '7',
-    titulo: 'Transferencia y comunicación de datos a terceros',
-    contenido: (
-      <div className="space-y-2 text-sm text-gray-600">
-        <p>No vendemos ni alquilamos tus datos personales a terceros. Podemos compartir datos únicamente en los siguientes supuestos:</p>
-        <ul className="list-disc pl-5 space-y-1">
-          <li><strong className="text-gray-700">Proveedores de servicios:</strong> empresas que nos asisten en la operación (hosting, IA, pagos, correo transaccional), sujetos a contratos de confidencialidad.</li>
-          <li><strong className="text-gray-700">Obligación legal:</strong> cuando sea requerido por autoridad competente mediante mandamiento judicial o administrativo debidamente fundado.</li>
-          <li><strong className="text-gray-700">Consentimiento del titular:</strong> en cualquier otro caso, previa autorización expresa tuya.</li>
-        </ul>
-        <p className="italic text-xs text-gray-500">Las transferencias internacionales de datos se realizan adoptando las medidas de seguridad adecuadas (cláusulas contractuales estándar o mecanismos equivalentes).</p>
-      </div>
-    ),
-  },
-  {
-    num: '8',
-    titulo: 'Conservación de los datos',
-    contenido: (
-      <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600">
-        <li>Mientras mantengas tu cuenta activa: todos los datos de identidad, CV y uso.</li>
-        <li>1 año adicional tras la cancelación de la cuenta: para atender posibles reclamaciones.</li>
-        <li>5 años: datos de pago e historial de transacciones (obligación fiscal).</li>
-      </ul>
-    ),
-  },
-  {
-    num: '9',
-    titulo: 'Derechos del titular de los datos',
-    contenido: (
-      <div className="space-y-3 text-sm text-gray-600">
-        <p>Dependiendo de tu país de residencia, tienes derecho a:</p>
-        <div className="grid sm:grid-cols-2 gap-3">
-          {[
-            ['Acceso (A)', 'Conocer qué datos tenemos sobre ti y cómo los usamos.'],
-            ['Rectificación (R)', 'Corregir datos inexactos o incompletos.'],
-            ['Cancelación / Supresión (C)', 'Solicitar la eliminación cuando ya no sean necesarios.'],
-            ['Oposición (O)', 'Oponerte al tratamiento para fines específicos.'],
-            ['Portabilidad', 'Recibir tus datos en formato estructurado y de uso común.'],
-            ['Revocación del consentimiento', 'Retirar tu consentimiento en cualquier momento sin efecto retroactivo.'],
-          ].map(([derecho, desc]) => (
-            <div key={derecho} className="bg-gray-50 border border-gray-200 rounded-xl p-3">
-              <p className="font-semibold text-teal-700 text-xs mb-1">{derecho}</p>
-              <p className="text-xs text-gray-600">{desc}</p>
-            </div>
-          ))}
-        </div>
-        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-          <p className="font-semibold text-amber-700 text-xs uppercase tracking-wide mb-1">¿Cómo ejercer tus derechos?</p>
-          <p className="text-xs text-amber-800">Envía tu solicitud a <strong>privacidad@elvia.lat</strong> indicando: nombre completo, dato de contacto, copia de identificación oficial y descripción clara de tu solicitud. Responderemos en un plazo máximo de 20 días hábiles.</p>
-        </div>
-      </div>
-    ),
-  },
-  {
-    num: '10',
-    titulo: 'Medidas de seguridad',
-    contenido: (
-      <ul className="list-disc pl-5 space-y-1 text-sm text-gray-600">
-        {[
-          'Cifrado de comunicaciones mediante TLS/HTTPS.',
-          'Almacenamiento de datos cifrado en reposo.',
-          'Control de acceso basado en roles y mínimo privilegio.',
-          'Autenticación segura con contraseñas cifradas (hashing).',
-          'Auditorías de seguridad periódicas.',
-          'Acuerdos de confidencialidad con todos los proveedores de servicios.',
-        ].map((item, i) => <li key={i}>{item}</li>)}
-      </ul>
-    ),
-  },
-  {
-    num: '11',
-    titulo: 'Menores de edad',
-    contenido: (
-      <p className="text-sm text-gray-600">ELVIA está dirigido a personas mayores de 18 años. No recopilamos de manera consciente datos de menores de edad. Si tienes conocimiento de que un menor nos ha proporcionado datos personales, contáctanos a <strong>privacidad@elvia.lat</strong> para proceder a su eliminación inmediata.</p>
-    ),
-  },
-  {
-    num: '12',
-    titulo: 'Cambios a esta política',
-    contenido: (
-      <p className="text-sm text-gray-600">Nos reservamos el derecho de actualizar esta Política de Privacidad en cualquier momento. Cuando realicemos cambios materiales, lo notificaremos mediante aviso en la plataforma y/o correo electrónico con al menos 15 días de anticipación. El uso continuado del servicio tras la entrada en vigor implica la aceptación de los cambios.</p>
-    ),
-  },
-  {
-    num: '13',
-    titulo: 'Legislación aplicable y autoridades de control',
-    contenido: (
-      <div className="space-y-3 text-sm text-gray-600">
-        <p>Esta política cumple con los principios generales de protección de datos reconocidos en las principales legislaciones de América Latina:</p>
-        <div className="grid sm:grid-cols-2 gap-2 text-xs">
-          {[
-            ['🇲🇽', 'México', 'LFPDPPP · Autoridad: INAI'],
-            ['🇧🇷', 'Brasil', 'LGPD (Lei 13.709/2018) · Autoridad: ANPD'],
-            ['🇦🇷', 'Argentina', 'Ley 25.326 · Autoridad: AAIP'],
-            ['🇨🇴', 'Colombia', 'Ley 1581/2012 · Autoridad: SIC'],
-            ['🇨🇱', 'Chile', 'Ley 19.628 · Autoridad: CPLT'],
-            ['🇵🇪', 'Perú', 'Ley 29733 · Autoridad: ANPD'],
-            ['🇺🇾', 'Uruguay', 'Ley 18.331 · Autoridad: URCDP'],
-            ['🇵🇦', 'Panamá', 'Ley 81/2019'],
-            ['🇨🇷', 'Costa Rica', 'Ley 8968'],
-            ['🇪🇨', 'Ecuador', 'LOPDP (2021)'],
-          ].map(([flag, pais, ley]) => (
-            <div key={pais} className="flex items-start gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
-              <span className="text-base">{flag}</span>
-              <div>
-                <p className="font-semibold text-gray-700">{pais}</p>
-                <p className="text-gray-500">{ley}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    ),
-  },
-  {
-    num: '14',
-    titulo: 'Contacto y consultas',
-    contenido: (
-      <div className="space-y-1 text-sm text-gray-600">
-        <p>Para cualquier duda, solicitud o reclamación relacionada con esta Política de Privacidad:</p>
-        <p><strong className="text-gray-800">Correo electrónico:</strong> privacidad@elvia.lat</p>
-        <p><strong className="text-gray-800">Domicilio:</strong> Chicontepec 57, México</p>
-      </div>
-    ),
-  },
-]
+}
 
 export default function Privacidad() {
+  const { lang, setLang } = useLandingLocale()
+  const c = CONTENT[lang] || CONTENT.es
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 transition-colors">
+    <div className="min-h-screen bg-[#F5F8FC]">
+      <div className="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+          <Link to="/" className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-[#0B1F36] transition-colors">
             <ArrowLeft size={16} weight="bold" />
-            Volver al inicio
+            {c.back}
           </Link>
-          <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 w-auto object-contain" />
+
+          <div className="flex items-center gap-3">
+            <div className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 p-0.5" role="group" aria-label="Language">
+              <GlobeSimple size={13} className="text-[#0891B2] ml-2 mr-1 hidden sm:inline" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setLang('es')}
+                aria-pressed={lang === 'es'}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                  lang === 'es' ? 'bg-[#0B1F36] text-white' : 'text-slate-600 hover:text-[#0B1F36]'
+                }`}
+              >
+                ES
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                aria-pressed={lang === 'en'}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
+                  lang === 'en' ? 'bg-[#0B1F36] text-white' : 'text-slate-600 hover:text-[#0B1F36]'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA®" className="h-8 w-auto object-contain" />
+          </div>
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-6 py-12">
-        {/* Título */}
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 bg-teal-50 border border-teal-200 px-4 py-2 rounded-full mb-4">
-            <ShieldCheck size={18} weight="duotone" className="text-teal-600" />
-            <span className="text-xs font-bold uppercase tracking-widest text-teal-700">Privacidad y Datos</span>
+          <div className="inline-flex items-center gap-2 bg-teal-50 border border-teal-200 px-4 py-1.5 rounded-full mb-4">
+            <ShieldCheck size={17} weight="duotone" className="text-[#0891B2]" />
+            <span className="text-xs font-bold uppercase tracking-widest text-[#0891B2]">{c.badge}</span>
           </div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2">Política de Privacidad y Tratamiento de Datos</h1>
-          <p className="text-sm text-gray-500">Vigente desde: 25/03/2026 · Última actualización: 25/03/2026</p>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#0B1F36] mb-2">{c.title}</h1>
+          <p className="text-xs sm:text-sm text-slate-500">{c.updated}</p>
         </div>
 
-        {/* Introducción */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 mb-6 shadow-sm">
-          <p className="text-sm text-gray-600 leading-relaxed">
-            En <strong className="text-gray-900">ELVIA</strong> ("la Plataforma", "nosotros") nos comprometemos a proteger la privacidad y los datos personales de quienes utilizan nuestros servicios de optimización y generación de currículums vitae. La presente Política de Privacidad describe qué datos recopilamos, para qué los usamos, cómo los protegemos y cuáles son tus derechos como titular.
-          </p>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 mb-6 shadow-xs">
+          <p className="text-sm text-slate-600 leading-relaxed">{c.intro}</p>
         </div>
 
-        {/* Secciones */}
         <div className="space-y-4">
-          {SECCIONES.map(({ num, titulo, contenido }) => (
-            <div key={num} className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
-              <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-100 bg-gray-50/50">
-                <span className="flex items-center justify-center w-7 h-7 rounded-full bg-teal-600 text-white text-xs font-bold shrink-0">
-                  {num}
+          {c.sections.map((sec) => (
+            <div key={sec.num} className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+              <div className="flex items-center gap-3 px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                <span className="flex items-center justify-center w-7 h-7 rounded-full bg-[#0B1F36] text-[#14B8C4] text-xs font-bold shrink-0">
+                  {sec.num}
                 </span>
-                <h2 className="font-bold text-gray-900">{titulo}</h2>
+                <h2 className="font-bold text-[#0B1F36]">{sec.titulo}</h2>
               </div>
-              <div className="px-6 py-5">
-                {contenido}
+
+              <div className="px-6 py-5 space-y-3 text-sm text-slate-600 leading-relaxed">
+                {sec.callout && (
+                  <div className="bg-sky-50 border-l-4 border-[#14B8C4] px-4 py-3 rounded-r-xl text-xs sm:text-sm text-[#0B1F36] font-medium">
+                    {sec.callout}
+                  </div>
+                )}
+
+                {sec.body && (
+                  <div className="space-y-1.5">
+                    {sec.body.map((p, i) => <p key={i}>{p}</p>)}
+                  </div>
+                )}
+
+                {sec.table && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-xs sm:text-sm">
+                      <tbody>
+                        {sec.table.map(([tipo, desc]) => (
+                          <tr key={tipo} className="even:bg-slate-50/70">
+                            <td className="border border-slate-200 px-3 py-2.5 font-semibold text-[#0B1F36] w-1/3 align-top">{tipo}</td>
+                            <td className="border border-slate-200 px-3 py-2.5 text-slate-600">{desc}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {sec.bullets && (
+                  <ul className="list-disc pl-5 space-y-1.5">
+                    {sec.bullets.map((b, i) => <li key={i}>{b}</li>)}
+                  </ul>
+                )}
+
+                {sec.grid && (
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {sec.grid.map(([k, v]) => (
+                      <div key={k} className="bg-[#F5F8FC] border border-slate-200 rounded-xl p-3.5">
+                        <p className="font-bold text-[#0891B2] text-xs mb-1">{k}</p>
+                        <p className="text-xs text-slate-600">{v}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {sec.contactBox && (
+                  <div className="bg-teal-50/80 border border-teal-200 rounded-xl px-4 py-3 text-xs text-[#0B1F36]">
+                    {sec.contactBox}
+                  </div>
+                )}
+
+                {sec.note && <p className="italic text-xs text-slate-500">{sec.note}</p>}
               </div>
             </div>
           ))}
         </div>
 
-        {/* Footer del documento */}
-        <div className="mt-10 text-center text-xs text-gray-400 border-t border-gray-200 pt-6">
-          <p>© {new Date().getFullYear()} ELVIA® · Todos los derechos reservados · privacidad@elvia.lat</p>
+        <div className="mt-10 text-center text-xs text-slate-400 border-t border-slate-200 pt-6">
+          <p>© {new Date().getFullYear()} ELVIA® · {c.footerRights} · privacidad@elvia.lat</p>
         </div>
       </div>
     </div>
