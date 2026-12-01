@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom'
 import { useCV } from '../context/CVContext'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
-import { useTenant } from '../context/TenantContext'
 import { jobsApi } from '../features/jobs/api'
 import { api } from '../services/api'
 import { useTrackEvent } from '../hooks/useTrackEvent'
@@ -14,9 +13,29 @@ import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
 import { Briefcase } from '@phosphor-icons/react'
 
-const extraerNombre = (contenido) => {
-  if (!contenido) return 'CV sin nombre'
-  return contenido.split('\n').find(l => l.trim().length > 2)?.trim() || 'CV sin nombre'
+const SUBTIPOS_NO_CV = [
+  'infografia_proyecto',
+  'linkedin_analysis',
+  'entrevista_simulada',
+  'reporte_compensacion',
+  'reporte_gastos',
+]
+
+const esCvTextoValido = (row) => {
+  if (!row) return false
+  const sub = row.metadata?.subtipo
+  if (SUBTIPOS_NO_CV.includes(sub)) return false
+  const texto = String(row.contenido || '').trim()
+  if (!texto || texto.startsWith('{') || texto.startsWith('[')) return false
+  return true
+}
+
+const extraerNombre = (contenido, metadata) => {
+  const texto = String(contenido || '').trim()
+  if (!texto || texto.startsWith('{') || texto.startsWith('[')) {
+    return metadata?.filename || 'CV guardado'
+  }
+  return texto.split('\n').find(l => l.trim().length > 2)?.trim() || metadata?.filename || 'CV guardado'
 }
 
 const fechaRelativa = (fechaStr) => {
@@ -41,7 +60,6 @@ export default function JobMatches() {
   const { resultadoMatch, resultadoOptimize } = useCV()
   const { user, loading: authLoading } = useAuth()
   const { refreshUsage, perfil, featuresDesbloqueadas } = useProfile()
-  const { isB2B } = useTenant()
   const navigate = useNavigate()
   const track = useTrackEvent()
   useEffect(() => { track('page_view', 'job_matches') }, [])
@@ -67,20 +85,16 @@ export default function JobMatches() {
 
   const cvText = cvTextContexto || cvSeleccionado?.contenido || ''
 
-  // Cargar CVs base guardados (optimize/generar — no infografías, linkedin, entrevistas)
+  // Cargar CVs base guardados (solo CVs reales — excluye reportes JSON, infografías, compensación, etc.)
   useEffect(() => {
     if (cvTextContexto || !user) return
-    const SUBTIPOS_EXCLUIDOS = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada']
     jobsApi.getCvsBase(user.id)
       .then(({ data }) => {
         if (!data?.length) return
-        const cvBase = (data || []).filter(r => {
-          const sub = r.metadata?.subtipo
-          return !SUBTIPOS_EXCLUIDOS.includes(sub)
-        })
+        const cvBase = (data || []).filter(esCvTextoValido)
         if (!cvBase.length) return
         setCvsSaved(cvBase)
-        setCvSeleccionado({ id: cvBase[0].id, nombre: extraerNombre(cvBase[0].contenido), contenido: cvBase[0].contenido })
+        setCvSeleccionado({ id: cvBase[0].id, nombre: extraerNombre(cvBase[0].contenido, cvBase[0].metadata), contenido: cvBase[0].contenido })
       })
   }, [user, cvTextContexto])
 
@@ -399,10 +413,10 @@ export default function JobMatches() {
                 <div className="absolute left-0 top-full mt-1 w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-10 overflow-hidden">
                   <p className="text-xs text-gray-400 px-3 pt-2 pb-1">Selecciona tu CV base:</p>
                   {cvsSaved.map(cv => (
-                    <button key={cv.id} onClick={() => { setCvSeleccionado({ id: cv.id, nombre: extraerNombre(cv.contenido), contenido: cv.contenido }); setMostrarSelector(false) }}
+                    <button key={cv.id} onClick={() => { setCvSeleccionado({ id: cv.id, nombre: extraerNombre(cv.contenido, cv.metadata), contenido: cv.contenido }); setMostrarSelector(false) }}
                       className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center justify-between gap-2 ${cvSeleccionado?.id === cv.id ? 'bg-blue-50 text-primary' : 'text-gray-700'}`}>
-                      <span className="truncate">{extraerNombre(cv.contenido)}</span>
-                      <span className="text-xs text-gray-400 shrink-0">{cv.tipo === 'generar' ? 'CV Inicial' : 'Optimizado'}</span>
+                      <span className="truncate">{extraerNombre(cv.contenido, cv.metadata)}</span>
+                      <span className="text-xs text-gray-400 shrink-0">{cv.tipo === 'generar' || cv.tipo === 'original' ? 'CV Inicial' : 'Optimizado'}</span>
                     </button>
                   ))}
                 </div>
@@ -427,7 +441,7 @@ export default function JobMatches() {
               <svg className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
               </svg>
-              <span>{a.msg} <button onClick={() => navigate(a.ruta)} className="underline font-semibold ml-0.5">Ir al Gerente de Proyecto →</button></span>
+              <span>{a.msg} <button onClick={() => navigate(a.ruta)} className="underline font-semibold ml-0.5">Ir a Mi Proyecto Laboral →</button></span>
             </div>
           ))}
         </div>
@@ -650,11 +664,6 @@ export default function JobMatches() {
                         <button onClick={() => togglePanel(vid)}
                           className="mt-3 flex items-center gap-2 text-xs font-medium text-primary hover:underline transition-all">
                           Ver compatibilidad con mi CV →
-                          {!isB2B && (
-                            <span className="flex items-center gap-0.5 bg-amber-50 border border-amber-200 text-amber-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-tight">
-                              1 crédito
-                            </span>
-                          )}
                         </button>
                       )}
                     </div>

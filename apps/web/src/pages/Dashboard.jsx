@@ -137,8 +137,11 @@ export default function Dashboard() {
         dashboardApi.getBienestarData(user.id)
       ])
 
+      const SUBTIPOS_NO_CV = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'reporte_compensacion', 'reporte_gastos']
       const cvs         = cvRes.data || []
-      const optimizados = cvs.filter(c => c.tipo === 'optimize' && !c.contenido?.trim()?.startsWith('{')).length
+      const optimizados = cvs.filter(
+        c => (c.tipo === 'optimize' || c.tipo === 'original') && !SUBTIPOS_NO_CV.includes(c.metadata?.subtipo)
+      ).length
       const matches     = cvs.filter(c => c.tipo === 'match')
       const matchScores = matches
         .map(c => c.metadata?.matchScore)
@@ -494,7 +497,7 @@ export default function Dashboard() {
               label="CVs generados"
               value={val(metricas.cvsOptimizados)}
               sub={!loadingMetricas && (metricas.cvsOptimizados ?? 0) === 0 ? 'Sin generar' : 'estándar Harvard'}
-              to="/cv-desde-cero"
+              to={!loadingMetricas && (metricas.cvsOptimizados ?? 0) > 0 ? '/mis-cvs' : '/cv-desde-cero'}
               isEmpty={!loadingMetricas && (metricas.cvsOptimizados ?? 0) === 0}
               ctaLabel="Crear mi CV"
             />

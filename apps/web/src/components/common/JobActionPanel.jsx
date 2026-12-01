@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { api } from '../../services/api'
 import { descargarCV, matchCVVacante } from '../../services/cvService'
 import Button from './Button'
-import { useTenant } from '../../context/TenantContext'
 
 /**
  * JobActionPanel handles:
@@ -19,7 +18,6 @@ export default function JobActionPanel({
   onSave,
   onCompatibilidadCalculada,
 }) {
-  const { isB2B } = useTenant()
   const [loadingCompat, setLoadingCompat] = useState(false)
   const [loadingMatch, setLoadingMatch]   = useState(false)
   const [resultadoCompat, setResultadoCompat] = useState(compatibilidadInicial)
@@ -61,7 +59,7 @@ export default function JobActionPanel({
       const data = await matchCVVacante(cvId, jobText)
       if (data.error) {
         if (data.error === 'LIMIT_REACHED') {
-          setError('Sin créditos suficientes. Revisa tu plan.')
+          setError('Has alcanzado tu límite diario de análisis. Intenta nuevamente mañana.')
         } else {
           setError(data.error)
         }
@@ -91,11 +89,6 @@ export default function JobActionPanel({
         <button onClick={verificarCompatibilidad} disabled={loadingCompat}
           className="flex items-center gap-2 text-xs font-medium text-primary hover:underline transition-all">
           Ver compatibilidad con mi CV →
-          {!isB2B && (
-            <span className="flex items-center gap-0.5 bg-amber-50 border border-amber-200 text-amber-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-tight">
-              1 crédito
-            </span>
-          )}
         </button>
       )}
 

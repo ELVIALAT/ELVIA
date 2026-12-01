@@ -12,7 +12,7 @@ import LinkedinReportePDF from '../components/LinkedinReportePDF'
 import ReporteCompensacion from '../components/ReporteCompensacion'
 import BotonesDescarga from '../components/cv/BotonesDescarga'
 import InfoVacante from '../components/cv/InfoVacante'
-import { FilePdf, LinkedinLogo } from '@phosphor-icons/react'
+import { FilePdf, LinkedinLogo, Eye, X } from '@phosphor-icons/react'
 
 const extraerNombre = (contenido) => {
   if (!contenido) return 'CV sin nombre'
@@ -64,6 +64,15 @@ export default function MisCVs() {
   const [tab, setTab]                       = useState(tabInicial)
   const [filtroCompatibilidad, setFiltroCompatibilidad] = useState('todos')
   const [seleccionados, setSeleccionados]   = useState(new Set())
+  const [vistaPrevia, setVistaPrevia]       = useState(null)
+
+  // Cerrar modal de vista previa con tecla Escape
+  useEffect(() => {
+    if (!vistaPrevia) return
+    const onKeyDown = (e) => { if (e.key === 'Escape') setVistaPrevia(null) }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [vistaPrevia])
 
   if (authLoading) return null
 
@@ -101,8 +110,8 @@ export default function MisCVs() {
     // - Originales: tipo 'original'
     // - Reportes: subtipo 'infografia' o tipo 'infografia_proyecto' (legacy)
     
-    // Optimizados: excluir infografía Y análisis LinkedIn (que tienen su propia tab)
-    const SUBTIPOS_REPORTE = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'reporte_compensacion']
+    // Optimizados: excluir infografía, análisis LinkedIn, entrevistas y reportes financieros (que tienen su propia tab)
+    const SUBTIPOS_REPORTE = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'reporte_compensacion', 'reporte_gastos']
     setCvsOptimizados(todos.filter(c => c.tipo === 'optimize' && !SUBTIPOS_REPORTE.includes(c.subtipo)))
     setCvsOriginal(todos.filter(c => c.tipo === 'original'))
     // Reportes: infografías + LinkedIn + entrevistas + compensación (todo lo que no es CV)
@@ -357,7 +366,17 @@ export default function MisCVs() {
                           {formatFecha(item.created_at)}
                         </p>
                       </div>
-                      <BotonesDescarga id={item.id} descargando={descargando} onDescargar={handleDescargar} />
+                      <div className="flex items-center gap-2 flex-wrap shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setVistaPrevia({ id: item.id, titulo: extraerNombre(item.contenido), etiqueta: item.subtipo === 'desde_cero' ? 'Perfect Resume' : 'CV Optimizado', fecha: item.created_at, contenido: item.contenido })}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold border border-indigo-200 text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100 rounded-lg px-3 py-1.5 transition-colors"
+                        >
+                          <Eye size={14} weight="bold" />
+                          Vista previa
+                        </button>
+                        <BotonesDescarga id={item.id} descargando={descargando} onDescargar={handleDescargar} />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -489,10 +508,10 @@ export default function MisCVs() {
                               {formatFecha(item.created_at)}
                             </p>
                           </div>
-                          <button onClick={() => navigate(`/reporte/${item.id}`)}
+                          <button onClick={() => navigate(`/reporte-visual/${item.id}`)}
                             className="px-6 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl flex items-center justify-center gap-2 min-w-[160px] transition-all shadow-sm">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                            Descargar PDF
+                            Ver / Descargar PDF
                           </button>
                         </div>
                       )
@@ -568,7 +587,17 @@ export default function MisCVs() {
                           {formatFecha(item.created_at)}
                         </p>
                       </div>
-                      <BotonesDescarga id={item.id} descargando={descargando} onDescargar={handleDescargar} />
+                      <div className="flex items-center gap-2 flex-wrap shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setVistaPrevia({ id: item.id, titulo: item.metadata?.filename || extraerNombre(item.contenido), etiqueta: 'Documento Inicial', fecha: item.created_at, contenido: item.contenido })}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold border border-emerald-200 text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100 rounded-lg px-3 py-1.5 transition-colors"
+                        >
+                          <Eye size={14} weight="bold" />
+                          Vista previa
+                        </button>
+                        <BotonesDescarga id={item.id} descargando={descargando} onDescargar={handleDescargar} />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -766,7 +795,15 @@ export default function MisCVs() {
                           </div>
                         )}
 
-                        <div className="mt-6 flex justify-end">
+                        <div className="mt-6 flex items-center justify-end gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => setVistaPrevia({ id: item.id, titulo: extraerNombre(item.contenido), etiqueta: 'CV Adaptado a Vacante', fecha: item.created_at, contenido: item.contenido, soloSiOptimizado: true, score })}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold border border-purple-200 text-purple-700 bg-purple-50/70 hover:bg-purple-100 rounded-lg px-3 py-1.5 transition-colors"
+                          >
+                            <Eye size={14} weight="bold" />
+                            Vista previa
+                          </button>
                           <BotonesDescarga id={item.id} descargando={descargando} onDescargar={handleDescargar}
                             soloSiOptimizado score={score} />
                         </div>
@@ -778,6 +815,67 @@ export default function MisCVs() {
             </div>
           )}
 
+        </div>
+      )}
+
+      {/* Modal de vista previa inline de CV */}
+      {vistaPrevia && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Vista previa de ${vistaPrevia.titulo}`}
+          onClick={() => setVistaPrevia(null)}
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden"
+          >
+            <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div className="min-w-0">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100 mb-1">
+                  {vistaPrevia.etiqueta}
+                </span>
+                <h2 className="text-lg font-extrabold text-slate-900 truncate">{vistaPrevia.titulo}</h2>
+                {vistaPrevia.fecha && (
+                  <p className="text-xs text-slate-400 mt-0.5">{formatFecha(vistaPrevia.fecha)}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setVistaPrevia(null)}
+                aria-label="Cerrar vista previa"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors shrink-0"
+              >
+                <X size={18} weight="bold" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 bg-slate-50/40">
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs">
+                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-800">
+                  {vistaPrevia.contenido || 'Sin contenido disponible para vista previa.'}
+                </pre>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-100 bg-white flex-wrap">
+              <button
+                type="button"
+                onClick={() => setVistaPrevia(null)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg"
+              >
+                Cerrar
+              </button>
+              <BotonesDescarga
+                id={vistaPrevia.id}
+                descargando={descargando}
+                onDescargar={handleDescargar}
+                soloSiOptimizado={vistaPrevia.soloSiOptimizado}
+                score={vistaPrevia.score ?? null}
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -109,8 +109,14 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
       const cached = sessionStorage.getItem(CACHE_KEY)
       if (cached) {
         try {
+          const parsed = JSON.parse(cached)
           lpLoaded.current = false
-          setLP(JSON.parse(cached))
+          setLP({
+            ...parsed,
+            // Nunca dejar nombre1/apellido1 vacíos por caché viejo si el perfil en DB ya los tiene
+            nombre1: parsed?.nombre1 || perfil.nombre1 || '',
+            apellido1: parsed?.apellido1 || perfil.apellido1 || '',
+          })
           setTimeout(() => { lpLoaded.current = true }, 100)
           return
         } catch { /* ignorar */ }
@@ -431,11 +437,11 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
           </div>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { k: 'nombre1',   label: 'Primer nombre *',   isReadOnly: Boolean(perfil?.nombre1) },
-              { k: 'nombre2',   label: 'Segundo nombre',     isReadOnly: false },
-              { k: 'apellido1', label: 'Primer apellido *', isReadOnly: Boolean(perfil?.apellido1) },
-              { k: 'apellido2', label: 'Segundo apellido',   isReadOnly: false }
-            ].map(({ k, label, isReadOnly }) => (
+              { k: 'nombre1',   label: 'Primer nombre *',   isReadOnly: Boolean(perfil?.nombre1),   placeholder: 'Requerido' },
+              { k: 'nombre2',   label: 'Segundo nombre',     isReadOnly: false,                      placeholder: 'Opcional' },
+              { k: 'apellido1', label: 'Primer apellido *', isReadOnly: Boolean(perfil?.apellido1), placeholder: 'Requerido' },
+              { k: 'apellido2', label: 'Segundo apellido',   isReadOnly: false,                      placeholder: 'Opcional' }
+            ].map(({ k, label, isReadOnly, placeholder }) => (
               <div key={k}>
                 <label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">{label}</label>
                 {isReadOnly ? (
@@ -449,7 +455,7 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
                   <input 
                     value={lp[k] || ''} 
                     onChange={e => setLP(f => ({ ...f, [k]: e.target.value }))}
-                    placeholder="Opcional"
+                    placeholder={placeholder}
                     className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
                   />
                 )}

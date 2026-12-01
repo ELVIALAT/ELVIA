@@ -56,12 +56,12 @@ export default function Header({ onMenuToggle }) {
             {showElviaLogo && (
               <>
                 {showTenantLogo && <div className="h-4 w-px bg-white/30" />}
-                <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-4 opacity-80 object-contain" />
+                <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-4 opacity-90 object-contain brightness-0 invert" />
               </>
             )}
           </>
         ) : (
-          <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-9 w-auto object-contain py-1" />
+          <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-9 w-auto object-contain py-1 brightness-0 invert" />
         )}
       </Link>
 
@@ -78,17 +78,22 @@ export default function Header({ onMenuToggle }) {
             </div>
           )}
 
-          {/* Avatar + nombre */}
-          <div className="hidden sm:flex items-center gap-2 px-2 py-1.5">
+          {/* Avatar + nombre → acceso directo a /perfil */}
+          <Link
+            to="/perfil"
+            title="Mi Perfil y Programa"
+            aria-label="Ir a Mi Perfil"
+            className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-white/10 transition-colors"
+          >
             <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
               <span className="text-xs font-bold text-white">
                 {(perfil?.nombre1 || user.email)?.[0]?.toUpperCase()}
               </span>
             </div>
-            <span className="text-sm font-medium text-white truncate max-w-[140px]">
+            <span className="hidden sm:inline text-sm font-medium text-white truncate max-w-[140px]">
               {nombre}
             </span>
-          </div>
+          </Link>
 
           <button
             type="button"
