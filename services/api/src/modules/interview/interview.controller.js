@@ -14,8 +14,10 @@ async function speak(req, res, next) {
   } catch (err) {
     if (err.code === 'TTS_DISABLED') return res.status(503).json({ error: err.message });
     if (err.code === 'EMPTY') return res.status(400).json({ error: err.message });
-    console.error('[interview/tts]', err.message);
-    return res.status(500).json({ error: 'No se pudo generar la voz' });
+    // Errores del proveedor TTS externo (clave vencida, cuota, red) degradan limpiamente a 503
+    // para que el cliente use la voz neuronal del navegador sin ensuciar alertas 5xx.
+    console.warn('[interview/tts] degradando a fallback navegador:', err.status || err.code || err.message);
+    return res.status(503).json({ error: 'Voz premium temporalmente no disponible' });
   }
 }
 

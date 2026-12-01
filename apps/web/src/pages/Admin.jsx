@@ -181,8 +181,9 @@ const AdminLogin = ({ onLogin }) => {
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
+                  autoComplete="off"
                   className="w-full bg-slate-950/50 border border-slate-800 rounded-2xl pl-12 pr-6 py-4 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 font-bold transition-all"
-                  placeholder="superadmin@elvia.lat"
+                  placeholder="admin@elvia.lat"
                   required
                 />
               </div>
@@ -198,6 +199,7 @@ const AdminLogin = ({ onLogin }) => {
                   type="password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
+                  autoComplete="new-password"
                   className="w-full bg-slate-950/50 border border-slate-800 rounded-2xl pl-12 pr-6 py-4 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 font-bold transition-all"
                   placeholder="••••••••••••"
                   required
