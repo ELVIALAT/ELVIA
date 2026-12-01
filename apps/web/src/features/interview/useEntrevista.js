@@ -566,8 +566,9 @@ export function useEntrevista() {
           ...(cvBase ? { cv_base: cvBase.slice(0, 6000) } : {}),
         })
         setFeedbackInmediato(res.detalle?.[0] || null)
-      } catch { /* silencioso */ }
-      finally { setLoadingFeedbackInm(false) }
+      } catch {
+        setError('No pudimos evaluar esta respuesta ahora. Puedes intentarlo de nuevo o continuar.')
+      } finally { setLoadingFeedbackInm(false) }
     }
 
     if (feedbackInmediato || tipoFeedback === 'final') {
@@ -639,6 +640,7 @@ export function useEntrevista() {
     setDuraciones({}); setMetricasEntrega({})
     setEntornoLocal(null); setEntornoIA(null); setErrorEntorno('')
     setGuardadoEnPipeline(false)
+    setConfirmSalir(false)
     setPaso('setup')
   }
 

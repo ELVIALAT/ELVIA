@@ -267,19 +267,45 @@ export default function PasoEntrevista() {
           )}
 
           <div className="flex gap-2 pt-1">
-            <button onClick={() => {
-              if (!validarRespuesta()) return
-              const nuevas = guardarRespuesta()
-              if (preguntaIdx + 1 >= preguntas.length) finalizarEntrevista(nuevas)
-              else { setPreguntaIdx(i => i + 1); setInputRespuesta(nuevas[preguntaIdx + 1] || ''); setTimeout(() => leerEnVoz(preguntas[preguntaIdx + 1].pregunta), 300) }
-            }} disabled={loadingFeedbackInm}
-              className="flex-1 bg-primary text-white text-sm font-semibold py-2.5 rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
-              {preguntaIdx + 1 >= preguntas.length ? <><CheckCircle size={16} weight="fill" /> Finalizar entrevista</> : <>Siguiente <ArrowRight size={15} weight="bold" /></>}
-            </button>
-            {tipoFeedback === 'pregunta' && inputRespuesta.trim() && (
-              <button onClick={siguientePregunta} disabled={loadingFeedbackInm}
-                className="border border-primary text-primary text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-primary/5 transition-colors disabled:opacity-50 flex items-center gap-1.5">
-                <ChatText size={15} weight="duotone" /> Ver feedback
+            {tipoFeedback === 'pregunta' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={siguientePregunta}
+                  disabled={loadingFeedbackInm}
+                  className="flex-1 bg-primary text-white text-sm font-semibold py-2.5 rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {loadingFeedbackInm
+                    ? <><Spinner size={15} className="animate-spin" /> Evaluando respuesta...</>
+                    : <><ChatText size={16} weight="duotone" /> Ver feedback</>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!validarRespuesta()) return
+                    const nuevas = guardarRespuesta()
+                    if (preguntaIdx + 1 >= preguntas.length) finalizarEntrevista(nuevas)
+                    else { setPreguntaIdx(i => i + 1); setInputRespuesta(nuevas[preguntaIdx + 1] || ''); setTimeout(() => leerEnVoz(preguntas[preguntaIdx + 1].pregunta), 300) }
+                  }}
+                  disabled={loadingFeedbackInm}
+                  className="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl hover:border-primary hover:text-primary transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                >
+                  {preguntaIdx + 1 >= preguntas.length ? 'Finalizar' : <>Saltar <ArrowRight size={14} weight="bold" /></>}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!validarRespuesta()) return
+                  const nuevas = guardarRespuesta()
+                  if (preguntaIdx + 1 >= preguntas.length) finalizarEntrevista(nuevas)
+                  else { setPreguntaIdx(i => i + 1); setInputRespuesta(nuevas[preguntaIdx + 1] || ''); setTimeout(() => leerEnVoz(preguntas[preguntaIdx + 1].pregunta), 300) }
+                }}
+                disabled={loadingFeedbackInm}
+                className="flex-1 bg-primary text-white text-sm font-semibold py-2.5 rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {preguntaIdx + 1 >= preguntas.length ? <><CheckCircle size={16} weight="fill" /> Finalizar entrevista</> : <>Siguiente <ArrowRight size={15} weight="bold" /></>}
               </button>
             )}
           </div>
