@@ -1,4 +1,9 @@
-import { describe, test, expect } from 'vitest'
+import { describe, test, expect, vi } from 'vitest'
+
+vi.mock('../services/authService', () => ({
+  supabase: {},
+}))
+
 import { mapearRitmoSemanal } from './ReporteLaboral'
 
 describe('ReporteLaboral — mapearRitmoSemanal', () => {
