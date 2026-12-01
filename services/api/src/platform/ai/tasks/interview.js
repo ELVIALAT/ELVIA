@@ -69,6 +69,48 @@ async function evaluarEntrevista({ empresa, cargo, entrevistador, preguntas, res
     ? 'En "referencia_cv" indica en 1-2 oraciones concretas qué experiencia, rol, proyecto o logro real de su CV podría haber usado como ejemplo STAR para responder mucho mejor esta pregunta (o qué métrica adicional de su CV elevaría la respuesta). Cita solo hechos reales del CV proporcionado.'
     : 'Como no se proporcionó CV, deja "referencia_cv": "".';
 
+  if (esPreguntaUnica) {
+    const p0 = preguntas[0];
+    const textoP0 = typeof p0 === 'string' ? p0 : (p0?.pregunta || '');
+    const promptUnica = `Eres un experto evaluador de entrevistas ejecutivas en LATAM. Evalúa de forma concisa, empática y accionable esta única respuesta de entrevista:
+
+Cargo: ${cargo} en ${empresa}
+Tipo de entrevistador: ${entrevistador}${cvSection}
+
+PREGUNTA Y RESPUESTA:
+${pares}
+
+REGLAS:
+- Califica del 1 al 5 según profundidad, estructura (ej. STAR), métricas y pertinencia al cargo.
+- Da un comentario claro y constructivo en 2-3 oraciones.
+- ${reglaReferenciaCv}
+
+Responde ÚNICAMENTE con este JSON válido (sin texto adicional ni markdown):
+{
+  "detalle": [
+    {
+      "id": 1,
+      "pregunta": ${JSON.stringify(textoP0)},
+      "calificacion": <1-5>,
+      "comentario": "<feedback específico y constructivo en 2-3 oraciones>",
+      "referencia_cv": "<experiencia o logro real de su CV que debió mencionar aquí, o cadena vacía si no hubo CV>"
+    }
+  ]
+}`;
+
+    const textUnica = await complete({
+      task: TASKS.INTERVIEW_EVALUAR,
+      messages: [{ role: 'user', content: promptUnica }],
+      maxTokens: 1200,
+      tenant: ctx.tenant,
+    });
+
+    const cleanedUnica = textUnica.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    const matchUnica = cleanedUnica.match(/\{[\s\S]*\}/);
+    if (!matchUnica) throw new Error('No se pudo parsear el feedback de la pregunta');
+    return JSON.parse(matchUnica[0]);
+  }
+
   const prompt = `Eres un experto evaluador de entrevistas ejecutivas en LATAM. Evalúa con rigor empático y accionable las respuestas de esta entrevista:
 
 Cargo: ${cargo} en ${empresa}
@@ -136,7 +178,7 @@ Responde ÚNICAMENTE con este JSON válido (sin texto adicional ni markdown):
   const text = await complete({
     task: TASKS.INTERVIEW_EVALUAR,
     messages: [{ role: 'user', content: prompt }],
-    maxTokens: esPreguntaUnica ? 1400 : 3500,
+    maxTokens: 4500,
     tenant: ctx.tenant,
   });
 

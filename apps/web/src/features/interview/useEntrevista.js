@@ -639,6 +639,7 @@ export function useEntrevista() {
     setInputRespuesta(''); setEvaluacion(null); setFeedbackInmediato(null)
     setDuraciones({}); setMetricasEntrega({})
     setEntornoLocal(null); setEntornoIA(null); setErrorEntorno('')
+    setError('')
     setGuardadoEnPipeline(false)
     setConfirmSalir(false)
     setPaso('setup')
