@@ -1,60 +1,167 @@
 // features/landing/components/NavLanding.jsx
-// Nav sticky de la landing (logo + acciones según sesión / modoComercial).
-// Extraído verbatim desde pages/Landing2.jsx (Fase 3).
+// Navbar ejecutivo B2B con toggle instantáneo ES | EN, navegación por anclas y menú móvil.
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Coins, ArrowRight, SignOut } from '@phosphor-icons/react'
-import { supabase } from '../../../services/authService'
+import { List, X, ArrowRight, GlobeSimple } from '@phosphor-icons/react'
 
-export default function NavLanding({ user, perfil, creditosRestantes, LIMITE_PLAN, modoComercial, navigate }) {
+export default function NavLanding({ user, navigate, lang, setLang, t }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  const links = [
+    { href: '#solucion', label: t.nav.solucion },
+    { href: '#mentor-experto', label: t.nav.mentor },
+    { href: '#para-quien', label: t.nav.audiencias },
+    { href: '#seguridad', label: t.nav.seguridad },
+  ]
+
+  const scrollTo = (href) => {
+    setMenuOpen(false)
+    const id = href.replace('#', '')
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <nav className="sticky top-0 z-50 flex items-center justify-between px-6 h-24 bg-white/80 backdrop-blur-xl border-b border-gray-200/80 transition-all duration-300">
-      <Link to="/" className="flex items-center">
-        <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-10 py-1 w-auto object-contain" />
-      </Link>
+    <header className="sticky top-0 z-50 bg-[#0B1F36]/95 backdrop-blur-md border-b border-white/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex items-center justify-between gap-4">
+        {/* Logo ELVIA® en blanco sobre Navy */}
+        <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="ELVIA®">
+          <img
+            src="/LOGOS/ELVIA_logo_fondo_transparente.png"
+            alt="ELVIA®"
+            className="h-8 sm:h-9 w-auto object-contain brightness-0 invert"
+          />
+        </Link>
 
-      {/* Acciones nav */}
-      <div className="flex items-center gap-3 sm:gap-6">
-        {user ? (
-          <>
-            <div className={`hidden sm:flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full border
-              ${creditosRestantes === 0 ? 'text-red-600 bg-red-50 border-red-200'
-                : creditosRestantes === 1 ? 'text-amber-600 bg-amber-50 border-amber-200'
-                : 'text-gray-600 bg-gray-100 border-gray-200'}`}>
-              <Coins size={15} weight="duotone" />
-              {creditosRestantes} / {LIMITE_PLAN} Créditos
-            </div>
-            <span className="hidden md:block text-sm font-medium text-gray-600">
-              {perfil?.nombre1 || user.email?.split('@')[0]}
-            </span>
-            <button onClick={() => navigate('/cv-optimizer')}
-              className="hidden sm:flex items-center gap-2 bg-[#E8541A] text-white font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-[#E8541A]/90 transition-all shadow-md">
-              Plataforma <ArrowRight size={15} weight="bold" />
+        {/* Navegación desktop */}
+        <nav className="hidden lg:flex items-center gap-7" aria-label="Principal">
+          {links.map((item) => (
+            <button
+              key={item.href}
+              type="button"
+              onClick={() => scrollTo(item.href)}
+              className="text-sm font-medium text-slate-200 hover:text-[#14B8C4] transition-colors"
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Controles derecha */}
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          {/* Toggle ES | EN */}
+          <div
+            className="inline-flex items-center rounded-full bg-white/10 border border-white/15 p-0.5"
+            role="group"
+            aria-label="Language"
+          >
+            <GlobeSimple size={14} className="text-[#14B8C4] ml-2 mr-1 hidden sm:inline" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => setLang('es')}
+              aria-pressed={lang === 'es'}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide transition-colors ${
+                lang === 'es' ? 'bg-[#14B8C4] text-[#0B1F36]' : 'text-slate-200 hover:text-white'
+              }`}
+            >
+              ES
             </button>
             <button
-              onClick={() => supabase.auth.signOut().then(() => navigate('/'))}
-              title="Cerrar sesión"
-              className="flex items-center gap-1.5 text-sm font-medium text-gray-400 hover:text-gray-700 hover:bg-gray-100 px-3 py-2.5 rounded-xl transition-colors">
-              <SignOut size={18} weight="bold" />
+              type="button"
+              onClick={() => setLang('en')}
+              aria-pressed={lang === 'en'}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wide transition-colors ${
+                lang === 'en' ? 'bg-[#14B8C4] text-[#0B1F36]' : 'text-slate-200 hover:text-white'
+              }`}
+            >
+              EN
             </button>
-          </>
-        ) : (
-          <>
-            <button onClick={() => navigate('/auth')}
-              className={modoComercial
-                ? "flex items-center gap-2 bg-[#E8541A] text-white font-bold text-sm px-6 py-2.5 rounded-xl hover:bg-[#E8541A]/90 transition-all shadow-md shadow-[#E8541A]/20"
-                : "hidden sm:inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-gray-700 bg-transparent border-2 border-gray-200 hover:border-gray-300 hover:text-gray-900 rounded-xl transition-all shadow-sm"
-              }>
-              Iniciar sesión
+          </div>
+
+          {user ? (
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#14B8C4] text-[#0B1F36] hover:bg-[#22d3ee] transition-colors"
+            >
+              {t.nav.dashboard}
+              <ArrowRight size={14} weight="bold" />
             </button>
-            {!modoComercial && (
-              <button onClick={() => navigate('/auth?register=true')}
-                className="flex items-center gap-2 bg-[#E8541A] text-white font-bold text-sm px-6 py-2.5 rounded-xl hover:bg-[#E8541A]/90 transition-all shadow-md shadow-[#E8541A]/20">
-                Empezar gratis
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => navigate('/auth')}
+                className="hidden md:inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-200 border border-white/20 hover:border-white/40 hover:text-white transition-colors"
+              >
+                {t.nav.acceso}
               </button>
-            )}
-          </>
-        )}
+              <button
+                type="button"
+                onClick={() => scrollTo('#contacto-comercial')}
+                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#14B8C4] text-[#0B1F36] hover:bg-[#22d3ee] transition-colors shadow-sm"
+              >
+                {t.nav.demo}
+                <ArrowRight size={14} weight="bold" />
+              </button>
+            </>
+          )}
+
+          {/* Hamburguesa móvil */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label={t.nav.menuLabel}
+            aria-expanded={menuOpen}
+            className="lg:hidden p-2 rounded-xl text-slate-200 hover:bg-white/10 transition-colors"
+          >
+            {menuOpen ? <X size={22} /> : <List size={22} />}
+          </button>
+        </div>
       </div>
-    </nav>
+
+      {/* Menú móvil desplegable */}
+      {menuOpen && (
+        <div className="lg:hidden border-t border-white/10 bg-[#0B1F36] px-4 py-4 space-y-2">
+          {links.map((item) => (
+            <button
+              key={item.href}
+              type="button"
+              onClick={() => scrollTo(item.href)}
+              className="block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/10"
+            >
+              {item.label}
+            </button>
+          ))}
+          <div className="pt-2 border-t border-white/10 flex flex-col gap-2">
+            {user ? (
+              <button
+                type="button"
+                onClick={() => { setMenuOpen(false); navigate('/dashboard') }}
+                className="w-full py-2.5 rounded-xl text-sm font-bold bg-[#14B8C4] text-[#0B1F36]"
+              >
+                {t.nav.dashboard}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => scrollTo('#contacto-comercial')}
+                  className="w-full py-2.5 rounded-xl text-sm font-bold bg-[#14B8C4] text-[#0B1F36]"
+                >
+                  {t.nav.demo}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); navigate('/auth') }}
+                  className="w-full py-2.5 rounded-xl text-sm font-semibold text-white border border-white/20"
+                >
+                  {t.nav.acceso}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
   )
 }

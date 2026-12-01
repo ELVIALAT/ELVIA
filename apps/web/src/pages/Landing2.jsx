@@ -1,252 +1,134 @@
-import { useEffect, useRef, useState } from 'react'
+// pages/Landing2.jsx
+// Landing pública V2 de ELVIA® (www.elvia.lat) — SaaS B2B Ejecutivo + i18n ES/EN sin PII.
+// 0 llamadas directas a Supabase aquí (todo encapsulado en features/landing/api.js).
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { motion, useScroll, useSpring } from 'framer-motion'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
-import { usePlan } from '../context/usePlan'
-import { motion, useScroll, useSpring } from 'framer-motion'
+import { landingApi } from '../features/landing/api'
+import { useLandingLocale } from '../features/landing/useLandingLocale'
 
 import NavLanding from '../features/landing/components/NavLanding'
 import BannerOnboarding from '../features/landing/components/BannerOnboarding'
 import HeroSection from '../features/landing/components/HeroSection'
 import StatsStrip from '../features/landing/components/StatsStrip'
-import AIBotSection from '../features/landing/components/AIBotSection'
-import DemoInteractiva from '../features/landing/components/DemoInteractiva'
-import FeaturesBento from '../features/landing/components/FeaturesBento'
-import EstadisticasPremium from '../features/landing/components/EstadisticasPremium'
-import ShowcaseHerramientas from '../features/landing/components/ShowcaseHerramientas'
+import ComparativaSection from '../features/landing/components/ComparativaSection'
+import SuiteHerramientasSection from '../features/landing/components/SuiteHerramientasSection'
+import MentorExpertoSection from '../features/landing/components/MentorExpertoSection'
+import AudienciasSection from '../features/landing/components/AudienciasSection'
+import SeguridadSection from '../features/landing/components/SeguridadSection'
 import ContactoComercial from '../features/landing/components/ContactoComercial'
-import CTAFinal from '../features/landing/components/CTAFinal'
 import FooterLanding from '../features/landing/components/FooterLanding'
-import StickyCTA from '../features/landing/components/StickyCTA'
 
-const DEFAULT_API_URL = (typeof window !== 'undefined' && window.location.hostname === 'localhost')
-  ? 'http://localhost:3001'
-  : 'https://elvia-production.up.railway.app'
-const API_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_URL).replace(/\/+$/, '')
-
-// ─── Componente principal ──────────────────────────────────────────────────
-// modoComercial=true → oculta CTAs de registro abierto y muestra formulario "Solicitar información".
-// Se usa cuando la landing está montada en la raíz `/` como página comercial B2B.
-export default function Landing({ modoComercial = false }) {
-  const navigate  = useNavigate()
+export default function Landing() {
+  const navigate = useNavigate()
   const { user } = useAuth()
   const { perfil } = useProfile()
-  const { creditosRestantes, LIMITE_PLAN } = usePlan()
+  const { lang, setLang, t } = useLandingLocale()
+
   const { scrollYProgress } = useScroll()
-  const springScroll = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 })
+  const springScroll = useSpring(scrollYProgress, { stiffness: 110, damping: 30, restDelta: 0.001 })
+  const onboardingIncompleto = Boolean(user && !perfil?.nombre1)
 
-  // Detectar onboarding incompleto
-  const onboardingIncompleto = user && !perfil?.nombre1
-
-  // ─── Simulador Interactivo (auto-type) ──────────────────────────────────
-  const DEMO_JOB_TEXT = 'La Compañía busca un perfil de Operaciones con experiencia en la industria de alimentos. El candidato ideal tiene 3+ años liderando procesos de calidad, coordinación de proveedores y mejora continua (Lean/Six Sigma). Excelente comunicación, visión analítica y enfoque en resultados. Deseable experiencia en ERP (SAP o similar).'
-  const [demoText, setDemoText] = useState('')
-  const [demoTypingDone, setDemoTypingDone] = useState(false)
-  const [demoLoading, setDemoLoading] = useState(false)
-  const [demoLoadingText, setDemoLoadingText] = useState('Ejecutar simulador')
-  const [showDemoOverlay, setShowDemoOverlay] = useState(false)
-  const demoSectionRef = useRef(null)
-  const demoTypingStarted = useRef(false)
-
-  // ─── Formulario contacto comercial (solo modoComercial) ──────────────────
-  const [contactoForm, setContactoForm] = useState({ nombre: '', empresa: '', email: '', telefono: '', mensaje: '' })
+  const [contactoForm, setContactoForm] = useState({
+    tipo: 'Empresa (B2B RRHH)',
+    nombre: '',
+    empresa: '',
+    email: '',
+    telefono: '',
+    mensaje: '',
+  })
   const [contactoEnviando, setContactoEnviando] = useState(false)
   const [contactoEnviado, setContactoEnviado] = useState(false)
   const [contactoError, setContactoError] = useState('')
+
+  // Sincronizar SEO según idioma activo + overrides opcionales desde landing_config
+  useEffect(() => {
+    document.title = t.seo.title
+    const meta = document.querySelector('meta[name="description"]')
+    if (meta) meta.setAttribute('content', t.seo.description)
+  }, [t.seo.title, t.seo.description])
+
+  useEffect(() => {
+    landingApi.trackVisit()
+    landingApi.getLandingConfig().then((rows) => {
+      if (!rows?.length) return
+      const title = rows.find((c) => c.config_key === 'seo_title')?.config_value
+      const desc = rows.find((c) => c.config_key === 'seo_meta_description')?.config_value
+      if (lang === 'es' && title) document.title = title
+      if (lang === 'es' && desc) {
+        const meta = document.querySelector('meta[name="description"]')
+        if (meta) meta.setAttribute('content', desc)
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const enviarContactoComercial = async (e) => {
     e.preventDefault()
     setContactoError('')
     if (!contactoForm.nombre.trim() || !contactoForm.email.trim() || !contactoForm.empresa.trim()) {
-      setContactoError('Por favor completa nombre, empresa y email.')
+      setContactoError(t.contacto.errorRequired)
       return
     }
     setContactoEnviando(true)
     try {
-      const res = await fetch(`${API_URL}/api/email/contacto-comercial`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(contactoForm),
+      const mensajeConContexto = `[${contactoForm.tipo} · Idioma: ${lang.toUpperCase()}]${
+        contactoForm.mensaje.trim() ? `\n${contactoForm.mensaje.trim()}` : ''
+      }`
+      await landingApi.sendContactoComercial({
+        nombre: contactoForm.nombre.trim(),
+        empresa: contactoForm.empresa.trim(),
+        email: contactoForm.email.trim(),
+        telefono: contactoForm.telefono.trim(),
+        mensaje: mensajeConContexto,
       })
-      if (!res.ok) throw new Error('Error enviando')
       setContactoEnviado(true)
-      setContactoForm({ nombre: '', empresa: '', email: '', telefono: '', mensaje: '' })
-    } catch (err) {
-      setContactoError('No pudimos enviar tu mensaje. Intenta de nuevo o escribe a comercial@elvia.lat.')
+      setContactoForm((prev) => ({ ...prev, nombre: '', empresa: '', email: '', telefono: '', mensaje: '' }))
+    } catch {
+      setContactoError(t.contacto.errorSend)
     } finally {
       setContactoEnviando(false)
     }
   }
 
-  // ─── Sticky CTA (Recomendación Marketing) ──────────────────────────────
-  const [showStickyCTA, setShowStickyCTA] = useState(false)
-  useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 800) setShowStickyCTA(true)
-      else setShowStickyCTA(false)
-    }
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  const scrollToWaitlist = () => {
-    document.getElementById('waitlist-form-bottom')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'center'
-    })
-  }
-
-  useEffect(() => {
-    const section = demoSectionRef.current
-    if (!section) return
-    const obs = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !demoTypingStarted.current) {
-        demoTypingStarted.current = true
-        let i = 0
-        const timer = setInterval(() => {
-          i++
-          setDemoText(DEMO_JOB_TEXT.slice(0, i))
-          if (i >= DEMO_JOB_TEXT.length) {
-            clearInterval(timer)
-            setDemoTypingDone(true)
-            // Analytics: Simulación terminada
-            fetch(`${API_URL}/api/events/track`, {
-               method: 'POST',
-               headers: { 'Content-Type': 'application/json' },
-               body: JSON.stringify({ event_name: 'demo_complete' })
-            }).catch(() => {})
-          }
-        }, 28)
-      }
-    }, { threshold: 0.1 })
-    obs.observe(section)
-    return () => obs.disconnect()
-  }, [])
-
-  const handleDemoSubmit = () => {
-     setDemoLoading(true)
-     setDemoLoadingText('Analizando palabras clave ATS...')
-     setTimeout(() => setDemoLoadingText('Cruzando requerimientos con CV...'), 1200)
-     setTimeout(() => setDemoLoadingText('Calculando penalizaciones de sintaxis...'), 2400)
-     setTimeout(() => {
-         setDemoLoadingText('Análisis Completo')
-         setShowDemoOverlay(true)
-     }, 3500)
-  }
-
-
-
-  useEffect(() => {
-    // Analytics: Registrar visita a la Landing (solo si VITE_API_URL está configurada o en prod)
-    if (window.location.hostname !== 'localhost') {
-      fetch(`${API_URL}/api/waitlist/track`, { method: 'POST' }).catch(() => {})
-    }
-
-    // Dynamic Config: SEO & Headline (usando cliente Supabase público)
-
-    // Using Supabase client for simple public read
-    import('@supabase/supabase-js').then(({ createClient }) => {
-      const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
-      db.from('landing_config').select('*').then(({ data }) => {
-        if (data) {
-          const title = data.find(c => c.config_key === 'seo_title')?.config_value
-          const desc  = data.find(c => c.config_key === 'seo_meta_description')?.config_value
-          if (title) document.title = title
-          if (desc) {
-            let meta = document.querySelector('meta[name="description"]')
-            if (meta) meta.setAttribute('content', desc)
-          }
-        }
-      })
-    })
-
-  }, [])
   return (
-    <div className="min-h-screen bg-slate-50 font-body text-gray-900 selection:bg-[#E8541A]/20 relative overflow-hidden">
-
-      {/* Background Gradients (suaves, para fondo claro) */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-gradient-to-br from-teal-100 to-transparent blur-[150px] opacity-60 animate-pulse" style={{ animationDuration: '8s' }} />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] rounded-full bg-gradient-to-tl from-blue-100 to-transparent blur-[150px] opacity-60" />
-      </div>
-
-      {/* Progress Bar */}
+    <div className="min-h-screen bg-[#F5F8FC] font-body text-slate-900 selection:bg-[#14B8C4]/25 relative overflow-x-hidden">
+      {/* Barra de progreso superior en paleta oficial Navy → Cyan → Emerald */}
       <motion.div
-        className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500 via-[#E8541A] to-blue-500 z-[60] origin-left"
+        className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#0B1F36] via-[#14B8C4] to-[#059669] z-[60] origin-left"
         style={{ scaleX: springScroll }}
       />
 
-      {/* ─── Nav landing ────────────────────────────────────────────────────────── */}
-      <NavLanding
-        user={user}
-        perfil={perfil}
-        creditosRestantes={creditosRestantes}
-        LIMITE_PLAN={LIMITE_PLAN}
-        modoComercial={modoComercial}
-        navigate={navigate}
-      />
+      <NavLanding user={user} navigate={navigate} lang={lang} setLang={setLang} t={t} />
 
-      {/* ─── Banner onboarding incompleto ────────────────────────────────────────── */}
-      {onboardingIncompleto && (
-        <BannerOnboarding navigate={navigate} />
-      )}
+      {onboardingIncompleto && <BannerOnboarding navigate={navigate} />}
 
-      {/* ─── Hero Section ───────────────────────────────────────────────────────── */}
-      <HeroSection modoComercial={modoComercial} navigate={navigate} />
-
-      {/* ─── Stats Strip ────────────────────────────────────────────────────────── */}
-      <StatsStrip />
-
-      {/* ─── Seccion AI Bot 3D ───────────────────────────────────────────────────── */}
-      <AIBotSection />
-
-      {/* ─── Seccion Demo Interactive (Curiosity Gap Widget) ────────────────────── */}
-      <DemoInteractiva
-        demoSectionRef={demoSectionRef}
-        demoText={demoText}
-        demoTypingDone={demoTypingDone}
-        demoLoading={demoLoading}
-        demoLoadingText={demoLoadingText}
-        showDemoOverlay={showDemoOverlay}
-        handleDemoSubmit={handleDemoSubmit}
-        modoComercial={modoComercial}
-        navigate={navigate}
-      />
-
-      {/* ─── Features Bento Grid ────────────────────────────────────────────────── */}
-      <FeaturesBento />
-
-      {/* ─── Banner de Estadísticas Premium ─────────────────────────────────────── */}
-      <EstadisticasPremium />
-
-      {/* ─── Showcase: Herramientas en Acción ────────────────────────────────────── */}
-      <ShowcaseHerramientas modoComercial={modoComercial} navigate={navigate} />
-
-      {/* ─── Formulario contacto comercial (solo modoComercial) ───────────────────────── */}
-      {modoComercial && (
+      <main>
+        <HeroSection navigate={navigate} t={t} />
+        <StatsStrip t={t} />
+        <ComparativaSection t={t} />
+        <SuiteHerramientasSection t={t} lang={lang} />
+        <MentorExpertoSection t={t} />
+        <AudienciasSection
+          t={t}
+          onSelectTipo={(tipo) => setContactoForm((prev) => ({ ...prev, tipo }))}
+        />
+        <SeguridadSection t={t} />
         <ContactoComercial
+          t={t}
           contactoForm={contactoForm}
           setContactoForm={setContactoForm}
           contactoEnviando={contactoEnviando}
           contactoEnviado={contactoEnviado}
           contactoError={contactoError}
           enviarContactoComercial={enviarContactoComercial}
+          onResetEnviado={() => setContactoEnviado(false)}
         />
-      )}
+      </main>
 
-      {/* ─── CTA Final Post-Lanzamiento ──────────────────────────────────────────────────────────── */}
-      <CTAFinal modoComercial={modoComercial} navigate={navigate} />
-
-      {/* ─── Footer Minimalista ───────────────────────────────────────────────────── */}
-      <FooterLanding />
-
-      {/* Sticky CTA (Mobile/Desktop) — oculto en modo comercial */}
-      <StickyCTA
-        user={user}
-        showStickyCTA={showStickyCTA}
-        modoComercial={modoComercial}
-        navigate={navigate}
-      />
+      <FooterLanding t={t} />
     </div>
   )
 }
