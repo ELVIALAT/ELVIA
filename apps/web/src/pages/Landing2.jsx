@@ -16,6 +16,7 @@ import StatsStrip from '../features/landing/components/StatsStrip'
 import ComparativaSection from '../features/landing/components/ComparativaSection'
 import SuiteHerramientasSection from '../features/landing/components/SuiteHerramientasSection'
 import MentorExpertoSection from '../features/landing/components/MentorExpertoSection'
+import ComunidadSection from '../features/landing/components/ComunidadSection'
 import AudienciasSection from '../features/landing/components/AudienciasSection'
 import SeguridadSection from '../features/landing/components/SeguridadSection'
 import ContactoComercial from '../features/landing/components/ContactoComercial'
@@ -106,11 +107,12 @@ export default function Landing() {
       {onboardingIncompleto && <BannerOnboarding navigate={navigate} />}
 
       <main>
-        <HeroSection navigate={navigate} t={t} />
+        <HeroSection t={t} />
         <StatsStrip t={t} />
         <ComparativaSection t={t} />
         <SuiteHerramientasSection t={t} lang={lang} />
         <MentorExpertoSection t={t} />
+        <ComunidadSection t={t} />
         <AudienciasSection
           t={t}
           onSelectTipo={(tipo) => setContactoForm((prev) => ({ ...prev, tipo }))}
