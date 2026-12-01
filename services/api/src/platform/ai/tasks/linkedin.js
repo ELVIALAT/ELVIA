@@ -107,27 +107,34 @@ async function analizarLinkedin({
     return `\nCV OPTIMIZADO EXISTENTE DEL USUARIO (úsalo como base de verdad para mantener coherencia con su narrativa):\n${lineas.join('\n')}\n`;
   })();
 
+  const contextoNormalizado = (() => {
+    if (!contextoLaboral) return null;
+    if (typeof contextoLaboral === 'string') return { resumen: contextoLaboral.slice(0, 1500) };
+    const jpPerfil = contextoLaboral.perfil || {};
+    return {
+      objetivo: contextoLaboral.objetivoLaboral || jpPerfil.cargo_objetivo || '',
+      industrias: contextoLaboral.sectoresInteres || jpPerfil.industrias_deseadas || [],
+      ciudades: contextoLaboral.ciudadesDestino || jpPerfil.ciudades_preferidas || [jpPerfil.ciudad, jpPerfil.pais].filter(Boolean),
+      esquemas: contextoLaboral.esquemasTrabajo || (jpPerfil.tipo_trabajo ? [jpPerfil.tipo_trabajo] : []),
+      empresasTarget: contextoLaboral.empresasMock || jpPerfil.top5empresas || [],
+    };
+  })();
+
   const prompt = `Eres un experto en personal branding y LinkedIn para el mercado laboral de LATAM 2026.
-Analiza las siguientes secciones del perfil LinkedIn de un profesional y devuelve un análisis detallado.
+Analiza las siguientes secciones del perfil LinkedIn de un profesional y devuelve un análisis detallado y conciso.
 
 PERFIL A ANALIZAR:
 ${secciones.join('\n\n')}
 
-${contextoLaboral ? `CONTEXTO DEL PROYECTO LABORAL DEL USUARIO:
-${JSON.stringify({
-  objetivo: contextoLaboral.objetivoLaboral,
-  industrias: contextoLaboral.sectoresInteres,
-  ciudades: contextoLaboral.ciudadesDestino,
-  esquemas: contextoLaboral.esquemasTrabajo,
-  empresasTarget: contextoLaboral.empresasMock
-}, null, 2)}
+${contextoNormalizado ? `CONTEXTO DEL PROYECTO LABORAL DEL USUARIO:
+${JSON.stringify(contextoNormalizado, null, 2)}
 ` : ''}
 ${gerenteBlock}${cvBlock}
 
 CRITERIOS DE EVALUACIÓN 2026:
 - Alineación Estratégica: Si hay CONTEXTO DEL PROYECTO LABORAL, todas las sugerencias deben orientarse a posicionar al profesional para ese objetivo, industria y ciudades específicas.
 - Titular: debe contener cargo (alineado al objetivo si hay), industria/nicho, propuesta de valor, keywords de ATS. Máx 220 chars.
-- Extracto: primera línea con gancho, historia profesional acorde al objetivo, logros cuantificados, CTA. Debe tener 3+ párrafos.
+- Extracto: primera línea con gancho, historia profesional acorde al objetivo, logros cuantificados, CTA. 3 párrafos claros (1,000-1,800 chars).
 - Experiencia: verbos de acción, logros con métricas, descripciones enfocadas en habilidades transferibles al rol objetivo.
 - Habilidades (Aptitudes/Skills): CRITERIO DE PUNTAJE ESPECIAL — el PDF exportado por LinkedIn solo muestra las 3 habilidades destacadas por diseño de la plataforma, esto NO refleja cuántas tiene el usuario en su perfil real. Por tanto: puntaje 0 = perfil sin ninguna habilidad declarada; puntaje 60-100 = tiene cualquier cantidad de habilidades (incluso 3). NUNCA bajes el puntaje por tener pocas habilidades visibles en el PDF. El diagnóstico debe destacar que lo importante es tener habilidades (cualquier cantidad), ordenadas por relevancia para su sector objetivo. Sugiere cuáles agregar o reordenar. NUNCA incluir idiomas aquí.
 - Idiomas: evalúa si el nivel declarado es creíble y suficiente para el objetivo laboral. La sección Idiomas en LinkedIn es DIFERENTE de Aptitudes/Habilidades.
@@ -135,12 +142,13 @@ CRITERIOS DE EVALUACIÓN 2026:
 REGLAS ESTRICTAS DE ÉTICA Y CALIDAD:
 1. NO inventes ni asumas experiencia laboral, títulos o habilidades que no estén explícitamente en el perfil.
 2. Centra tu análisis en el mérito profesional. Prohibido mencionar edad, género, raza u origen.
-3. El campo "ejemplo" debe proveer una redacción lista para usar que respete el estilo y la verdad del candidato.
+3. En "sugerencias_aplicables" provee redacción lista para copiar y pegar que respete el estilo y la verdad del candidato.
 4. RESPETA badges de autoridad del usuario (TOP VOICE, Certificaciones LinkedIn, In Demand, Premios) — NO los elimines del titular ni del extracto; son señales de marca personal. Optimiza el resto del texto alrededor.
 5. Si existen DATOS DECLARADOS POR EL USUARIO (Oferta de Valor / Hard / Power Skills), úsalos como ancla de verdad para reforzar el posicionamiento. NO los inventes ni los contradigas.
 6. Si existe CV OPTIMIZADO, mantén coherencia narrativa con su titular y resumen — el LinkedIn debe alinearse con la historia que ya construyó.
+7. Sé conciso y ejecutivo en diagnósticos, fortalezas (máx 3 por sección) y mejoras (máx 3 por sección) para responder con JSON limpio y completo.
 
-Responde ÚNICAMENTE con un JSON con esta estructura exacta (sin texto extra):
+Responde ÚNICAMENTE con un JSON válido (sin texto extra ni bloques markdown) con esta estructura exacta:
 {
   "puntaje_global": <número 0-100>,
   "resumen_global": "<2-3 oraciones evaluando el perfil frente a sus objetivos>",
@@ -150,40 +158,47 @@ Responde ÚNICAMENTE con un JSON con esta estructura exacta (sin texto extra):
       "puntaje": <0-100 o null si no fue enviada>,
       "diagnostico": "<1-2 oraciones de diagnóstico>",
       "fortalezas": ["<punto fuerte>"],
-      "mejoras": ["<qué mejorar>"],
-      "ejemplo": "<reescritura sugerida optimizada>"
+      "mejoras": ["<qué mejorar>"]
     },
-    "extracto": { "puntaje": <0-100 o null>, "diagnostico": "...", "fortalezas": [], "mejoras": [], "ejemplo": "..." },
-    "experiencia": { "puntaje": <0-100 o null>, "diagnostico": "...", "fortalezas": [], "mejoras": [], "ejemplo": "..." },
-    "habilidades": { "puntaje": <0-100 o null>, "diagnostico": "...", "fortalezas": [], "mejoras": [], "ejemplo": "..." },
-    "idiomas": { "puntaje": <0-100 o null>, "diagnostico": "...", "fortalezas": [], "mejoras": [], "ejemplo": "..." },
-    "educacion": { "puntaje": <0-100 o null>, "diagnostico": "...", "fortalezas": [], "mejoras": [], "ejemplo": "..." }
+    "extracto": { "puntaje": <0-100 o null>, "diagnostico": "...", "fortalezas": [], "mejoras": [] },
+    "experiencia": { "puntaje": <0-100 o null>, "diagnostico": "...", "fortalezas": [], "mejoras": [] },
+    "habilidades": { "puntaje": <0-100 o null>, "diagnostico": "...", "fortalezas": [], "mejoras": [] },
+    "idiomas": { "puntaje": <0-100 o null>, "diagnostico": "...", "fortalezas": [], "mejoras": [] },
+    "educacion": { "puntaje": <0-100 o null>, "diagnostico": "...", "fortalezas": [], "mejoras": [] }
   },
   "sugerencias_aplicables": {
     "titular": "<texto final listo para pegar en LinkedIn, max 220 chars>",
-    "extracto": "<texto final listo para pegar, max 2600 chars, 3+ párrafos>",
+    "extracto": "<texto final listo para pegar, 3 párrafos ejecutivos, max 1800 chars>",
     "experiencia": "<texto final listo para pegar en la sección Experiencia>",
-    "habilidades": ["<skill 1>", "<skill 2>", "<skill 3>", "..."],
-    "idiomas": "<texto final listo para pegar en la sección Idiomas, ej: Español (Nativo), Inglés (B2 – Avanzado)>",
+    "habilidades": ["<skill 1>", "<skill 2>", "<skill 3>"],
+    "idiomas": "<texto final listo para pegar en la sección Idiomas, ej: Español (Nativo), Inglés (C1)>",
     "educacion": "<texto final listo para pegar en la sección Educación>"
   }
 }
 
 Para secciones no enviadas, devuelve null en "puntaje" y strings vacíos en los demás campos.
 En "sugerencias_aplicables", devuelve strings vacíos para secciones no enviadas (excepto "habilidades" que es array vacío []).
-El array "habilidades" debe contener máximo 50 skills, priorizando la intersección de: (a) las Hard/Power Skills declaradas por el usuario, (b) skills demandadas en LinkedIn 2026 para su industria/cargo objetivo, (c) experiencias reales del perfil.`;
+El array "habilidades" debe contener entre 15 y 25 skills de alto impacto, priorizando la intersección de: (a) las Hard/Power Skills declaradas por el usuario, (b) skills demandadas en LinkedIn 2026 para su industria/cargo objetivo, (c) experiencias reales del perfil.`;
 
   const text = await complete({
     task: TASKS.LINKEDIN_ANALIZAR,
     messages: [{ role: 'user', content: prompt }],
-    maxTokens: 4000,
+    maxTokens: 6000,
     tenant: ctx.tenant,
   });
 
   const jsonText = stripCodeFence(text);
   const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error('No se pudo parsear el análisis de LinkedIn');
-  return JSON.parse(jsonMatch[0]);
+  if (!jsonMatch) {
+    console.error('[linkedin.analizar] respuesta sin JSON válido, chars:', text?.length || 0);
+    throw new Error('No se pudo parsear el análisis de LinkedIn');
+  }
+  try {
+    return JSON.parse(jsonMatch[0]);
+  } catch (err) {
+    console.error('[linkedin.analizar] JSON.parse falló:', err.message, 'chars:', jsonMatch[0].length);
+    throw new Error('La respuesta de análisis de LinkedIn quedó incompleta. Intenta nuevamente.');
+  }
 }
 
 module.exports = { extraerDatosLinkedin, analizarLinkedin };
