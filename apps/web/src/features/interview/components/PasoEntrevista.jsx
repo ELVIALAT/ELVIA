@@ -1,33 +1,72 @@
 // features/interview/components/PasoEntrevista.jsx
-// PASO 2 — Sala de entrevista: avatar + pregunta (TTS), respuesta (STT/texto),
-// feedback inmediato y navegación. La ayuda de permisos de micrófono se delega a
-// BrowserPermisoHelp. Extraído verbatim desde pages/Entrevista.jsx (Fase 3).
+// PASO 2 — Sala de Entrevista 2.0 estilo Videollamada:
+// Avatar SVG reactivo al audio real (Web Audio API) + Cámara local opcional del candidato
+// (100% privada en memoria) + Transcripción STT/texto + Feedback inmediato.
 import {
   SpeakerHigh, SpeakerSimpleSlash, Spinner, ArrowRight,
   Microphone, MicrophoneSlash, ChatText, CheckCircle,
+  VideoCamera, VideoCameraSlash, ShieldCheck, Record,
 } from '@phosphor-icons/react'
 import HelpBadge from '../../../components/common/HelpBadge'
 import Estrellas from './Estrellas'
 import BrowserPermisoHelp from './BrowserPermisoHelp'
+import AvatarEntrevistador from './AvatarEntrevistador'
+import { getEntrevistadorMeta } from '../constants'
+import { formatearDuracion } from '../speechMetrics'
 import { useEntrevistaCtx } from '../EntrevistaContext'
 
 export default function PasoEntrevista() {
   const {
-    preguntaActual, preguntaIdx, preguntas, progreso, hablando, leerEnVoz, muted,
-    toggleMute, loadingFeedbackInm, feedbackInmediato, avanzarTraseFeedback,
+    preguntaActual, preguntaIdx, preguntas, progreso, entrevistador,
+    hablando, nivelVoz, leerEnVoz, muted, toggleMute,
+    loadingFeedbackInm, feedbackInmediato, avanzarTraseFeedback,
     escuchando, toggleEscucha, esBrave, inputRespuesta, setInputRespuesta,
     respuestaCorta, setRespuestaCorta, MIN_CHARS, textareaRef, validarRespuesta,
     guardarRespuesta, finalizarEntrevista, setPreguntaIdx, siguientePregunta,
     tipoFeedback, loadingEval,
+    camaraActiva, camaraError, grabando, duracionActual, grabaciones,
+    attachPreview, activarCamara, desactivarCamara,
   } = useEntrevistaCtx()
+
+  const meta = getEntrevistadorMeta(entrevistador)
+  const clipActual = grabaciones?.[preguntaIdx]
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-2 bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+      {/* Encabezado */}
+      <div className="flex items-center justify-between gap-3 flex-wrap bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm">
         <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
           Sala de Entrevista
           <HelpBadge id="entrevista.entrevista" />
         </h2>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => (camaraActiva ? desactivarCamara() : activarCamara())}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+              camaraActiva
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-primary hover:text-primary'
+            }`}
+          >
+            {camaraActiva ? <VideoCamera size={15} weight="fill" /> : <VideoCameraSlash size={15} />}
+            {camaraActiva ? 'Cámara activa' : 'Activar cámara'}
+          </button>
+          <button
+            type="button"
+            onClick={toggleMute}
+            title={muted ? 'Activar voz del entrevistador' : 'Silenciar entrevistador'}
+            aria-pressed={muted}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+              muted
+                ? 'bg-amber-50 border-amber-200 text-amber-700'
+                : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-primary hover:text-primary'
+            }`}
+          >
+            {muted ? <SpeakerSimpleSlash size={15} weight="duotone" /> : <SpeakerHigh size={15} weight="duotone" />}
+            {muted ? 'Silenciado' : 'Voz activa'}
+          </button>
+        </div>
       </div>
 
       {/* Progreso */}
@@ -44,44 +83,84 @@ export default function PasoEntrevista() {
         </div>
       </div>
 
-      {/* Avatar OPTIMA + pregunta */}
-      <div className="card">
-        <div className="flex items-start gap-4">
-          {/* Avatar */}
-          <div className="shrink-0 relative">
-            <div className={`w-14 h-14 rounded-2xl overflow-hidden border-2 transition-all bg-[#0A3D2A] ${hablando ? 'border-primary shadow-lg shadow-primary/20' : 'border-gray-200'}`}>
-              <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="w-full h-full object-contain p-1.5" />
-            </div>
-            {hablando && (
-              <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60"></span>
-                <span className="relative inline-flex rounded-full h-4 w-4 bg-primary items-center justify-center">
-                  <SpeakerHigh size={9} weight="fill" className="text-white" />
-                </span>
+      {/* Stage estilo Videollamada: Entrevistador Avatar + Cámara local del candidato */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-4 items-stretch">
+        <AvatarEntrevistador
+          entrevistador={entrevistador}
+          hablando={hablando}
+          escuchando={escuchando}
+          nivelVoz={nivelVoz}
+        />
+
+        {/* Panel de cámara local del candidato (100% privado) */}
+        <div className="rounded-2xl border border-slate-200 bg-slate-900 overflow-hidden flex flex-col justify-between min-h-[240px] relative shadow-sm">
+          <div className="flex items-center justify-between px-3.5 py-2.5 bg-black/40 border-b border-white/10 z-10">
+            <span className="text-[11px] font-semibold text-white/85">Tu cámara (autoevaluación)</span>
+            {grabando && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-300 bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 rounded-full animate-pulse">
+                <Record size={11} weight="fill" className="text-rose-400" />
+                REC {formatearDuracion(duracionActual)}
               </span>
             )}
           </div>
-          {/* Pregunta */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-2">
-              <p className="text-xs font-bold text-primary">ELVIA</p>
-              <button onClick={() => leerEnVoz(preguntaActual.pregunta)} title="Escuchar de nuevo"
-                disabled={muted}
-                className="text-gray-400 hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-                <SpeakerHigh size={14} weight="duotone" />
-              </button>
-              <button onClick={toggleMute}
-                title={muted ? 'Activar voz' : 'Silenciar voz'}
-                aria-pressed={muted}
-                className={`transition-colors ${muted ? 'text-primary' : 'text-gray-400 hover:text-primary'}`}>
-                {muted
-                  ? <SpeakerSimpleSlash size={14} weight="duotone" />
-                  : <SpeakerHigh size={14} weight="regular" />}
-              </button>
-            </div>
-            <p className="text-base font-semibold text-gray-800 leading-snug">{preguntaActual.pregunta}</p>
+
+          <div className="flex-1 flex items-center justify-center relative bg-slate-950">
+            {camaraActiva ? (
+              <video
+                ref={attachPreview}
+                autoPlay
+                muted
+                playsInline
+                className="w-full h-full max-h-[220px] object-cover -scale-x-100"
+              />
+            ) : (
+              <div className="p-5 text-center space-y-2.5">
+                <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center mx-auto text-white/60">
+                  <VideoCameraSlash size={24} weight="duotone" />
+                </div>
+                <p className="text-xs text-white/80 font-medium">
+                  Activa tu cámara para grabarte y revisar tu lenguaje corporal al final.
+                </p>
+                <button
+                  type="button"
+                  onClick={activarCamara}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-colors"
+                >
+                  <VideoCamera size={14} weight="fill" />
+                  Encender cámara
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="px-3.5 py-2 bg-black/45 border-t border-white/10 flex items-center gap-1.5 text-[10px] text-emerald-300/90">
+            <ShieldCheck size={13} weight="fill" className="shrink-0" />
+            <span>Grabación 100% local · nunca sale de tu navegador</span>
           </div>
         </div>
+      </div>
+
+      {camaraError && (
+        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
+          {camaraError}
+        </p>
+      )}
+
+      {/* Pregunta actual (subtítulo sincronizado con el avatar) */}
+      <div className="card border-l-4 border-primary">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <p className="text-xs font-bold text-primary uppercase tracking-wider">{meta.nombre} pregunta:</p>
+          <button
+            type="button"
+            onClick={() => leerEnVoz(preguntaActual.pregunta)}
+            disabled={muted}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <SpeakerHigh size={14} weight="duotone" />
+            Escuchar de nuevo
+          </button>
+        </div>
+        <p className="text-base font-semibold text-gray-800 leading-snug">{preguntaActual.pregunta}</p>
       </div>
 
       {/* Feedback inmediato (si aplica) */}
@@ -95,7 +174,7 @@ export default function PasoEntrevista() {
       {feedbackInmediato && !loadingFeedbackInm && (
         <div className="card border-l-4 border-primary space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-bold text-gray-800">Feedback de ELVIA</p>
+            <p className="text-sm font-bold text-gray-800">Feedback de {meta.nombre}</p>
             <Estrellas n={feedbackInmediato.calificacion || 3} />
           </div>
           <p className="text-sm text-gray-600 leading-relaxed">{feedbackInmediato.comentario}</p>
@@ -110,33 +189,46 @@ export default function PasoEntrevista() {
       {/* Respuesta del usuario */}
       {!feedbackInmediato && (
         <div className="card space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-gray-500">Tu respuesta</p>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-semibold text-gray-600">Tu respuesta</p>
+              {clipActual && !grabando && (
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  ✓ {clipActual.tieneVideo ? 'Video' : 'Audio'} guardado ({formatearDuracion(clipActual.duracionSeg)})
+                </span>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               {escuchando && (
                 <span className="text-xs text-red-500 font-medium flex items-center gap-1 animate-pulse">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block"></span> Escuchando...
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block"></span>
+                  Escuchando{grabando ? ` · ${formatearDuracion(duracionActual)}` : '...'}
                 </span>
               )}
-              <button onClick={toggleEscucha}
-                className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all
-                  ${escuchando
-                    ? 'bg-red-500 text-white shadow-lg shadow-red-200 scale-110'
-                    : 'bg-gray-100 text-gray-600 hover:bg-primary/10 hover:text-primary'}`}>
-                {escuchando ? <MicrophoneSlash size={18} weight="fill" /> : <Microphone size={18} weight="duotone" />}
+              <button
+                type="button"
+                onClick={toggleEscucha}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                  escuchando
+                    ? 'bg-red-500 text-white shadow-lg shadow-red-200'
+                    : 'bg-primary/10 text-primary hover:bg-primary hover:text-white'
+                }`}
+              >
+                {escuchando ? <MicrophoneSlash size={16} weight="fill" /> : <Microphone size={16} weight="duotone" />}
+                {escuchando ? 'Detener' : (camaraActiva ? 'Hablar y grabar' : 'Responder por voz')}
               </button>
             </div>
           </div>
 
           {esBrave && (
             <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2">
-              ⚠ <strong>Brave bloquea el micrófono</strong> por política de privacidad. Para usar voz: desactiva Shields para este sitio o usa <strong>Chrome / Edge</strong>. También puedes escribir tu respuesta directamente.
+              ⚠ <strong>Brave bloquea el reconocimiento de voz</strong> por política de privacidad. Para usar voz: desactiva Shields para este sitio o usa <strong>Chrome / Edge</strong>. También puedes escribir tu respuesta directamente.
             </p>
           )}
 
           <textarea ref={textareaRef} value={inputRespuesta}
             onChange={e => { setInputRespuesta(e.target.value); setRespuestaCorta(false) }} rows={5}
-            placeholder="Habla o escribe tu respuesta aquí..."
+            placeholder="Habla con el micrófono (se transcribe aquí en vivo) o escribe tu respuesta..."
             className={`w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none bg-gray-50
               ${respuestaCorta ? 'border-amber-400 ring-1 ring-amber-300' : 'border-gray-200'}`} />
 
