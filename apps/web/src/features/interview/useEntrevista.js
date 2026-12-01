@@ -4,13 +4,16 @@
 // extraídos VERBATIM desde pages/Entrevista.jsx. Persistencia intacta:
 // localStorage['entrevista_muted'] y sessionStorage['entrevista_prefill'] (NO tocar).
 // EntrevistaApp llama useEntrevista() y provee el resultado por EntrevistaContext.
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useProfile } from '../../context/ProfileContext'
 import { entrevistaApi } from './api'
 import { api } from '../../services/api'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
+import { getEntrevistadorMeta } from './constants'
+import { useMediaRecorder } from './useMediaRecorder'
+import { analizarEntregaRespuesta, resumirEntregaGlobal } from './speechMetrics'
 
 export function useEntrevista() {
   const { user } = useAuth()
@@ -38,9 +41,18 @@ export function useEntrevista() {
   const [inputRespuesta, setInputRespuesta] = useState('')
   const [escuchando, setEscuchando]       = useState(false)
   const [hablando, setHablando]           = useState(false)
+  const [nivelVoz, setNivelVoz]           = useState(0)
   const [muted, setMuted]                 = useState(() => localStorage.getItem('entrevista_muted') === '1')
   const [feedbackInmediato, setFeedbackInmediato] = useState(null)
   const [loadingFeedbackInm, setLoadingFeedbackInm] = useState(false)
+  const [duraciones, setDuraciones]       = useState({})
+  const [metricasEntrega, setMetricasEntrega] = useState({})
+
+  const recorder = useMediaRecorder()
+  const audioCtxRef = useRef(null)
+  const rafVozRef   = useRef(null)
+  const synthWaveRef = useRef(null)
+  const respuestaStartRef = useRef(0)
 
   // Estados de carga
   const [loadingPreguntas, setLoadingPreguntas] = useState(false)
@@ -152,14 +164,22 @@ export function useEntrevista() {
     setDescripcion(v.job_data?.full_description || v.job_data?.description || v.job_data?.snippet || '')
   }
 
-  // ── Cargar voces disponibles + cleanup de audio al desmontar ────────────
+  // ── Cargar voces disponibles + cleanup de audio/WebAudio al desmontar ───
+  const detenerAnimacionVoz = () => {
+    if (rafVozRef.current) { cancelAnimationFrame(rafVozRef.current); rafVozRef.current = null }
+    if (synthWaveRef.current) { clearInterval(synthWaveRef.current); synthWaveRef.current = null }
+    setNivelVoz(0)
+  }
+
   useEffect(() => {
     const cargarVoces = () => { vocesRef.current = window.speechSynthesis?.getVoices() || [] }
     cargarVoces()
     window.speechSynthesis?.addEventListener('voiceschanged', cargarVoces)
     return () => {
       window.speechSynthesis?.removeEventListener('voiceschanged', cargarVoces)
+      detenerAnimacionVoz()
       try { audioRef.current?.pause() } catch { /* noop */ }
+      try { audioCtxRef.current?.close() } catch { /* noop */ }
       window.speechSynthesis?.cancel()
     }
   }, [])
@@ -174,30 +194,81 @@ export function useEntrevista() {
     })
   }
 
-  // ── TTS premium (OpenAI) con fallback al navegador ──────────────────────
-  // Voz natural del entrevistador vía backend. Si el backend no tiene TTS
-  // disponible o falla, cae a la voz neuronal del navegador (leerEnVozBrowser).
-  const leerEnVoz = async (texto) => {
+  // Conecta Web Audio API AnalyserNode para mover labios/ondas del avatar con el audio real
+  const iniciarAnalizadorAudio = (audioEl) => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext
+      if (!AudioCtx) return
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx()
+      }
+      const ctx = audioCtxRef.current
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+      const source = ctx.createMediaElementSource(audioEl)
+      const analyser = ctx.createAnalyser()
+      analyser.fftSize = 256
+      analyser.smoothingTimeConstant = 0.65
+      source.connect(analyser)
+      analyser.connect(ctx.destination)
+      const buf = new Uint8Array(analyser.frequencyBinCount)
+
+      const tick = () => {
+        if (!audioRef.current || audioRef.current.paused || audioRef.current.ended) {
+          setNivelVoz(0)
+          return
+        }
+        analyser.getByteTimeDomainData(buf)
+        let sum = 0
+        for (let i = 0; i < buf.length; i++) {
+          const v = (buf[i] - 128) / 128
+          sum += v * v
+        }
+        const rms = Math.sqrt(sum / buf.length)
+        setNivelVoz(Math.min(1, rms * 4.5))
+        rafVozRef.current = requestAnimationFrame(tick)
+      }
+      rafVozRef.current = requestAnimationFrame(tick)
+    } catch {
+      // Fallback: onda suave mientras habla
+      iniciarOndaSintetica()
+    }
+  }
+
+  const iniciarOndaSintetica = () => {
+    if (synthWaveRef.current) clearInterval(synthWaveRef.current)
+    let phase = 0
+    synthWaveRef.current = setInterval(() => {
+      phase += 0.55
+      const val = 0.35 + Math.abs(Math.sin(phase)) * 0.55
+      setNivelVoz(val)
+    }, 90)
+  }
+
+  // ── TTS premium (OpenAI) con voz diferenciada por entrevistador ─────────
+  const leerEnVoz = async (texto, rolOverride = null) => {
     if (muted || !texto) return
     detenerVoz()
+    const meta = getEntrevistadorMeta(rolOverride || entrevistador)
     try {
       const accessToken = await entrevistaApi.getAccessToken()
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/interview/tts`, {
+      const rawUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3001').trim().replace(/\/+$/, '')
+      const apiUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`
+      const res = await fetch(`${apiUrl}/api/interview/tts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
-        body: JSON.stringify({ text: texto }),
+        body: JSON.stringify({ text: texto, voice: meta.voice }),
       })
       if (!res.ok) throw new Error(`TTS ${res.status}`)
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
       const audio = new Audio(url)
       audioRef.current = audio
-      audio.onplay  = () => setHablando(true)
-      audio.onended = () => { setHablando(false); URL.revokeObjectURL(url) }
-      audio.onerror = () => { setHablando(false); URL.revokeObjectURL(url); leerEnVozBrowser(texto) }
+      audio.onplay  = () => { setHablando(true); iniciarAnalizadorAudio(audio) }
+      audio.onended = () => { setHablando(false); detenerAnimacionVoz(); URL.revokeObjectURL(url) }
+      audio.onerror = () => { setHablando(false); detenerAnimacionVoz(); URL.revokeObjectURL(url); leerEnVozBrowser(texto) }
       await audio.play()
     } catch {
       // Backend TTS no disponible → fallback a la voz del navegador
@@ -207,13 +278,13 @@ export function useEntrevista() {
 
   // Detiene cualquier voz en curso (premium o navegador).
   const detenerVoz = () => {
+    detenerAnimacionVoz()
     try { audioRef.current?.pause(); audioRef.current = null } catch { /* noop */ }
     window.speechSynthesis?.cancel()
     setHablando(false)
   }
 
   // ── Fallback: voz neuronal del navegador (speechSynthesis) ──────────────
-  // Si no hay voz "Natural"/"Google", no habla — silencio > voz robótica.
   const leerEnVozBrowser = (texto) => {
     if (muted) return
     if (!window.speechSynthesis) return
@@ -238,16 +309,20 @@ export function useEntrevista() {
     utt.lang  = vozBuena.lang
     utt.rate  = 0.95
     utt.pitch = 1.0
-    utt.onstart = () => setHablando(true)
-    utt.onend   = () => setHablando(false)
-    utt.onerror = () => setHablando(false)
+    utt.onstart = () => { setHablando(true); iniciarOndaSintetica() }
+    utt.onend   = () => { setHablando(false); detenerAnimacionVoz() }
+    utt.onerror = () => { setHablando(false); detenerAnimacionVoz() }
     window.speechSynthesis.speak(utt)
   }
 
-  // ── STT: escuchar respuesta del usuario ────────────────────────────────
+  // ── STT + Grabación local sincronizada ──────────────────────────────────
   const toggleEscucha = async () => {
     if (escuchando) {
       recognitionRef.current?.stop()
+      const segs = recorder.detenerGrabacion()
+      if (segs > 0) {
+        setDuraciones((prev) => ({ ...prev, [preguntaIdx]: (prev[preguntaIdx] || 0) + segs }))
+      }
       setEscuchando(false)
       return
     }
@@ -258,17 +333,21 @@ export function useEntrevista() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition
       if (!SR) { setError('Tu navegador no soporta reconocimiento de voz. Usa Chrome o Edge.'); return }
 
-      // Verificar permiso explícitamente con getUserMedia — fuerza el popup si es la primera vez
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-        stream.getTracks().forEach(t => t.stop())
-      } catch (err) {
-        setError(`Micrófono inaccesible [${err?.name}]: ${err?.message}. Verifica el permiso en el candado de la barra de dirección y recarga.`)
-        return
+      // Verificar permiso explícitamente si no tenemos ya stream de cámara activo
+      if (!recorder.camaraActiva) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+          stream.getTracks().forEach(t => t.stop())
+        } catch (err) {
+          setError(`Micrófono inaccesible [${err?.name}]: ${err?.message}. Verifica el permiso en el candado de la barra de dirección y recarga.`)
+          return
+        }
       }
 
       // Detener TTS (premium o navegador) antes de escuchar
       detenerVoz()
+      respuestaStartRef.current = Date.now()
+      recorder.iniciarGrabacion(preguntaIdx)
 
       const rec = new SR()
       rec.lang = 'es-MX'
@@ -287,9 +366,18 @@ export function useEntrevista() {
           return (final || (base + parcial)).trim()
         })
       }
-      rec.onend   = () => setEscuchando(false)
+      rec.onend   = () => {
+        setEscuchando(false)
+        if (recorder.grabando) {
+          const segs = recorder.detenerGrabacion()
+          if (segs > 0) {
+            setDuraciones((prev) => ({ ...prev, [preguntaIdx]: (prev[preguntaIdx] || 0) + segs }))
+          }
+        }
+      }
       rec.onerror = (e) => {
         setEscuchando(false)
+        recorder.detenerGrabacion()
         if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
           setError('Micrófono bloqueado. Si usas Brave: desactiva Shields para este sitio. En Chrome: candado → Micrófono → Permitir y recarga.')
         } else if (e.error === 'no-speech') {
@@ -305,6 +393,7 @@ export function useEntrevista() {
         recognitionRef.current = rec
       } catch (err) {
         setEscuchando(false)
+        recorder.detenerGrabacion()
         if (err?.name === 'InvalidStateError') {
           recognitionRef.current?.stop()
           setError('El micrófono ya estaba activo. Intenta de nuevo.')
@@ -314,6 +403,7 @@ export function useEntrevista() {
       }
     } catch (err) {
       setEscuchando(false)
+      recorder.detenerGrabacion()
       setError(`Error inesperado [${err?.name}]: ${err?.message}`)
     }
   }
@@ -353,11 +443,24 @@ export function useEntrevista() {
     return true
   }
 
-  // ── Guardar respuesta actual ───────────────────────────────────────────
+  // ── Guardar respuesta actual + métricas locales de entrega ───────────────
   const guardarRespuesta = () => {
     recognitionRef.current?.stop()
+    let segsExtra = 0
+    if (recorder.grabando) {
+      segsExtra = recorder.detenerGrabacion()
+    }
+    const textoLimpio = inputRespuesta.trim()
+    const durTotal = (duraciones[preguntaIdx] || 0) + segsExtra
+    if (segsExtra > 0) {
+      setDuraciones((prev) => ({ ...prev, [preguntaIdx]: durTotal }))
+    }
+    setMetricasEntrega((prev) => ({
+      ...prev,
+      [preguntaIdx]: analizarEntregaRespuesta(textoLimpio, durTotal),
+    }))
     const nuevas = [...respuestas]
-    nuevas[preguntaIdx] = inputRespuesta.trim()
+    nuevas[preguntaIdx] = textoLimpio
     setRespuestas(nuevas)
     return nuevas
   }
@@ -410,6 +513,20 @@ export function useEntrevista() {
   // ── Finalizar y evaluar ───────────────────────────────────────────────
   const finalizarEntrevista = async (resp = respuestas) => {
     detenerVoz()
+    recognitionRef.current?.stop()
+    if (recorder.grabando) recorder.detenerGrabacion()
+    // Apagar cámara en vivo al salir de la sala, conservando los clips en memoria para autoevaluación
+    recorder.desactivarCamara()
+    // Asegurar métricas de entrega calculadas para todas las respuestas respondidas
+    const metricasFinales = { ...metricasEntrega }
+    resp.forEach((txt, idx) => {
+      if (txt && !metricasFinales[idx]) {
+        const dur = recorder.grabaciones[idx]?.duracionSeg || duraciones[idx] || 0
+        metricasFinales[idx] = analizarEntregaRespuesta(txt, dur)
+      }
+    })
+    setMetricasEntrega(metricasFinales)
+
     setLoadingEval(true)
     try {
       const resultado = await api.post('/api/interview/evaluar', {
@@ -430,11 +547,19 @@ export function useEntrevista() {
 
   const reiniciar = () => {
     detenerVoz()
+    recognitionRef.current?.stop()
+    recorder.limpiarGrabaciones()
     setPreguntas([]); setRespuestas([]); setPreguntaIdx(0)
     setInputRespuesta(''); setEvaluacion(null); setFeedbackInmediato(null)
+    setDuraciones({}); setMetricasEntrega({})
     setGuardadoEnPipeline(false)
     setPaso('setup')
   }
+
+  const resumenEntrega = useMemo(
+    () => resumirEntregaGlobal(Object.values(metricasEntrega)),
+    [metricasEntrega],
+  )
 
   const preguntaActual = preguntas[preguntaIdx]
   const progreso = preguntas.length ? ((preguntaIdx) / preguntas.length) * 100 : 0
@@ -446,9 +571,21 @@ export function useEntrevista() {
     // estado
     paso, vacantesGuardadas, vacanteSel, empresa, cargo, entrevistador, descripcion,
     numPreguntas, tipoFeedback, preguntas, preguntaIdx, inputRespuesta,
-    escuchando, hablando, muted, feedbackInmediato, loadingFeedbackInm, loadingPreguntas,
+    escuchando, hablando, nivelVoz, muted, feedbackInmediato, loadingFeedbackInm, loadingPreguntas,
     loadingEval, error, evaluacion, guardadoEnPipeline, respuestaCorta, confirmSalir,
     activeBrowserTab,
+    // cámara local, grabaciones y métricas de comunicación
+    camaraActiva: recorder.camaraActiva,
+    camaraError: recorder.camaraError,
+    grabando: recorder.grabando,
+    duracionActual: recorder.duracionActual,
+    grabaciones: recorder.grabaciones,
+    metricasEntrega,
+    resumenEntrega,
+    attachPreview: recorder.attachPreview,
+    activarCamara: recorder.activarCamara,
+    desactivarCamara: recorder.desactivarCamara,
+    descargarClip: recorder.descargarClip,
     // setters consumidos por componentes
     setConfirmSalir, setVacanteSel, setEmpresa, setCargo, setDescripcion, setEntrevistador,
     setNumPreguntas, setTipoFeedback, setInputRespuesta, setRespuestaCorta, setPreguntaIdx,

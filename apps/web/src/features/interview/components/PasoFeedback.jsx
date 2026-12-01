@@ -1,14 +1,35 @@
 // features/interview/components/PasoFeedback.jsx
-// PASO 3 — Evaluación y feedback final (score, secciones, recomendaciones, detalle).
-// Extraído verbatim desde pages/Entrevista.jsx (Fase 3).
-import { Trophy, CheckCircle, Target, Star, ArrowLeft } from '@phosphor-icons/react'
+// PASO 3 — Evaluación y feedback final + Comunicación y Presencia (WPM, muletillas)
+// + Reproductor local de video/audio grabado por pregunta para autoevaluación.
+import { useState } from 'react'
+import {
+  Trophy, CheckCircle, Target, Star, ArrowLeft,
+  VideoCamera, DownloadSimple, Timer, ChatCircleDots, ShieldCheck,
+} from '@phosphor-icons/react'
 import HelpBadge from '../../../components/common/HelpBadge'
 import ScoreRing from './ScoreRing'
 import Estrellas from './Estrellas'
+import { formatearDuracion } from '../speechMetrics'
 import { useEntrevistaCtx } from '../EntrevistaContext'
 
+const RITMO_BADGE = {
+  optimo:    { label: 'Ritmo ejecutivo óptimo', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  rapido:    { label: 'Ritmo acelerado',        cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  lento:     { label: 'Ritmo pausado',          cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+  sin_datos: { label: 'Evaluado por texto',     cls: 'bg-slate-50 text-slate-600 border-slate-200' },
+}
+
 export default function PasoFeedback() {
-  const { evaluacion, cargo, empresa, guardadoEnPipeline, preguntas, reiniciar, navigate } = useEntrevistaCtx()
+  const {
+    evaluacion, cargo, empresa, guardadoEnPipeline, preguntas,
+    grabaciones, metricasEntrega, resumenEntrega, descargarClip,
+    reiniciar, navigate,
+  } = useEntrevistaCtx()
+
+  const [clipsAbiertos, setClipsAbiertos] = useState({})
+  const toggleClip = (idx) => setClipsAbiertos((prev) => ({ ...prev, [idx]: !prev[idx] }))
+  const totalClips = Object.keys(grabaciones || {}).length
+  const ritmoInfo = RITMO_BADGE[resumenEntrega?.estadoRitmoGlobal || 'sin_datos']
 
   return (
     <div className="space-y-5">
@@ -39,6 +60,58 @@ export default function PasoFeedback() {
           </div>
         </div>
       </div>
+
+      {/* Comunicación y Presencia (métricas locales + aviso de privacidad de clips) */}
+      {resumenEntrega && (
+        <div className="card space-y-4 border-indigo-100 bg-gradient-to-br from-white to-indigo-50/30">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+              <ChatCircleDots size={18} weight="duotone" className="text-indigo-600" />
+              Comunicación y Presencia
+            </h3>
+            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${ritmoInfo.cls}`}>
+              {ritmoInfo.label}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-white rounded-xl border border-slate-100 p-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ritmo promedio</p>
+              <p className="text-xl font-black text-slate-800 mt-1">
+                {resumenEntrega.wpmPromedio ? `${resumenEntrega.wpmPromedio} ppm` : '—'}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Óptimo: 115–165 palabras/min</p>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-100 p-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Duración promedio</p>
+              <p className="text-xl font-black text-slate-800 mt-1">
+                {resumenEntrega.duracionPromedioSeg ? formatearDuracion(resumenEntrega.duracionPromedioSeg) : '—'}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Ideal STAR: 60s – 120s</p>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-100 p-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Muletillas detectadas</p>
+              <p className={`text-xl font-black mt-1 ${resumenEntrega.totalMuletillas === 0 ? 'text-emerald-600' : resumenEntrega.totalMuletillas <= 3 ? 'text-amber-600' : 'text-rose-600'}`}>
+                {resumenEntrega.totalMuletillas}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                {resumenEntrega.topMuletillas.length > 0
+                  ? resumenEntrega.topMuletillas.map((m) => `${m.termino} (${m.count})`).join(' · ')
+                  : 'Excelente limpieza verbal'}
+              </p>
+            </div>
+          </div>
+
+          {totalClips > 0 && (
+            <div className="flex items-center gap-2 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+              <ShieldCheck size={16} weight="fill" className="text-emerald-600 shrink-0" />
+              <span>
+                Tienes <strong>{totalClips} grabación(es)</strong> lista(s) abajo para autoevaluar tu postura y tono. Son <strong>100% locales</strong> y se borrarán automáticamente al salir.
+              </span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Evaluación por secciones (nueva estructura) */}
       {evaluacion.secciones && evaluacion.secciones.length > 0 ? (
@@ -88,7 +161,6 @@ export default function PasoFeedback() {
           ))}
         </div>
       ) : (
-        /* Fallback a estructura antigua si no hay secciones */
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="card">
             <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
@@ -131,20 +203,92 @@ export default function PasoFeedback() {
         </ul>
       </div>
 
-      {/* Detalle por pregunta */}
+      {/* Detalle por pregunta + reproductor local de video/audio */}
       {evaluacion.detalle?.length > 0 && (
         <div className="card">
-          <h3 className="text-sm font-bold text-gray-800 mb-4">Detalle por pregunta</h3>
+          <h3 className="text-sm font-bold text-gray-800 mb-4">Detalle por pregunta y autoevaluación</h3>
           <div className="space-y-4">
-            {evaluacion.detalle.map((d, i) => (
-              <div key={i} className="p-3 bg-gray-50 rounded-xl border border-gray-100">
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <p className="text-xs font-semibold text-gray-700 flex-1">{d.pregunta || preguntas[i]?.pregunta}</p>
-                  <Estrellas n={d.calificacion || 3} />
+            {evaluacion.detalle.map((d, i) => {
+              const clip = grabaciones?.[i]
+              const met = metricasEntrega?.[i]
+              const abierto = Boolean(clipsAbiertos[i])
+              return (
+                <div key={i} className="p-4 bg-gray-50 rounded-xl border border-gray-100 space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-xs font-semibold text-gray-800 flex-1">{i + 1}. {d.pregunta || preguntas[i]?.pregunta}</p>
+                    <Estrellas n={d.calificacion || 3} />
+                  </div>
+                  <p className="text-xs text-gray-600 leading-relaxed">{d.comentario}</p>
+
+                  {/* Pills de entrega + controles de clip grabado */}
+                  {(met?.duracionSeg > 0 || met?.totalMuletillas > 0 || clip) && (
+                    <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-gray-200/70">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {met?.duracionSeg > 0 && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded-full">
+                            <Timer size={11} /> {formatearDuracion(met.duracionSeg)}
+                          </span>
+                        )}
+                        {met?.wpm && (
+                          <span className="text-[10px] font-semibold bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded-full">
+                            {met.wpm} ppm
+                          </span>
+                        )}
+                        {met?.totalMuletillas > 0 && (
+                          <span className="text-[10px] font-semibold bg-amber-50 border border-amber-200 text-amber-700 px-2 py-0.5 rounded-full">
+                            {met.totalMuletillas} muletilla(s)
+                          </span>
+                        )}
+                      </div>
+
+                      {clip && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleClip(i)}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition-colors"
+                          >
+                            <VideoCamera size={13} weight="fill" />
+                            {abierto ? 'Ocultar grabación' : `Ver mi ${clip.tieneVideo ? 'video' : 'audio'}`}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => descargarClip(i, cargo)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:border-primary hover:text-primary px-2.5 py-1 rounded-lg transition-colors"
+                          >
+                            <DownloadSimple size={13} weight="bold" />
+                            Descargar
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {met?.consejos?.length > 0 && (
+                    <ul className="space-y-1 pt-1">
+                      {met.consejos.map((c, ci) => (
+                        <li key={ci} className="text-[11px] text-indigo-700">• {c}</li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {clip && abierto && (
+                    <div className="pt-2">
+                      {clip.tieneVideo ? (
+                        <video
+                          src={clip.url}
+                          controls
+                          playsInline
+                          className="w-full max-w-md rounded-xl border border-slate-200 bg-black shadow-xs"
+                        />
+                      ) : (
+                        <audio src={clip.url} controls className="w-full max-w-md" />
+                      )}
+                    </div>
+                  )}
                 </div>
-                <p className="text-xs text-gray-500 leading-relaxed">{d.comentario}</p>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}
