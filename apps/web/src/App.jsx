@@ -114,13 +114,16 @@ function AppLayout({ children }) {
   )
 }
 
-// Layout limpio para Landing, Auth y Onboarding
+// Layout limpio para Landing, Auth y Onboarding (sin chatbot de candidato en consolas Admin/HR)
 function FullLayout({ children }) {
   const { user } = useAuth()
+  const location = useLocation()
+  const path = location.pathname.toLowerCase()
+  const esConsolaAdmin = path.startsWith('/admin') || path.startsWith('/empresa-admin')
   return (
     <div className="min-h-screen flex flex-col bg-surface">
       {children}
-      {user && <AiChatBot />}
+      {user && !esConsolaAdmin && <AiChatBot />}
     </div>
   )
 }

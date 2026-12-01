@@ -53,6 +53,7 @@ export function useEntrevista() {
   const rafVozRef   = useRef(null)
   const synthWaveRef = useRef(null)
   const respuestaStartRef = useRef(0)
+  const ttsBackendFallidoRef = useRef(false)
 
   // Estados de carga
   const [loadingPreguntas, setLoadingPreguntas] = useState(false)
@@ -248,6 +249,11 @@ export function useEntrevista() {
   const leerEnVoz = async (texto, rolOverride = null) => {
     if (muted || !texto) return
     detenerVoz()
+    // Si el TTS del backend ya respondió no disponible en esta sesión, usar voz del navegador directo sin repetir requests
+    if (ttsBackendFallidoRef.current) {
+      leerEnVozBrowser(texto)
+      return
+    }
     const meta = getEntrevistadorMeta(rolOverride || entrevistador)
     try {
       const accessToken = await entrevistaApi.getAccessToken()
@@ -261,7 +267,10 @@ export function useEntrevista() {
         },
         body: JSON.stringify({ text: texto, voice: meta.voice }),
       })
-      if (!res.ok) throw new Error(`TTS ${res.status}`)
+      if (!res.ok) {
+        if (res.status >= 500) ttsBackendFallidoRef.current = true
+        throw new Error(`TTS ${res.status}`)
+      }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
       const audio = new Audio(url)

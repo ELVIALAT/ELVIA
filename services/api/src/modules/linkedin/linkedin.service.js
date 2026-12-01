@@ -58,11 +58,12 @@ async function buildEnrichment(db, userId) {
     };
 
     const cvRows = await repo.getRecentCvs(db, userId, 10);
+    const SUBTIPOS_NO_CV = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'reporte_compensacion', 'reporte_gastos'];
     const cvRow = cvRows.find(r => {
       let meta = r.metadata;
       if (typeof meta === 'string') { try { meta = JSON.parse(meta); } catch { meta = null; } }
       const subtipo = meta?.subtipo;
-      return subtipo !== 'infografia_proyecto' && subtipo !== 'linkedin_analysis';
+      return !SUBTIPOS_NO_CV.includes(subtipo);
     });
     const cvOptimo = cvRow
       ? { titular: extraerTitularDeCV(cvRow), extracto: extraerResumenDeCV(cvRow) }

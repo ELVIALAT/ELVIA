@@ -10,11 +10,16 @@ const generarPreguntas = z.object({
   cv_base: z.string().max(50000).optional(),
 });
 
+const preguntaItem = z.union([
+  z.string().max(2000),
+  z.object({ pregunta: z.string().max(2000) }).passthrough(),
+]);
+
 const evaluar = z.object({
   cargo: z.string().trim().max(200).optional(),
   empresa: z.string().trim().max(200).optional(),
   entrevistador: z.string().trim().max(80).optional(),
-  preguntas: z.array(z.string().max(2000)).min(1, 'faltan preguntas'),
+  preguntas: z.array(preguntaItem).min(1, 'faltan preguntas'),
   respuestas: z.array(z.string().max(20000)).min(1, 'faltan respuestas'),
   feedbackPorPregunta: z.boolean().optional(),
 });

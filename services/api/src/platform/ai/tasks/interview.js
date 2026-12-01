@@ -52,7 +52,11 @@ Responde ÚNICAMENTE con un JSON array con este formato exacto (sin texto extra)
 
 // ── Evalúa las respuestas de la entrevista (PREMIUM no-PII) ──────────────────
 async function evaluarEntrevista({ empresa, cargo, entrevistador, preguntas, respuestas, feedbackPorPregunta }, ctx = {}) {
-  const pares = preguntas.map((p, i) => `P${i + 1} [${p.tipo}]: ${p.pregunta}\nR: ${respuestas[i] || '(sin respuesta)'}`).join('\n\n');
+  const pares = preguntas.map((p, i) => {
+    const tipo = typeof p === 'object' && p?.tipo ? p.tipo : 'general';
+    const texto = typeof p === 'string' ? p : (p?.pregunta || '');
+    return `P${i + 1} [${tipo}]: ${texto}\nR: ${respuestas[i] || '(sin respuesta)'}`;
+  }).join('\n\n');
 
   const prompt = `Eres un experto evaluador de entrevistas en LATAM. Evalúa las respuestas de esta entrevista y estructura el feedback en 4 secciones:
 
