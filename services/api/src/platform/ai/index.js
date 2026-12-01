@@ -21,6 +21,7 @@ const DISPATCH = {
   [TASKS.CV_EXTRACT_PROFILE]:   (p, ctx) => tasks.extractProfileFromCV(p.cvText, ctx),
   [TASKS.INTERVIEW_PREGUNTAS]:  (p, ctx) => tasks.generarPreguntasEntrevista(p, ctx),
   [TASKS.INTERVIEW_EVALUAR]:    (p, ctx) => tasks.evaluarEntrevista(p, ctx),
+  [TASKS.INTERVIEW_ENTORNO]:    (p, ctx) => tasks.analizarEntornoEntrevista(p, ctx),
   [TASKS.LINKEDIN_ANALIZAR]:    (p, ctx) => tasks.analizarLinkedin(p, ctx),
   [TASKS.LINKEDIN_EXTRAER]:     (p, ctx) => tasks.extraerDatosLinkedin(p.rawText, ctx),
   [TASKS.MENTOR_CHAT]:          (p, ctx) => tasks.generateChatResponse(p.message, p.history, p.context, ctx),

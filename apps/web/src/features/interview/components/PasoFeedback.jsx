@@ -5,10 +5,13 @@ import { useState } from 'react'
 import {
   Trophy, CheckCircle, Target, Star, ArrowLeft,
   VideoCamera, DownloadSimple, Timer, ChatCircleDots, ShieldCheck,
+  Lightbulb, Info,
 } from '@phosphor-icons/react'
 import HelpBadge from '../../../components/common/HelpBadge'
 import ScoreRing from './ScoreRing'
 import Estrellas from './Estrellas'
+import EntornoCoachCard from './EntornoCoachCard'
+import { SIMULACION_DISCLAIMER } from '../constants'
 import { formatearDuracion } from '../speechMetrics'
 import { useEntrevistaCtx } from '../EntrevistaContext'
 
@@ -23,6 +26,7 @@ export default function PasoFeedback() {
   const {
     evaluacion, cargo, empresa, guardadoEnPipeline, preguntas,
     grabaciones, metricasEntrega, resumenEntrega, descargarClip,
+    entornoLocal, entornoIA,
     reiniciar, navigate,
   } = useEntrevistaCtx()
 
@@ -111,6 +115,15 @@ export default function PasoFeedback() {
             </div>
           )}
         </div>
+      )}
+
+      {/* Resumen de entorno en cámara (si el candidato realizó el check durante la sala) */}
+      {(entornoLocal || entornoIA) && (
+        <EntornoCoachCard
+          camaraActiva={false}
+          entornoLocal={entornoLocal}
+          entornoIA={entornoIA}
+        />
       )}
 
       {/* Evaluación por secciones (nueva estructura) */}
@@ -220,6 +233,16 @@ export default function PasoFeedback() {
                   </div>
                   <p className="text-xs text-gray-600 leading-relaxed">{d.comentario}</p>
 
+                  {d.referencia_cv && (
+                    <div className="rounded-xl bg-sky-50/90 border border-sky-200 p-3 space-y-1">
+                      <p className="text-[11px] font-bold text-sky-900 flex items-center gap-1.5">
+                        <Lightbulb size={14} weight="fill" className="text-sky-600 shrink-0" />
+                        En tu CV tienes experiencia que pudiste mencionar aquí
+                      </p>
+                      <p className="text-xs text-sky-950/85 leading-relaxed">{d.referencia_cv}</p>
+                    </div>
+                  )}
+
                   {/* Pills de entrega + controles de clip grabado */}
                   {(met?.duracionSeg > 0 || met?.totalMuletillas > 0 || clip) && (
                     <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-gray-200/70">
@@ -303,6 +326,12 @@ export default function PasoFeedback() {
           className="flex-1 bg-primary text-white font-semibold py-3 rounded-xl hover:bg-primary/90 transition-colors">
           Ver en Mis Documentos →
         </button>
+      </div>
+
+      {/* Disclaimer de simulación */}
+      <div className="flex items-start gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-[11px] text-slate-500 leading-relaxed">
+        <Info size={14} weight="duotone" className="text-slate-400 shrink-0 mt-0.5" />
+        <p>{SIMULACION_DISCLAIMER}</p>
       </div>
     </div>
   )

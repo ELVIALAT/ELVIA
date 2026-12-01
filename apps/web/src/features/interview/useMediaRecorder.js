@@ -208,6 +208,9 @@ export function useMediaRecorder() {
     }
   }, [])
 
+  const getVideoElement = useCallback(() => videoPreviewRef.current, [])
+  const getStream       = useCallback(() => streamRef.current, [])
+
   return {
     camaraActiva,
     camaraError,
@@ -221,5 +224,7 @@ export function useMediaRecorder() {
     detenerGrabacion,
     descargarClip,
     limpiarGrabaciones,
+    getVideoElement,
+    getStream,
   }
 }

@@ -14,6 +14,7 @@ import { useTrackEvent } from '../../hooks/useTrackEvent'
 import { getEntrevistadorMeta } from './constants'
 import { useMediaRecorder } from './useMediaRecorder'
 import { analizarEntregaRespuesta, resumirEntregaGlobal } from './speechMetrics'
+import { analizarFrameLocal, medirRuidoAmbiental, capturarSnapshotJpeg } from './environmentCheck'
 
 export function useEntrevista() {
   const { user } = useAuth()
@@ -47,6 +48,11 @@ export function useEntrevista() {
   const [loadingFeedbackInm, setLoadingFeedbackInm] = useState(false)
   const [duraciones, setDuraciones]       = useState({})
   const [metricasEntrega, setMetricasEntrega] = useState({})
+  const [entornoLocal, setEntornoLocal]   = useState(null)
+  const [entornoIA, setEntornoIA]         = useState(null)
+  const [loadingEntornoLocal, setLoadingEntornoLocal] = useState(false)
+  const [loadingEntornoIA, setLoadingEntornoIA]       = useState(false)
+  const [errorEntorno, setErrorEntorno]   = useState('')
 
   const recorder = useMediaRecorder()
   const audioCtxRef = useRef(null)
@@ -293,7 +299,7 @@ export function useEntrevista() {
     setHablando(false)
   }
 
-  // ── Fallback: voz neuronal del navegador (speechSynthesis) ──────────────
+  // ── Fallback: voz femenina neuronal del navegador (coherente con avatar ELVIA®) ──
   const leerEnVozBrowser = (texto) => {
     if (muted) return
     if (!window.speechSynthesis) return
@@ -303,12 +309,17 @@ export function useEntrevista() {
     const esNeural = v => /Natural|Online|Neural/i.test(v.name)
     const esGoogle = v => /Google/i.test(v.name)
     const esEspanol = v => /^es/i.test(v.lang)
+    const esVozMasculina = v => /\b(Jorge|Alonso|Ra[uú]l|Pablo|Diego|Emilio|Tom[aá]s|Gonzalo|[AÁ]lvaro|Carlos|Juan|Miguel|Dario|Gerardo|Male|Hombre)\b/i.test(v.name)
+    const esFemenina = v => !esVozMasculina(v)
 
     const vozBuena =
-         voces.find(v => esLatam(v) && esNeural(v))
-      || voces.find(v => esLatam(v) && esGoogle(v))
-      || voces.find(v => esEspanol(v) && esNeural(v))
-      || voces.find(v => esEspanol(v) && esGoogle(v))
+         voces.find(v => esLatam(v) && esNeural(v) && esFemenina(v))
+      || voces.find(v => esLatam(v) && esGoogle(v) && esFemenina(v))
+      || voces.find(v => esEspanol(v) && esNeural(v) && esFemenina(v))
+      || voces.find(v => esEspanol(v) && esGoogle(v) && esFemenina(v))
+      || voces.find(v => esEspanol(v) && esFemenina(v))
+      || voces.find(v => esLatam(v) && esNeural(v))
+      || voces.find(v => esEspanol(v))
 
     if (!vozBuena) return
 
@@ -322,6 +333,69 @@ export function useEntrevista() {
     utt.onend   = () => { setHablando(false); detenerAnimacionVoz() }
     utt.onerror = () => { setHablando(false); detenerAnimacionVoz() }
     window.speechSynthesis.speak(utt)
+  }
+
+  // ── Coach de entorno: Nivel 1 local ($0) + Nivel 2 opt-in (Claude Haiku Vision) ──
+  const analizarEntornoLocal = async () => {
+    const videoEl = recorder.getVideoElement()
+    const stream = recorder.getStream()
+    if (!videoEl && !stream) return null
+    setErrorEntorno('')
+    setLoadingEntornoLocal(true)
+    try {
+      const luz = videoEl ? analizarFrameLocal(videoEl) : null
+      const ruido = stream ? await medirRuidoAmbiental(stream, 900) : null
+      const resultado = { luz, ruido }
+      setEntornoLocal(resultado)
+      return resultado
+    } finally {
+      setLoadingEntornoLocal(false)
+    }
+  }
+
+  // Dispara una medición local ($0) automática poco después de encender la cámara
+  useEffect(() => {
+    if (!recorder.camaraActiva) return
+    const t = setTimeout(() => { analizarEntornoLocal() }, 1000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recorder.camaraActiva])
+
+  const analizarEntornoConIA = async () => {
+    const videoEl = recorder.getVideoElement()
+    if (!videoEl) {
+      setErrorEntorno('Enciende primero tu cámara para analizar el entorno.')
+      return
+    }
+    setErrorEntorno('')
+    setLoadingEntornoIA(true)
+    try {
+      const locales = entornoLocal || (await analizarEntornoLocal())
+      const snapshot = capturarSnapshotJpeg(videoEl, 480, 0.62)
+      if (!snapshot) {
+        setErrorEntorno('Espera un segundo a que cargue la imagen de tu cámara e intenta de nuevo.')
+        return
+      }
+      const res = await api.post('/api/interview/analizar-entorno', {
+        consentimiento: true,
+        imageBase64: snapshot,
+        mediaType: 'image/jpeg',
+        metricasLocales: locales
+          ? {
+              estadoRuido: locales.ruido?.estadoRuido,
+              nivelRuidoDb: locales.ruido?.nivelRuidoDb ?? null,
+              estadoLuz: locales.luz?.estadoLuz,
+              brillo: locales.luz?.brillo ?? null,
+              contraluz: Boolean(locales.luz?.contraluz),
+            }
+          : undefined,
+      })
+      setEntornoIA(res)
+    } catch {
+      setErrorEntorno('No pudimos completar el análisis visual ahora. Puedes seguir usando las lecturas locales de luz y audio.')
+    } finally {
+      setLoadingEntornoIA(false)
+    }
   }
 
   // ── STT + Grabación local sincronizada ──────────────────────────────────
@@ -489,6 +563,7 @@ export function useEntrevista() {
           preguntas: [preguntas[preguntaIdx]],
           respuestas: [nuevas[preguntaIdx]],
           feedbackPorPregunta: true,
+          ...(cvBase ? { cv_base: cvBase.slice(0, 6000) } : {}),
         })
         setFeedbackInmediato(res.detalle?.[0] || null)
       } catch { /* silencioso */ }
@@ -542,6 +617,7 @@ export function useEntrevista() {
         empresa, cargo, entrevistador, preguntas,
         respuestas: resp,
         feedbackPorPregunta: tipoFeedback === 'pregunta',
+        ...(cvBase ? { cv_base: cvBase.slice(0, 6000) } : {}),
       })
       setEvaluacion(resultado)
       setPaso('feedback')
@@ -561,6 +637,7 @@ export function useEntrevista() {
     setPreguntas([]); setRespuestas([]); setPreguntaIdx(0)
     setInputRespuesta(''); setEvaluacion(null); setFeedbackInmediato(null)
     setDuraciones({}); setMetricasEntrega({})
+    setEntornoLocal(null); setEntornoIA(null); setErrorEntorno('')
     setGuardadoEnPipeline(false)
     setPaso('setup')
   }
@@ -595,6 +672,14 @@ export function useEntrevista() {
     activarCamara: recorder.activarCamara,
     desactivarCamara: recorder.desactivarCamara,
     descargarClip: recorder.descargarClip,
+    // coach de entorno (Nivel 1 local + Nivel 2 opt-in IA)
+    entornoLocal,
+    entornoIA,
+    loadingEntornoLocal,
+    loadingEntornoIA,
+    errorEntorno,
+    analizarEntornoLocal,
+    analizarEntornoConIA,
     // setters consumidos por componentes
     setConfirmSalir, setVacanteSel, setEmpresa, setCargo, setDescripcion, setEntrevistador,
     setNumPreguntas, setTipoFeedback, setInputRespuesta, setRespuestaCorta, setPreguntaIdx,

@@ -109,6 +109,8 @@ app.use(helmet({
   },
 }));
 
+// Límite dedicado para 1 fotograma JPEG efímero del coach de entorno (manteniendo 50kb global).
+app.use('/api/interview/analizar-entorno', express.json({ limit: '250kb' }));
 app.use(express.json({ limit: '50kb' }));
 app.use(express.urlencoded({ extended: true, limit: '50kb' }));
 app.use(limiterGeneral);

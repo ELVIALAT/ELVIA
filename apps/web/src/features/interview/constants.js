@@ -1,35 +1,43 @@
 // features/interview/constants.js
-// Constantes y perfiles de entrevistadores del Simulador de Entrevista 2.0.
+// Constantes y perfiles de entrevistadora oficial ELVIA® del Simulador de Entrevista 2.1.
+
+export const ELVIA_AVATAR_URL = '/AVATARS/elvia-entrevistadora.jpg'
+
+export const SIMULACION_DISCLAIMER =
+  'Esta es una simulación asistida por IA con fines de práctica y preparación. En una entrevista real el estilo, los criterios y el resultado pueden variar según el entrevistador y la empresa; toma estas observaciones como sugerencias orientativas.'
 
 export const ENTREVISTADORES = [
   {
     value: 'HR',
     label: 'HR / Recursos Humanos',
     desc: 'Cultura, motivación y fit',
-    nombre: 'Sofía Morales',
+    nombre: 'ELVIA®',
     rolCorto: 'HR Business Partner',
     voice: 'nova',
-    avatarId: 'sofia',
+    avatarId: 'elvia-hr',
+    avatarUrl: ELVIA_AVATAR_URL,
     accent: '#0d9488',
   },
   {
     value: 'Hiring Manager',
     label: 'Hiring Manager',
     desc: 'Técnico y casos prácticos',
-    nombre: 'Andrés Castellanos',
+    nombre: 'ELVIA®',
     rolCorto: 'Hiring Manager',
-    voice: 'onyx',
-    avatarId: 'andres',
-    accent: '#4f46e5',
+    voice: 'nova',
+    avatarId: 'elvia-hm',
+    avatarUrl: ELVIA_AVATAR_URL,
+    accent: '#019DF4',
   },
   {
     value: 'Headhunter',
     label: 'Headhunter',
     desc: 'Logros y propuesta de valor',
-    nombre: 'Elena Navarro',
+    nombre: 'ELVIA®',
     rolCorto: 'Executive Search Partner',
     voice: 'shimmer',
-    avatarId: 'elena',
+    avatarId: 'elvia-hh',
+    avatarUrl: ELVIA_AVATAR_URL,
     accent: '#7c3aed',
   },
 ]

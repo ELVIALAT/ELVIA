@@ -6,12 +6,14 @@ import {
   SpeakerHigh, SpeakerSimpleSlash, Spinner, ArrowRight,
   Microphone, MicrophoneSlash, ChatText, CheckCircle,
   VideoCamera, VideoCameraSlash, ShieldCheck, Record,
+  Lightbulb, Info,
 } from '@phosphor-icons/react'
 import HelpBadge from '../../../components/common/HelpBadge'
 import Estrellas from './Estrellas'
 import BrowserPermisoHelp from './BrowserPermisoHelp'
 import AvatarEntrevistador from './AvatarEntrevistador'
-import { getEntrevistadorMeta } from '../constants'
+import EntornoCoachCard from './EntornoCoachCard'
+import { getEntrevistadorMeta, SIMULACION_DISCLAIMER } from '../constants'
 import { formatearDuracion } from '../speechMetrics'
 import { useEntrevistaCtx } from '../EntrevistaContext'
 
@@ -26,6 +28,8 @@ export default function PasoEntrevista() {
     tipoFeedback, loadingEval,
     camaraActiva, camaraError, grabando, duracionActual, grabaciones,
     attachPreview, activarCamara, desactivarCamara,
+    entornoLocal, entornoIA, loadingEntornoLocal, loadingEntornoIA, errorEntorno,
+    analizarEntornoLocal, analizarEntornoConIA,
   } = useEntrevistaCtx()
 
   const meta = getEntrevistadorMeta(entrevistador)
@@ -146,6 +150,18 @@ export default function PasoEntrevista() {
         </p>
       )}
 
+      {/* Coach de entorno en cámara: Nivel 1 local ($0) + Nivel 2 opt-in (Claude Vision) */}
+      <EntornoCoachCard
+        camaraActiva={camaraActiva}
+        entornoLocal={entornoLocal}
+        entornoIA={entornoIA}
+        loadingEntornoLocal={loadingEntornoLocal}
+        loadingEntornoIA={loadingEntornoIA}
+        errorEntorno={errorEntorno}
+        onCheckLocal={analizarEntornoLocal}
+        onCheckIA={analizarEntornoConIA}
+      />
+
       {/* Pregunta actual (subtítulo sincronizado con el avatar) */}
       <div className="card border-l-4 border-primary">
         <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -174,10 +190,21 @@ export default function PasoEntrevista() {
       {feedbackInmediato && !loadingFeedbackInm && (
         <div className="card border-l-4 border-primary space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-bold text-gray-800">Feedback de {meta.nombre}</p>
+            <p className="text-sm font-bold text-gray-800">Feedback de {meta.nombre} ({meta.rolCorto})</p>
             <Estrellas n={feedbackInmediato.calificacion || 3} />
           </div>
           <p className="text-sm text-gray-600 leading-relaxed">{feedbackInmediato.comentario}</p>
+
+          {feedbackInmediato.referencia_cv && (
+            <div className="rounded-xl bg-sky-50/90 border border-sky-200 p-3.5 space-y-1">
+              <p className="text-xs font-bold text-sky-900 flex items-center gap-1.5">
+                <Lightbulb size={15} weight="fill" className="text-sky-600 shrink-0" />
+                En tu CV tienes experiencia que pudiste mencionar aquí
+              </p>
+              <p className="text-xs text-sky-950/85 leading-relaxed">{feedbackInmediato.referencia_cv}</p>
+            </div>
+          )}
+
           <button onClick={avanzarTraseFeedback}
             className="w-full bg-primary text-white text-sm font-semibold py-2.5 rounded-xl hover:bg-primary/90 transition-colors flex items-center justify-center gap-2">
             {preguntaIdx + 1 >= preguntas.length ? 'Ver evaluación final' : 'Siguiente pregunta'}
@@ -266,6 +293,12 @@ export default function PasoEntrevista() {
         className="w-full text-xs text-gray-400 hover:text-gray-600 transition-colors py-2">
         {loadingEval ? <span className="flex items-center justify-center gap-2"><Spinner size={14} className="animate-spin" /> Evaluando...</span> : 'Terminar y ver evaluación →'}
       </button>
+
+      {/* Disclaimer de simulación */}
+      <div className="flex items-start gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-[11px] text-slate-500 leading-relaxed">
+        <Info size={14} weight="duotone" className="text-slate-400 shrink-0 mt-0.5" />
+        <p>{SIMULACION_DISCLAIMER}</p>
+      </div>
     </div>
   )
 }
