@@ -1,4 +1,9 @@
-import { describe, test, expect } from 'vitest'
+import { describe, test, expect, vi } from 'vitest'
+
+vi.mock('./api', () => ({
+  landingApi: { getPublicLocale: vi.fn(async () => null) },
+}))
+
 import { resolveInitialLang, detectBrowserLang } from './useLandingLocale'
 
 describe('useLandingLocale — resolución de idioma ES/EN sin PII', () => {
