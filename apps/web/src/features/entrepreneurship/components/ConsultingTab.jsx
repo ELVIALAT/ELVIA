@@ -120,7 +120,7 @@ export default function ConsultingTab({ plan, readiness, onGenerate, generating,
 
           <div className="grid grid-cols-1 gap-5">
             {(plan.temas || []).map((tema, idx) => (
-              <div key={idx} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-4">
+              <div key={idx} style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">

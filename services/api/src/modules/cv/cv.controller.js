@@ -497,13 +497,18 @@ const generarInfografiaProyecto = async (req, res, next) => {
     }
 
     // Enriquecer perfil del job_search_profile con campos que se guardan en columnas directas
-    // (salario_esperado, años de experiencia, etc. no fluyen automáticamente al JSONB)
+    // sin sobrescribir valores más específicos capturados en job_search_profile.perfil
+    const jspPerfilActual = profile.job_search_profile.perfil || {};
     const jspEnriquecido = {
       ...profile.job_search_profile,
       perfil: {
-        ...(profile.job_search_profile.perfil || {}),
+        ...jspPerfilActual,
+        ...(profile.ciudad && !jspPerfilActual.ciudad ? { ciudad: profile.ciudad } : {}),
+        ...(profile.pais && !jspPerfilActual.pais ? { pais: profile.pais } : {}),
         ...(profile.salario_esperado ? { salario_esperado: profile.salario_esperado } : {}),
-        ...(profile.experiencia_anos ? { experiencia_anios: profile.experiencia_anos } : {}),
+        ...(profile.experiencia_anos && !jspPerfilActual.anios_experiencia
+          ? { experiencia_anios: profile.experiencia_anos }
+          : {}),
       },
     };
 

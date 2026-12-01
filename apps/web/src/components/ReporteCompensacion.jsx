@@ -1,4 +1,6 @@
 import React from 'react'
+import { calcularCompensacion, formatearDinero, getMonedaSymbol } from '../features/career-project/compensacion'
+import { detectarMoneda, formatearMonto } from '../features/career-project/utils'
 
 const C = {
   navy: '#002650', blue: '#019DF4', slate: '#0f172a', slate2: '#1e293b',
@@ -12,12 +14,12 @@ function Row({ label, value, highlight }) {
   return (
     <div style={{
       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-      padding: '8px 0', borderBottom: `1px solid ${C.hairline}`,
+      padding: '8px 0', borderBottom: `1px solid ${C.hairline}`, gap: 16,
     }}>
       <span style={{ fontSize: 12, color: C.muted, fontFamily: FONT }}>{label}</span>
       <span style={{
         fontSize: 13, fontWeight: 700, color: highlight ? C.emerald : C.slate,
-        fontFamily: FONT,
+        fontFamily: FONT, textAlign: 'right',
       }}>{value || '—'}</span>
     </div>
   )
@@ -25,52 +27,33 @@ function Row({ label, value, highlight }) {
 
 function Section({ title, color, children }) {
   return (
-    <div style={{ marginBottom: 20 }}>
+    <div style={{ marginBottom: 20, breakInside: 'avoid', pageBreakInside: 'avoid' }}>
       <div style={{
         display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10,
         paddingBottom: 6, borderBottom: `2px solid ${color}`,
       }}>
-        <span style={{ fontSize: 13, fontWeight: 800, color: C.slate, fontFamily: FONT, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{title}</span>
+        <span style={{ fontSize: 12, fontWeight: 800, color: C.slate, fontFamily: FONT, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{title}</span>
       </div>
       {children}
     </div>
   )
 }
 
-export default function ReporteCompensacion({ data, nombre, reporteRef }) {
+export default function ReporteCompensacion({ data, nombre, reporteRef, titulo = 'Reporte de Compensación' }) {
   const perfil = data?.perfil || {}
-  const recursos = data?.recursos?.recursos || (Array.isArray(data?.recursos) ? data.recursos : [])
+  const calc = calcularCompensacion(perfil, perfil)
 
-  const salario = perfil.salario_monto || ''
-  const moneda = perfil.moneda || 'MXN'
-  const pais = perfil.pais_prestaciones || ''
-  const prestaciones = perfil.prestaciones || []
-  const prestacionesDetalle = perfil.prestaciones_detalle || {}
-  const expectativa = perfil.expectativa_prestaciones || ''
+  const recursosObj = data?.recursos
+  const recursos = Array.isArray(recursosObj)
+    ? recursosObj
+    : (Array.isArray(recursosObj?.recursos) ? recursosObj.recursos : [])
+  const recursosMoneda = (!Array.isArray(recursosObj) && recursosObj?.moneda)
+    ? recursosObj.moneda
+    : (perfil.pais ? detectarMoneda(perfil.pais) : calc.moneda)
+  const recursosSym = getMonedaSymbol(recursosMoneda)
 
-  // Bonos
-  const bonos = []
-  if (perfil.bono_activo && perfil.bono_tipo) {
-    let desc = perfil.bono_tipo
-    if (perfil.bono_esquema === '%' && perfil.bono_pct) desc += ` — ${perfil.bono_pct}% del salario`
-    else if (perfil.bono_esquema === 'Número de salarios' && perfil.bono_num_salarios) desc += ` — ${perfil.bono_num_salarios} salarios`
-    else if (perfil.bono_monto) desc += ` — ${moneda} ${perfil.bono_monto}`
-    if (perfil.bono_frecuencia) desc += ` (${perfil.bono_frecuencia})`
-    bonos.push(desc)
-  }
-  ;(perfil.bonos_extra || []).forEach(b => {
-    if (b.tipo) {
-      let desc = b.tipo
-      if (b.esquema === '%' && b.pct) desc += ` — ${b.pct}%`
-      else if (b.esquema === 'Número de salarios' && b.num_salarios) desc += ` — ${b.num_salarios} salarios`
-      else if (b.monto) desc += ` — ${moneda} ${b.monto}`
-      if (b.frecuencia) desc += ` (${b.frecuencia})`
-      bonos.push(desc)
-    }
-  })
-
-  // Recursos con costo
-  const recursosActivos = recursos.filter(r => r.tengo && Number(r.costo) > 0)
+  // Recursos activos con costo > 0 (excluyendo ítems b2cOnly legacy)
+  const recursosActivos = recursos.filter((r) => !r.b2cOnly && r.tengo && Number(r.costo) > 0)
   const totalRecursos = recursosActivos.reduce((s, r) => s + (Number(r.costo) || 0), 0)
 
   const fecha = new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -78,7 +61,7 @@ export default function ReporteCompensacion({ data, nombre, reporteRef }) {
   return (
     <div ref={reporteRef} style={{
       fontFamily: FONT, background: C.white, width: '794px', minHeight: '1123px',
-      margin: '0 auto', boxSizing: 'border-box',
+      margin: '0 auto', boxSizing: 'border-box', display: 'flex', flexDirection: 'column',
     }}>
       {/* Header */}
       <div style={{
@@ -95,10 +78,10 @@ export default function ReporteCompensacion({ data, nombre, reporteRef }) {
         </div>
         <div>
           <div style={{ fontSize: 20, fontWeight: 800, color: C.slate, fontFamily: FONT }}>{nombre || 'Ejecutivo'}</div>
-          <div style={{ fontSize: 11, color: C.muted, fontFamily: FONT, marginTop: 2 }}>Reporte de Compensación · {fecha}</div>
+          <div style={{ fontSize: 11, color: C.muted, fontFamily: FONT, marginTop: 2 }}>{titulo} · {fecha}</div>
         </div>
         <img
-          src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA"
+          src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®"
           style={{
             height: 28, width: 'auto', objectFit: 'contain',
             filter: 'brightness(0) saturate(100%) invert(13%) sepia(50%) saturate(700%) hue-rotate(192deg) brightness(90%)',
@@ -106,57 +89,117 @@ export default function ReporteCompensacion({ data, nombre, reporteRef }) {
         />
       </div>
 
-      {/* Body */}
-      <div style={{ padding: '28px 36px' }}>
+      {/* KPI Strip ejecutivo */}
+      {(calc.salarioMensual > 0 || calc.totalAnual > 0 || calc.expectativaMensual > 0) && (
+        <div style={{
+          display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)',
+          background: C.bg, borderBottom: `1px solid ${C.hairline}`,
+        }}>
+          <div style={{ padding: '14px 24px', borderRight: `1px solid ${C.hairline}` }}>
+            <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: C.muted2 }}>Salario Base Mensual</div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: C.navy, marginTop: 4 }}>{calc.salarioMensualTexto || '—'}</div>
+          </div>
+          <div style={{ padding: '14px 24px', borderRight: `1px solid ${C.hairline}`, background: C.emeraldSoft }}>
+            <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: C.emerald }}>Compensación Anual Total</div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: C.emerald, marginTop: 4 }}>{calc.totalAnualTexto || '—'}</div>
+          </div>
+          <div style={{ padding: '14px 24px', background: C.indigoSoft }}>
+            <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: C.indigo }}>Expectativa Mensual Bruta</div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: C.indigo, marginTop: 4 }}>{calc.expectativaMensualTexto || '—'}</div>
+          </div>
+        </div>
+      )}
 
-        {/* Salario */}
-        <Section title="Salario Base" color={C.blue}>
-          <Row label="Monto mensual" value={salario ? `${moneda} ${salario}` : ''} highlight />
-          <Row label="Moneda" value={moneda} />
-          {pais && <Row label="País / Región de prestaciones" value={pais} />}
+      {/* Body */}
+      <div style={{ padding: '24px 36px', flex: 1 }}>
+
+        {/* Salario Base */}
+        <Section title="Salario Base Actual" color={C.blue}>
+          <Row label="Salario bruto mensual" value={calc.salarioMensualTexto} highlight />
+          <Row label="Moneda" value={calc.moneda} />
+          {calc.paisPrestaciones && <Row label="País / Región de prestaciones" value={calc.paisPrestaciones} />}
         </Section>
 
         {/* Prestaciones */}
-        {prestaciones.length > 0 && (
-          <Section title="Prestaciones" color={C.emerald}>
-            {prestaciones.map(p => {
-              const detalle = prestacionesDetalle[p]
-              return (
-                <Row key={p} label={p}
-                  value={detalle ? (typeof detalle === 'object' ? Object.values(detalle).filter(Boolean).join(' · ') : String(detalle)) : 'Incluida'} />
-              )
-            })}
+        {calc.prestacionesItems.length > 0 && (
+          <Section title={`Prestaciones${calc.paisPrestaciones ? ` — ${calc.paisPrestaciones}` : ''}`} color={C.emerald}>
+            {calc.prestacionesItems.map((p) => (
+              <Row key={p.label} label={p.label} value={p.value} />
+            ))}
           </Section>
         )}
 
-        {/* Bonos */}
-        {bonos.length > 0 && (
+        {/* Bonos e Incentivos Variables */}
+        {calc.bonosDescripciones.length > 0 && (
           <Section title="Bonos e Incentivos Variables" color={C.amber}>
-            {bonos.map((b, i) => (
+            {calc.bonosDescripciones.map((b, i) => (
               <div key={i} style={{
                 padding: '8px 12px', marginBottom: 6, borderRadius: 8,
-                background: C.amberSoft, fontSize: 12, color: C.slate, fontFamily: FONT,
+                background: C.amberSoft, fontSize: 12, color: C.slate, fontFamily: FONT, fontWeight: 600,
               }}>{b}</div>
             ))}
           </Section>
         )}
 
-        {/* Otros comentarios */}
-        {expectativa && (
-          <Section title="Comentarios adicionales" color={C.indigo}>
+        {/* Desglose Salario Anualizado Total */}
+        {calc.lineasAnuales.length > 0 && (
+          <Section title="Salario Anualizado Total" color={C.emerald}>
             <div style={{
-              background: C.indigoSoft, borderLeft: `3px solid ${C.indigo}`,
-              borderRadius: 8, padding: '10px 14px',
-              fontSize: 12, color: C.slate2, fontFamily: FONT, lineHeight: 1.6,
-            }}>{expectativa}</div>
+              background: C.emeraldSoft, border: `1px solid ${C.emerald}33`,
+              borderRadius: 12, padding: '12px 16px',
+            }}>
+              {calc.lineasAnuales.map((ln, idx) => (
+                <div key={idx} style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  padding: '5px 0', fontSize: 12, color: C.slate2,
+                }}>
+                  <span>{ln.label}</span>
+                  <span style={{ fontWeight: 700 }}>{formatearDinero(ln.v, calc.moneda)}</span>
+                </div>
+              ))}
+              <div style={{
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                marginTop: 8, paddingTop: 10, borderTop: `2px solid ${C.emerald}44`,
+              }}>
+                <span style={{ fontSize: 13, fontWeight: 800, color: C.navy }}>Total Anual Estimado</span>
+                <span style={{ fontSize: 17, fontWeight: 900, color: C.emerald }}>{calc.totalAnualTexto}</span>
+              </div>
+            </div>
           </Section>
         )}
 
-        {/* Inversión en búsqueda */}
+        {/* Otros Beneficios */}
+        {calc.otrosBeneficios && (
+          <Section title="Otros Beneficios" color={C.blue}>
+            <div style={{
+              background: C.bg, borderLeft: `3px solid ${C.blue}`,
+              borderRadius: 8, padding: '10px 14px',
+              fontSize: 12, color: C.slate2, fontFamily: FONT, lineHeight: 1.6,
+            }}>{calc.otrosBeneficios}</div>
+          </Section>
+        )}
+
+        {/* Expectativa Salarial (Próxima Posición) */}
+        {(calc.expectativaMensual > 0 || calc.expectativaPrestaciones) && (
+          <Section title="Mi Expectativa Salarial (Próxima Posición)" color={C.indigo}>
+            {calc.expectativaMensual > 0 && (
+              <Row label="Expectativa mensual bruta" value={calc.expectativaMensualTexto} highlight />
+            )}
+            {calc.expectativaPrestaciones && (
+              <Row label="Expectativa de prestaciones" value={calc.expectativaPrestaciones} />
+            )}
+          </Section>
+        )}
+
+        {/* Inversión en la búsqueda (moneda propia de Gastos) */}
         {recursosActivos.length > 0 && (
-          <Section title="Inversión en la Búsqueda (mensual)" color={C.muted}>
-            {recursosActivos.map(r => (
-              <Row key={r.id} label={r.nombre || 'Recurso'} value={`${moneda} ${Number(r.costo).toLocaleString()}`} />
+          <Section title={`Inversión en la Búsqueda (mensual · ${recursosMoneda})`} color={C.muted}>
+            {recursosActivos.map((r) => (
+              <Row
+                key={r.id || r.nombre}
+                label={r.nombre || 'Recurso'}
+                value={`${recursosMoneda} ${recursosSym}${formatearMonto(String(Math.round(Number(r.costo))), recursosMoneda)}`}
+              />
             ))}
             <div style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -164,14 +207,16 @@ export default function ReporteCompensacion({ data, nombre, reporteRef }) {
               background: C.bg, fontFamily: FONT,
             }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: C.slate }}>Total mensual estimado</span>
-              <span style={{ fontSize: 14, fontWeight: 800, color: C.navy }}>{moneda} {totalRecursos.toLocaleString()}</span>
+              <span style={{ fontSize: 14, fontWeight: 800, color: C.navy }}>
+                {recursosMoneda} {recursosSym}{formatearMonto(String(Math.round(totalRecursos)), recursosMoneda)}
+              </span>
             </div>
           </Section>
         )}
 
         {/* Disclaimer */}
         <div style={{
-          marginTop: 28, padding: '12px 16px', borderRadius: 10,
+          marginTop: 24, padding: '12px 16px', borderRadius: 10,
           background: '#fff7ed', borderLeft: `3px solid ${C.amber}`,
           fontSize: 10, color: C.muted, fontFamily: FONT, lineHeight: 1.6,
         }}>
@@ -184,8 +229,11 @@ export default function ReporteCompensacion({ data, nombre, reporteRef }) {
         padding: '12px 36px', background: C.navy,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       }}>
-        <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', fontFamily: FONT }}>Reporte de Compensación · Generado con ELVIA®</span>
-        <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style={{ height: 20, width: 'auto', objectFit: 'contain', opacity: 0.7 }} />
+        <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.65)', fontFamily: FONT }}>{titulo} · Generado con ELVIA®</span>
+        <img
+          src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®"
+          style={{ height: 20, width: 'auto', objectFit: 'contain', filter: 'brightness(0) invert(1)', opacity: 0.85 }}
+        />
       </div>
     </div>
   )

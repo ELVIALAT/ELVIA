@@ -2,6 +2,8 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../services/authService'
 import { generarPdf } from '../utils/pdf'
+import { parseMonto, formatearMonto } from '../features/career-project/utils'
+import { getMonedaSymbol } from '../features/career-project/compensacion'
 import { ArrowLeft, DownloadSimple } from '@phosphor-icons/react'
 
 const FONT = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
@@ -44,8 +46,39 @@ const CULTURA_COLORS = [
   { bg: '#fff7ed',     color: '#c2410c' },
 ]
 
-const DIAS_KEYS  = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes']
-const DIAS_SHORT = ['L', 'M', 'X', 'J', 'V']
+const DIAS_GRID = [
+  { short: 'L', aliases: ['lun', 'lunes'] },
+  { short: 'M', aliases: ['mar', 'martes'] },
+  { short: 'X', aliases: ['mie', 'miercoles'] },
+  { short: 'J', aliases: ['jue', 'jueves'] },
+  { short: 'V', aliases: ['vie', 'viernes'] },
+  { short: 'S', aliases: ['sab', 'sabado'] },
+  { short: 'D', aliases: ['dom', 'domingo'] },
+]
+
+const MORNING_SLOTS = ['7am-9am', '9am-11am', '11am-1pm', 'am']
+const AFTERNOON_SLOTS = ['1pm-3pm', '3pm-5pm', '5pm-7pm', '7pm-9pm', 'pm']
+
+const normalizarClaveDia = (str = '') =>
+  String(str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+
+export function mapearRitmoSemanal(bloques = {}) {
+  const entries = Object.entries(bloques || {}).filter(([, active]) => Boolean(active))
+  return DIAS_GRID.map((dia) => {
+    let am = false
+    let pm = false
+    for (const [rawKey] of entries) {
+      const norm = normalizarClaveDia(rawKey)
+      const [diaPart, ...rest] = norm.split('_')
+      const slotPart = rest.join('_')
+      if (!dia.aliases.includes(diaPart)) continue
+      if (MORNING_SLOTS.some((s) => slotPart === s || slotPart.includes(s))) am = true
+      else if (AFTERNOON_SLOTS.some((s) => slotPart === s || slotPart.includes(s))) pm = true
+      else am = true
+    }
+    return { short: dia.short, am, pm }
+  })
+}
 
 function SecTitle({ children, color = C.blue }) {
   return (
@@ -128,14 +161,23 @@ export default function ReporteLaboral() {
   const semana       = jsp.semana           || {}
 
   const nombre       = data?.nombreCandidato || `${perfil.nombre1 || ''} ${perfil.apellido1 || ''}`.trim() || 'Ejecutivo'
-  const cargo        = perfil.nombre_cargo   || data?.cargo    || 'Profesional'
+  const cargoFallback = [
+    Array.isArray(perfil.niveles_cargo) ? perfil.niveles_cargo[0] : '',
+    Array.isArray(perfil.areas) ? perfil.areas[0] : '',
+  ].filter(Boolean).join(' · ')
+  const cargo        = String(perfil.cargo_objetivo || perfil.nombre_cargo || cargoFallback || data?.cargo || 'Profesional').trim()
   const ciudad       = perfil.ciudad         || data?.ciudad   || ''
   const pais         = perfil.pais           || data?.pais     || ''
   const ubicacion    = [ciudad, pais].filter(Boolean).join(', ')
 
-  const hardSkills   = auto.hard_skills  || []
-  const softSkills   = auto.soft_skills  || []
-  const empresas     = auto.top5empresas || []
+  const hardSkills   = Array.isArray(auto.hard_skills) ? auto.hard_skills.filter(Boolean) : []
+  const softSkills   = Array.isArray(auto.soft_skills) ? auto.soft_skills.filter(Boolean) : []
+  const empresasRaw  = Array.isArray(perfil.top5empresas) && perfil.top5empresas.some((e) => String(e || '').trim())
+    ? perfil.top5empresas
+    : (Array.isArray(auto.top5empresas) ? auto.top5empresas : [])
+  const empresas     = empresasRaw.map((e) => String(e || '').trim()).filter(Boolean)
+  const idiomas      = Array.isArray(perfil.idiomas) ? perfil.idiomas.filter((i) => i && i.idioma) : []
+  const nivelEducativo = String(perfil.nivel_educativo || data?.nivel_educativo || '').trim()
 
   const ofertaValor  = oferta.oferta_valor    || ''
   const cultura      = oferta.cultura         || []
@@ -149,14 +191,23 @@ export default function ReporteLaboral() {
 
   const semanaBloques   = semana.bloques || {}
   const totalBloques    = Object.values(semanaBloques).filter(Boolean).length
+  const ritmoSemanal    = mapearRitmoSemanal(semanaBloques)
 
   const rawRecursos     = Array.isArray(recursos) ? recursos : (Array.isArray(recursos.recursos) ? recursos.recursos : [])
-  const recursosActivos = rawRecursos.filter(r => r.tengo).slice(0, 8)
+  const recursosActivos = rawRecursos.filter(r => !r.b2cOnly && r.tengo).slice(0, 8)
 
-  const expAnios     = perfil.experiencia_anios || data?.experiencia_anios || ''
-  const salarioRaw   = perfil.salario_esperado  || data?.salario_esperado  || ''
-  const moneda       = (salarioRaw.trim().split(' ')[1]) || perfil.moneda || ''
-  const salario      = salarioRaw.trim().split(' ')[0] || ''
+  const expAnios     = String(perfil.anios_experiencia || perfil.experiencia_anios || data?.anios_experiencia || data?.experiencia_anios || '').trim()
+  const expUnit      = expAnios && !/año/i.test(expAnios) ? 'años' : ''
+
+  // Priorizar expectativa salarial mensual; fallback a salario_esperado / salario_monto
+  const salarioRaw   = String(perfil.salario_esperado || data?.salario_esperado || '').trim()
+  const [salBasePart, salMonedaPart] = salarioRaw ? salarioRaw.split(/\s+/) : ['', '']
+  const moneda       = perfil.moneda || salMonedaPart || 'MXN'
+  const expectativaRaw = String(perfil.expectativa_salarial_monto || '').trim() || salBasePart || String(perfil.salario_monto || '').trim()
+  const expectativaNum = parseMonto(expectativaRaw, moneda)
+  const expectativaFmt = expectativaNum > 0
+    ? `${getMonedaSymbol(moneda)}${formatearMonto(String(Math.round(expectativaNum)), moneda)}`
+    : ''
   const equipoPersonas = perfil.equipo_personas || data?.equipo_personas || ''
 
   const initials = (() => {
@@ -265,20 +316,20 @@ export default function ReporteLaboral() {
           )}
 
           {/* ── STATS STRIP ───────────────────────────────────────────────────── */}
-          {(expAnios || salario || equipoPersonas || hardSkills.length > 0) && (
+          {(expAnios || expectativaFmt || equipoPersonas || hardSkills.length > 0) && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', background: C.bg, borderBottom: `1px solid ${C.hairline}` }}>
               {[
-                { v: expAnios || '—', unit: expAnios ? 'años' : '', label: 'Experiencia', color: C.navy },
-                { v: salario ? Number(String(salario).replace(/\./g, '').replace(',', '')).toLocaleString('es') : '—', unit: salario ? moneda : '', label: 'Expectativa salarial/mes', color: C.amber },
+                { v: expAnios || '—', unit: expUnit, label: 'Experiencia', color: C.navy },
+                { v: expectativaFmt || '—', unit: expectativaFmt ? moneda : '', label: 'Expectativa salarial/mes', color: C.amber },
                 { v: equipoPersonas ? `+${equipoPersonas}` : hardSkills.length > 0 ? hardSkills.length : '—', unit: '', label: equipoPersonas ? 'Personas lideradas' : 'Hard Skills', color: C.emerald },
                 { v: empresas.length > 0 ? empresas.length : softSkills.length > 0 ? softSkills.length : '—', unit: '', label: empresas.length > 0 ? 'Empresas objetivo' : 'Power Skills', color: C.indigo },
               ].map((s, i) => (
-                <div key={i} style={{ padding: '12px 20px', borderRight: i < 3 ? `1px solid ${C.hairline}` : 'none' }}>
-                  <div style={{ fontSize: 28, fontWeight: 800, color: s.color, letterSpacing: '-0.03em', lineHeight: 1 }}>
+                <div key={i} style={{ padding: '12px 16px', borderRight: i < 3 ? `1px solid ${C.hairline}` : 'none' }}>
+                  <div style={{ fontSize: String(s.v).length > 8 ? 20 : 24, fontWeight: 800, color: s.color, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
                     {s.v}
-                    {s.unit && <span style={{ fontSize: 13, fontWeight: 500, color: C.muted2, marginLeft: 3 }}>{s.unit}</span>}
+                    {s.unit && <span style={{ fontSize: 11, fontWeight: 600, color: C.muted2, marginLeft: 4 }}>{s.unit}</span>}
                   </div>
-                  <div style={{ fontSize: 9, color: C.muted2, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.12em', marginTop: 2 }}>{s.label}</div>
+                  <div style={{ fontSize: 9, color: C.muted2, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.1em', marginTop: 4 }}>{s.label}</div>
                 </div>
               ))}
             </div>
@@ -392,23 +443,59 @@ export default function ReporteLaboral() {
                 </div>
               )}
 
+              {/* NIVEL EDUCATIVO */}
+              {nivelEducativo && (
+                <div>
+                  <SecTitle color={C.navy}>Nivel educativo</SecTitle>
+                  <div style={{
+                    background: C.white, borderRadius: 8, padding: '8px 10px',
+                    border: `1px solid ${C.hairline}`, fontSize: 12, fontWeight: 700, color: C.slate,
+                  }}>
+                    {nivelEducativo}
+                  </div>
+                </div>
+              )}
+
+              {/* IDIOMAS */}
+              {idiomas.length > 0 && (
+                <div>
+                  <SecTitle color={C.navy}>Idiomas</SecTitle>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {idiomas.map((idObj, i) => (
+                      <div key={i} style={{
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        background: C.white, borderRadius: 8, padding: '6px 10px',
+                        border: `1px solid ${C.hairline}`, fontSize: 11, color: C.slate,
+                      }}>
+                        <span style={{ fontWeight: 600 }}>{idObj.idioma}</span>
+                        {idObj.nivel && (
+                          <span style={{
+                            fontSize: 9, fontWeight: 800, color: C.indigo,
+                            background: C.indigoSoft, padding: '2px 6px', borderRadius: 10,
+                          }}>{idObj.nivel}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* RITMO SEMANAL */}
               {totalBloques > 0 && (
                 <div>
                   <SecTitle color={C.navy}>Ritmo semanal</SecTitle>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 3, marginBottom: 6 }}>
-                    {DIAS_SHORT.map((day, di) => {
-                      const key = DIAS_KEYS[di]
-                      const amOn = !!semanaBloques[`${key}_am`]
-                      const pmOn = !!semanaBloques[`${key}_pm`]
-                      return (
-                        <div key={di} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <div style={{ textAlign: 'center', fontSize: 8, fontWeight: 700, color: C.muted2, letterSpacing: '0.1em', marginBottom: 1 }}>{day}</div>
-                          <div style={{ height: 18, borderRadius: 3, background: amOn ? C.blue : C.hairline }} />
-                          <div style={{ height: 18, borderRadius: 3, background: pmOn ? `${C.blue}88` : C.hairline }} />
-                        </div>
-                      )
-                    })}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3, marginBottom: 6 }}>
+                    {ritmoSemanal.map((day, di) => (
+                      <div key={di} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <div style={{ textAlign: 'center', fontSize: 8, fontWeight: 700, color: C.muted2, letterSpacing: '0.05em', marginBottom: 1 }}>{day.short}</div>
+                        <div title={`${day.short} Mañana`} style={{ height: 16, borderRadius: 3, background: day.am ? C.blue : C.hairline }} />
+                        <div title={`${day.short} Tarde/Noche`} style={{ height: 16, borderRadius: 3, background: day.pm ? C.navy : C.hairline }} />
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: C.muted2, marginBottom: 4 }}>
+                    <span>■ Mañana</span>
+                    <span>■ Tarde/Noche</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: C.muted }}>
                     <span><b style={{ color: C.slate, fontSize: 13 }}>{totalBloques}</b> bloques</span>

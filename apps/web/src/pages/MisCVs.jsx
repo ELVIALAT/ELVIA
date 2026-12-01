@@ -10,9 +10,53 @@ import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
 import LinkedinReportePDF from '../components/LinkedinReportePDF'
 import ReporteCompensacion from '../components/ReporteCompensacion'
+import ReporteEntrevistaPDF from '../components/ReporteEntrevistaPDF'
 import BotonesDescarga from '../components/cv/BotonesDescarga'
 import InfoVacante from '../components/cv/InfoVacante'
-import { FilePdf, LinkedinLogo, Eye, X } from '@phosphor-icons/react'
+import { mergeCompensacionData } from '../features/career-project/compensacion'
+import { FilePdf, LinkedinLogo, Eye, X, DownloadSimple } from '@phosphor-icons/react'
+
+const esDivisorCv       = (l) => /^[─━—\-]{3,}/.test(l)
+const esHeaderSeccionCv = (l) => l.length > 3 && /^[A-ZÁÉÍÓÚÜÑ0-9\s&\/:\-]+$/.test(l) && /[A-ZÁÉÍÓÚÜÑ]{3,}/.test(l) && !/^\s*[•\-]/.test(l)
+const esBulletCv        = (l) => /^\s*[•\-]/.test(l)
+const esLineaExpCv      = (l) => /^.{3,}(—|-).+\|.+\|.+/.test(l)
+
+function HarvardCvPreview({ contenido }) {
+  const lineas = String(contenido || '').split('\n')
+  let headerIdx = 0
+  return (
+    <div className="font-serif text-slate-900 space-y-1 text-[13.5px] leading-relaxed">
+      {lineas.map((raw, i) => {
+        const l = raw.trim()
+        if (!l) return <div key={i} className="h-2" />
+        if (esDivisorCv(l)) return <hr key={i} className="border-slate-300 my-2" />
+        if (headerIdx === 0) {
+          headerIdx++
+          return <h3 key={i} className="text-center text-xl font-bold tracking-wide text-slate-900">{l}</h3>
+        }
+        if (headerIdx === 1) {
+          headerIdx++
+          return <p key={i} className="text-center text-xs text-slate-600 pb-2 border-b border-slate-300 mb-3">{l}</p>
+        }
+        if (esHeaderSeccionCv(l)) {
+          return <h4 key={i} className="text-xs font-bold uppercase tracking-widest text-slate-900 border-b border-slate-300 pt-3 pb-0.5 mb-1">{l}</h4>
+        }
+        if (esBulletCv(l)) {
+          return (
+            <div key={i} className="flex items-start gap-2 pl-3">
+              <span className="text-slate-700 shrink-0">•</span>
+              <span>{l.replace(/^\s*[•\-]\s*/, '')}</span>
+            </div>
+          )
+        }
+        if (esLineaExpCv(l)) {
+          return <p key={i} className="font-bold text-slate-900 pt-1">{l}</p>
+        }
+        return <p key={i} className="text-slate-800">{l}</p>
+      })}
+    </div>
+  )
+}
 
 const extraerNombre = (contenido) => {
   if (!contenido) return 'CV sin nombre'
@@ -44,7 +88,7 @@ const parsearJobKey = (key = '') => {
 
 export default function MisCVs() {
   const { user, loading: authLoading } = useAuth()
-  const { featuresDesbloqueadas } = useProfile()
+  const { featuresDesbloqueadas, perfil, jpData } = useProfile()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
@@ -65,14 +109,20 @@ export default function MisCVs() {
   const [filtroCompatibilidad, setFiltroCompatibilidad] = useState('todos')
   const [seleccionados, setSeleccionados]   = useState(new Set())
   const [vistaPrevia, setVistaPrevia]       = useState(null)
+  const [vistaPreviaReporte, setVistaPreviaReporte] = useState(null)
 
-  // Cerrar modal de vista previa con tecla Escape
+  // Cerrar modales de vista previa con tecla Escape
   useEffect(() => {
-    if (!vistaPrevia) return
-    const onKeyDown = (e) => { if (e.key === 'Escape') setVistaPrevia(null) }
+    if (!vistaPrevia && !vistaPreviaReporte) return
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setVistaPrevia(null)
+        setVistaPreviaReporte(null)
+      }
+    }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [vistaPrevia])
+  }, [vistaPrevia, vistaPreviaReporte])
 
   if (authLoading) return null
 
@@ -187,29 +237,27 @@ export default function MisCVs() {
     }
   }
 
+  const buildCompensacionPayload = (item) => {
+    let savedPayload = {}
+    try {
+      savedPayload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {})
+    } catch { /* usa vacío */ }
+    // Enriquecer reportes anteriores con perfil/jpData actual para que nunca falten prestaciones, anualizado ni moneda de gastos
+    const mergedLive = mergeCompensacionData(perfil || {}, jpData || {})
+    const savedPerfil = savedPayload?.perfil || {}
+    const tienePrestacionesSaved = Array.isArray(savedPerfil.prestaciones) && savedPerfil.prestaciones.length > 0
+    return {
+      perfil: tienePrestacionesSaved ? { ...mergedLive.perfil, ...savedPerfil } : mergedLive.perfil,
+      recursos: savedPayload?.recursos?.recursos?.length ? savedPayload.recursos : mergedLive.recursos,
+    }
+  }
+
+  const nombreUsuarioReporte = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || 'Ejecutivo'
+
   const descargarReporteCompPDF = async (item) => {
     try {
-      // Si tenemos el PDF pre-generado en base64, usarlo directamente
       const meta = item.metadata || {}
-      if (meta.pdf_base64) {
-        const byteChars = atob(meta.pdf_base64)
-        const byteArr = new Uint8Array(byteChars.length)
-        for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i)
-        const blob = new Blob([byteArr], { type: 'application/pdf' })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = meta.filename || 'Reporte de Compensacion.pdf'
-        a.click()
-        URL.revokeObjectURL(url)
-        return
-      }
-
-      // Fallback: regenerar con html2pdf (vía helper)
-      let payload = {}
-      try {
-        payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {})
-      } catch { /* usa vacío */ }
+      const payload = buildCompensacionPayload(item)
 
       const contenedor = document.createElement('div')
       contenedor.style.position = 'fixed'
@@ -218,25 +266,69 @@ export default function MisCVs() {
       document.body.appendChild(contenedor)
 
       const root = createRoot(contenedor)
-      await new Promise(resolve => {
-        root.render(
-          <ReporteCompensacion
-            data={payload}
-            nombre={meta.nombre || 'Ejecutivo'}
-          />
-        )
-        setTimeout(resolve, 400)
-      })
+      try {
+        await new Promise(resolve => {
+          root.render(
+            <ReporteCompensacion
+              data={payload}
+              nombre={meta.nombre || nombreUsuarioReporte}
+            />
+          )
+          setTimeout(resolve, 400)
+        })
 
-      await generarPdf(contenedor.firstChild, {
-        filename: meta.filename || 'Reporte de Compensacion.pdf',
-        margin: 0, quality: 0.98, format: [794, 1123], unit: 'px',
-      })
-
-      root.unmount()
-      document.body.removeChild(contenedor)
+        await generarPdf(contenedor.firstChild, {
+          filename: meta.filename || 'Reporte de Compensacion.pdf',
+          margin: 0, quality: 0.98, format: [794, 1123], unit: 'px',
+        })
+      } finally {
+        root.unmount()
+        if (contenedor.parentNode) document.body.removeChild(contenedor)
+      }
     } catch (err) {
       console.error('[descargarReporteCompPDF]', err)
+      alert('No se pudo generar el PDF. Intenta de nuevo.')
+    }
+  }
+
+  const descargarEntrevistaPDF = async (item) => {
+    try {
+      const meta = item.metadata || {}
+      let payload = {}
+      try {
+        payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {})
+      } catch { /* usa vacío */ }
+      const nombreArchivo = (meta.filename || `Entrevista ${meta.cargo || ''}`).replace(/\.pdf$/i, '')
+
+      const contenedor = document.createElement('div')
+      contenedor.style.position = 'fixed'
+      contenedor.style.left = '-9999px'
+      contenedor.style.top = '0'
+      document.body.appendChild(contenedor)
+
+      const root = createRoot(contenedor)
+      try {
+        await new Promise(resolve => {
+          root.render(
+            <ReporteEntrevistaPDF
+              payload={payload}
+              metadata={meta}
+              nombre={nombreUsuarioReporte}
+            />
+          )
+          setTimeout(resolve, 400)
+        })
+
+        await generarPdf(contenedor.firstChild, {
+          filename: `${nombreArchivo}.pdf`,
+          margin: 0, quality: 0.96, format: [794, 1123], unit: 'px',
+        })
+      } finally {
+        root.unmount()
+        if (contenedor.parentNode) document.body.removeChild(contenedor)
+      }
+    } catch (err) {
+      console.error('[descargarEntrevistaPDF]', err)
       alert('No se pudo generar el PDF. Intenta de nuevo.')
     }
   }
@@ -433,6 +525,35 @@ export default function MisCVs() {
                               {formatFecha(item.created_at)}
                             </p>
                           </div>
+                          {!item.expirado && (
+                            <div className="flex items-center gap-2 flex-wrap shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  let payload = {}
+                                  try { payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {}) } catch { /* vacío */ }
+                                  setVistaPreviaReporte({
+                                    tipo: 'entrevista',
+                                    titulo: meta.filename || `Entrevista ${meta.cargo || ''}`,
+                                    item,
+                                    payload,
+                                  })
+                                }}
+                                className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 rounded-xl transition-colors"
+                              >
+                                <Eye size={15} weight="bold" />
+                                Ver reporte
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => descargarEntrevistaPDF(item)}
+                                className="px-5 py-2.5 text-xs font-bold text-white bg-primary hover:bg-primary/90 rounded-xl inline-flex items-center justify-center gap-1.5 transition-all shadow-sm"
+                              >
+                                <DownloadSimple size={15} weight="bold" />
+                                Descargar PDF
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )
                     })}
@@ -474,10 +595,29 @@ export default function MisCVs() {
                               {formatFecha(item.created_at)}
                             </p>
                           </div>
-                          <button onClick={() => descargarLinkedinPDF(item)}
-                            className="px-6 py-2.5 text-sm font-bold text-white bg-[#0077B5] hover:bg-[#005e8d] rounded-xl flex items-center justify-center min-w-[160px] transition-all shadow-lg shadow-blue-100">
-                            Descargar PDF
-                          </button>
+                          <div className="flex items-center gap-2 flex-wrap shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                let payload = {}
+                                try { payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {}) } catch { /* vacío */ }
+                                setVistaPreviaReporte({
+                                  tipo: 'linkedin',
+                                  titulo: (meta.filename || 'Informe LinkedIn').replace(/_/g, ' ').replace(/\.pdf$/i, ''),
+                                  item,
+                                  payload,
+                                })
+                              }}
+                              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#0077B5] bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-xl transition-colors"
+                            >
+                              <Eye size={15} weight="bold" />
+                              Vista previa
+                            </button>
+                            <button onClick={() => descargarLinkedinPDF(item)}
+                              className="px-6 py-2.5 text-sm font-bold text-white bg-[#0077B5] hover:bg-[#005e8d] rounded-xl flex items-center justify-center min-w-[160px] transition-all shadow-lg shadow-blue-100">
+                              Descargar PDF
+                            </button>
+                          </div>
                         </div>
                       )
                     })}
@@ -543,11 +683,26 @@ export default function MisCVs() {
                               {formatFecha(item.created_at)}
                             </p>
                           </div>
-                          <button onClick={() => descargarReporteCompPDF(item)}
-                            className="px-6 py-2.5 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl flex items-center justify-center gap-2 min-w-[160px] transition-all shadow-sm">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                            Descargar PDF
-                          </button>
+                          <div className="flex items-center gap-2 flex-wrap shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setVistaPreviaReporte({
+                                tipo: 'compensacion',
+                                titulo: meta.filename || 'Reporte de Compensación',
+                                item,
+                                payload: buildCompensacionPayload(item),
+                              })}
+                              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-xl transition-colors"
+                            >
+                              <Eye size={15} weight="bold" />
+                              Vista previa
+                            </button>
+                            <button onClick={() => descargarReporteCompPDF(item)}
+                              className="px-6 py-2.5 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl flex items-center justify-center gap-2 min-w-[160px] transition-all shadow-sm">
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                              Descargar PDF
+                            </button>
+                          </div>
                         </div>
                       )
                     })}
@@ -852,10 +1007,12 @@ export default function MisCVs() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 bg-slate-50/40">
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs">
-                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-800">
-                  {vistaPrevia.contenido || 'Sin contenido disponible para vista previa.'}
-                </pre>
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 shadow-xs">
+                {vistaPrevia.contenido ? (
+                  <HarvardCvPreview contenido={vistaPrevia.contenido} />
+                ) : (
+                  <p className="text-sm text-slate-400">Sin contenido disponible para vista previa.</p>
+                )}
               </div>
             </div>
 
@@ -874,6 +1031,81 @@ export default function MisCVs() {
                 soloSiOptimizado={vistaPrevia.soloSiOptimizado}
                 score={vistaPrevia.score ?? null}
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de vista previa visual de Reportes (Compensación / Entrevista / LinkedIn) */}
+      {vistaPreviaReporte && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Vista previa de ${vistaPreviaReporte.titulo}`}
+          onClick={() => setVistaPreviaReporte(null)}
+          className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+          >
+            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-100 bg-slate-50/80">
+              <h2 className="text-base font-extrabold text-slate-900 truncate">{vistaPreviaReporte.titulo}</h2>
+              <button
+                type="button"
+                onClick={() => setVistaPreviaReporte(null)}
+                aria-label="Cerrar vista previa del reporte"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors shrink-0"
+              >
+                <X size={18} weight="bold" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-100/80">
+              <div className="mx-auto w-fit shadow-lg rounded-lg overflow-hidden bg-white">
+                {vistaPreviaReporte.tipo === 'compensacion' && (
+                  <ReporteCompensacion
+                    data={vistaPreviaReporte.payload}
+                    nombre={vistaPreviaReporte.item?.metadata?.nombre || nombreUsuarioReporte}
+                  />
+                )}
+                {vistaPreviaReporte.tipo === 'entrevista' && (
+                  <ReporteEntrevistaPDF
+                    payload={vistaPreviaReporte.payload}
+                    metadata={vistaPreviaReporte.item?.metadata || {}}
+                    nombre={nombreUsuarioReporte}
+                  />
+                )}
+                {vistaPreviaReporte.tipo === 'linkedin' && (
+                  <LinkedinReportePDF
+                    analisis={vistaPreviaReporte.payload?.analisis || vistaPreviaReporte.payload}
+                    editables={vistaPreviaReporte.payload?.editables || {}}
+                    original={vistaPreviaReporte.payload?.original || {}}
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-100 bg-white">
+              <button
+                type="button"
+                onClick={() => setVistaPreviaReporte(null)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg"
+              >
+                Cerrar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (vistaPreviaReporte.tipo === 'compensacion') descargarReporteCompPDF(vistaPreviaReporte.item)
+                  else if (vistaPreviaReporte.tipo === 'entrevista') descargarEntrevistaPDF(vistaPreviaReporte.item)
+                  else if (vistaPreviaReporte.tipo === 'linkedin') descargarLinkedinPDF(vistaPreviaReporte.item)
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-all shadow-sm"
+              >
+                <DownloadSimple size={15} weight="bold" />
+                Descargar PDF
+              </button>
             </div>
           </div>
         </div>

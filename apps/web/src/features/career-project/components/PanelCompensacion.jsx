@@ -3,6 +3,7 @@
 import { CheckCircle, SpinnerGap } from '@phosphor-icons/react'
 import { MEXICO_DETALLE, MONEDAS_LIST, MONEDAS_US, PAISES_LATAM } from '../constants'
 import { detectarMoneda, formatearMonto, getPrestaciones, parseMonto, soloNumericos } from '../utils'
+import { calcularCompensacion } from '../compensacion'
 import HelpBadge from '../../../components/common/HelpBadge'
 
 export default function PanelCompensacion({ d, justSaved, lp, onSavePerfilLocal, saving, setLP }) {
@@ -350,60 +351,26 @@ export default function PanelCompensacion({ d, justSaved, lp, onSavePerfilLocal,
             </div>
           </div>
 
-          {/* ── Salario Anualizado ── */}
+          {/* ── Salario Anualizado (motor compartido con ReporteCompensacion) ── */}
           {(()=>{
-            const salarioNum = parseMonto(lp.salario_monto, lp.moneda)
-            if (!salarioNum) return null
-            const diasVac = parseInt(lp.prestaciones_detalle['Días de vacaciones']||d.dias_vacaciones||'12')||12
-            const diasAg = lp.prestaciones.includes('Aguinaldo') ? parseFloat(lp.prestaciones_detalle['Aguinaldo']||'30')||30 : 0
-            const primaPct = lp.prestaciones.includes('Prima vacacional') ? parseFloat(lp.prestaciones_detalle['Prima vacacional']||'25')||25 : 0
-            const valesDes = lp.prestaciones.includes('Vales de despensa') ? parseMonto(lp.prestaciones_detalle['Vales de despensa']||'', lp.moneda) : 0
-            const valesGas = lp.prestaciones.includes('Vales de gasolina') ? parseMonto(lp.prestaciones_detalle['Vales de gasolina']||'', lp.moneda) : 0
-            const valesOtr = lp.prestaciones.includes('Otros vales') ? parseMonto(lp.prestaciones_detalle['Otros vales']||'', lp.moneda) : 0
-            const fondoMonto = parseMonto(lp.fondo_ahorro_monto||'', lp.moneda)
-            const carAl = lp.prestaciones.includes('Car allowance') ? parseMonto(lp.prestaciones_detalle['Car allowance']||'', lp.moneda) : 0
-            const ptu = lp.prestaciones.includes('PTU') ? parseMonto(lp.prestaciones_detalle['PTU']||'', lp.moneda) : 0
-            const aguinaldoCalc = diasAg > 0 ? Math.round(salarioNum/30*diasAg) : 0
-            const primaCalc = primaPct > 0 ? Math.round(salarioNum/30*diasVac*(primaPct/100)) : 0
-            const bonosExtra = Array.isArray(lp.bonos_extra) ? lp.bonos_extra : []
-            const todosB = [...(lp.bono_activo?[{tipo:lp.bono_tipo,esquema:lp.bono_esquema,frecuencia:lp.bono_frecuencia,pct:lp.bono_pct,num_salarios:lp.bono_num_salarios,monto:lp.bono_monto,variable_monto:lp.variable_monto}]:[]), ...bonosExtra]
-            const bonosAnual = todosB.reduce(function(sum, b){
-              if (b.tipo==='Variable mensual') return sum + parseMonto(b.variable_monto||'', lp.moneda)*12
-              const mC={'Mensual':1,'Trimestral':3,'Semestral':6,'Anual':12}[b.frecuencia]||1
-              const mA={'Mensual':12,'Trimestral':4,'Semestral':2,'Anual':1}[b.frecuencia]||1
-              const c = b.esquema==='%'&&b.pct&&b.frecuencia ? salarioNum*mC*(parseFloat(b.pct)/100)
-                : b.esquema==='Número de salarios'&&b.num_salarios ? parseFloat(b.num_salarios)*salarioNum : null
-              return c!==null ? sum+c*mA : sum+parseMonto(b.monto||'', lp.moneda)
-            }, 0)
-            const lineas = [
-              {label:'Salario mensual × 12', v:salarioNum*12},
-              ...(aguinaldoCalc>0?[{label:'Aguinaldo',v:aguinaldoCalc}]:[]),
-              ...(primaCalc>0?[{label:'Prima vacacional',v:primaCalc}]:[]),
-              ...(valesDes>0?[{label:'Vales de despensa × 12',v:valesDes*12}]:[]),
-              ...(valesGas>0?[{label:'Vales de gasolina × 12',v:valesGas*12}]:[]),
-              ...(valesOtr>0?[{label:'Otros vales × 12',v:valesOtr*12}]:[]),
-              ...(fondoMonto>0?[{label:'Fondo de ahorro',v:fondoMonto}]:[]),
-              ...(carAl>0?[{label:'Car allowance × 12',v:carAl*12}]:[]),
-              ...(bonosAnual>0?[{label:'Bonos / Variables',v:Math.round(bonosAnual)}]:[]),
-              ...(ptu>0?[{label:'PTU',v:ptu}]:[]),
-            ]
-            const total = lineas.reduce(function(s,l){ return s+l.v }, 0)
+            const calc = calcularCompensacion(lp, d)
+            if (!calc.salarioMensual) return null
             return (
               <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200">
                 <div className="text-xs font-black text-emerald-700 uppercase tracking-widest mb-4">Salario Anualizado Total</div>
                 <div className="space-y-1.5 mb-4">
-                  {lineas.map(function(ln, i){
+                  {calc.lineasAnuales.map(function(ln, i){
                     return (
                       <div key={i} className="flex items-center justify-between text-xs">
                         <span className="text-slate-600">{ln.label}</span>
-                        <span className="font-semibold text-slate-700">{lp.moneda} {formatearMonto(String(Math.round(ln.v)), lp.moneda)}</span>
+                        <span className="font-semibold text-slate-700">{calc.moneda} {formatearMonto(String(Math.round(ln.v)), calc.moneda)}</span>
                       </div>
                     )
                   })}
                 </div>
                 <div className="flex items-center justify-between pt-3 border-t border-emerald-200">
                   <span className="text-sm font-black text-emerald-800">Total Anual</span>
-                  <span className="text-xl font-black text-emerald-700">{lp.moneda} {formatearMonto(String(Math.round(total)), lp.moneda)}</span>
+                  <span className="text-xl font-black text-emerald-700">{calc.totalAnualTexto}</span>
                 </div>
               </div>
             )

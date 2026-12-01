@@ -121,9 +121,9 @@ export default function FractionalTab({
           </div>
 
           {/* 3 Paquetes */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
             {(offer.paquetes || []).map((pkg, idx) => (
-              <div key={idx} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3">
+              <div key={idx} style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">
                     {pkg.dedicacion}
@@ -150,12 +150,13 @@ export default function FractionalTab({
           </div>
 
           {/* Pitch + LinkedIn */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
             <div className="rounded-xl border border-slate-200 p-4 bg-white">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-700">Pitch de 60 segundos</p>
                 <button
                   type="button"
+                  data-html2canvas-ignore="true"
                   onClick={() => copyText('pitch', offer.pitch_60s)}
                   className="text-xs font-semibold text-indigo-600 hover:underline inline-flex items-center gap-1"
                 >
@@ -169,6 +170,7 @@ export default function FractionalTab({
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-700">Mensaje de prospección LinkedIn®</p>
                 <button
                   type="button"
+                  data-html2canvas-ignore="true"
                   onClick={() => copyText('linkedin', offer.mensaje_linkedin)}
                   className="text-xs font-semibold text-indigo-600 hover:underline inline-flex items-center gap-1"
                 >

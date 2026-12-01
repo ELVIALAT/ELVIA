@@ -3,7 +3,7 @@ const { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle, Underl
 
 // Detectores de tipo de línea (mismo criterio que pdfService)
 const esDivisor        = (l) => /^[─━—\-]{3,}/.test(l);
-const esHeaderSeccion  = (l) => l.length > 3 && /^[A-ZÁÉÍÓÚÜÑ\s]+$/.test(l) && !/^\s*[•\-]/.test(l);
+const esHeaderSeccion  = (l) => l.length > 3 && /^[A-ZÁÉÍÓÚÜÑ0-9\s&\/:\-]+$/.test(l) && /[A-ZÁÉÍÓÚÜÑ]{3,}/.test(l) && !/^\s*[•\-]/.test(l);
 const esBullet         = (l) => /^\s*[•\-]/.test(l);
 // Línea de cabecera de experiencia: "Empresa — Cargo | Ciudad | Fecha" o "Empresa - Cargo | ..."
 const esLineaExp       = (l) => /^.{3,}(—|-).+\|.+\|.+/.test(l);
