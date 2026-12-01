@@ -1,37 +1,90 @@
-// interview.tts — voz premium del entrevistador vía OpenAI TTS.
-// Reemplaza speechSynthesis del browser (robótico) por una voz natural.
-// Costo ~$0.015/1K chars (~$0.90/h de habla). Degrada si falta la API key.
+// interview.tts — voz natural del entrevistador ELVIA®.
+// Prioridad de proveedores:
+//   1. Google Cloud Text-to-Speech (Chirp 3: HD) si GOOGLE_TTS_API_KEY está configurada
+//      (1M chars/mes gratis ≈ ~600 entrevistas/mes a $0; voces femeninas LATAM ultra-naturales).
+//   2. OpenAI TTS si OPENAI_API_KEY está configurada.
+//   3. Sin claves (o fallo de red/cuota) → lanza TTS_DISABLED y el controlador degrada a 503
+//      para que el navegador use voz femenina local sin interrumpir la entrevista.
 const OpenAI = require('openai');
 
-let _client = null, _init = false;
-function getClient() {
-  if (_init) return _client;
-  _init = true;
+const GOOGLE_TTS_ENDPOINT = 'https://texttospeech.googleapis.com/v1/text:synthesize';
+const GOOGLE_DEFAULT_VOICE = 'es-US-Chirp3-HD-Aoede';
+
+// Mapeo de alias de voz de frontend hacia voces femeninas LATAM de Google Chirp 3 HD.
+const GOOGLE_VOICE_MAP = {
+  nova:    'es-US-Chirp3-HD-Aoede',
+  shimmer: 'es-US-Chirp3-HD-Leda',
+  alloy:   'es-US-Chirp3-HD-Kore',
+  fable:   'es-US-Chirp3-HD-Kore',
+  onyx:    'es-US-Chirp3-HD-Aoede',
+  echo:    'es-US-Chirp3-HD-Aoede',
+};
+
+let _openaiClient = null;
+let _openaiInit = false;
+
+function getOpenAIClient() {
+  if (_openaiInit) return _openaiClient;
+  _openaiInit = true;
   const key = process.env.OPENAI_API_KEY;
-  if (!key) { console.error('[interview.tts] OPENAI_API_KEY no configurada — TTS premium deshabilitado'); return null; }
-  try { _client = new OpenAI({ apiKey: key }); }
-  catch (err) { console.error('[interview.tts] init:', err.message); }
-  return _client;
+  if (!key) return null;
+  try { _openaiClient = new OpenAI({ apiKey: key }); }
+  catch (err) { console.error('[interview.tts] openai init:', err.message); }
+  return _openaiClient;
 }
 
-// Voz por defecto del entrevistador. 'onyx' (masculina seria) / 'nova' (femenina cálida).
-const DEFAULT_VOICE = process.env.INTERVIEW_TTS_VOICE || 'onyx';
+// Voz por defecto de ELVIA® (femenina cálida).
+const DEFAULT_VOICE = process.env.INTERVIEW_TTS_VOICE || 'nova';
 const ALLOWED_VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
 const MAX_CHARS = 4000; // tope de seguridad por request
 
-class TtsError extends Error { constructor(m, code) { super(m); this.code = code; } }
+class TtsError extends Error {
+  constructor(m, code) {
+    super(m);
+    this.code = code;
+  }
+}
 
-// Genera audio (mp3) del texto. Devuelve un Buffer.
-async function synthesize(text, voice = DEFAULT_VOICE) {
-  const client = getClient();
-  if (!client) throw new TtsError('Servicio de voz no disponible', 'TTS_DISABLED');
+function resolveGoogleVoice(voiceAlias) {
+  const envOverride = (process.env.GOOGLE_TTS_VOICE || '').trim();
+  const name = envOverride || GOOGLE_VOICE_MAP[voiceAlias] || GOOGLE_DEFAULT_VOICE;
+  const parts = name.split('-');
+  const languageCode = parts.length >= 2 ? `${parts[0]}-${parts[1]}` : 'es-US';
+  return { name, languageCode };
+}
 
-  const safeText = String(text || '').trim().slice(0, MAX_CHARS);
-  if (!safeText) throw new TtsError('Texto vacío', 'EMPTY');
-  const safeVoice = ALLOWED_VOICES.includes(voice) ? voice : DEFAULT_VOICE;
+async function synthesizeGoogle(safeText, voiceAlias, apiKey) {
+  const { name, languageCode } = resolveGoogleVoice(voiceAlias);
+  const res = await fetch(GOOGLE_TTS_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Goog-Api-Key': apiKey,
+    },
+    body: JSON.stringify({
+      input: { text: safeText },
+      voice: { languageCode, name },
+      audioConfig: { audioEncoding: 'MP3' },
+    }),
+    signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined,
+  });
 
+  if (!res.ok) {
+    const err = new TtsError(`Google TTS respondió HTTP ${res.status}`, 'GOOGLE_TTS_ERROR');
+    err.status = res.status;
+    throw err;
+  }
+
+  const data = await res.json();
+  if (!data?.audioContent) {
+    throw new TtsError('Google TTS no devolvió audioContent', 'GOOGLE_TTS_EMPTY');
+  }
+  return Buffer.from(data.audioContent, 'base64');
+}
+
+async function synthesizeOpenAI(safeText, safeVoice, client) {
   const response = await client.audio.speech.create({
-    model: 'tts-1',          // tts-1 (rápido/barato) vs tts-1-hd (más caro)
+    model: 'tts-1',
     voice: safeVoice,
     input: safeText,
     response_format: 'mp3',
@@ -40,4 +93,37 @@ async function synthesize(text, voice = DEFAULT_VOICE) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-module.exports = { synthesize, TtsError, ALLOWED_VOICES, DEFAULT_VOICE };
+// Genera audio (mp3) del texto. Devuelve un Buffer.
+async function synthesize(text, voice = DEFAULT_VOICE) {
+  const safeText = String(text || '').trim().slice(0, MAX_CHARS);
+  if (!safeText) throw new TtsError('Texto vacío', 'EMPTY');
+  const safeVoice = ALLOWED_VOICES.includes(voice) ? voice : DEFAULT_VOICE;
+
+  const googleKey = (process.env.GOOGLE_TTS_API_KEY || '').trim();
+  const openaiClient = getOpenAIClient();
+
+  if (!googleKey && !openaiClient) {
+    throw new TtsError('Servicio de voz no disponible', 'TTS_DISABLED');
+  }
+
+  if (googleKey) {
+    try {
+      return await synthesizeGoogle(safeText, safeVoice, googleKey);
+    } catch (err) {
+      if (!openaiClient) throw err;
+      console.warn('[interview.tts] Google TTS falló, intentando respaldo OpenAI:', err.status || err.code || err.message);
+    }
+  }
+
+  return synthesizeOpenAI(safeText, safeVoice, openaiClient);
+}
+
+module.exports = {
+  synthesize,
+  resolveGoogleVoice,
+  TtsError,
+  ALLOWED_VOICES,
+  DEFAULT_VOICE,
+  GOOGLE_DEFAULT_VOICE,
+  GOOGLE_VOICE_MAP,
+};
