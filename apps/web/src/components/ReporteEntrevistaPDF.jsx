@@ -1,4 +1,5 @@
 import React from 'react'
+import { SIMULACION_DISCLAIMER } from '../features/interview/constants'
 
 const C = {
   navy: '#002650', blue: '#019DF4', slate: '#0f172a', slate2: '#1e293b',
@@ -173,10 +174,31 @@ export default function ReporteEntrevistaPDF({ payload = {}, metadata = {}, nomb
                 {d.comentario && (
                   <p style={{ fontSize: 11, color: C.muted, margin: '6px 0 0', lineHeight: 1.5 }}>{d.comentario}</p>
                 )}
+                {d.referencia_cv && (
+                  <div style={{
+                    marginTop: 8, padding: '8px 10px', borderRadius: 6,
+                    background: '#f0f9ff', border: '1px solid #bae6fd',
+                  }}>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: '#0369a1', marginBottom: 3 }}>
+                      Experiencia de tu CV que pudiste mencionar aquí:
+                    </div>
+                    <div style={{ fontSize: 10.5, color: '#0c4a6e', lineHeight: 1.45 }}>{d.referencia_cv}</div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
         )}
+
+        {/* Disclaimer de simulación */}
+        <div style={{
+          marginTop: 14, padding: '9px 12px', borderRadius: 8,
+          background: C.bg, border: `1px solid ${C.hairline}`,
+          fontSize: 9.5, color: C.muted, lineHeight: 1.45,
+          breakInside: 'avoid', pageBreakInside: 'avoid',
+        }}>
+          <strong>Aviso importante:</strong> {SIMULACION_DISCLAIMER}
+        </div>
       </div>
 
       {/* Footer */}

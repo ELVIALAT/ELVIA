@@ -32,6 +32,7 @@ const TASKS = {
   CV_EXTRACT_PROFILE: 'cv.extractProfile',
   INTERVIEW_PREGUNTAS: 'interview.preguntas',
   INTERVIEW_EVALUAR: 'interview.evaluar',
+  INTERVIEW_ENTORNO: 'interview.entorno',
   LINKEDIN_ANALIZAR: 'linkedin.analizar',
   LINKEDIN_EXTRAER: 'linkedin.extraer',
   MENTOR_CHAT: 'mentor.chat',
@@ -53,11 +54,12 @@ const POLICY = {
   [TASKS.CV_EXTRACT_PROFILE]:   { claudeModel: 'haiku',  piiLock: true },
   [TASKS.LINKEDIN_EXTRAER]:     { claudeModel: 'haiku',  piiLock: true },
   [TASKS.INTERVIEW_PREGUNTAS]:  { claudeModel: 'haiku',  piiLock: true }, // lleva cv_base (CV crudo)
+  [TASKS.INTERVIEW_EVALUAR]:    { claudeModel: 'sonnet', piiLock: true }, // lleva cv_base para coaching basado en CV
+  [TASKS.INTERVIEW_ENTORNO]:    { claudeModel: 'haiku',  piiLock: true }, // fotograma efímero de cámara (opt-in, sin persistencia)
   // ── PREMIUM sin PII → Sonnet (tier objetivo), DeepSeek en aterrizaje ──────
   [TASKS.CV_RESUMEN_OPTIMIZAR]: { claudeModel: 'sonnet', piiLock: false },
   [TASKS.CV_RESUMEN_FUSIONAR]:  { claudeModel: 'sonnet', piiLock: false },
   [TASKS.LINKEDIN_ANALIZAR]:    { claudeModel: 'sonnet', piiLock: false },
-  [TASKS.INTERVIEW_EVALUAR]:    { claudeModel: 'sonnet', piiLock: false },
   // ── BULK / CHAT sin PII → Haiku (tier objetivo), DeepSeek en aterrizaje ───
   [TASKS.CV_DESCRIPCION_EXP]:   { claudeModel: 'haiku',  piiLock: false },
   [TASKS.CV_CORREGIR_PROYECTO]: { claudeModel: 'haiku',  piiLock: false },

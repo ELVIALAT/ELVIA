@@ -1,6 +1,7 @@
-// Tasks de entrevista. Prompts/parsing portados verbatim desde deepseekService (camino vivo).
-// generarPreguntasEntrevista lleva cv_base (CV crudo) → PII-lock a Claude (confidencialidad).
-// evaluarEntrevista es feedback premium sin CV → Sonnet objetivo (DeepSeek en aterrizaje).
+// Tasks de entrevista.
+// - generarPreguntasEntrevista: lleva cv_base (CV crudo) → PII-lock a Claude Haiku.
+// - evaluarEntrevista: lleva cv_base para sugerir logros reales del CV → PII-lock a Claude Sonnet.
+// - analizarEntornoEntrevista: evalúa 1 fotograma efímero (opt-in, sin almacenamiento) → PII-lock a Claude Haiku Vision.
 const { complete } = require('../complete');
 const { TASKS } = require('../policy');
 
@@ -50,18 +51,28 @@ Responde ÚNICAMENTE con un JSON array con este formato exacto (sin texto extra)
   return JSON.parse(jsonMatch[0]);
 }
 
-// ── Evalúa las respuestas de la entrevista (PREMIUM no-PII) ──────────────────
-async function evaluarEntrevista({ empresa, cargo, entrevistador, preguntas, respuestas, feedbackPorPregunta }, ctx = {}) {
+// ── Evalúa las respuestas de la entrevista (PREMIUM + coaching conectado al CV, PII-lock) ──
+async function evaluarEntrevista({ empresa, cargo, entrevistador, preguntas, respuestas, feedbackPorPregunta, cv_base }, ctx = {}) {
   const pares = preguntas.map((p, i) => {
     const tipo = typeof p === 'object' && p?.tipo ? p.tipo : 'general';
     const texto = typeof p === 'string' ? p : (p?.pregunta || '');
     return `P${i + 1} [${tipo}]: ${texto}\nR: ${respuestas[i] || '(sin respuesta)'}`;
   }).join('\n\n');
 
-  const prompt = `Eres un experto evaluador de entrevistas en LATAM. Evalúa las respuestas de esta entrevista y estructura el feedback en 4 secciones:
+  const tieneCv = Boolean(cv_base && String(cv_base).trim().length > 20);
+  const cvSection = tieneCv
+    ? `\nCV REAL DEL CANDIDATO (úsalo SOLO para el campo "referencia_cv" de cada pregunta; cita únicamente empresas, roles, proyectos o logros que aparezcan literalmente aquí — jamás inventes datos ni métricas):\n${String(cv_base).trim().substring(0, 3500)}\n`
+    : '';
+
+  const esPreguntaUnica = feedbackPorPregunta && preguntas.length === 1;
+  const reglaReferenciaCv = tieneCv
+    ? 'En "referencia_cv" indica en 1-2 oraciones concretas qué experiencia, rol, proyecto o logro real de su CV podría haber usado como ejemplo STAR para responder mucho mejor esta pregunta (o qué métrica adicional de su CV elevaría la respuesta). Cita solo hechos reales del CV proporcionado.'
+    : 'Como no se proporcionó CV, deja "referencia_cv": "".';
+
+  const prompt = `Eres un experto evaluador de entrevistas ejecutivas en LATAM. Evalúa con rigor empático y accionable las respuestas de esta entrevista:
 
 Cargo: ${cargo} en ${empresa}
-Tipo de entrevistador: ${entrevistador}
+Tipo de entrevistador: ${entrevistador}${cvSection}
 
 PREGUNTAS Y RESPUESTAS:
 ${pares}
@@ -72,7 +83,11 @@ Evalúa las respuestas en estas 4 áreas:
 - SECCIÓN 3: HABILIDADES TÉCNICAS (¿Demostró competencias para el cargo? ¿Profundidad técnica?)
 - SECCIÓN 4: CIERRE Y PREGUNTAS (¿Cerró bien la entrevista? ¿Hizo preguntas inteligentes?)
 
-Responde ÚNICAMENTE con este JSON (sin texto adicional):
+REGLA PARA "detalle":
+- Incluye 1 elemento en "detalle" por cada pregunta evaluada (en el mismo orden).
+- ${reglaReferenciaCv}
+
+Responde ÚNICAMENTE con este JSON válido (sin texto adicional ni markdown):
 {
   "puntuacion": <0-100>,
   "resumen": "<párrafo de 2-3 oraciones con evaluación general>",
@@ -107,15 +122,21 @@ Responde ÚNICAMENTE con este JSON (sin texto adicional):
     }
   ],
   "recomendaciones": ["<recomendación práctica 1>", "<recomendación 2>", "<recomendación 3>"],
-  ${feedbackPorPregunta ? `"detalle": [
-    { "id": <número>, "pregunta": "<pregunta>", "calificacion": <1-5>, "comentario": "<feedback específico>" }
-  ]` : '"detalle": []'}
+  "detalle": [
+    {
+      "id": <número>,
+      "pregunta": "<pregunta>",
+      "calificacion": <1-5>,
+      "comentario": "<feedback específico y constructivo>",
+      "referencia_cv": "<experiencia o logro específico de su CV que debió mencionar aquí, o cadena vacía si no hubo CV>"
+    }
+  ]
 }`;
 
   const text = await complete({
     task: TASKS.INTERVIEW_EVALUAR,
     messages: [{ role: 'user', content: prompt }],
-    maxTokens: 2000,
+    maxTokens: esPreguntaUnica ? 1400 : 3500,
     tenant: ctx.tenant,
   });
 
@@ -125,4 +146,59 @@ Responde ÚNICAMENTE con este JSON (sin texto adicional):
   return JSON.parse(jsonMatch[0]);
 }
 
-module.exports = { generarPreguntasEntrevista, evaluarEntrevista };
+// ── Evalúa entorno de videollamada (fondo, iluminación, encuadre) sobre 1 frame efímero ──
+async function analizarEntornoEntrevista({ imageBase64, mediaType = 'image/jpeg', metricasLocales = null }, ctx = {}) {
+  const contextoSensores = metricasLocales
+    ? `\nLecturas técnicas del dispositivo del candidato:\n- Ruido ambiental estimado: ${metricasLocales.estadoRuido || 'no medido'} (${metricasLocales.nivelRuidoDb ?? 'N/D'} dBFS)\n- Iluminación estimada: ${metricasLocales.estadoLuz || 'no medida'} (brillo ${metricasLocales.brillo ?? 'N/D'}/255, contraluz: ${metricasLocales.contraluz ? 'sí' : 'no'})\n`
+    : '';
+
+  const systemPrompt =
+    'Eres un coach empático de entrevistas por videollamada en ELVIA® para LATAM. ' +
+    'Tu tarea es evaluar ÚNICAMENTE condiciones técnicas del entorno de videollamada: fondo visible, iluminación, encuadre de cámara y (si hay lectura) ruido ambiental. ' +
+    'PROHIBIDO comentar sobre apariencia física, rasgos personales, edad, género, etnia o peso. ' +
+    'Sé breve, práctico, respetuoso y constructivo en español neutro.';
+
+  const userPrompt = `Analiza este fotograma de prueba antes de una entrevista virtual y da recomendaciones concretas para proyectar presencia ejecutiva.${contextoSensores}
+
+Responde ÚNICAMENTE con este JSON válido (sin texto adicional):
+{
+  "estado_general": "excelente" | "bueno" | "mejorable",
+  "resumen": "<1 oración empática resumiendo cómo se ve el entorno de videollamada>",
+  "items": [
+    { "categoria": "Fondo", "estado": "ok" | "atencion" | "mejorar", "sugerencia": "<observación concreta sobre el fondo y si conviene desenfoque/fondo virtual o acomodar algo>" },
+    { "categoria": "Iluminación", "estado": "ok" | "atencion" | "mejorar", "sugerencia": "<observación sobre luz frontal, sombras o contraluz>" },
+    { "categoria": "Encuadre", "estado": "ok" | "atencion" | "mejorar", "sugerencia": "<observación sobre altura de cámara, distancia y centrado>" }
+  ]
+}`;
+
+  const text = await complete({
+    task: TASKS.INTERVIEW_ENTORNO,
+    system: systemPrompt,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: mediaType,
+              data: imageBase64,
+            },
+          },
+          { type: 'text', text: userPrompt },
+        ],
+      },
+    ],
+    maxTokens: 550,
+    temperature: 0.2,
+    tenant: ctx.tenant,
+  });
+
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) throw new Error('No se pudo parsear el análisis de entorno');
+  return JSON.parse(jsonMatch[0]);
+}
+
+module.exports = { generarPreguntasEntrevista, evaluarEntrevista, analizarEntornoEntrevista };

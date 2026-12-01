@@ -39,4 +39,15 @@ async function evaluar(req, res, next) {
   }
 }
 
-module.exports = { generarPreguntas, evaluar, speak };
+async function analizarEntorno(req, res, next) {
+  try {
+    const result = await svc.analizarEntorno(req.body);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(result);
+  } catch (err) {
+    if (err.code === 'VALIDATION') return res.status(400).json({ error: err.message });
+    next(err);
+  }
+}
+
+module.exports = { generarPreguntas, evaluar, speak, analizarEntorno };

@@ -5,21 +5,23 @@ import AvatarEntrevistador from './AvatarEntrevistador'
 
 afterEach(() => cleanup())
 
-describe('AvatarEntrevistador — 3 personas ejecutivas y estado reactivo', () => {
-  test('renderiza a Sofía Morales para rol HR en modo hablando con estado en vivo', () => {
+describe('AvatarEntrevistador — Avatar oficial ELVIA® y estado reactivo', () => {
+  test('renderiza el retrato oficial de ELVIA® para rol HR en modo hablando', () => {
     render(<AvatarEntrevistador entrevistador="HR" hablando={true} nivelVoz={0.8} />)
-    expect(screen.getByText('Sofía Morales')).toBeTruthy()
+    expect(screen.getByText('ELVIA®')).toBeTruthy()
+    expect(screen.getByText('HR Business Partner')).toBeTruthy()
     expect(screen.getByText('Hablando...')).toBeTruthy()
-    expect(screen.getByRole('img', { name: /Sofía Morales/i })).toBeTruthy()
+    const img = screen.getByRole('img', { name: /ELVIA®/i })
+    expect(img.getAttribute('src')).toContain('/AVATARS/elvia-entrevistadora.jpg')
   })
 
-  test('renderiza a Andrés Castellanos (Hiring Manager) y Elena Navarro (Headhunter)', () => {
+  test('renderiza Hiring Manager y Headhunter con voz coherente y estados en vivo', () => {
     const { rerender } = render(<AvatarEntrevistador entrevistador="Hiring Manager" escuchando={true} />)
-    expect(screen.getByText('Andrés Castellanos')).toBeTruthy()
+    expect(screen.getByText('Hiring Manager')).toBeTruthy()
     expect(screen.getByText('Escuchándote...')).toBeTruthy()
 
     rerender(<AvatarEntrevistador entrevistador="Headhunter" />)
-    expect(screen.getByText('Elena Navarro')).toBeTruthy()
-    expect(screen.getByText('En sala · listo')).toBeTruthy()
+    expect(screen.getByText('Executive Search Partner')).toBeTruthy()
+    expect(screen.getByText('En sala · lista')).toBeTruthy()
   })
 })
