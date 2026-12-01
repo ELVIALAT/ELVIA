@@ -58,6 +58,28 @@ describe('claudeManualService.responderConManual', () => {
     expect(sysText).toMatch(/Omite menciones a limites de cuenta demo/);
   });
 
+  test('parsea correctamente cuando Claude envuelve el JSON en fences ```json ... ```', async () => {
+    mockCreate.mockResolvedValue({
+      content: [{
+        text: '```json\n' + JSON.stringify({
+          respuesta: 'El Simulador de Entrevista practica con ELVIA en 3 roles.',
+          citas: [{ seccion: 'Módulo 5: Prepara tu Entrevista', anchor: 'modulo-5-prepara-tu-entrevista' }],
+          requiere_escalamiento: false,
+        }) + '\n```',
+      }],
+      usage: { input_tokens: 100, output_tokens: 60 },
+    });
+
+    const out = await responderConManual({
+      question: '¿Cómo funciona el Simulador de Entrevistas?',
+      userContext: { isB2B: false },
+    });
+
+    expect(out.respuesta).toBe('El Simulador de Entrevista practica con ELVIA en 3 roles.');
+    expect(out.citas).toEqual([{ seccion: 'Módulo 5: Prepara tu Entrevista', anchor: 'modulo-5-prepara-tu-entrevista' }]);
+    expect(out.requiere_escalamiento).toBe(false);
+  });
+
   test('si Claude devuelve texto no-JSON, retorna respuesta cruda con citas vacias', async () => {
     mockCreate.mockResolvedValue({
       content: [{ text: 'Respuesta plana sin JSON.' }],

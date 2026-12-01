@@ -90,7 +90,10 @@ async function responderConManual({ question, userContext = {}, history = [] }) 
 
   const raw = response.content && response.content[0] ? response.content[0].text || '' : '';
   try {
-    const parsed = JSON.parse(raw);
+    // Limpiar fences markdown (```json ... ```) que Claude Haiku puede emitir pese a pedir JSON puro
+    const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+    const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
     return {
       respuesta: String(parsed.respuesta || raw),
       citas: Array.isArray(parsed.citas) ? parsed.citas : [],

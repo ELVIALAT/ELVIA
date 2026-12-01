@@ -354,14 +354,6 @@ export default function Auth() {
                   : 'Enviar instrucciones'
                 }
               </button>
-
-              <button
-                type="button"
-                onClick={() => cambiarModo('login')}
-                className="w-full text-sm text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                ← Volver al inicio de sesión
-              </button>
             </form>
 
           ) : (

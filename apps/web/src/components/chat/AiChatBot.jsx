@@ -145,7 +145,7 @@ export default function AiChatBot() {
           {messages.map((msg, i) => (
             <div key={i} className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
               <div className={`w-8 h-8 rounded-full flex items-center justify-center overflow-hidden shrink-0 ${msg.role === 'user' ? 'bg-primary/20 text-primary' : 'bg-[#0A3D2A] shadow-sm border border-outline-variant/50'}`}>
-                {msg.role === 'user' ? <User size={14} weight="bold" /> : <img src="/Avatar-Elvia-HD.webp" alt="O" className="w-full h-full object-cover rounded-full" />}
+                {msg.role === 'user' ? <User size={14} weight="bold" /> : <img src="/Avatar-Elvia-HD.webp" alt="ELVIA" className="w-full h-full object-cover rounded-full" />}
               </div>
               <div className={`p-3.5 rounded-2xl text-sm max-w-[85%] leading-relaxed ${
                 msg.role === 'user' 
@@ -235,7 +235,7 @@ export default function AiChatBot() {
           {loading && (
             <div className="flex gap-3 flex-row">
               <div className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden shrink-0 bg-[#0A3D2A] shadow-sm border border-outline-variant/50">
-                <img src="/Avatar-Elvia-HD.webp" alt="O" className="w-full h-full object-cover rounded-full" />
+                <img src="/Avatar-Elvia-HD.webp" alt="ELVIA" className="w-full h-full object-cover rounded-full" />
               </div>
               <div className="p-4 rounded-2xl bg-white border border-outline-variant/30 rounded-tl-sm flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 bg-primary/40 rounded-full animate-bounce"></span>

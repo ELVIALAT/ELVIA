@@ -19,7 +19,9 @@ export default function FooterLanding() {
         <div className="flex flex-wrap justify-center gap-8">
           <Link to="/privacidad" className="text-sm font-bold text-gray-500 hover:text-teal-600 transition-colors">Privacidad</Link>
           <span className="text-gray-200 hidden sm:block">|</span>
-          <span className="text-sm font-bold text-gray-500">© {new Date().getFullYear()} ELVIA</span>
+          <Link to="/cookies" className="text-sm font-bold text-gray-500 hover:text-teal-600 transition-colors">Cookies</Link>
+          <span className="text-gray-200 hidden sm:block">|</span>
+          <span className="text-sm font-bold text-gray-500">© {new Date().getFullYear()} ELVIA®</span>
         </div>
       </div>
     </footer>

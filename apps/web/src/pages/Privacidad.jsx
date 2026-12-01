@@ -295,8 +295,7 @@ export default function Privacidad() {
 
         {/* Footer del documento */}
         <div className="mt-10 text-center text-xs text-gray-400 border-t border-gray-200 pt-6">
-          <p>© {new Date().getFullYear()} ELVIA · Todos los derechos reservados</p>
-          <p className="mt-1">Nota: Este documento es de carácter informativo. Se recomienda consultar con un abogado especializado en protección de datos para validación legal en cada jurisdicción.</p>
+          <p>© {new Date().getFullYear()} ELVIA® · Todos los derechos reservados · privacidad@elvia.lat</p>
         </div>
       </div>
     </div>
