@@ -28,6 +28,7 @@ const eventRoutes     = require('./routes/events')
 const companyRoutes   = require('./modules/tenancy/tenancy.routes')
 const notificationsRoutes = require('./modules/notifications/notifications.routes')
 const entrepreneurshipRoutes = require('./modules/entrepreneurship/entrepreneurship.routes')
+const publicRoutes = require('./routes/public')
 
 // Carga el manual ELVIA al boot — falla rápido si falta el archivo
 require('./lib/loadManual').loadManual();
@@ -134,6 +135,7 @@ app.use('/api/company',   companyRoutes)
 app.use('/api/waitlist',  waitlistRoutes)
 app.use('/api/events',    eventRoutes)
 app.use('/api/entrepreneurship', entrepreneurshipRoutes)
+app.use('/api/public',    publicRoutes)
 
 // --- Manejo global de errores ---
 app.use((err, req, res, next) => {
