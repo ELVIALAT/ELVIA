@@ -62,14 +62,30 @@ export function useEntrevista() {
   const vocesRef       = useRef([])
   const audioRef       = useRef(null)   // <audio> para la voz premium (OpenAI TTS)
 
-  // Cargar CV Base (tipo=optimize sin subtipo especial) para contexto de entrevista
+  // Cargar CV Base (tipo=optimize sin subtipo especial ni reportes JSON) para contexto de entrevista
   useEffect(() => {
     if (!user) return
-    const SUBTIPOS_EXCLUIDOS = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'desde_cero']
+    const SUBTIPOS_EXCLUIDOS = [
+      'infografia_proyecto',
+      'linkedin_analysis',
+      'entrevista_simulada',
+      'reporte_compensacion',
+      'reporte_gastos',
+      'desde_cero',
+    ]
     entrevistaApi.getCvBase(user.id).then(({ data }) => {
-      const base = data.find(r => {
+      const base = (data || []).find(r => {
         const subtipo = (typeof r.metadata === 'string' ? JSON.parse(r.metadata) : r.metadata)?.subtipo
-        return !SUBTIPOS_EXCLUIDOS.includes(subtipo) && r.tipo !== 'match'
+        if (SUBTIPOS_EXCLUIDOS.includes(subtipo) || r.tipo === 'match') return false
+        const raw = String(r.contenido || '').trim()
+        if (!raw) return false
+        if (raw.startsWith('{')) {
+          try {
+            const p = JSON.parse(raw)
+            return Boolean(p?.contenido_cv || p?.cv_text || p?.texto)
+          } catch { return false }
+        }
+        return true
       })
       if (base?.contenido) {
         try {

@@ -11,16 +11,16 @@ export default function PilarRecursos({ data, onChange, onSave, justSaved, pais 
   const [modalIncompleto, setModalIncompleto] = useState(null)
 
   const moneda = detectarMoneda(pais)
-  const upR = function(id,f,v){onChange({recursos:recursos.map(function(r){return r.id===id?Object.assign({},r,{[f]:v}):r})})}
-  const addR = function(){onChange({recursos:recursos.concat([{id:String(Date.now()),nombre:'',descripcion:'',costo:0,tengo:false}])})}
-  const delR = function(id){onChange({recursos:recursos.filter(function(r){return r.id!==id})})}
+  const upR = function(id,f,v){onChange({recursos:recursos.map(function(r){return r.id===id?Object.assign({},r,{[f]:v}):r}), moneda})}
+  const addR = function(){onChange({recursos:recursos.concat([{id:String(Date.now()),nombre:'',descripcion:'',costo:0,tengo:false}]), moneda})}
+  const delR = function(id){onChange({recursos:recursos.filter(function(r){return r.id!==id}), moneda})}
   const totalAll = recursos.reduce(function(s,r){return s+(Number(r.costo)||0)},0)
   const monedaSymbol = MONEDAS_LIST.find(function(m){return m.code===moneda})?.symbol || '$'
 
   function handleSave() {
     const activos = recursos.filter(function(r){return r.tengo===true}).length
     if (activos < 1) { setModalIncompleto(['Marca al menos 1 recurso que ya tienes disponible']) }
-    else { onSave({ recursos }) }
+    else { onSave({ recursos, moneda }) }
   }
 
   return (
@@ -41,7 +41,7 @@ export default function PilarRecursos({ data, onChange, onSave, justSaved, pais 
               <button onClick={function(){
                 const newTengo = !r.tengo
                 if (!newTengo) {
-                  onChange({recursos:recursos.map(function(res){return res.id===r.id?Object.assign({},res,{tengo:false,costo:0}):res})})
+                  onChange({recursos:recursos.map(function(res){return res.id===r.id?Object.assign({},res,{tengo:false,costo:0}):res}), moneda})
                 } else {
                   upR(r.id,'tengo',newTengo)
                 }
@@ -103,7 +103,7 @@ export default function PilarRecursos({ data, onChange, onSave, justSaved, pais 
               <ul className="space-y-2 mb-6">{modalIncompleto.map(function(item,i){return(<li key={i} className="flex items-start gap-2 text-sm text-slate-700"><span className="w-5 h-5 rounded-full bg-blue-100 text-blue-600 text-xs font-black flex items-center justify-center shrink-0 mt-0.5">!</span>{item}</li>)})}</ul>
               <div className="flex gap-3">
                 <button onClick={function(){setModalIncompleto(null)}} className="flex-1 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition-colors cursor-pointer">Volver a completar</button>
-                <button onClick={function(){setModalIncompleto(null);onSave({ recursos })}} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer">Guardar así</button>
+                <button onClick={function(){setModalIncompleto(null);onSave({ recursos, moneda })}} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer">Guardar así</button>
               </div>
             </div>
           </div>

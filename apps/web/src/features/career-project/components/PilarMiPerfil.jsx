@@ -14,6 +14,7 @@ import {
   MONEDAS_US, MEXICO_DETALLE, CIUDADES_SUGERIDAS, ANIOS_EXP,
 } from '../constants'
 import { detectarMoneda, indicativoPorPais, getPrestaciones, soloNumericos, formatearMonto, parseMonto } from '../utils'
+import { normalizarPrestacionesDetalle } from '../compensacion'
 import PanelCompensacion from './PanelCompensacion'
 import PanelPerfilador from './PanelPerfilador'
 
@@ -167,15 +168,26 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
   })
 
   const onSavePerfilLocal = async (p) => {
-    await onSavePerfil(p)
+    // Asegurar que los valores por defecto visibles en México (Aguinaldo 30d, Vacaciones 12d, etc.)
+    // se persistan explícitamente en prestaciones_detalle al guardar.
+    const pNormalizado = {
+      ...p,
+      prestaciones_detalle: normalizarPrestacionesDetalle(
+        p.pais_prestaciones || p.pais,
+        p.prestaciones,
+        p.prestaciones_detalle,
+      ),
+    }
+    setLP(pNormalizado)
+    await onSavePerfil(pNormalizado)
     // Merge seguro sobre dRef.current para nunca sobrescribir idiomas, cargo ni top5empresas
-    onChange(buildMergedPerfilPatch(p))
+    onChange(buildMergedPerfilPatch(pNormalizado))
     setJustSaved(true)
     setTimeout(() => setJustSaved(false), 3000)
     if (subTab === 'datos') setSubTab('comp')
     else if (subTab === 'comp') {
       setSubTab('asp')
-      if (onSaveComp) onSaveComp()
+      if (onSaveComp) onSaveComp(pNormalizado)
     }
   }
 

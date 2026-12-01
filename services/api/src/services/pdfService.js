@@ -6,20 +6,31 @@ const LINE_HEIGHT = 15;
 
 // Detectores de tipo de línea
 const esDivisor        = (l) => /^[─━—\-]{3,}/.test(l);
-const esHeaderSeccion  = (l) => l.length > 3 && /^[A-ZÁÉÍÓÚÜÑ\s]+$/.test(l) && !/^\s*[•\-]/.test(l);
+const esHeaderSeccion  = (l) => l.length > 3 && /^[A-ZÁÉÍÓÚÜÑ0-9\s&\/:\-]+$/.test(l) && /[A-ZÁÉÍÓÚÜÑ]{3,}/.test(l) && !/^\s*[•\-]/.test(l);
 const esBullet         = (l) => /^\s*[•\-]/.test(l);
 // Línea de cabecera de experiencia: "Empresa — Cargo | Ciudad | Fecha"
 const esLineaExp       = (l) => /^.{3,}(—|-).+\|.+\|.+/.test(l);
 
-// Reemplaza caracteres Unicode no soportados por Times Roman (Latin-1 only)
-const sanitizar = (texto) => texto
+// Reemplaza caracteres Unicode no soportados por Times Roman (Latin-1 only) sin degradar a "?"
+const sanitizar = (texto) => String(texto || '')
   .replace(/[\u201C\u201D\u201E]/g, '"')   // comillas tipográficas dobles
   .replace(/[\u2018\u2019\u201A]/g, "'")   // comillas tipográficas simples
   .replace(/[\u2014\u2013\u2012]/g, '-')   // em dash, en dash
   .replace(/\u2026/g, '...')               // elipsis
   .replace(/\u2022/g, '-')                 // bullet •
   .replace(/\u2010/g, '-')                 // guion unicode
-  .replace(/[^\x00-\xFF]/g, '?');          // cualquier otro no-Latin-1
+  .replace(/\u20AC/g, 'EUR ')              // símbolo euro €
+  .replace(/\u2192/g, '->')                // flecha →
+  .replace(/\u2190/g, '<-')                // flecha ←
+  .replace(/\u2265/g, '>=')                // ≥
+  .replace(/\u2264/g, '<=')                // ≤
+  .replace(/\u2248/g, '~')                 // ≈
+  .replace(/[\u2713\u2714]/g, '-')         // checkmarks ✓ ✔
+  .replace(/\u2605/g, '*')                 // estrella ★
+  .replace(/\u2122/g, '(TM)')              // ™
+  .replace(/\u00A0/g, ' ')                 // nbsp
+  .replace(/[^\x20-\xFF]/g, '')            // eliminar otros símbolos/emojis no Latin-1 limpiamente
+  .replace(/\s{2,}/g, ' ');
 
 /**
  * @param {string} cvText - Texto completo del CV optimizado

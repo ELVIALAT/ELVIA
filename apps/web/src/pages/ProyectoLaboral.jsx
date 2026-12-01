@@ -1,6 +1,7 @@
 // ProyectoLaboral.jsx  — Gerente de Proyecto de tu Búsqueda Laboral
 // Design: Plus Jakarta Sans · SaaS Professional · Light mode
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { createRoot } from 'react-dom/client'
 import toast from 'react-hot-toast'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -35,6 +36,7 @@ import {
   detectarMoneda, indicativoPorPais, getPrestaciones, soloNumericos,
   formatearMonto, parseMonto, convertirDesdeMXN, sanitizarTexto,
 } from '../features/career-project/utils'
+import { mergeCompensacionData, normalizarPrestacionesDetalle } from '../features/career-project/compensacion'
 import PilarMiPerfil from '../features/career-project/components/PilarMiPerfil'
 import DashboardResumen from '../features/career-project/components/DashboardResumen'
 import FeaturePreviewGrid from '../features/career-project/components/FeaturePreviewGrid'
@@ -174,32 +176,79 @@ export default function ProyectoLaboral() {
     }
   }
 
-  // Función genérica de generación PDF → cv_results (upsert por subtipo)
-  const generarReportePDF = async ({ elRef, subtipo, filename, contenido }) => {
-    const el = elRef.current
-    if (!el) return
-    const pdfBlob = await generarPdf(el, {
-      filename, margin: 0, quality: 0.98, format: [794, 1123], unit: 'px', output: 'blob',
-    })
-    const pdfBase64 = await new Promise((resolve) => {
-      const reader = new FileReader()
-      reader.onloadend = () => resolve(reader.result.split(',')[1])
-      reader.readAsDataURL(pdfBlob)
-    })
-    const payload = { contenido: JSON.stringify(contenido), metadata: { filename, frontend_pdf: true, subtipo, pdf_base64: pdfBase64 } }
-    await careerProjectApi.upsertReportePDF(user.id, { subtipo, contenido: payload.contenido, metadata: payload.metadata })
+  // Renderiza un snapshot determinista de ReporteCompensacion offscreen y lo guarda en cv_results
+  const renderizarYGuardarReporteComp = async ({ snapshot, subtipo, filename, titulo }) => {
+    const nombreReporte = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || 'Ejecutivo'
+    const contenedor = document.createElement('div')
+    contenedor.style.position = 'fixed'
+    contenedor.style.left = '-9999px'
+    contenedor.style.top = '0'
+    contenedor.style.zIndex = '-1'
+    contenedor.style.pointerEvents = 'none'
+    document.body.appendChild(contenedor)
+
+    const root = createRoot(contenedor)
+    try {
+      await new Promise((resolve) => {
+        root.render(
+          <ReporteCompensacion
+            data={snapshot}
+            nombre={nombreReporte}
+            titulo={titulo}
+          />
+        )
+        setTimeout(resolve, 350)
+      })
+      const el = contenedor.firstChild
+      if (!el) return
+      const pdfBlob = await generarPdf(el, {
+        filename, margin: 0, quality: 0.98, format: [794, 1123], unit: 'px', output: 'blob',
+      })
+      const pdfBase64 = await new Promise((resolve) => {
+        const reader = new FileReader()
+        reader.onloadend = () => resolve(reader.result.split(',')[1])
+        reader.readAsDataURL(pdfBlob)
+      })
+      const metadata = { filename, frontend_pdf: true, subtipo, pdf_base64: pdfBase64, nombre: nombreReporte }
+      await careerProjectApi.upsertReportePDF(user.id, {
+        subtipo,
+        contenido: JSON.stringify(snapshot),
+        metadata,
+      })
+    } finally {
+      root.unmount()
+      if (contenedor.parentNode) document.body.removeChild(contenedor)
+    }
   }
 
-  // Reporte de Compensación — trigger manual desde sub-tab Compensación de Mi Perfil
-  const generarReporteCompensacion = async (currentData) => {
+  // Reporte de Compensación — usa snapshot fresco (perfil + job_search_profile) sin race condition
+  const generarReporteCompensacion = async (freshLp = null, currentData = data) => {
     if (!user) return
     setGenerandoReporteComp(true)
     try {
-      await generarReportePDF({
-        elRef: reporteCompRef,
+      const mergedPerfil = freshLp
+        ? { ...(perfil || {}), ...freshLp }
+        : (perfil || {})
+      const mergedJsp = freshLp
+        ? {
+            ...(currentData || {}),
+            perfil: {
+              ...(currentData?.perfil || {}),
+              salario_monto: freshLp.salario_monto,
+              moneda: freshLp.moneda,
+              fondo_ahorro_monto: freshLp.fondo_ahorro_monto,
+              bonos_extra: freshLp.bonos_extra,
+              expectativa_salarial_monto: freshLp.expectativa_salarial_monto,
+              expectativa_prestaciones: freshLp.expectativa_prestaciones,
+            },
+          }
+        : (currentData || {})
+      const snapshot = mergeCompensacionData(mergedPerfil, mergedJsp)
+      await renderizarYGuardarReporteComp({
+        snapshot,
         subtipo: 'reporte_compensacion',
         filename: 'Reporte de Compensacion.pdf',
-        contenido: { perfil: currentData?.perfil || {} },
+        titulo: 'Reporte de Compensación',
       })
     } catch (e) {
       console.error('Error generando Reporte de Compensación:', e)
@@ -208,18 +257,19 @@ export default function ProyectoLaboral() {
     }
   }
 
-  // Reporte de Gastos — trigger automático cuando Recursos llega al 100%
+  // Al guardar Gastos (Recursos), mantener sincronizado el Reporte de Compensación con los costos actualizados
   const generarReporteGastos = async (currentData) => {
     if (!user) return
     try {
-      await generarReportePDF({
-        elRef: reporteCompRef,
-        subtipo: 'reporte_gastos',
-        filename: 'Reporte de Gastos.pdf',
-        contenido: { recursos: currentData?.recursos || {} },
+      const snapshot = mergeCompensacionData(perfil || {}, currentData || {})
+      await renderizarYGuardarReporteComp({
+        snapshot,
+        subtipo: 'reporte_compensacion',
+        filename: 'Reporte de Compensacion.pdf',
+        titulo: 'Reporte de Compensación',
       })
     } catch (e) {
-      console.error('Error generando Reporte de Gastos:', e)
+      console.error('Error actualizando Reporte de Compensación con Gastos:', e)
     }
   }
 
@@ -380,6 +430,11 @@ export default function ProyectoLaboral() {
     const oldPorPilar = calcularPorPilar(data, perfil)
     const wasComplete = oldPorPilar.perfil === 100
 
+    const normalizedDetalle = normalizarPrestacionesDetalle(
+      lp.pais_prestaciones || lp.pais,
+      lp.prestaciones || [],
+      lp.prestaciones_detalle || {},
+    )
     const { error } = await careerProjectApi.updatePerfilColumnas(user.id, {
       nombre1: safeNombre1,
       nombre2: lp.nombre2?.trim()||null,
@@ -396,7 +451,7 @@ export default function ProyectoLaboral() {
       nombre: nombreCompleto||null,
       // Compensación detallada
       pais_prestaciones: lp.pais_prestaciones||null,
-      prestaciones_detalle: lp.prestaciones_detalle||{},
+      prestaciones_detalle: normalizedDetalle,
       bono_activo: lp.bono_activo||false,
       bono_tipo: lp.bono_tipo||null,
       bono_esquema: lp.bono_esquema||null,
@@ -457,11 +512,11 @@ export default function ProyectoLaboral() {
   },[saveData])
 
   // Callback para PilarMiPerfil: al guardar desde sub-tab Compensación
-  // Genera el Reporte de Compensación y muestra el modal de sección con mensaje de reporte
-  const handleSaveComp = useCallback(function(){
+  // Genera el Reporte de Compensación con el snapshot fresco y muestra el modal
+  const handleSaveComp = useCallback(function(freshLp){
     const currentIdx = PILARES.findIndex(function(p){ return p.id === 'perfil' })
     const nextPilar  = PILARES[currentIdx + 1]
-    setTimeout(() => generarReporteCompensacion(data), 300)
+    generarReporteCompensacion(freshLp, data)
     if (nextPilar) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       setModalSeccionDesbloqueda({
@@ -471,7 +526,7 @@ export default function ProyectoLaboral() {
         reporteGenerado: 'Reporte de Compensación',
       })
     }
-  },[data, generarReporteCompensacion])
+  },[data, perfil])
 
   const handlePilarSave = useCallback(function(pilarId, updatedPilarData){
     const updatedData = updatedPilarData
@@ -738,11 +793,11 @@ export default function ProyectoLaboral() {
         </div>
       )}
 
-      {/* Componente oculto para captura PDF del Reporte de Compensación */}
+      {/* Componente oculto de vista sincronizada del Reporte de Compensación */}
       <div style={{ position: 'fixed', left: '-9999px', top: 0, zIndex: -1, pointerEvents: 'none' }}>
         <ReporteCompensacion
           reporteRef={reporteCompRef}
-          data={data}
+          data={mergeCompensacionData(perfil || {}, data || {})}
           nombre={perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || 'Ejecutivo'}
         />
       </div>
