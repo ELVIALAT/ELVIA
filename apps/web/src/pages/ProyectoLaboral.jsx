@@ -166,7 +166,7 @@ export default function ProyectoLaboral() {
       })
       const respData = await res.json()
       if (!res.ok) throw new Error(respData.error || 'Error al generar infografía')
-      window.open(`/reporte-visual/${respData.id}`, '_blank')
+      navigate(`/reporte-visual/${respData.id}`)
     } catch(e) {
       toast.error(e.message || 'No pudimos generar la infografía en este momento.')
     } finally {
@@ -361,10 +361,19 @@ export default function ProyectoLaboral() {
   // Guarda datos de Mi Perfil directamente en columnas de profiles
   const savePerfil = useCallback(async function(lp, { silent = false } = {}){
     if (!user) return
+    // Preservar siempre nombre1 y apellido1 existentes si el estado local/caché viene vacío
+    // (evita que un guardado en modo readOnly borre nombre1/apellido1 y dispare /bienvenida).
+    const safeNombre1 = lp.nombre1?.trim() || perfil?.nombre1?.trim() || null
+    const safeApellido1 = lp.apellido1?.trim() || perfil?.apellido1?.trim() || null
+    const safeLp = {
+      ...lp,
+      nombre1: safeNombre1 || '',
+      apellido1: safeApellido1 || '',
+    }
     // Actualizar caché inmediatamente para carga instantánea al volver al pilar
-    sessionStorage.setItem(`perfil_lp_${user.id}`, JSON.stringify(lp))
+    sessionStorage.setItem(`perfil_lp_${user.id}`, JSON.stringify(safeLp))
     setSaving(true)
-    const nombreCompleto = [lp.nombre1,lp.nombre2,lp.apellido1,lp.apellido2].map(s=>(s||'').trim()).filter(Boolean).join(' ')
+    const nombreCompleto = [safeNombre1, lp.nombre2, safeApellido1, lp.apellido2].map(s=>(s||'').trim()).filter(Boolean).join(' ')
     const salario_esperado = lp.salario_monto ? `${lp.salario_monto} ${lp.moneda||'MXN'}` : ''
     
     // Check old progress of "perfil" before save
@@ -372,9 +381,9 @@ export default function ProyectoLaboral() {
     const wasComplete = oldPorPilar.perfil === 100
 
     const { error } = await careerProjectApi.updatePerfilColumnas(user.id, {
-      nombre1: lp.nombre1?.trim()||null,
+      nombre1: safeNombre1,
       nombre2: lp.nombre2?.trim()||null,
-      apellido1: lp.apellido1?.trim()||null,
+      apellido1: safeApellido1,
       apellido2: lp.apellido2?.trim()||null,
       indicativo1: lp.indicativo1||null,
       telefono1: lp.telefono1?.trim()||null,

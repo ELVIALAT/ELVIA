@@ -41,10 +41,16 @@ const ProfileContext = createContext(null)
 
 export function ProfileProvider({ children }) {
   const { user, loading } = useAuth()
-  const [perfil, setPerfil]               = useState(null)
-  const [perfilCargado, setPerfilCargado] = useState(false)
-  const [jpData, setJpData]               = useState(null)
-  const [jpLoaded, setJpLoaded]           = useState(false)
+  const [perfil, setPerfil]                   = useState(null)
+  const [loadedPerfilFor, setLoadedPerfilFor] = useState(null)
+  const [jpData, setJpData]                   = useState(null)
+  const [loadedJpFor, setLoadedJpFor]         = useState(null)
+
+  // Derivado síncronamente desde user.id para eliminar el frame de carrera entre
+  // AuthContext (loading->false, user!=null) y el useEffect que lanza fetchPerfil/fetchJpData.
+  // Evita falsos redirects a /bienvenida en deep-links como /perfil o /reporte-visual/:id.
+  const perfilCargado = !loading && (!user ? true : loadedPerfilFor === user.id)
+  const jpLoaded      = !loading && (!user ? true : loadedJpFor === user.id)
 
   const fetchPerfil = useCallback(async (userId, email) => {
     const { data } = await profileApi.getProfile(userId)
@@ -76,13 +82,13 @@ export function ProfileProvider({ children }) {
 
       setPerfil(perfActualizado)
     }
-    setPerfilCargado(true)
+    setLoadedPerfilFor(userId)
   }, [])
 
   const fetchJpData = useCallback(async (userId) => {
     const { data } = await profileApi.getJobSearchProfile(userId)
     setJpData(data?.job_search_profile || null)
-    setJpLoaded(true)
+    setLoadedJpFor(userId)
   }, [])
 
   // Carga el perfil cuando cambia el USUARIO (login/logout/reload). Clave: depende de
@@ -91,11 +97,10 @@ export function ProfileProvider({ children }) {
   // formularios en progreso (ProyectoLaboral, CVWizard, etc.) igual que antes.
   useEffect(() => {
     if (!user) {
-      setPerfil(null); setPerfilCargado(true)
-      setJpData(null); setJpLoaded(true)
+      setPerfil(null); setLoadedPerfilFor(null)
+      setJpData(null); setLoadedJpFor(null)
       return
     }
-    setPerfilCargado(false)
     fetchPerfil(user.id, user.email)
     fetchJpData(user.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps

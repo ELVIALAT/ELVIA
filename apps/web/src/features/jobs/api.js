@@ -54,12 +54,13 @@ export const jobsApi = {
       .order('created_at', { ascending: false })
       .limit(10)
   },
-  /** CVs base para JobMatches (optimize/generar); el filtro SUBTIPOS_EXCLUIDOS queda en la página. */
+  /** CVs base para JobMatches (optimize/generar/original, excluyendo reportes JSON). */
   getCvsBase(userId) {
     return supabase.from('cv_results')
       .select('id, contenido, tipo, metadata, created_at')
       .eq('user_id', userId)
-      .in('tipo', ['optimize', 'generar'])
+      .in('tipo', ['optimize', 'generar', 'original'])
+      .not('contenido', 'like', '{%')
       .order('created_at', { ascending: false })
       .limit(10)
   },
