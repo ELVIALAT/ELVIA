@@ -210,6 +210,56 @@ const sendHRWelcomeEmail = async (to, opts = {}) => {
   return resend.emails.send({ from: FROM_EMAIL, to, reply_to: 'soporte@elvia.lat', subject, html })
 }
 
+// ── Código de verificación en dos pasos (alternativa a app autenticadora) ───
+const buildMfaCodeEmail = (to, { nombre, companyName, code, expiresMin = 10, now = new Date() } = {}) => {
+  const nombreSafe = escapeHtml((nombre || '').trim())
+  const companySafe = escapeHtml(companyName || '')
+  const codeSafe = escapeHtml(String(code || '').replace(/\D/g, '').slice(0, 6))
+  const spaced = codeSafe.split('').join('&nbsp;')
+
+  const subject = `${codeSafe} es tu código de verificación de ELVIA`
+  const html = `
+  <div style="background: #F5F8FC; padding: 32px 12px; font-family: Arial, Helvetica, sans-serif; color: #1e293b;">
+    <div style="display:none; max-height:0; overflow:hidden;">Tu código de verificación de ELVIA vence en ${expiresMin} minutos.</div>
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0;">
+      <tr><td style="padding: 24px 32px; border-bottom: 1px solid #eef2f7;"><img src="${escapeHtml(elviaLogoUrl())}" alt="ELVIA" style="height: 36px; width: auto; display: block;" /></td></tr>
+      <tr><td style="height: 4px; background: ${CYAN}; line-height: 4px; font-size: 0;">&nbsp;</td></tr>
+      <tr>
+        <td style="padding: 32px 32px 8px;">
+          <h1 style="margin: 0 0 12px; font-size: 22px; line-height: 1.3; color: ${NAVY};">Verifica que eres tú${nombreSafe ? `, ${nombreSafe}` : ''}</h1>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #334155;">
+            Usa este código para entrar al portal${companySafe ? ` de <strong>${companySafe}</strong>` : ''} en ELVIA:
+          </p>
+        </td>
+      </tr>
+      <tr>
+        <td align="center" style="padding: 20px 32px;">
+          <div style="display: inline-block; padding: 16px 28px; background: #F5F8FC; border: 1px solid #cbd5e1; border-radius: 12px; font-family: 'Courier New', monospace; font-size: 34px; font-weight: bold; letter-spacing: 6px; color: ${NAVY};">${spaced}</div>
+          <p style="margin: 14px 0 0; font-size: 13px; color: #64748b;">Vence en <strong>${expiresMin} minutos</strong> y solo se puede usar una vez.</p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding: 4px 32px 28px;">
+          <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #64748b;">
+            🔒 Si no fuiste tú, ignora este correo y no compartas el código con nadie: el equipo de ELVIA nunca te lo pedirá. Escríbenos a <a href="mailto:soporte@elvia.lat" style="color: ${CYAN};">soporte@elvia.lat</a> si crees que alguien intenta entrar a tu cuenta.
+          </p>
+        </td>
+      </tr>
+      <tr><td style="padding: 16px 32px; background: ${NAVY};"><p style="margin: 0; font-size: 11px; color: #cbd5e1; text-align: center;">© ${now.getFullYear()} ELVIA · Outplacement inteligente y transición laboral</p></td></tr>
+    </table>
+  </div>`
+  return { subject, html }
+}
+
+const sendMfaCodeEmail = async (to, opts = {}) => {
+  if (!resend) {
+    console.warn('[Resend] sendMfaCodeEmail — email deshabilitado (sin API key)')
+    throw new Error('email_disabled')
+  }
+  const { subject, html } = buildMfaCodeEmail(to, opts)
+  return resend.emails.send({ from: FROM_EMAIL, to, reply_to: 'soporte@elvia.lat', subject, html })
+}
+
 /**
  * Email de activación para candidatos B2B invitados por HR Admin.
  * Incluye colores del tenant para branding consistente.
@@ -370,6 +420,8 @@ module.exports = {
   sendInvitacionEmail,
   sendHRWelcomeEmail,
   buildHRWelcomeEmail,
+  buildMfaCodeEmail,
+  sendMfaCodeEmail,
   sendCandidatoInviteEmail,
   sendBienvenidaActivacionEmail,
 };
