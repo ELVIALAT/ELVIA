@@ -32,10 +32,33 @@ function verifyAal2(req, res, next) {
   return next()
 }
 
-const requireMFA = (req, res, next) => {
+function hasAal2(token) {
+  try {
+    return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).aal === 'aal2'
+  } catch {
+    return false
+  }
+}
+
+const requireMFA = async (req, res, next) => {
   // req.companyRequiresMFA es seteado por requireRole cuando el perfil tiene company_id
   // y la empresa tiene require_mfa = true. Si no está presente, no bloqueamos.
   if (!req.companyRequiresMFA) return next()
+
+  // 1) TOTP verificado (aal2) — camino principal.
+  if (hasAal2(req.token)) return next()
+
+  // 2) Alternativa: código por correo verificado en ESTA sesión (solo tenants, nunca super_admin).
+  //    Fail-closed: cualquier error → se cae al rechazo estándar de abajo.
+  try {
+    const { createMfaEmailService } = require('../modules/mfa/mfaEmail.service')
+    const repo = require('../modules/mfa/mfaEmail.repository')
+    const svc = createMfaEmailService({ repo, sendEmail: async () => {} })
+    if (await svc.isSessionVerified({ userId: req.user?.id, token: req.token })) return next()
+  } catch {
+    // ignorar: se responde 403 MFA_REQUIRED
+  }
+
   return verifyAal2(req, res, next)
 }
 
