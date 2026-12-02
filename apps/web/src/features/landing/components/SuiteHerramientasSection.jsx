@@ -64,8 +64,8 @@ function ModuleVisualPreview({ activeId, lang }) {
 
         <p className="text-xs text-slate-300 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 leading-relaxed">
           {lang === 'en'
-            ? 'Every CV, LinkedIn® audit, and mock interview in ELVIA® automatically draws from this self-discovery foundation.'
-            : 'Cada CV, diagnóstico de LinkedIn® Pro y simulación de entrevista en ELVIA® se alimenta automáticamente de esta base de autoconocimiento.'}
+            ? 'Every CV, LinkedIn® audit, and mock interview in ELVIA automatically draws from this self-discovery foundation.'
+            : 'Cada CV, diagnóstico de LinkedIn® Pro y simulación de entrevista en ELVIA se alimenta automáticamente de esta base de autoconocimiento.'}
         </p>
       </div>
     )
@@ -77,7 +77,7 @@ function ModuleVisualPreview({ activeId, lang }) {
         <div className="relative h-56 sm:h-64">
           <img
             src="/AVATARS/elvia-entrevistadora.jpg"
-            alt="ELVIA® Interview Simulator"
+            alt="ELVIA Interview Simulator"
             className="w-full h-full object-cover object-[center_22%]"
           />
           <div
@@ -90,7 +90,7 @@ function ModuleVisualPreview({ activeId, lang }) {
           </div>
           <div className="absolute inset-x-4 bottom-3 flex items-center justify-between text-white">
             <div>
-              <p className="text-sm font-bold">ELVIA®</p>
+              <p className="text-sm font-bold">ELVIA</p>
               <p className="text-[11px] text-slate-300">Hiring Manager</p>
             </div>
             <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#14B8C4]/30 border border-[#14B8C4]/70">
@@ -188,7 +188,7 @@ function ModuleVisualPreview({ activeId, lang }) {
         ? [['Consulting Plan', 'PDF Export'], ['Fractional Offer', 'C-Level Scope'], ['Independence Path', '4 Pathways']]
         : [['Plan de Consultoría', 'Exportable PDF'], ['Oferta Fraccional', 'Alcance C-Level'], ['Autonomía', '4 Rutas']],
     },
-  }[activeId] || { title: 'ELVIA®', kpis: [] }
+  }[activeId] || { title: 'ELVIA', kpis: [] }
 
   return (
     <div className="rounded-2xl bg-[#0B1F36] text-white border border-slate-700/70 shadow-xl p-6 space-y-5">
@@ -198,7 +198,7 @@ function ModuleVisualPreview({ activeId, lang }) {
           {visualCopy.title}
         </span>
         <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-slate-200">
-          ELVIA®
+          ELVIA
         </span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -1,10 +1,10 @@
 // features/landing/i18n/es.js
-// Diccionario Español (LATAM ejecutivo y empático) para la Landing V2 de ELVIA® (B2B Empresas + Universidades).
+// Diccionario Español (LATAM ejecutivo y empático) para la Landing V2 de ELVIA (B2B Empresas + Universidades).
 
 export const ES = {
   lang: 'es',
   seo: {
-    title: 'ELVIA® — Outplacement Inteligente, Autoconocimiento y Transición Laboral',
+    title: 'ELVIA — Outplacement Inteligente, Autoconocimiento y Transición Laboral',
     description: 'Plataforma multi-tenant de outplacement y empleabilidad para empresas y universidades: parte del autoconocimiento profundo, integra IA 24/7, Mentores Expertos 1-a-1 y comunidad activa.',
   },
   nav: {
@@ -22,11 +22,11 @@ export const ES = {
     eyebrow: 'Outplacement Inteligente · Empresas · Universidades',
     titleLine1: 'Convierte cada transición laboral en una historia de',
     titleHighlight: 'cuidado, dignidad y futuro.',
-    subtitle: 'Todo comienza por el autoconocimiento profundo. A partir de claridad real sobre propósito, fortalezas y oferta de valor, ELVIA® acompaña al 100% de tus colaboradores con IA 24/7, herramientas inteligentes de carrera y Mentores Expertos 1-a-1.',
+    subtitle: 'Todo comienza por el autoconocimiento profundo. A partir de claridad real sobre propósito, fortalezas y oferta de valor, ELVIA acompaña al 100% de tus colaboradores con IA 24/7, herramientas inteligentes de carrera y Mentores Expertos 1-a-1.',
     ctaPrimary: 'Solicitar demostración',
     ctaSecondary: 'Explorar la plataforma',
     trustNote: 'Portal co-brandeado activo en menos de 48 horas · Analítica RRHH 100% anonimizada',
-    imageAlt: 'Ejecutiva latinoamericana diseñando su transición laboral con ELVIA®',
+    imageAlt: 'Ejecutiva latinoamericana diseñando su transición laboral con ELVIA',
     floatingCard1Label: 'Autoconocimiento',
     floatingCard1Value: 'Propósito y Valor',
     floatingCard2Label: 'Mentor 1-a-1',
@@ -41,12 +41,12 @@ export const ES = {
     { value: '4 rutas', label: 'Empleo y autonomía', detail: 'Recolocación, consultoría, ejecutivo fraccional o negocio propio.' },
   ],
   comparativa: {
-    eyebrow: 'Por qué ELVIA®',
-    title: 'Outplacement tradicional vs. ELVIA®',
-    subtitle: 'El modelo tradicional empieza editando un CV en frío y deja fuera al 90% de los colaboradores. ELVIA® parte del autoconocimiento profundo para acompañar con escala y calidez humana.',
+    eyebrow: 'Por qué ELVIA',
+    title: 'Outplacement tradicional vs. ELVIA',
+    subtitle: 'El modelo tradicional empieza editando un CV en frío y deja fuera al 90% de los colaboradores. ELVIA parte del autoconocimiento profundo para acompañar con escala y calidez humana.',
     colCriterio: 'Dimensión',
     colTradicional: 'Outplacement tradicional',
-    colElvia: 'ELVIA®',
+    colElvia: 'ELVIA',
     rows: [
       { criterio: 'Punto de partida', tradicional: 'Edición de CV en frío sin claridad estratégica', elvia: 'Autoconocimiento profundo (propósito, fortalezas y oferta de valor)' },
       { criterio: 'Cobertura de niveles', tradicional: 'Solo 5–10% (alta dirección / C-Suite)', elvia: '100% de los colaboradores (operativo a alta dirección)' },
@@ -65,7 +65,7 @@ export const ES = {
         id: 'autoconocimiento',
         tag: 'Núcleo · Paso 1',
         title: 'Autoconocimiento Estratégico y Proyecto Laboral',
-        desc: 'El corazón de ELVIA®: guía a cada persona a descubrir su propósito, fortalezas diferenciadoras, oferta de valor, paquete salarial anualizado real y ritmo semanal antes de salir al mercado.',
+        desc: 'El corazón de ELVIA: guía a cada persona a descubrir su propósito, fortalezas diferenciadoras, oferta de valor, paquete salarial anualizado real y ritmo semanal antes de salir al mercado.',
         highlights: ['Propósito, logros y oferta de valor', 'Calculadora de compensación anualizada', 'Infografía ejecutiva y pipeline visual'],
       },
       {
@@ -104,13 +104,13 @@ export const ES = {
         highlights: ['Plan de consultoría listo en PDF', 'Propuesta de Ejecutivo Fraccional', 'Evaluación estructurada de autonomía'],
       },
     ],
-    previewBadge: 'Módulo real en ELVIA®',
+    previewBadge: 'Módulo real en ELVIA',
   },
   mentorExperto: {
     eyebrow: 'El Factor Humano · Add-On Opcional en Licencia',
     title: 'Mentor Experto On-Demand: acompañamiento humano 1-a-1 cuando más importa',
     subtitle: 'La tecnología impulsa el avance diario; para los momentos decisivos, tus colaboradores pueden activar sesiones privadas de 50 minutos con mentores senior de reconocida trayectoria en su industria.',
-    imageAlt: 'Sesión 1-a-1 de mentoría ejecutiva de carrera en ELVIA®',
+    imageAlt: 'Sesión 1-a-1 de mentoría ejecutiva de carrera en ELVIA',
     badges: ['Sesiones de 50 min', 'Mentores Senior de Industria', '100% Privado y Confidencial'],
     coverTitle: 'Qué cubren las sesiones',
     coverItems: [
@@ -126,7 +126,7 @@ export const ES = {
   comunidad: {
     eyebrow: 'Pilar Transversal · Próximamente',
     title: 'Creamos Comunidad: nadie debería transitar un cambio laboral en soledad',
-    subtitle: 'El siguiente gran capítulo de ELVIA® conecta a personas en transición, mentores y organizaciones en una comunidad viva de apoyo mutuo, aprendizaje compartido y oportunidades reales.',
+    subtitle: 'El siguiente gran capítulo de ELVIA conecta a personas en transición, mentores y organizaciones en una comunidad viva de apoyo mutuo, aprendizaje compartido y oportunidades reales.',
     pillars: [
       {
         title: 'Círculos de Pares en Transición',
@@ -141,7 +141,7 @@ export const ES = {
         desc: 'Encuentros periódicos con líderes de talento, headhunters y mentores senior sobre tendencias reales del mercado laboral.',
       },
     ],
-    badgeStatus: 'En desarrollo activo · Incluido en la visión del ecosistema ELVIA®',
+    badgeStatus: 'En desarrollo activo · Incluido en la visión del ecosistema ELVIA',
   },
   audiencias: {
     eyebrow: 'Dos líneas corporativas, un mismo estándar de excelencia',
@@ -202,7 +202,7 @@ export const ES = {
   contacto: {
     eyebrow: 'Puesta en marcha en menos de 48 horas',
     title: 'Conversemos sobre tu empresa o universidad',
-    subtitle: 'Cuéntanos qué necesitas y te mostraremos una demostración personalizada de ELVIA® con tu propia identidad institucional.',
+    subtitle: 'Cuéntanos qué necesitas y te mostraremos una demostración personalizada de ELVIA con tu propia identidad institucional.',
     stepsTitle: 'Cómo empezamos',
     steps: [
       { num: '01', title: 'Demo personalizada (25 min)', desc: 'Revisamos tu caso, tamaño de cohorte y esquema ideal (Licencia Base + Add-On de Mentores Expertos).' },

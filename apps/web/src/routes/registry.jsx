@@ -51,6 +51,7 @@ const LoginEmpresa         = lazy(() => import('../pages/LoginEmpresa'))
 const ActivarCuenta        = lazy(() => import('../pages/ActivarCuenta'))
 const Privacidad           = lazy(() => import('../pages/Privacidad'))
 const CompanyAdmin         = lazy(() => import('../pages/CompanyAdmin'))
+const PortalClientes       = lazy(() => import('../pages/PortalClientes'))
 const Emprendimiento       = lazy(() => import('../pages/Emprendimiento'))
 
 // Orden preservado del <Routes> original (catch-all al final).
@@ -66,9 +67,10 @@ export const ROUTES = [
   { path: '/inicio',   redirectTo: '/', layout: 'full' },
   { path: '/muy-pronto', Component: LandingMuyPronto, layout: 'full' },
 
-  { path: '/auth',       Component: Auth, guard: 'public', layout: 'full' },
-  { path: '/privacidad', Component: Privacidad, layout: 'full' },
-  { path: '/cookies',    Component: Cookies, layout: 'full' },
+  { path: '/auth',            Component: Auth, guard: 'public', layout: 'full' },
+  { path: '/acceso-empresas', Component: PortalClientes, layout: 'full' },
+  { path: '/privacidad',      Component: Privacidad, layout: 'full' },
+  { path: '/cookies',         Component: Cookies, layout: 'full' },
   { path: '/bienvenida', Component: BienvenidaOnboarding, guard: 'bienvenida', layout: 'full' },
 
   // Landings co-brandeadas B2B / universidades + registro por slug.

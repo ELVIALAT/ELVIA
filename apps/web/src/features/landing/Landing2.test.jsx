@@ -21,6 +21,18 @@ vi.mock('./api', () => ({
 import Landing from '../../pages/Landing2'
 import Privacidad from '../../pages/Privacidad'
 import Cookies from '../../pages/Cookies'
+import PortalClientes from '../../pages/PortalClientes'
+
+vi.mock('../../services/authService', () => ({
+  supabase: {
+    auth: {
+      mfa: {
+        getAuthenticatorAssuranceLevel: vi.fn(async () => ({ data: { currentLevel: 'aal1' } })),
+        listFactors: vi.fn(async () => ({ data: { totp: [] } })),
+      },
+    },
+  },
+}))
 
 afterEach(() => {
   cleanup()
@@ -45,6 +57,7 @@ describe('Landing V2 y Legal Bilingüe (ES ↔ EN)', () => {
     expect(document.body.textContent).not.toMatch(/Top 1%/i)
     expect(document.body.textContent).not.toMatch(/Factoría/i)
     expect(document.body.textContent).not.toMatch(/\bOptima\b/i)
+    expect(document.body.textContent).not.toContain('ELVIA®')
 
     // Cambio instantáneo a inglés
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
@@ -72,5 +85,21 @@ describe('Landing V2 y Legal Bilingüe (ES ↔ EN)', () => {
     )
     expect(screen.getByText(/Cookie & Local Storage Policy/i)).toBeTruthy()
     expect(screen.getByText(/Privacy-First Analytics/i)).toBeTruthy()
+  })
+
+  test('PortalClientes (/acceso-empresas) renderiza la landing exclusiva de clientes en ES y EN sin ELVIA®', () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    render(
+      <MemoryRouter>
+        <PortalClientes />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText(/Acceso al Portal de Clientes/i)).toBeTruthy()
+    expect(screen.getByText(/Tablero 100% Anonimizado/i)).toBeTruthy()
+    expect(document.body.textContent).not.toContain('ELVIA®')
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(screen.getByText(/Client Portal Sign In/i)).toBeTruthy()
+    expect(screen.getByText(/100% Anonymized Analytics/i)).toBeTruthy()
   })
 })

@@ -1,5 +1,5 @@
 // components/common/CookieConsent.jsx
-// Aviso de cookies bilingüe (ES / EN) sincronizado con el selector de idioma de ELVIA®
+// Aviso de cookies bilingüe (ES / EN) sincronizado con el selector de idioma de ELVIA
 // y fiel a nuestra arquitectura real (cookies esenciales + analítica sin PII, cero ad trackers).
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'

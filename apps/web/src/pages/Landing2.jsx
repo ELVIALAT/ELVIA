@@ -1,5 +1,5 @@
 // pages/Landing2.jsx
-// Landing pública V2 de ELVIA® (www.elvia.lat) — SaaS B2B Ejecutivo + i18n ES/EN sin PII.
+// Landing pública V2 de ELVIA (www.elvia.lat) — SaaS B2B Ejecutivo + i18n ES/EN sin PII.
 // 0 llamadas directas a Supabase aquí (todo encapsulado en features/landing/api.js).
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'

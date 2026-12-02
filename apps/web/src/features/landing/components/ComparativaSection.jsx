@@ -1,5 +1,5 @@
 // features/landing/components/ComparativaSection.jsx
-// Sección 4: Tabla comparativa ejecutiva Outplacement Tradicional vs. ELVIA®.
+// Sección 4: Tabla comparativa ejecutiva Outplacement Tradicional vs. ELVIA.
 import { CheckCircle, MinusCircle } from '@phosphor-icons/react'
 
 export default function ComparativaSection({ t }) {

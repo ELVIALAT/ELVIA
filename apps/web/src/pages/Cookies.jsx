@@ -1,4 +1,4 @@
-// Política de Cookies — ELVIA® (Bilingüe ES / EN, alineada a nuestra arquitectura real sin rastreadores publicitarios)
+// Política de Cookies — ELVIA (Bilingüe ES / EN, alineada a nuestra arquitectura real sin rastreadores publicitarios)
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Cookie, GlobeSimple } from '@phosphor-icons/react'
 import { useLandingLocale } from '../features/landing/useLandingLocale'
@@ -10,7 +10,7 @@ const CONTENT = {
     title: 'Política de Cookies y Almacenamiento Local',
     updated: 'Última actualización: 01/12/2026',
     intro:
-      'Esta Política explica cómo ELVIA® ("nosotros") utiliza cookies y almacenamiento local del navegador (localStorage / sessionStorage) de forma mínima, transparente y respetuosa con tu privacidad. Debe leerse junto con nuestra Política de Privacidad.',
+      'Esta Política explica cómo ELVIA ("nosotros") utiliza cookies y almacenamiento local del navegador (localStorage / sessionStorage) de forma mínima, transparente y respetuosa con tu privacidad. Debe leerse junto con nuestra Política de Privacidad.',
     sections: [
       {
         num: '1',
@@ -42,7 +42,7 @@ const CONTENT = {
         num: '4',
         titulo: 'Analítica respetuosa con la privacidad (cero cookies publicitarias)',
         body: [
-          'ELVIA® utiliza Cloudflare Web Analytics para medir rendimiento y disponibilidad de forma agregada, sin cookies de seguimiento, sin fingerprinting y sin recopilar datos personales (PII).',
+          'ELVIA utiliza Cloudflare Web Analytics para medir rendimiento y disponibilidad de forma agregada, sin cookies de seguimiento, sin fingerprinting y sin recopilar datos personales (PII).',
           'NO instalamos píxeles de publicidad, retargeting ni redes de anuncios de terceros (como Meta Pixel o Google Ads), ni compartimos tu navegación con intermediarios comerciales.',
         ],
       },
@@ -50,7 +50,7 @@ const CONTENT = {
         num: '5',
         titulo: 'Cómo gestionar o eliminar el almacenamiento',
         body: [
-          'Puedes administrar tu preferencia desde el aviso inicial de ELVIA® y también borrar o bloquear cookies y almacenamiento local en cualquier momento desde la configuración de tu navegador (Chrome, Edge, Safari o Firefox).',
+          'Puedes administrar tu preferencia desde el aviso inicial de ELVIA y también borrar o bloquear cookies y almacenamiento local en cualquier momento desde la configuración de tu navegador (Chrome, Edge, Safari o Firefox).',
         ],
       },
       {
@@ -70,7 +70,7 @@ const CONTENT = {
     title: 'Cookie & Local Storage Policy',
     updated: 'Last updated: December 1, 2026',
     intro:
-      'This Policy explains how ELVIA® ("we") uses cookies and browser storage (localStorage / sessionStorage) in a minimal, transparent, privacy-first manner. It should be read alongside our Privacy Policy.',
+      'This Policy explains how ELVIA ("we") uses cookies and browser storage (localStorage / sessionStorage) in a minimal, transparent, privacy-first manner. It should be read alongside our Privacy Policy.',
     sections: [
       {
         num: '1',
@@ -87,7 +87,7 @@ const CONTENT = {
           'Perimeter security and anti-bot protection on authentication forms (Cloudflare Turnstile).',
           'Critical security flows such as password recovery (sessionStorage) and Two-Factor Authentication (TOTP MFA).',
         ],
-        note: 'Without these essential mechanisms, ELVIA® cannot authenticate sessions or operate securely.',
+        note: 'Without these essential mechanisms, ELVIA cannot authenticate sessions or operate securely.',
       },
       {
         num: '3',
@@ -102,7 +102,7 @@ const CONTENT = {
         num: '4',
         titulo: 'Privacy-First Analytics (Zero Advertising Trackers)',
         body: [
-          'ELVIA® uses Cloudflare Web Analytics to measure aggregate site reliability and performance—without tracking cookies, without cross-site fingerprinting, and without collecting Personal Identifiable Information (PII).',
+          'ELVIA uses Cloudflare Web Analytics to measure aggregate site reliability and performance—without tracking cookies, without cross-site fingerprinting, and without collecting Personal Identifiable Information (PII).',
           'We do NOT deploy advertising pixels, retargeting scripts, or third-party ad networks (such as Meta Pixel or Google Ads), and we never sell or share browsing activity.',
         ],
       },
@@ -110,7 +110,7 @@ const CONTENT = {
         num: '5',
         titulo: 'How to Manage or Clear Browser Storage',
         body: [
-          'You can choose your preference in the ELVIA® cookie banner and clear or block cookies and local storage at any time through your browser settings (Chrome, Edge, Safari, or Firefox).',
+          'You can choose your preference in the ELVIA cookie banner and clear or block cookies and local storage at any time through your browser settings (Chrome, Edge, Safari, or Firefox).',
         ],
       },
       {
@@ -163,7 +163,7 @@ export default function Cookies() {
                 EN
               </button>
             </div>
-            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA®" className="h-8 w-auto object-contain" />
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-8 w-auto object-contain" />
           </div>
         </div>
       </div>
@@ -206,7 +206,7 @@ export default function Cookies() {
         </div>
 
         <div className="mt-10 text-center text-xs text-slate-400 border-t border-slate-200 pt-6">
-          <p>© {new Date().getFullYear()} ELVIA® · {c.footerRights} · privacidad@elvia.lat</p>
+          <p>© {new Date().getFullYear()} ELVIA · {c.footerRights} · privacidad@elvia.lat</p>
         </div>
       </div>
     </div>

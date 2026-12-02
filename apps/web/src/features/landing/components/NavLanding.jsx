@@ -1,5 +1,5 @@
 // features/landing/components/NavLanding.jsx
-// Navbar ejecutivo B2B: logo oficial ELVIA® con arco cyan intacto, toggle ES | EN,
+// Navbar ejecutivo B2B: logo oficial ELVIA con arco cyan intacto, toggle ES | EN,
 // y accesos claramente diferenciados para Usuarios vs. Empresas (RRHH) sin botón de demo.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -25,11 +25,11 @@ export default function NavLanding({ user, navigate, lang, setLang, t }) {
   return (
     <header className="sticky top-0 z-50 bg-[#0B1F36]/95 backdrop-blur-md border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
-        {/* Logo oficial ELVIA® con arco cyan preservado sobre fondo Navy */}
-        <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="ELVIA®">
+        {/* Logo oficial ELVIA con arco cyan preservado sobre fondo Navy */}
+        <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="ELVIA">
           <img
             src="/LOGOS/ELVIA_logo_dark_bg.svg"
-            alt="ELVIA®"
+            alt="ELVIA"
             className="h-8 sm:h-9 w-auto object-contain"
           />
         </Link>
@@ -100,7 +100,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t }) {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/empresa-admin')}
+                onClick={() => navigate('/acceso-empresas')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#5eead4] bg-[#14B8C4]/15 border border-[#14B8C4]/50 hover:bg-[#14B8C4]/25 transition-colors whitespace-nowrap"
               >
                 <Buildings size={14} weight="duotone" className="text-[#14B8C4]" />
@@ -156,7 +156,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMenuOpen(false); navigate('/empresa-admin') }}
+                  onClick={() => { setMenuOpen(false); navigate('/acceso-empresas') }}
                   className="w-full py-2.5 rounded-xl text-sm font-bold text-[#5eead4] bg-[#14B8C4]/15 border border-[#14B8C4]/50 flex items-center justify-center gap-2"
                 >
                   <Buildings size={16} weight="duotone" />
