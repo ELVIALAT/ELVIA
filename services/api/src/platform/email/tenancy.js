@@ -34,52 +34,180 @@ const sendInvitacionEmail = async (to, nombre, companyName, inviteUrl) => {
   });
 };
 
-const sendHRWelcomeEmail = async (to, { hrNombre, companyName, hrUrl, setupLink }) => {
+// ── Bienvenida HR (wizard de Super Admin) ────────────────────────────────────
+const NAVY = '#0B1F36'
+const CYAN = '#14B8C4'
+const EMERALD = '#059669'
+const HEX_RE = /^#[0-9a-fA-F]{6}$/
+
+const frontendBase = () => (process.env.FRONTEND_URL || 'https://www.elvia.lat').replace(/\/+$/, '')
+const elviaLogoUrl = () => `${frontendBase()}/LOGOS/ELVIA_logo_fondo_transparente.png`
+
+// Solo aceptamos logos https (evita mixed content / esquemas raros en el cliente de correo).
+const safeHttpsUrl = (raw) => {
+  try {
+    const u = new URL(raw)
+    return u.protocol === 'https:' ? u.toString() : null
+  } catch {
+    return null
+  }
+}
+
+const saludoPorHora = (date, timeZone = 'America/Mexico_City') => {
+  let h = 12
+  try {
+    h = Number(new Intl.DateTimeFormat('es-MX', { hour: 'numeric', hour12: false, timeZone }).format(date))
+  } catch { /* noop */ }
+  if (h >= 5 && h < 12) return 'Buenos días'
+  if (h >= 12 && h < 19) return 'Buenas tardes'
+  return 'Buenas noches'
+}
+
+/**
+ * Construye asunto + HTML del email de bienvenida para el administrador HR de un nuevo tenant.
+ * Pura y testeable: no envía nada. Todo dato dinámico se escapa.
+ */
+const buildHRWelcomeEmail = (to, {
+  hrNombre, companyName, hrUrl, setupLink,
+  sector = 'corporate', plan, programName, companyLogoUrl, primaryColor,
+  requireMfa = false, now = new Date(),
+} = {}) => {
+  const isUni = sector === 'university'
+  const nombreSafe = escapeHtml((hrNombre || '').trim())
+  const companySafe = escapeHtml(companyName || '')
+  const urlSafe = escapeHtml(hrUrl || '')
+  const setupSafe = escapeHtml(setupLink || hrUrl || '')
+  const toSafe = escapeHtml(to || '')
+  const programSafe = programName ? escapeHtml(programName) : ''
+  const planSafe = plan ? escapeHtml(String(plan).charAt(0).toUpperCase() + String(plan).slice(1)) : ''
+  const brand = HEX_RE.test(primaryColor || '') ? primaryColor : CYAN
+  const companyLogo = companyLogoUrl ? safeHttpsUrl(companyLogoUrl) : null
+  const saludo = saludoPorHora(now)
+
+  const audiencia = isUni
+    ? 'a tus estudiantes y egresados en su inserción y desarrollo profesional'
+    : 'a las personas de tu organización en su transición profesional'
+  const rolLabel = isUni ? 'gestor/a del programa' : 'administrador/a de RRHH'
+
+  const pasos = [
+    { t: 'Crea tu contraseña', d: 'Usa el botón de arriba. El enlace es personal, de un solo uso y expira en 1 hora.' },
+    requireMfa
+      ? { t: 'Activa tu verificación en dos pasos', d: 'Por seguridad, tu portal requiere MFA. Ten a mano Google Authenticator, Microsoft Authenticator o similar.' }
+      : null,
+    { t: isUni ? 'Invita a tus estudiantes y egresados' : 'Invita a tus participantes', d: 'Desde tu portal podrás cargar participantes, dar seguimiento a su avance y ver métricas agregadas.' },
+  ].filter(Boolean)
+
+  const pasosHtml = pasos.map((p, i) => `
+              <tr>
+                <td valign="top" style="padding: 0 14px 16px 0; width: 28px;">
+                  <div style="width: 28px; height: 28px; border-radius: 14px; background: ${NAVY}; color: #ffffff; font-size: 13px; font-weight: bold; line-height: 28px; text-align: center;">${i + 1}</div>
+                </td>
+                <td valign="top" style="padding: 0 0 16px;">
+                  <p style="margin: 0 0 2px; font-size: 15px; font-weight: bold; color: ${NAVY};">${p.t}</p>
+                  <p style="margin: 0; font-size: 13px; color: #475569;">${p.d}</p>
+                </td>
+              </tr>`).join('')
+
+  const companyLogoHtml = companyLogo
+    ? `<td align="right" valign="middle"><img src="${escapeHtml(companyLogo)}" alt="${companySafe}" style="max-height: 36px; max-width: 140px; width: auto; height: auto; display: block;" /></td>`
+    : ''
+
+  const subject = `Bienvenido/a a ELVIA, ${companyName || 'tu organización'} · Activa tu portal`
+
+  const html = `
+  <div style="background: #F5F8FC; padding: 32px 12px; font-family: Arial, Helvetica, sans-serif; color: #1e293b;">
+    <div style="display:none; max-height:0; overflow:hidden;">Gracias por confiar en ELVIA. Activa tu portal de ${companySafe} en 1 minuto.</div>
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0;">
+      <tr>
+        <td style="padding: 24px 32px; border-bottom: 1px solid #eef2f7;">
+          <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+            <tr>
+              <td align="left" valign="middle"><img src="${escapeHtml(elviaLogoUrl())}" alt="ELVIA" style="height: 40px; width: auto; display: block;" /></td>
+              ${companyLogoHtml}
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr><td style="height: 4px; background: ${brand}; line-height: 4px; font-size: 0;">&nbsp;</td></tr>
+
+      <tr>
+        <td style="padding: 36px 32px 8px;">
+          <p style="margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: ${CYAN}; font-weight: bold;">Portal de Clientes${programSafe ? ` · ${programSafe}` : ''}</p>
+          <h1 style="margin: 0 0 16px; font-size: 24px; line-height: 1.3; color: ${NAVY};">${saludo}${nombreSafe ? `, ${nombreSafe}` : ''}. ¡Bienvenido/a a ELVIA!</h1>
+          <p style="margin: 0 0 14px; font-size: 15px; line-height: 1.6; color: #334155;">
+            Gracias por confiar en nosotros. Es un gusto que <strong>${companySafe}</strong> se sume a ELVIA para acompañar ${audiencia}, combinando IA disponible 24/7 con mentoría experta humana.
+          </p>
+          <p style="margin: 0 0 8px; font-size: 15px; line-height: 1.6; color: #334155;">
+            Ya creamos tu cuenta como <strong>${rolLabel}</strong>. Solo falta un paso para activarla:
+          </p>
+        </td>
+      </tr>
+
+      <tr>
+        <td align="center" style="padding: 20px 32px 28px;">
+          <table role="presentation" cellpadding="0" cellspacing="0">
+            <tr>
+              <td align="center" style="border-radius: 10px; background: ${NAVY};">
+                <a href="${setupSafe}" style="display: inline-block; padding: 15px 36px; font-size: 16px; font-weight: bold; color: #ffffff; text-decoration: none; border-radius: 10px;">Activar mi portal y crear contraseña</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding: 0 32px 8px;">
+          <p style="margin: 0 0 14px; font-size: 13px; font-weight: bold; letter-spacing: .06em; text-transform: uppercase; color: #64748b;">Tus primeros pasos</p>
+          <table role="presentation" cellpadding="0" cellspacing="0" width="100%">${pasosHtml}
+          </table>
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding: 8px 32px 28px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background: #F5F8FC; border-radius: 12px; border: 1px solid #e2e8f0;">
+            <tr>
+              <td style="padding: 18px 20px;">
+                <p style="margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8;">Tu portal (una vez activado)</p>
+                <p style="margin: 0 0 12px; font-size: 14px;"><a href="${urlSafe}" style="color: ${NAVY}; font-weight: bold; word-break: break-all;">${urlSafe}</a></p>
+                <p style="margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8;">Usuario de acceso</p>
+                <p style="margin: 0${planSafe ? ' 0 12px' : ''}; font-size: 14px; font-weight: bold; color: #0f172a;">${toSafe}</p>
+                ${planSafe ? `<p style="margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8;">Licencia</p>
+                <p style="margin: 0; font-size: 14px; font-weight: bold; color: ${EMERALD};">${planSafe}</p>` : ''}
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding: 0 32px 32px;">
+          <p style="margin: 0 0 6px; font-size: 13px; color: #64748b;">🔒 Privacidad por diseño: los datos de tus participantes están aislados por organización y protegidos con cifrado y controles de acceso.</p>
+          <p style="margin: 0; font-size: 13px; color: #64748b;">¿Dudas o necesitas ayuda con el arranque? Escríbenos a <a href="mailto:soporte@elvia.lat" style="color: ${CYAN};">soporte@elvia.lat</a> — con gusto te acompañamos.</p>
+        </td>
+      </tr>
+
+      <tr>
+        <td style="padding: 18px 32px; background: ${NAVY};">
+          <p style="margin: 0; font-size: 11px; line-height: 1.6; color: #cbd5e1; text-align: center;">
+            © ${now.getFullYear()} ELVIA · Outplacement inteligente y transición laboral<br />
+            Si no esperabas este correo, puedes ignorarlo: el enlace expirará automáticamente.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </div>`
+
+  return { subject, html }
+}
+
+const sendHRWelcomeEmail = async (to, opts = {}) => {
   if (!resend) {
     console.warn('[Resend] sendHRWelcomeEmail — email deshabilitado (sin API key)')
     return
   }
-  const nombreSafe = escapeHtml(hrNombre || '')
-  const companySafe = escapeHtml(companyName)
-  const urlSafe = escapeHtml(hrUrl)
-  const setupSafe = escapeHtml(setupLink)
-
-  return resend.emails.send({
-    from: FROM_EMAIL,
-    to,
-    subject: `Tu acceso al panel HR de ${companySafe} en ELVIA`,
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; line-height: 1.6;">
-        <h2 style="color: #1e3a8a;">¡Hola${nombreSafe ? ` ${nombreSafe}` : ''}! 👋</h2>
-        <p>Tu cuenta de administrador HR ha sido creada para <strong>${companySafe}</strong> en ELVIA.</p>
-
-        <p>Para activarla, configura tu contraseña haciendo clic en el botón de abajo. El enlace es de un solo uso y expira en 1 hora.</p>
-
-        <div style="text-align: center; margin: 32px 0;">
-          <a href="${setupSafe}"
-             style="background: #1e3a8a; color: #fff; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px;">
-            Configurar mi contraseña
-          </a>
-        </div>
-
-        <div style="background: #f0f9ff; border-left: 4px solid #3b82f6; padding: 16px; margin: 20px 0;">
-          <p style="margin: 0 0 8px; font-size: 12px; text-transform: uppercase; color: #6b7280;">Tu portal HR (después de configurar):</p>
-          <p style="margin: 0 0 16px;">
-            <a href="${urlSafe}" style="color: #1e3a8a; font-weight: bold;">${urlSafe}</a>
-          </p>
-          <p style="margin: 0 0 4px; font-size: 12px; color: #6b7280;">Email de acceso:</p>
-          <p style="margin: 0; font-weight: bold;">${escapeHtml(to)}</p>
-        </div>
-
-        <p style="color: #6b7280; font-size: 13px;">
-          Si no esperabas este email, ignóralo. El enlace expirará automáticamente.
-        </p>
-
-        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
-        <p style="font-size: 12px; color: #9ca3af;">© ${new Date().getFullYear()} ELVIA · Plataforma de Outplacement</p>
-      </div>
-    `,
-  })
+  const { subject, html } = buildHRWelcomeEmail(to, opts)
+  return resend.emails.send({ from: FROM_EMAIL, to, reply_to: 'soporte@elvia.lat', subject, html })
 }
 
 /**
@@ -100,12 +228,12 @@ const sendCandidatoInviteEmail = async (to, { nombre, apellido, companyName, pri
   return resend.emails.send({
     from: FROM_EMAIL,
     to,
-    subject: `Activa tu acceso al programa ${companySafe} en ELVIA®`,
+    subject: `Activa tu acceso al programa ${companySafe} en ELVIA`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; line-height: 1.6; color: #1e293b;">
 
         <div style="text-align: center; padding: 32px 0 16px;">
-          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style="height: 36px; width: auto;" />
+          <img src="${escapeHtml(elviaLogoUrl())}" alt="ELVIA" style="height: 36px; width: auto;" />
         </div>
 
         <div style="background: ${color}; height: 4px; border-radius: 2px; margin-bottom: 32px;"></div>
@@ -114,7 +242,7 @@ const sendCandidatoInviteEmail = async (to, { nombre, apellido, companyName, pri
           Hola${nombreSafe ? ` ${nombreSafe}` : ''}${apellido ? ` ${escapeHtml(apellido)}` : ''} 👋
         </h2>
         <p style="color: #475569; margin: 0 0 24px;">
-          <strong>${companySafe}</strong> te ha dado acceso a <strong>ELVIA®</strong>,
+          <strong>${companySafe}</strong> te ha dado acceso a <strong>ELVIA</strong>,
           tu plataforma personal de acompañamiento en transición profesional.
         </p>
 
@@ -144,7 +272,7 @@ const sendCandidatoInviteEmail = async (to, { nombre, apellido, companyName, pri
 
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0 16px;" />
         <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
-          © ${new Date().getFullYear()} ELVIA® · Plataforma de Outplacement y Empleabilidad
+          © ${new Date().getFullYear()} ELVIA · Plataforma de Outplacement y Empleabilidad
         </p>
       </div>
     `,
@@ -174,12 +302,12 @@ const sendBienvenidaActivacionEmail = async (to, { nombre, apellido, companyName
     from: FROM_EMAIL,
     to,
     reply_to: 'soporte@elvia.lat',
-    subject: `¡Bienvenido/a a ELVIA®, ${nombreSafe || 'participante'}! Tu acceso está listo 🎉`,
+    subject: `¡Bienvenido/a a ELVIA, ${nombreSafe || 'participante'}! Tu acceso está listo 🎉`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; line-height: 1.6; color: #1e293b;">
 
         <div style="text-align: center; padding: 32px 0 16px;">
-          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" style="height: 36px; width: auto;" />
+          <img src="${escapeHtml(elviaLogoUrl())}" alt="ELVIA" style="height: 36px; width: auto;" />
         </div>
 
         <div style="background: ${color}; height: 4px; border-radius: 2px; margin-bottom: 32px;"></div>
@@ -188,7 +316,7 @@ const sendBienvenidaActivacionEmail = async (to, { nombre, apellido, companyName
           ¡Bienvenido/a${nombreSafe ? `, ${nombreSafe}${apellidoSafe ? ` ${apellidoSafe}` : ''}` : ''}! 🎉
         </h2>
         <p style="color: #475569; margin: 0 0 24px;">
-          Tu cuenta en <strong>${companySafe}</strong> a través de <strong>ELVIA®</strong> está activa y lista para usar.
+          Tu cuenta en <strong>${companySafe}</strong> a través de <strong>ELVIA</strong> está activa y lista para usar.
         </p>
 
         <!-- Datos de licencia -->
@@ -231,7 +359,7 @@ const sendBienvenidaActivacionEmail = async (to, { nombre, apellido, companyName
 
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0 16px;" />
         <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
-          © ${new Date().getFullYear()} ELVIA® · Plataforma de Outplacement y Empleabilidad
+          © ${new Date().getFullYear()} ELVIA · Plataforma de Outplacement y Empleabilidad
         </p>
       </div>
     `,
@@ -241,6 +369,7 @@ const sendBienvenidaActivacionEmail = async (to, { nombre, apellido, companyName
 module.exports = {
   sendInvitacionEmail,
   sendHRWelcomeEmail,
+  buildHRWelcomeEmail,
   sendCandidatoInviteEmail,
   sendBienvenidaActivacionEmail,
 };

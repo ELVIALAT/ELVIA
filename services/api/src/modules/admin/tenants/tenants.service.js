@@ -215,7 +215,18 @@ async function createTenant(body, actorUserId) {
     // 5. Email de bienvenida — incluye magic link de activación, NO la password.
     let emailSent = true
     try {
-      await sendHRWelcomeEmail(hr_email, { hrNombre: hr_nombre, companyName: nombre, hrUrl, setupLink })
+      await sendHRWelcomeEmail(hr_email, {
+        hrNombre: hr_nombre,
+        companyName: nombre,
+        hrUrl,
+        setupLink,
+        sector,
+        plan,
+        programName: program_badge_text || hero_title || null,
+        companyLogoUrl: logo_url || null,
+        primaryColor: primary_color,
+        requireMfa: Boolean(require_mfa),
+      })
     } catch (e) {
       emailSent = false
       console.error('[Admin/Tenants] Email HR no enviado:', e.code || e.name || 'email_error')
