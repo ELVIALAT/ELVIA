@@ -17,10 +17,10 @@ export default function FooterLanding({ t }) {
     <footer className="relative z-10 border-t border-slate-200 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex flex-col items-center md:items-start gap-2.5">
-          <Link to="/" aria-label="ELVIA®">
+          <Link to="/" aria-label="ELVIA">
             <img
               src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
-              alt="ELVIA®"
+              alt="ELVIA"
               className="h-9 w-auto object-contain"
             />
           </Link>
@@ -42,12 +42,12 @@ export default function FooterLanding({ t }) {
             {f.accesoUsuarios}
           </Link>
           <span className="text-slate-300">|</span>
-          <Link to="/empresa-admin" className="text-[#0891B2] hover:text-[#0B1F36] transition-colors">
+          <Link to="/acceso-empresas" className="text-[#0891B2] hover:text-[#0B1F36] transition-colors">
             {f.accesoEmpresas}
           </Link>
           <span className="text-slate-300 hidden sm:inline">|</span>
           <span className="text-slate-400">
-            © {new Date().getFullYear()} ELVIA® · {f.rights}
+            © {new Date().getFullYear()} ELVIA · {f.rights}
           </span>
         </div>
       </div>

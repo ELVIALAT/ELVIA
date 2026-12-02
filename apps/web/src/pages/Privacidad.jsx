@@ -1,4 +1,4 @@
-// Política de Privacidad y Tratamiento de Datos — ELVIA® (Bilingüe ES / EN, actualizada a B2B Multi-Tenant)
+// Política de Privacidad y Tratamiento de Datos — ELVIA (Bilingüe ES / EN, actualizada a B2B Multi-Tenant)
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ShieldCheck, GlobeSimple } from '@phosphor-icons/react'
 import { useLandingLocale } from '../features/landing/useLandingLocale'
@@ -10,7 +10,7 @@ const CONTENT = {
     title: 'Política de Privacidad y Tratamiento de Datos',
     updated: 'Vigente desde: 25/03/2026 · Última actualización: 01/12/2026',
     intro:
-      'En ELVIA® ("la Plataforma", "nosotros") nos comprometemos a proteger la confidencialidad y los datos personales de los participantes y organizaciones que utilizan nuestra plataforma B2B multi-tenant de autoconocimiento, outplacement y transición laboral. Esta Política explica qué datos tratamos, con qué finalidad, cómo los protegemos y cómo ejercer tus derechos.',
+      'En ELVIA ("la Plataforma", "nosotros") nos comprometemos a proteger la confidencialidad y los datos personales de los participantes y organizaciones que utilizan nuestra plataforma B2B multi-tenant de autoconocimiento, outplacement y transición laboral. Esta Política explica qué datos tratamos, con qué finalidad, cómo los protegemos y cómo ejercer tus derechos.',
     sections: [
       {
         num: '1',
@@ -30,7 +30,7 @@ const CONTENT = {
           ['Trayectoria y CV', 'Historial laboral, formación académica, competencias, idiomas y documentos de currículum o LinkedIn® que decidas cargar.'],
           ['Autoconocimiento y proyecto laboral', 'Propósito, fortalezas, expectativas salariales, oferta de valor y métricas de avance que registras en tu espacio privado.'],
           ['Actividad y seguridad técnica', 'Registros de autenticación (sesión, MFA), prevención anti-bot y métricas agregadas de uso sin perfiles publicitarios.'],
-          ['Facturación corporativa (B2B)', 'Datos fiscales de la empresa o universidad cliente. ELVIA® no almacena datos de tarjetas bancarias.'],
+          ['Facturación corporativa (B2B)', 'Datos fiscales de la empresa o universidad cliente. ELVIA no almacena datos de tarjetas bancarias.'],
         ],
         note: 'No solicitamos ni recopilamos datos sensibles como origen étnico, afiliación política, creencias religiosas, estado de salud ni datos biométricos.',
       },
@@ -58,7 +58,7 @@ const CONTENT = {
         num: '5',
         titulo: 'Procesamiento con Inteligencia Artificial y Simulador de Entrevistas',
         callout:
-          'ELVIA® implementa arquitectura PII-Lock: toda tarea que involucra tu CV o información personal se enruta exclusivamente hacia infraestructura empresarial de Anthropic Claude bajo acuerdos de confidencialidad.',
+          'ELVIA implementa arquitectura PII-Lock: toda tarea que involucra tu CV o información personal se enruta exclusivamente hacia infraestructura empresarial de Anthropic Claude bajo acuerdos de confidencialidad.',
         bullets: [
           'Cero entrenamiento con datos privados: tu CV, respuestas de entrevista y conversaciones jamás se utilizan para entrenar modelos públicos de IA.',
           'Sanitización anti-alucinación: filtros estructurales evitan inventar teléfonos, correos o enlaces que no existan en tu CV original.',
@@ -110,7 +110,7 @@ const CONTENT = {
         num: '10',
         titulo: 'Legislación aplicable y contacto',
         body: [
-          'ELVIA® alinea su tratamiento de datos a las principales normativas internacionales y latinoamericanas: LFPDPPP (México), LGPD (Brasil), GDPR (Unión Europea), Ley 1581 (Colombia), Ley 25.326 (Argentina), Ley 19.628 (Chile), Ley 29733 (Perú) y LOPDP (Ecuador).',
+          'ELVIA alinea su tratamiento de datos a las principales normativas internacionales y latinoamericanas: LFPDPPP (México), LGPD (Brasil), GDPR (Unión Europea), Ley 1581 (Colombia), Ley 25.326 (Argentina), Ley 19.628 (Chile), Ley 29733 (Perú) y LOPDP (Ecuador).',
           'Contacto oficial de privacidad: privacidad@elvia.lat · Chicontepec 57, Ciudad de México, México.',
         ],
       },
@@ -123,7 +123,7 @@ const CONTENT = {
     title: 'Privacy Policy & Data Processing Notice',
     updated: 'Effective: March 25, 2026 · Last updated: December 1, 2026',
     intro:
-      'At ELVIA® ("the Platform", "we"), we are committed to safeguarding the confidentiality and personal data of participants and institutional clients using our multi-tenant B2B self-discovery, outplacement, and career transition platform. This Policy explains what data we process, why we process it, how we protect it, and how to exercise your rights.',
+      'At ELVIA ("the Platform", "we"), we are committed to safeguarding the confidentiality and personal data of participants and institutional clients using our multi-tenant B2B self-discovery, outplacement, and career transition platform. This Policy explains what data we process, why we process it, how we protect it, and how to exercise your rights.',
     sections: [
       {
         num: '1',
@@ -143,7 +143,7 @@ const CONTENT = {
           ['Career history & CV', 'Work experience, education, skills, languages, and CV or LinkedIn® content you choose to upload.'],
           ['Self-discovery & career plan', 'Purpose, strengths, compensation targets, value proposition, and progress milestones stored in your private workspace.'],
           ['Security & technical telemetry', 'Authentication logs (session, MFA), anti-bot protection, and anonymized platform health metrics without ad tracking.'],
-          ['Corporate billing (B2B)', 'Company or university invoicing details. ELVIA® never stores credit or debit card data.'],
+          ['Corporate billing (B2B)', 'Company or university invoicing details. ELVIA never stores credit or debit card data.'],
         ],
         note: 'We do not request or collect sensitive categories of personal data such as racial origin, political opinions, religious beliefs, medical records, or biometric identifiers.',
       },
@@ -171,11 +171,11 @@ const CONTENT = {
         num: '5',
         titulo: 'AI Processing & Local Interview Simulator',
         callout:
-          'ELVIA® enforces a structural PII-Lock architecture: any task involving CVs or personal information is routed exclusively through enterprise Anthropic Claude endpoints under strict confidentiality agreements.',
+          'ELVIA enforces a structural PII-Lock architecture: any task involving CVs or personal information is routed exclusively through enterprise Anthropic Claude endpoints under strict confidentiality agreements.',
         bullets: [
           'Zero AI training on private data: your CV, interview responses, and mentor conversations are never used to train public AI models.',
           'Anti-hallucination safeguards: deterministic filters prevent fabricated phone numbers, emails, or URLs from appearing in generated documents.',
-          '100% browser-local Interview Simulator recordings: self-review video and audio clips remain solely in your browser memory and are never uploaded to ELVIA® servers.',
+          '100% browser-local Interview Simulator recordings: self-review video and audio clips remain solely in your browser memory and are never uploaded to ELVIA servers.',
           'Optional camera environment check: only with explicit opt-in, a single compressed frame is evaluated ephemerally in memory and immediately discarded without database or storage persistence.',
         ],
       },
@@ -223,7 +223,7 @@ const CONTENT = {
         num: '10',
         titulo: 'Applicable Frameworks & Contact',
         body: [
-          'ELVIA® aligns its privacy program with GDPR (European Union), LFPDPPP (Mexico), LGPD (Brazil), Law 1581 (Colombia), Law 25.326 (Argentina), Law 19.628 (Chile), Law 29733 (Peru), and LOPDP (Ecuador).',
+          'ELVIA aligns its privacy program with GDPR (European Union), LFPDPPP (Mexico), LGPD (Brazil), Law 1581 (Colombia), Law 25.326 (Argentina), Law 19.628 (Chile), Law 29733 (Peru), and LOPDP (Ecuador).',
           'Official privacy contact: privacidad@elvia.lat · Chicontepec 57, Mexico City, Mexico.',
         ],
       },
@@ -269,7 +269,7 @@ export default function Privacidad() {
                 EN
               </button>
             </div>
-            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA®" className="h-8 w-auto object-contain" />
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-8 w-auto object-contain" />
           </div>
         </div>
       </div>
@@ -356,7 +356,7 @@ export default function Privacidad() {
         </div>
 
         <div className="mt-10 text-center text-xs text-slate-400 border-t border-slate-200 pt-6">
-          <p>© {new Date().getFullYear()} ELVIA® · {c.footerRights} · privacidad@elvia.lat</p>
+          <p>© {new Date().getFullYear()} ELVIA · {c.footerRights} · privacidad@elvia.lat</p>
         </div>
       </div>
     </div>

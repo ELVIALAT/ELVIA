@@ -1,5 +1,5 @@
 // features/landing/components/ComunidadSection.jsx
-// Pilar transversal: "Creamos Comunidad" — siguiente gran evolución del ecosistema ELVIA®.
+// Pilar transversal: "Creamos Comunidad" — siguiente gran evolución del ecosistema ELVIA.
 import { UsersFour, Handshake, PresentationChart, Sparkle } from '@phosphor-icons/react'
 
 const PILLAR_ICONS = [UsersFour, Handshake, PresentationChart]

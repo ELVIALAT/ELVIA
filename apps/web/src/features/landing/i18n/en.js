@@ -1,10 +1,10 @@
 // features/landing/i18n/en.js
-// Complete English dictionary (Enterprise HR & Universities) for ELVIA® Landing V2.
+// Complete English dictionary (Enterprise HR & Universities) for ELVIA Landing V2.
 
 export const EN = {
   lang: 'en',
   seo: {
-    title: 'ELVIA® — Intelligent Outplacement, Self-Discovery & Career Transition',
+    title: 'ELVIA — Intelligent Outplacement, Self-Discovery & Career Transition',
     description: 'Multi-tenant outplacement and employability platform for enterprises and universities: anchored in deep self-discovery, 24/7 AI mentoring, 1-on-1 senior human mentors, and community.',
   },
   nav: {
@@ -22,11 +22,11 @@ export const EN = {
     eyebrow: 'Intelligent Outplacement · Enterprises · Universities',
     titleLine1: 'Turn every career transition into a story of',
     titleHighlight: 'care, dignity, and future.',
-    subtitle: 'Everything starts with deep self-discovery. Building from real clarity on purpose, strengths, and value proposition, ELVIA® supports 100% of your people with 24/7 AI guidance, smart career tools, and on-demand 1-on-1 senior mentors.',
+    subtitle: 'Everything starts with deep self-discovery. Building from real clarity on purpose, strengths, and value proposition, ELVIA supports 100% of your people with 24/7 AI guidance, smart career tools, and on-demand 1-on-1 senior mentors.',
     ctaPrimary: 'Request a Demo',
     ctaSecondary: 'Explore the Platform',
     trustNote: 'Co-branded portal live in under 48 hours · 100% anonymized HR analytics',
-    imageAlt: 'Executive planning her next career chapter with ELVIA®',
+    imageAlt: 'Executive planning her next career chapter with ELVIA',
     floatingCard1Label: 'Self-Discovery',
     floatingCard1Value: 'Purpose & Value',
     floatingCard2Label: '1-on-1 Mentor',
@@ -41,12 +41,12 @@ export const EN = {
     { value: '4 pathways', label: 'Jobs & Independence', detail: 'Re-employment, consulting, fractional executive, or entrepreneurship.' },
   ],
   comparativa: {
-    eyebrow: 'Why ELVIA®',
-    title: 'Legacy Outplacement vs. ELVIA®',
-    subtitle: 'Traditional agencies jump straight into cold resume edits and leave 90% of departing staff unsupported. ELVIA® starts with deep self-discovery to deliver human warmth at scale.',
+    eyebrow: 'Why ELVIA',
+    title: 'Legacy Outplacement vs. ELVIA',
+    subtitle: 'Traditional agencies jump straight into cold resume edits and leave 90% of departing staff unsupported. ELVIA starts with deep self-discovery to deliver human warmth at scale.',
     colCriterio: 'Dimension',
     colTradicional: 'Legacy Outplacement',
-    colElvia: 'ELVIA®',
+    colElvia: 'ELVIA',
     rows: [
       { criterio: 'Starting point', tradicional: 'Cold resume formatting without strategic clarity', elvia: 'Deep self-discovery (purpose, strengths & value proposition)' },
       { criterio: 'Workforce coverage', tradicional: 'Only 5–10% (senior executives / C-suite)', elvia: '100% of departing staff (all levels)' },
@@ -65,7 +65,7 @@ export const EN = {
         id: 'autoconocimiento',
         tag: 'Core · Step 1',
         title: 'Strategic Self-Discovery & Career Blueprint',
-        desc: 'The heart of ELVIA®: guides each person to clarify purpose, core strengths, unique value proposition, true annualized compensation, and weekly rhythm before entering the market.',
+        desc: 'The heart of ELVIA: guides each person to clarify purpose, core strengths, unique value proposition, true annualized compensation, and weekly rhythm before entering the market.',
         highlights: ['Purpose, strengths & value proposition', 'Annualized compensation calculator', 'Executive infographic & visual pipeline'],
       },
       {
@@ -104,13 +104,13 @@ export const EN = {
         highlights: ['Exportable consulting go-to-market plan', 'Fractional C-level offer builder', 'Structured independence pathway'],
       },
     ],
-    previewBadge: 'Live ELVIA® Module',
+    previewBadge: 'Live ELVIA Module',
   },
   mentorExperto: {
     eyebrow: 'The Human Factor · Optional License Add-On',
     title: 'On-Demand Expert Mentors: 1-on-1 human guidance for decisive moments',
     subtitle: 'AI powers daily progress; when stakes are highest, employees can book private 50-minute 1-on-1 sessions with experienced senior mentors from their industry.',
-    imageAlt: 'One-on-one executive career mentoring session with ELVIA®',
+    imageAlt: 'One-on-one executive career mentoring session with ELVIA',
     badges: ['50-Minute Sessions', 'Senior Industry Mentors', '100% Private & Confidential'],
     coverTitle: 'What sessions cover',
     coverItems: [
@@ -126,7 +126,7 @@ export const EN = {
   comunidad: {
     eyebrow: 'Transversal Pillar · Coming Next',
     title: 'Building Community: no one should navigate a career transition alone',
-    subtitle: 'ELVIA®’s next chapter connects transitioning professionals, senior mentors, and forward-thinking organizations in an active peer community of mutual support and real opportunities.',
+    subtitle: 'ELVIA’s next chapter connects transitioning professionals, senior mentors, and forward-thinking organizations in an active peer community of mutual support and real opportunities.',
     pillars: [
       {
         title: 'Peer Transition Circles',
@@ -141,7 +141,7 @@ export const EN = {
         desc: 'Recurring live sessions with talent leaders, executive recruiters, and senior mentors on real-world hiring trends.',
       },
     ],
-    badgeStatus: 'In Active Development · Core part of the ELVIA® Ecosystem Roadmap',
+    badgeStatus: 'In Active Development · Core part of the ELVIA Ecosystem Roadmap',
   },
   audiencias: {
     eyebrow: 'Two Institutional Tracks, One Standard of Care',
@@ -202,7 +202,7 @@ export const EN = {
   contacto: {
     eyebrow: 'Go live in under 48 hours',
     title: 'Let’s discuss your company or university',
-    subtitle: 'Share your goals and we’ll walk you through a tailored ELVIA® demo configured with your institution’s branding.',
+    subtitle: 'Share your goals and we’ll walk you through a tailored ELVIA demo configured with your institution’s branding.',
     stepsTitle: 'How we launch together',
     steps: [
       { num: '01', title: 'Tailored 25-min demo', desc: 'We review your cohort size, timeline, and best-fit license (Base SaaS + optional Expert Mentors).' },
