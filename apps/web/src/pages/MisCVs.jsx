@@ -10,6 +10,7 @@ import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
 import LinkedinReportePDF from '../components/LinkedinReportePDF'
 import ReporteCompensacion from '../components/ReporteCompensacion'
+import ReporteFinanzasPDF from '../features/finance/components/ReporteFinanzasPDF'
 import ReporteEntrevistaPDF from '../components/ReporteEntrevistaPDF'
 import BotonesDescarga from '../components/cv/BotonesDescarga'
 import InfoVacante from '../components/cv/InfoVacante'
@@ -99,6 +100,7 @@ export default function MisCVs() {
   const [cvsLinkedin,    setCvsLinkedin]    = useState([])
   const [cvsEntrevistas, setCvsEntrevistas] = useState([])
   const [cvsReporteComp, setCvsReporteComp] = useState([])
+  const [cvsFinanzas,    setCvsFinanzas]    = useState([])
   const [checks, setChecks]                 = useState([])
   const [loading, setLoading]               = useState(true)
   const [descargando, setDescargando]       = useState({})
@@ -161,7 +163,7 @@ export default function MisCVs() {
     // - Reportes: subtipo 'infografia' o tipo 'infografia_proyecto' (legacy)
     
     // Optimizados: excluir infografía, análisis LinkedIn, entrevistas y reportes financieros (que tienen su propia tab)
-    const SUBTIPOS_REPORTE = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'reporte_compensacion', 'reporte_gastos']
+    const SUBTIPOS_REPORTE = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'reporte_compensacion', 'reporte_gastos', 'reporte_finanzas']
     setCvsOptimizados(todos.filter(c => c.tipo === 'optimize' && !SUBTIPOS_REPORTE.includes(c.subtipo)))
     setCvsOriginal(todos.filter(c => c.tipo === 'original'))
     // Reportes: infografías + LinkedIn + entrevistas + compensación (todo lo que no es CV)
@@ -177,6 +179,7 @@ export default function MisCVs() {
     setCvsReportes(todos.filter(c => c.subtipo === 'infografia_proyecto'))
     setCvsLinkedin(todos.filter(c => c.subtipo === 'linkedin_analysis'))
     setCvsReporteComp(todos.filter(c => c.subtipo === 'reporte_compensacion'))
+    setCvsFinanzas(todos.filter(c => c.subtipo === 'reporte_finanzas'))
     
     setCvsMatch(todos.filter(c => c.tipo === 'match').map(cv => {
       const jobTitle   = cv.metadata?.jobData?.title || ''
@@ -291,6 +294,46 @@ export default function MisCVs() {
     }
   }
 
+  const descargarReporteFinanzasPDF = async (item) => {
+    try {
+      const meta = item.metadata || {}
+      let payload = {}
+      try {
+        payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {})
+      } catch { /* usa vacío */ }
+
+      const contenedor = document.createElement('div')
+      contenedor.style.position = 'fixed'
+      contenedor.style.left = '-9999px'
+      contenedor.style.top = '0'
+      document.body.appendChild(contenedor)
+
+      const root = createRoot(contenedor)
+      try {
+        await new Promise((resolve) => {
+          root.render(
+            <ReporteFinanzasPDF
+              data={payload}
+              nombre={meta.nombre || nombreUsuarioReporte}
+            />
+          )
+          setTimeout(resolve, 400)
+        })
+
+        await generarPdf(contenedor.firstChild, {
+          filename: meta.filename || 'Reporte Finanzas Personales ELVIA.pdf',
+          margin: 0, quality: 0.98, format: [794, 1123], unit: 'px',
+        })
+      } finally {
+        root.unmount()
+        if (contenedor.parentNode) document.body.removeChild(contenedor)
+      }
+    } catch (err) {
+      console.error('[descargarReporteFinanzasPDF]', err)
+      alert('No se pudo generar el PDF. Intenta de nuevo.')
+    }
+  }
+
   const descargarEntrevistaPDF = async (item) => {
     try {
       const meta = item.metadata || {}
@@ -382,7 +425,7 @@ export default function MisCVs() {
   const checksAlto = checks.filter(c => c.score >= 70).length
   const checksBajo = checks.filter(c => c.score < 70).length
 
-  const totalReportes = cvsLinkedin.length + cvsEntrevistas.length + cvsReportes.length + cvsReporteComp.length
+  const totalReportes = cvsLinkedin.length + cvsEntrevistas.length + cvsReportes.length + cvsReporteComp.length + cvsFinanzas.length
   const tabs = [
     { key: 'optimizados',      label: `CV Optimizado (${cvsOptimizados.length})` },
     // Mostrar tab CV Inicial solo si hay documentos originales guardados
@@ -653,6 +696,61 @@ export default function MisCVs() {
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                             Ver / Descargar PDF
                           </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Sección: Reportes de Finanzas Personales */}
+              {cvsFinanzas.length > 0 && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+                    <h3 className="text-sm font-bold text-gray-800">Reporte de Finanzas Personales</h3>
+                  </div>
+                  <div className="space-y-4">
+                    {cvsFinanzas.map(item => {
+                      const meta = item.metadata || {}
+                      let payload = {}
+                      try { payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {}) } catch { /* noop */ }
+                      return (
+                        <div key={item.id} className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white border border-gray-100 rounded-2xl hover:border-teal-300 hover:shadow-xl hover:shadow-teal-50 transition-all duration-300">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap mb-2">
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200">Finanzas Personales</span>
+                              {meta.moneda && (
+                                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">{meta.moneda}</span>
+                              )}
+                            </div>
+                            <p className="text-base font-bold text-gray-800 truncate">{meta.filename || 'Reporte Finanzas Personales ELVIA.pdf'}</p>
+                            <p className="text-sm text-gray-400 mt-1.5 flex items-center gap-1.5 font-medium">
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                              </svg>
+                              {formatFecha(item.created_at)}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 flex-wrap shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setVistaPreviaReporte({
+                                tipo: 'finanzas',
+                                titulo: meta.filename || 'Reporte de Finanzas Personales',
+                                item,
+                                payload,
+                              })}
+                              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-xl transition-colors"
+                            >
+                              <Eye size={15} weight="bold" />
+                              Vista previa
+                            </button>
+                            <button onClick={() => descargarReporteFinanzasPDF(item)}
+                              className="px-6 py-2.5 text-sm font-bold text-white bg-[#0B1F36] hover:bg-[#133256] rounded-xl flex items-center justify-center gap-2 min-w-[160px] transition-all shadow-sm">
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                              Descargar PDF
+                            </button>
+                          </div>
                         </div>
                       )
                     })}
@@ -1063,6 +1161,12 @@ export default function MisCVs() {
 
             <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-100/80">
               <div className="mx-auto w-fit shadow-lg rounded-lg overflow-hidden bg-white">
+                {vistaPreviaReporte.tipo === 'finanzas' && (
+                  <ReporteFinanzasPDF
+                    data={vistaPreviaReporte.payload}
+                    nombre={vistaPreviaReporte.item?.metadata?.nombre || nombreUsuarioReporte}
+                  />
+                )}
                 {vistaPreviaReporte.tipo === 'compensacion' && (
                   <ReporteCompensacion
                     data={vistaPreviaReporte.payload}

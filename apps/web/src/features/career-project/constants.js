@@ -11,7 +11,7 @@ import { RECURSOS_DEFAULT as RECURSOS_DEFAULT_BASE } from '../../utils/progresoL
 export const PILARES = [
   { id: 'perfil',           label: 'Mi Perfil',           icon: User,                color: 'indigo', weight: 20 },
   { id: 'autoconocimiento', label: 'Competencias',         icon: Brain,               color: 'violet', weight: 20 },
-  { id: 'recursos',         label: 'Gastos',               icon: Toolbox,             color: 'blue',   weight: 10 },
+  { id: 'recursos',         label: 'Finanzas Personales',  icon: Toolbox,             color: 'blue',   weight: 10 },
   { id: 'semana',           label: 'Horario semanal',      icon: CalendarCheck,       color: 'teal',   weight: 10 },
   { id: 'oferta',           label: 'Mi oferta de valor',   icon: Sparkle,             color: 'rose',   weight: 30 },
   { id: 'documentos',       label: 'Optimizador de CV',    icon: FileMagnifyingGlass, color: 'amber',  weight: 10 },

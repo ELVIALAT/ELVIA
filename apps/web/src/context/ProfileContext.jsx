@@ -145,8 +145,14 @@ export function ProfileProvider({ children }) {
     return calcularProgreso(jpData, perfil)
   }, [jpData, perfil, jpLoaded])
 
-  // Features se desbloquean al completar el Gerente de Búsqueda al 100% (flujo educativo).
+  // Features se desbloquean al completar Autoconocimiento al 100% (flujo educativo).
   const featuresDesbloqueadas = progresoLaboral >= 100
+
+  // Finanzas Personales en el menú se habilita tras guardar el diagnóstico inicial en Autoconocimiento
+  // (o si el usuario ya tenía completado el 100% antes de esta actualización).
+  const finanzasDesbloqueadas = Boolean(
+    jpData?.finanzas?.completado || jpData?.finanzas?.optOut || featuresDesbloqueadas
+  )
 
   // Roles y multi-tenancy
   const role = perfil?.role || 'user'
@@ -158,13 +164,13 @@ export function ProfileProvider({ children }) {
     perfil, perfilCargado, jpData, jpLoaded,
     refreshPerfil, refreshUsage, refreshJpData,
     onboardingPendiente, bienvenidaPendiente,
-    progresoLaboral, featuresDesbloqueadas,
+    progresoLaboral, featuresDesbloqueadas, finanzasDesbloqueadas,
     role, companyId, isAdmin, isCompanyAdmin,
   }), [
     perfil, perfilCargado, jpData, jpLoaded,
     refreshPerfil, refreshUsage, refreshJpData,
     onboardingPendiente, bienvenidaPendiente,
-    progresoLaboral, featuresDesbloqueadas,
+    progresoLaboral, featuresDesbloqueadas, finanzasDesbloqueadas,
     role, companyId, isAdmin, isCompanyAdmin,
   ])
 

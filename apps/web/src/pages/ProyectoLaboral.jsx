@@ -12,6 +12,7 @@ import { careerProjectApi } from '../features/career-project/api'
 import { extractarPerfilCV, descargarCV } from '../services/cvService'
 import { generarPdf } from '../utils/pdf'
 import ReporteCompensacion from '../components/ReporteCompensacion'
+import { renderizarYGuardarReporteFinanzasPDF } from '../features/finance/components/ReporteFinanzasPDF'
 import { useTrackEvent } from '../hooks/useTrackEvent'
 import { calcPerfilPts, calcularProgreso as calcProgreso, calcularPorPilar } from '../utils/progresoLaboral'
 import {
@@ -104,9 +105,10 @@ export default function ProyectoLaboral() {
       return items
     }
     if (pilar==='recursos') {
+      if (d.finanzas?.completado || d.finanzas?.optOut) return []
       const rawArr = d.recursos ? (Array.isArray(d.recursos)?d.recursos:(d.recursos.recursos||[])) : []
       const activos = rawArr.filter(function(r){return r.tengo===true}).length
-      return activos<1 ? ['Marca al menos 1 recurso que ya tienes disponible'] : []
+      return activos<1 ? ['Guarda tus Finanzas Personales (o elige omitirlas por privacidad)'] : []
     }
     if (pilar==='semana') {
       const bN = Object.values((d.semana&&d.semana.bloques)||{}).filter(Boolean).length
@@ -257,10 +259,19 @@ export default function ProyectoLaboral() {
     }
   }
 
-  // Al guardar Gastos (Recursos), mantener sincronizado el Reporte de Compensación con los costos actualizados
+  // Al guardar Finanzas Personales, genera Reporte de Finanzas Personales ELVIA en Mis Documentos
+  // y mantiene sincronizado el Reporte de Compensación con los gastos de búsqueda.
   const generarReporteGastos = async (currentData) => {
     if (!user) return
     try {
+      const nombreReporte = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || 'Participante'
+      if (currentData?.finanzas && !currentData.finanzas.optOut) {
+        await renderizarYGuardarReporteFinanzasPDF({
+          userId: user.id,
+          nombre: nombreReporte,
+          finanzas: currentData.finanzas,
+        })
+      }
       const snapshot = mergeCompensacionData(perfil || {}, currentData || {})
       await renderizarYGuardarReporteComp({
         snapshot,
@@ -269,7 +280,7 @@ export default function ProyectoLaboral() {
         titulo: 'Reporte de Compensación',
       })
     } catch (e) {
-      console.error('Error actualizando Reporte de Compensación con Gastos:', e)
+      console.error('Error actualizando reportes financieros:', e)
     }
   }
 
@@ -530,7 +541,9 @@ export default function ProyectoLaboral() {
 
   const handlePilarSave = useCallback(function(pilarId, updatedPilarData){
     const updatedData = updatedPilarData
-      ? { ...data, [pilarId]: updatedPilarData }
+      ? (pilarId === 'recursos' && updatedPilarData.finanzas
+          ? { ...data, finanzas: updatedPilarData.finanzas, recursos: updatedPilarData.recursos || data.recursos }
+          : { ...data, [pilarId]: updatedPilarData })
       : data
 
     setJustSaved(pilarId)
@@ -547,14 +560,14 @@ export default function ProyectoLaboral() {
     if (porPilarNew[pilarId] === 100 && nextPilar) {
       // Scroll al top y mostrar modal de sección desbloqueada
       window.scrollTo({ top: 0, behavior: 'smooth' })
-      // Si es Recursos (Gastos), generar reporte e incluir mensaje en el modal
-      const esGastos = pilarId === 'recursos'
-      if (esGastos) setTimeout(() => generarReporteGastos(updatedData), 300)
+      // Si es Finanzas Personales, generar Reporte Financiero ELVIA en Mis Documentos
+      const esFinanzas = pilarId === 'recursos'
+      if (esFinanzas) setTimeout(() => generarReporteGastos(updatedData), 300)
       setModalSeccionDesbloqueda({
         currentPilarLabel: PILARES[currentIdx].label,
         nextPilarLabel: nextPilar.label,
         nextPilarId: nextPilar.id,
-        reporteGenerado: esGastos ? 'Reporte de Gastos' : null,
+        reporteGenerado: (esFinanzas && !updatedData?.finanzas?.optOut) ? 'Reporte de Finanzas Personales ELVIA' : null,
       })
     } else if (porPilarNew[pilarId] === 100) {
       // Último pilar — toast de felicitaciones
@@ -667,7 +680,7 @@ export default function ProyectoLaboral() {
               <p className="text-xs text-slate-500 font-medium">
                 {pilarId==='perfil'          &&'Tu identidad profesional · Datos, compensación y aspiraciones'}
                 {pilarId==='autoconocimiento'&&'Competencias · Hard Skills y Power Skills que te definen'}
-                {pilarId==='recursos'        &&'Gastos · Inversión real de tu búsqueda laboral'}
+                {pilarId==='recursos'        &&'Finanzas Personales · Liquidación, P&L personal, gastos de búsqueda y meses de oxígeno'}
                 {pilarId==='semana'          &&'Ejecución · Comprométete con el tiempo que dedicarás'}
                 {pilarId==='oferta'          &&'Tu propuesta diferencial ★ · Input principal para tu CV de élite'}
                 {pilarId==='documentos'      &&'Optimizador de CV · Genera tu CV Inicial en formato Harvard ATS-friendly'}
@@ -677,7 +690,7 @@ export default function ProyectoLaboral() {
           <div className="p-6 md:p-8">
             {pilarId==='perfil'        &&<PilarMiPerfil perfil={perfil} extraData={data.perfil} onChange={function(v){updatePilar('perfil',v)}} onSavePerfil={savePerfil} onSaveComp={handleSaveComp} saving={saving} isPaidPlan={isPaidPlan} data={data} userId={user?.id} pct={pct}/>}
             {pilarId==='autoconocimiento'&&<PilarAutoconocimiento data={data.autoconocimiento} onChange={function(v){updatePilar('autoconocimiento',v)}} onSave={function(v){handlePilarSave('autoconocimiento', v)}} justSaved={justSaved==='autoconocimiento'}/>}
-            {pilarId==='recursos'      &&<PilarRecursos         data={data.recursos}         onChange={function(v){updatePilar('recursos',v)}} onSave={function(v){handlePilarSave('recursos', v)}} justSaved={justSaved==='recursos'} pais={perfil?.pais_prestaciones || perfil?.pais || ''}/>}
+            {pilarId==='recursos'      &&<PilarRecursos         data={data.recursos} finanzasData={data.finanzas} onChange={function(v){ setData(function(prev){ return { ...prev, finanzas: v.finanzas, recursos: v.recursos } }) }} onSave={function(v){handlePilarSave('recursos', v)}} justSaved={justSaved==='recursos'} saving={saving} pais={perfil?.pais_prestaciones || perfil?.pais || ''}/>}
             {pilarId==='semana'        &&<PilarSemana           data={data.semana}           onChange={function(v){updatePilar('semana',v)}} onSave={function(v){handlePilarSave('semana', v)}} justSaved={justSaved==='semana'}/>}
             {pilarId==='oferta'        &&<PilarOfertaDeValor    data={data.oferta}           onChange={function(v){updatePilar('oferta',v)}} onSave={function(v){handlePilarSave('oferta', v)}} justSaved={justSaved==='oferta'} contexto={{hard_skills:data?.autoconocimiento?.hard_skills||[],soft_skills:data?.autoconocimiento?.soft_skills||[],niveles_cargo:data?.perfil?.niveles_cargo||[],areas:data?.perfil?.areas||[]}}/>}
             {pilarId==='documentos'    &&<PilarOptimizadorCV pct={pct}/>}

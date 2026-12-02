@@ -139,7 +139,7 @@ export default function GerenteHero({ generandoPdf, handleClickGenerarInfografia
                     {[
                       {label:'Perfil',            id:'perfil',           color:'bg-indigo-500'},
                       {label:'Competencias',      id:'autoconocimiento', color:'bg-violet-500'},
-                      {label:'Gastos',            id:'recursos',         color:'bg-blue-400'},
+                      {label:'Finanzas Personales',id:'recursos',        color:'bg-blue-400'},
                       {label:'Semana',            id:'semana',           color:'bg-teal-400'},
                       {label:'Oferta de Valor',   id:'oferta',           color:'bg-rose-500'},
                       {label:'CV Optimizer',      id:'documentos',       color:'bg-amber-400'},
