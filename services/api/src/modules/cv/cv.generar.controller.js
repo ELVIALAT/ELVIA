@@ -104,7 +104,10 @@ EDUCACION
 Institucion — Titulo | Año
 ───────────────────────────────────────────
 HABILIDADES
-• Habilidades clave
+Agrupa y depura las habilidades en 3 a 4 categorías limpias (máx. 15 habilidades sin repetir conceptos equivalentes), una categoría por línea:
+• [Categoría 1, ej. Estrategia y Liderazgo]: habilidad A, habilidad B, habilidad C
+• [Categoría 2, ej. Especialidad funcional]: habilidad D, habilidad E
+• [Categoría 3, ej. Tecnología y Metodologías]: habilidad F, habilidad G
 ───────────────────────────────────────────
 IDIOMAS
 • Idioma - Nivel`
@@ -213,8 +216,8 @@ Responde EXACTAMENTE con estos delimitadores XML (sin texto fuera de ellos):
       changes: cambios,
       recommendations: recomendaciones,
       language,
-      usageCount: (profileData?.usage_count || 0) + 1,
-      cv_generar_count: (profileData?.cv_generar_count || 0) + 1,
+      usageCount: 1,
+      cv_generar_count: 1,
       watermark: !isPaidPlan
     })
   } catch (err) {
