@@ -450,6 +450,7 @@ export function useCVWizardState() {
       if (msg.includes('401') || msg.includes('403')) setError('Sesión expirada. Recarga la página e intenta de nuevo.')
       else if (msg.includes('413'))                   setError('El archivo es muy grande. Máximo 5MB.')
       else if (msg.includes('Solo se aceptan'))       setError('Formato no soportado. Sube un PDF o Word (.docx).')
+      else if (msg && !/^Error\s+5\d\d/i.test(msg))   setError(msg)
       else                                             setError('No pudimos procesar el CV. Intenta de nuevo.')
     } finally {
       setExtrayendo(false)
