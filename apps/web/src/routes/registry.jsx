@@ -90,10 +90,10 @@ export const ROUTES = [
   // aquí no debe redirigirse al onboarding (lo maneja el branch admin del guard).
   { path: '/empresa-admin', Component: CompanyAdmin, guard: 'private', layout: 'full', skipOnboardingGuard: true },
 
-  // Admin / Especiales (sin guard de usuario).
-  { path: '/admin', Component: Admin, layout: 'full' },
-  { path: '/expertos', Component: Expertos, layout: 'app' },
-  { path: '/infografias', Component: Infografias, layout: 'app' },
+  // Admin (protegido internamente por AdminLogin + TOTP MFA).
+  { path: '/admin',      Component: Admin,      layout: 'full' },
+  { path: '/expertos',   Component: Expertos,   guard: 'private', layout: 'app' },
+  { path: '/infografias', Component: Infografias, guard: 'private', layout: 'app' },
   { path: '/proyecto-laboral', Component: ProyectoLaboral, guard: 'private', layout: 'app', skipOnboardingGuard: true },
   { path: '/reporte-visual/:id', Component: ReporteLaboral, guard: 'private', layout: 'full' },
   { path: '/bienestar', Component: Bienestar, guard: 'private', layout: 'app' },
