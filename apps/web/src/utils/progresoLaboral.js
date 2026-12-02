@@ -52,11 +52,18 @@ export function calcularProgreso(data, perfil) {
   const bN = Object.values(bloques).filter(Boolean).length
   if (bN>=3) core+=10; else if (bN>=1) core+=5;
 
-  // Gastos: 10 pts (peso reducido, planificación financiera)
-  const rawRec = data&&data.recursos ? (Array.isArray(data.recursos) ? data.recursos : (data.recursos.recursos||null)) : null
-  const rec = (rawRec&&rawRec.length>0) ? rawRec : RECURSOS_DEFAULT
-  const nActivos = rec.filter(function(r){return r.tengo===true}).length
-  core += (nActivos >= 2) ? 10 : (nActivos * 5)
+  // Finanzas Personales (antes Gastos): 10 pts.
+  // Se marca al 100% si el usuario guardó sus finanzas o eligió omitirlas (optOut),
+  // manteniendo retrocompatibilidad con `recursos` legacy.
+  const finDone = Boolean(data?.finanzas?.completado || data?.finanzas?.optOut)
+  if (finDone) {
+    core += 10
+  } else {
+    const rawRec = data&&data.recursos ? (Array.isArray(data.recursos) ? data.recursos : (data.recursos.recursos||null)) : null
+    const rec = (rawRec&&rawRec.length>0) ? rawRec : RECURSOS_DEFAULT
+    const nActivos = rec.filter(function(r){return r.tengo===true}).length
+    core += (nActivos >= 2) ? 10 : (nActivos * 5)
+  }
 
   // Oferta de Valor: 5 ítems × 6 pts = 30 · insumo principal del CV (peso mayor)
   const oferta = (data&&data.oferta) ? data.oferta : {}
@@ -89,10 +96,16 @@ export function calcularPorPilar(data, perfil) {
   let semanaPts = 0
   if (bN >= 3) semanaPts = 20; else if (bN >= 1) semanaPts = 10;
 
-  const rawRec2 = data && data.recursos ? (Array.isArray(data.recursos) ? data.recursos : (data.recursos.recursos || null)) : null
-  const rec = (rawRec2 && rawRec2.length > 0) ? rawRec2 : RECURSOS_DEFAULT
-  const nRecActivos = rec.filter(function(r){return r.tengo === true}).length
-  let recPts = (nRecActivos >= 2) ? 20 : (nRecActivos * 10)
+  const finDone2 = Boolean(data?.finanzas?.completado || data?.finanzas?.optOut)
+  let recPts = 0
+  if (finDone2) {
+    recPts = 20
+  } else {
+    const rawRec2 = data && data.recursos ? (Array.isArray(data.recursos) ? data.recursos : (data.recursos.recursos || null)) : null
+    const rec = (rawRec2 && rawRec2.length > 0) ? rawRec2 : RECURSOS_DEFAULT
+    const nRecActivos = rec.filter(function(r){return r.tengo === true}).length
+    recPts = (nRecActivos >= 2) ? 20 : (nRecActivos * 10)
+  }
 
   // Oferta: 5 ítems × 4 pts = 20
   const oferta = (data && data.oferta) ? data.oferta : {}

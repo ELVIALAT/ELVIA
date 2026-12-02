@@ -1,8 +1,11 @@
 // Emprendimiento.jsx — módulo integral de Emprendimiento para todos los candidatos ELVIA®.
 // Regla arquitectónica: 0 llamadas supabase.from(...) directas; toda red pasa por entrepreneurshipApi.
-import { useState, useEffect, useCallback } from 'react'
-import { RocketLaunch, Sparkle, Briefcase, GlobeHemisphereWest, Storefront } from '@phosphor-icons/react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { RocketLaunch, Sparkle, Briefcase, GlobeHemisphereWest, Storefront, Wallet, ArrowRight } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
+import { useProfile } from '../context/ProfileContext'
+import { calcularResumenFinanciero, formatMoney } from '../features/finance/calculos'
 import { entrepreneurshipApi } from '../features/entrepreneurship/api'
 import ConsultingTab from '../features/entrepreneurship/components/ConsultingTab'
 import FractionalTab from '../features/entrepreneurship/components/FractionalTab'
@@ -18,7 +21,14 @@ const BASE_TABS = [
 
 export default function Emprendimiento() {
   const { user } = useAuth()
+  const { jpData } = useProfile()
   const [activeTab, setActiveTab] = useState('consultoria')
+
+  const resumenFinanciero = useMemo(() => {
+    const f = jpData?.finanzas
+    if (!f || f.optOut || !f.completado) return null
+    return calcularResumenFinanciero(f)
+  }, [jpData])
 
   // Overview / Planes IA
   const [overview, setOverview] = useState(null)
@@ -166,15 +176,44 @@ export default function Emprendimiento() {
           </div>
           <div>
             <span className="text-[10px] font-black uppercase tracking-[0.2em] text-teal-300">
-              ELVIA® · Rutas Independientes y Globales
+              ELVIA · Rutas Independientes y Globales
             </span>
-            <h1 className="text-2xl font-extrabold tracking-tight mt-0.5 text-white">Emprendimiento</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight mt-0.5 text-white" style={{ color: '#ffffff' }}>Emprendimiento</h1>
             <p className="text-sm text-slate-200/90 mt-1 max-w-2xl">
               Explora alternativas de alto valor más allá de la búsqueda tradicional: consultoría independiente, liderazgo fractional, vacantes remotas en tus idiomas y modelos de franquicia.
             </p>
           </div>
         </div>
       </div>
+
+      {/* Puente financiero: Capital Invertible Seguro (solo si el usuario completó Finanzas Personales) */}
+      {resumenFinanciero && (
+        <div className="bg-gradient-to-r from-teal-50/90 to-emerald-50/70 border border-teal-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="w-10 h-10 rounded-xl bg-white border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+              <Wallet size={20} weight="duotone" />
+            </span>
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-widest text-teal-700">
+                Referencia privada desde Finanzas Personales
+              </p>
+              <p className="text-sm font-bold text-[#0B1F36] mt-0.5">
+                Capital invertible seguro: <span className="text-teal-700">{formatMoney(resumenFinanciero.capitalInvertibleSeguro, resumenFinanciero.moneda)}</span>{' '}
+                <span className="text-xs font-semibold text-slate-500">({resumenFinanciero.moneda})</span>
+              </p>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Calculado protegiendo tu reserva de {resumenFinanciero.mesesReservaEmprendimiento} meses de gastos esenciales ({formatMoney(resumenFinanciero.reservaSeguridad, resumenFinanciero.moneda)}).
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/finanzas"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-teal-200 text-xs font-bold text-[#0B1F36] hover:border-teal-400 transition shrink-0 self-start sm:self-auto"
+          >
+            Ajustar en Finanzas <ArrowRight size={13} weight="bold" />
+          </Link>
+        </div>
+      )}
 
       {/* Tabs horizontales */}
       <div

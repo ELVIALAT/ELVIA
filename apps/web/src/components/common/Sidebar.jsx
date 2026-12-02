@@ -9,7 +9,7 @@ import {
   Folders, BookmarkSimple, Kanban,
   X, Crown, House, CaretDown,
   MicrophoneStage, Books, LinkedinLogo, UsersThree, Target, Heart,
-  Lock, SpinnerGap, ChartBar, Question, RocketLaunch,
+  Lock, SpinnerGap, ChartBar, Question, RocketLaunch, Wallet,
 } from '@phosphor-icons/react'
 
 const STORAGE_KEY = 'elvia_sidebar_groups_v1'
@@ -84,9 +84,9 @@ function NavItem({ to, label, Icon, onClick, badge }) {
       className={({ isActive }) =>
         `flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium transition-all duration-150
          ${isActive
-           ? 'bg-primary text-on-primary shadow-card'
-           : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary'
-         }`
+          ? 'bg-primary text-on-primary shadow-card'
+          : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary'
+        }`
       }
     >
       {({ isActive }) => (
@@ -94,11 +94,10 @@ function NavItem({ to, label, Icon, onClick, badge }) {
           <Icon size={18} weight={isActive ? 'duotone' : 'regular'} className="shrink-0" />
           <span className="flex-1 truncate">{label}</span>
           {badge && (
-            <span className={`text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border shrink-0 ${
-              isActive
-                ? 'bg-white/20 text-white border-white/30'
-                : 'bg-teal-50 text-teal-700 border-teal-200'
-            }`}>
+            <span className={`text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border shrink-0 ${isActive
+              ? 'bg-white/20 text-white border-white/30'
+              : 'bg-teal-50 text-teal-700 border-teal-200'
+              }`}>
               {badge}
             </span>
           )}
@@ -139,53 +138,76 @@ function FeatureLockedNavItem({ label, Icon }) {
   )
 }
 
-// CTA superior compacto para Proyecto Laboral con barra de progreso
+// CTA superior compacto para Autoconocimiento con barra de progreso y pop-up explicativo
 function GerenciaItem({ onClick, locked, progreso, jpLoaded }) {
   const pct = Math.min(100, Math.max(0, Math.round(progreso || 0)))
   return (
-    <NavLink
-      to="/proyecto-laboral"
-      onClick={onClick}
-      className={({ isActive }) =>
-        `block px-3 py-2.5 rounded-xl text-sm font-bold transition-all duration-150
-         ${isActive
-           ? 'bg-slate-800 text-white shadow-md'
-           : 'bg-slate-800/6 text-slate-700 border border-slate-200 hover:bg-slate-800/10 hover:text-slate-900'
-         }`
-      }
-    >
-      {({ isActive }) => (
-        <>
-          <div className="flex items-center gap-2.5">
-            <Target size={18} weight={isActive ? 'fill' : 'duotone'} className={`shrink-0 ${isActive ? 'text-teal-300' : 'text-teal-600'}`} />
-            <span className="flex-1 leading-tight text-[13px]">Mi Proyecto Laboral</span>
-            {locked ? (
-              <span className="text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border bg-amber-50 text-amber-600 border-amber-200 animate-pulse shrink-0">
-                Activo
-              </span>
-            ) : jpLoaded ? (
-              <span className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 border shrink-0 ${
-                isActive
-                  ? 'bg-teal-400/20 text-teal-200 border-teal-400/40'
-                  : pct >= 100
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-teal-50 text-teal-700 border-teal-200'
-              }`}>
-                {pct}%
-              </span>
-            ) : null}
-          </div>
-          {!locked && jpLoaded && (
-            <div className={`mt-2 h-1 w-full rounded-full overflow-hidden ${isActive ? 'bg-white/15' : 'bg-slate-200'}`}>
-              <div
-                className={`h-full rounded-full transition-all duration-300 ${isActive ? 'bg-teal-300' : pct >= 100 ? 'bg-emerald-500' : 'bg-teal-600'}`}
-                style={{ width: `${pct}%` }}
-              />
+    <div className="relative group">
+      <NavLink
+        to="/proyecto-laboral"
+        onClick={onClick}
+        className={({ isActive }) =>
+          `block px-3 py-2.5 rounded-xl text-sm font-bold transition-all duration-150
+           ${isActive
+             ? 'bg-[#0B1F36] text-white shadow-md'
+             : 'bg-slate-800/6 text-slate-800 border border-slate-200 hover:bg-slate-800/10 hover:text-slate-900'
+           }`
+        }
+      >
+        {({ isActive }) => (
+          <>
+            <div className="flex items-center gap-2.5">
+              <Target size={18} weight={isActive ? 'fill' : 'duotone'} className={`shrink-0 ${isActive ? 'text-teal-300' : 'text-teal-600'}`} />
+              <span className="flex-1 leading-tight text-[13px]">Autoconocimiento</span>
+              {locked ? (
+                <span className="text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border bg-amber-50 text-amber-600 border-amber-200 animate-pulse shrink-0">
+                  Inicio
+                </span>
+              ) : jpLoaded ? (
+                <span className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 border shrink-0 ${
+                  isActive
+                    ? 'bg-teal-400/20 text-teal-200 border-teal-400/40'
+                    : pct >= 100
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-teal-50 text-teal-700 border-teal-200'
+                }`}>
+                  {pct}%
+                </span>
+              ) : null}
             </div>
-          )}
-        </>
-      )}
-    </NavLink>
+            {pct < 100 && (
+              <p className={`text-[10px] font-medium mt-1 pl-[26px] ${isActive ? 'text-teal-200/90' : 'text-slate-500'}`}>
+                Paso 1 · Tu punto de partida
+              </p>
+            )}
+            {!locked && jpLoaded && (
+              <div className={`mt-2 h-1 w-full rounded-full overflow-hidden ${isActive ? 'bg-white/15' : 'bg-slate-200'}`}>
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${isActive ? 'bg-teal-300' : pct >= 100 ? 'bg-emerald-500' : 'bg-teal-600'}`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </NavLink>
+
+      {/* Pop-up explicativo al pasar el cursor en desktop */}
+      <div
+        role="tooltip"
+        className="absolute left-full ml-2.5 top-1/2 -translate-y-1/2 z-50 hidden md:group-hover:block pointer-events-none"
+      >
+        <div className="bg-[#0B1F36] text-white rounded-xl px-3.5 py-3 w-64 shadow-xl border border-white/10">
+          <p className="text-[11px] font-extrabold text-[#5eead4] uppercase tracking-wider mb-1">
+            Tu punto de partida en ELVIA
+          </p>
+          <p className="text-[11.5px] leading-relaxed text-slate-200 font-normal">
+            Todo inicia aquí: define tu propósito, fortalezas, finanzas personales y plan semanal. Al completarlo al 100% desbloqueas toda tu metodología.
+          </p>
+          <div className="absolute right-full top-1/2 -translate-y-1/2 border-[6px] border-transparent border-r-[#0B1F36]" />
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -207,9 +229,9 @@ function BienestarItem({ onClick, locked }) {
       className={({ isActive }) =>
         `flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-semibold transition-all duration-150 group
          ${isActive
-           ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-md'
-           : 'bg-gradient-to-r from-rose-50 to-pink-50 text-rose-600 border border-rose-200/80 hover:from-rose-100 hover:to-pink-100'
-         }`
+          ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-md'
+          : 'bg-gradient-to-r from-rose-50 to-pink-50 text-rose-600 border border-rose-200/80 hover:from-rose-100 hover:to-pink-100'
+        }`
       }
     >
       {({ isActive }) => (
@@ -267,7 +289,7 @@ function AccordionGroup({ group, items, isOpen, hasActiveRoute, onToggle, locked
 
 export default function Sidebar({ open, onClose }) {
   const { user } = useAuth()
-  const { isAdmin, onboardingPendiente, featuresDesbloqueadas, jpLoaded, progresoLaboral } = useProfile()
+  const { isAdmin, onboardingPendiente, featuresDesbloqueadas, finanzasDesbloqueadas, jpLoaded, progresoLaboral } = useProfile()
   const location = useLocation()
 
   const locked = !!onboardingPendiente
@@ -323,7 +345,7 @@ export default function Sidebar({ open, onClose }) {
         {/* Logo */}
         <div className="flex justify-center items-center relative w-full px-5 py-3.5 h-20 border-b border-outline-variant/20 shrink-0">
           <Link to={locked ? '/proyecto-laboral' : '/dashboard'} onClick={onClose} className="flex items-center">
-            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-[3.8rem] w-auto object-contain" />
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-[3.8rem] w-auto object-contain" />
           </Link>
           <button
             type="button"
@@ -389,6 +411,27 @@ export default function Sidebar({ open, onClose }) {
                 : <NavItem to="/dashboard" label="Dashboard" Icon={House} onClick={onClose} />
             }
             <BienestarItem onClick={onClose} locked={locked || featureLocked} />
+            {user && (
+              locked
+                ? <LockedNavItem label="Finanzas Personales" Icon={Wallet} />
+                : !finanzasDesbloqueadas
+                  ? (
+                    <div className="relative group">
+                      <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/40 cursor-not-allowed select-none">
+                        <Wallet size={18} weight="regular" className="opacity-40 shrink-0" />
+                        <span className="flex-1 truncate opacity-40">Finanzas Personales</span>
+                        <Lock size={12} weight="bold" className="text-slate-400/60 shrink-0" />
+                      </div>
+                      <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 z-50 hidden md:group-hover:block pointer-events-none">
+                        <div className="bg-slate-800 text-white text-[11px] leading-snug font-medium rounded-lg px-3 py-2 w-56 shadow-lg">
+                          Completa Finanzas Personales dentro de Autoconocimiento para activar tu control mensual
+                          <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-800" />
+                        </div>
+                      </div>
+                    </div>
+                  )
+                  : <NavItem to="/finanzas" label="Finanzas Personales" Icon={Wallet} onClick={onClose} />
+            )}
             {user && (
               locked
                 ? <LockedNavItem label="Emprendimiento" Icon={RocketLaunch} />
