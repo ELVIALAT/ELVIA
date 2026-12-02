@@ -32,6 +32,10 @@ const COPY = {
     wrongRoleError: 'Esta cuenta corresponde a un usuario participante y no a un administrador de empresa. Puedes acceder a tu espacio desde Acceso Usuarios.',
     goDashboard: 'Ir a mi panel de usuario',
     invalidCreds: 'Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.',
+    unconfirmedError: 'Tu cuenta aún no está confirmada. Revisa tu correo o contacta a soporte@elvia.lat.',
+    rateLimitError: 'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.',
+    networkError: 'No pudimos conectar con el servidor. Revisa tu conexión e intenta de nuevo.',
+    genericLoginError: 'No fue posible iniciar sesión. Intenta de nuevo o escribe a soporte@elvia.lat.',
     mfaTitle: 'Verificación en dos pasos (MFA)',
     mfaDesc: 'Ingresa el código de 6 dígitos generado por tu aplicación de autenticación.',
     mfaSubmit: 'Verificar código',
@@ -77,6 +81,10 @@ const COPY = {
     wrongRoleError: 'This account belongs to an individual participant rather than a corporate administrator. Please sign in via User Login.',
     goDashboard: 'Open my user dashboard',
     invalidCreds: 'Invalid email or password. Please check your credentials and try again.',
+    unconfirmedError: 'Your account is not confirmed yet. Check your inbox or contact soporte@elvia.lat.',
+    rateLimitError: 'Too many attempts. Please wait a few minutes before trying again.',
+    networkError: 'We could not reach the server. Check your connection and try again.',
+    genericLoginError: 'We could not sign you in. Please try again or write to soporte@elvia.lat.',
     mfaTitle: 'Two-Factor Verification (MFA)',
     mfaDesc: 'Enter the 6-digit code from your authenticator app.',
     mfaSubmit: 'Verify code',
@@ -106,6 +114,19 @@ const COPY = {
 }
 
 const FEATURE_ICONS = [ChartLine, UsersThree, Buildings, ShieldCheck]
+
+// Traduce el error de Supabase Auth a un mensaje claro y accionable (sin exponer detalles crudos).
+export function mapLoginError(err, copy) {
+  const msg = String(err?.message || '').toLowerCase()
+  const status = err?.status
+  if (msg.includes('invalid login') || msg.includes('invalid credentials') || (status === 400 && !msg.includes('confirm'))) {
+    return copy.invalidCreds
+  }
+  if (msg.includes('not confirmed')) return copy.unconfirmedError
+  if (status === 429 || msg.includes('rate limit') || msg.includes('too many')) return copy.rateLimitError
+  if (msg.includes('fetch') || msg.includes('network') || msg.includes('failed to') || status === 0) return copy.networkError
+  return copy.genericLoginError
+}
 
 export default function PortalClientes() {
   const navigate = useNavigate()
@@ -179,9 +200,15 @@ export default function PortalClientes() {
     setIsParticipantAccount(false)
     setLoading(true)
     try {
-      await login(email.trim(), password)
-    } catch {
-      setError(c.invalidCreds)
+      // Supabase NO lanza excepción en credenciales inválidas: devuelve { error }.
+      const { error: authErr } = await login(email.trim(), password)
+      if (authErr) {
+        setError(mapLoginError(authErr, c))
+        setLoading(false)
+      }
+      // Sin error: el efecto de rol/MFA se encarga de redirigir y apagar `loading`.
+    } catch (err) {
+      setError(mapLoginError(err, c))
       setLoading(false)
     }
   }
