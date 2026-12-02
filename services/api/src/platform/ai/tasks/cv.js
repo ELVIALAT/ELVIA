@@ -531,11 +531,15 @@ Devuelve este JSON (respeta los nombres de campo exactamente):
   const text = await complete({
     task: TASKS.CV_EXTRACT_PROFILE,
     messages: [{ role: 'user', content: prompt }],
-    maxTokens: 2500,
+    maxTokens: 5000,
     temperature: 0.1,
     tenant: ctx.tenant,
   });
-  return JSON.parse(stripCodeFence(text));
+  const cleaned = stripCodeFence(text);
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  const jsonStr = (start !== -1 && end > start) ? cleaned.slice(start, end + 1) : cleaned;
+  return JSON.parse(jsonStr);
 }
 
 module.exports = {

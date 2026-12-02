@@ -370,10 +370,13 @@ const extractProfile = async (req, res, next) => {
       cvText = await parseCV(req.file.buffer, req.file.mimetype);
     } catch (parseErr) {
       console.error('extractProfile [parseCV]:', parseErr.message);
-      return res.status(400).json({ error: 'No se pudo leer el archivo. Usa un PDF o Word sin contraseña.' });
+      if (req.file.mimetype === 'application/msword') {
+        return res.status(400).json({ error: 'El formato Word antiguo (.doc) no es compatible. Guárdalo como .docx o PDF e intenta de nuevo.' });
+      }
+      return res.status(400).json({ error: 'No se pudo leer el archivo. Usa un PDF o Word (.docx) sin contraseña.' });
     }
     if (!cvText || cvText.trim().length === 0) {
-      return res.status(400).json({ error: 'No se pudo extraer texto del CV. Verifica que sea un PDF o Word valido.' });
+      return res.status(400).json({ error: 'Tu archivo no contiene texto seleccionable (puede ser un PDF escaneado como imagen). Súbelo como Word (.docx) o PDF con texto.' });
     }
 
     // Extraer perfil usando DeepSeek. Pasamos hasta 8000 chars para no perder experiencia/formación.
