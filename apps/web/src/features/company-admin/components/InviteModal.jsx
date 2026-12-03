@@ -5,19 +5,19 @@ import { useState } from 'react'
 import { PaperPlaneTilt } from '@phosphor-icons/react'
 import { useSectorLabels } from '../../../hooks/useSectorLabels'
 
-export default function InviteModal({ onClose, onSubmit, primary }) {
+export default function InviteModal({ onClose, onSubmit, primary, defaultLicenseDays = 90 }) {
   const [email,        setEmail]       = useState('')
   const [nombre,       setNombre]      = useState('')
   const [apellido,     setApellido]    = useState('')
-  const [licenseDays,  setLicenseDays] = useState('90')
   const [loading, setLoading]          = useState(false)
   const L = useSectorLabels()
+  const licenseDays = Number(defaultLicenseDays) > 0 ? Number(defaultLicenseDays) : 90
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!email.trim() || !nombre.trim()) return
     setLoading(true)
-    await onSubmit(email.trim(), nombre.trim(), apellido.trim(), parseInt(licenseDays, 10) || 90)
+    await onSubmit(email.trim(), nombre.trim(), apellido.trim(), licenseDays)
     setLoading(false)
   }
 
@@ -59,25 +59,20 @@ export default function InviteModal({ onClose, onSubmit, primary }) {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">Email institucional</label>
+            <label className="block text-xs font-semibold text-gray-700 mb-1.5">Correo electrónico personal *</label>
             <input
               type="email" value={email} onChange={e => setEmail(e.target.value)} required
-              placeholder={L.csvSampleEmail}
+              placeholder="nombre@correo.com"
               className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2"
               style={{ '--tw-ring-color': `${primary}40` }}
             />
+            <p className="text-[11px] text-gray-400 mt-1">
+              Usa su correo personal para que conserve el acceso después de su salida.
+            </p>
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">Días de licencia</label>
-            <div className="flex items-center gap-2">
-              <input
-                type="number" value={licenseDays} onChange={e => setLicenseDays(e.target.value)}
-                min="1" max="730"
-                className="w-24 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2"
-                style={{ '--tw-ring-color': `${primary}40` }}
-              />
-              <span className="text-xs text-gray-400">días calendario desde la activación</span>
-            </div>
+          <div className="rounded-xl bg-gray-50 border border-gray-100 px-3.5 py-2.5 flex items-center justify-between">
+            <span className="text-xs font-semibold text-gray-600">Vigencia de licencia (acuerdo comercial)</span>
+            <span className="text-xs font-bold text-gray-900">{licenseDays} días desde activación</span>
           </div>
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
