@@ -43,11 +43,13 @@ describe('Pre-cutover polish — Endurecimiento de rutas IA y 5xx sin err.messag
     expect(limiters.limiterFetchUrl).not.toBe(limiters.limiterSendCv)
 
     const cvRoutes = fs.readFileSync(path.join(__dirname, '../src/modules/cv/cv.routes.js'), 'utf8')
+    const cvController = fs.readFileSync(path.join(__dirname, '../src/modules/cv/cv.controller.js'), 'utf8')
     const jobsRoutes = fs.readFileSync(path.join(__dirname, '../src/modules/jobs/jobs.routes.js'), 'utf8')
     const notifRoutes = fs.readFileSync(path.join(__dirname, '../src/modules/notifications/notifications.routes.js'), 'utf8')
 
     expect(cvRoutes).toMatch(/post\(['"]\/extract-profile['"],.*limiterResumen.*dailyCap/)
-    expect(cvRoutes).toMatch(/post\(['"]\/infografia-proyecto['"],.*limiterResumen.*dailyCap/)
+    expect(cvRoutes).toMatch(/post\(['"]\/infografia-proyecto['"],.*limiterResumen.*generarInfografiaProyecto/)
+    expect(cvController).toMatch(/source_hash[\s\S]*?consumeDailyCap\(userId\)/)
     expect(cvRoutes).toMatch(/post\(['"]\/oferta-valor-ia['"],.*limiterResumen.*dailyCap/)
 
     expect(jobsRoutes).toMatch(/post\(['"]\/fetch-url['"],.*limiterFetchUrl.*validate/)

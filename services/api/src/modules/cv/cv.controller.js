@@ -1,4 +1,6 @@
 // Orquesta los servicios para cada endpoint de CV
+const crypto = require('crypto');
+const { reservarInfografia, liberarInfografia } = require('./cv.infografiaLease');
 const { parseCV } = require('../../utils/cvParser');
 const { detectLanguage } = require('../../utils/languageDetector');
 const {
@@ -14,7 +16,20 @@ const {
 } = require('../../platform/ai');
 const { generarPDF } = require('../../services/pdfService');
 const { generarWord } = require('../../services/wordService');
-const { incrementDailyCap } = require('../../middleware/dailyCap');
+const { incrementDailyCap, consumeDailyCap } = require('../../middleware/dailyCap');
+
+const stableStringify = (value) => {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+};
+
+const hashInfografiaSource = (source) => crypto
+  .createHash('sha256')
+  .update(stableStringify(source))
+  .digest('hex');
 
 // POST /api/cv/optimize
 const optimize = async (req, res, next) => {
@@ -471,21 +486,15 @@ const generarInfografia = async (req, res, next) => {
 // POST /api/cv/infografia-proyecto
 // Genera una versión corregida ortográficamente del proyecto laboral y la guarda para visualización
 const generarInfografiaProyecto = async (req, res, next) => {
+  const db = req.supabase;
+  const userId = req.user.id;
+  let token;
   try {
-    const db = req.supabase;
-    const userId = req.user.id;
-
-    // Buscar infografía existente del usuario para reemplazarla (upsert por usuario)
-    const { data: existingInfografias } = await db
-      .from('cv_results')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('tipo', 'optimize')
-      .filter('metadata->>subtipo', 'eq', 'infografia_proyecto')
-      .order('created_at', { ascending: false })
-      .limit(1);
-
-    const existingId = existingInfografias?.[0]?.id || null;
+    token = await reservarInfografia(db);
+    if (!token) {
+      res.set('Retry-After', '5');
+      return res.status(409).json({ error: 'Tu infografía sigue en proceso. Vuelve a abrirla en unos momentos.' });
+    }
 
     const { data: profile, error } = await db
       .from('profiles')
@@ -520,6 +529,35 @@ const generarInfografiaProyecto = async (req, res, next) => {
       },
     };
 
+    const nombreCandidato = `${profile.nombre1 || ''} ${profile.apellido1 || ''}`.trim() || 'Ejecutivo';
+    const sourceHash = hashInfografiaSource({ proyecto: jspEnriquecido, nombreCandidato });
+
+    // Buscar la última infografía del usuario. Si el contenido fuente no cambió,
+    // abrir el documento ya guardado sin consumir cuota ni llamar a IA.
+    const { data: existingInfografias, error: existingError } = await db
+      .from('cv_results')
+      .select('id, contenido, metadata')
+      .eq('user_id', userId)
+      .eq('tipo', 'optimize')
+      .filter('metadata->>subtipo', 'eq', 'infografia_proyecto')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(1);
+
+    if (existingError) throw existingError;
+    const existing = existingInfografias?.[0] || null;
+    if (existing?.metadata?.source_hash === sourceHash) {
+      let datosCorregidos = null;
+      try { datosCorregidos = JSON.parse(existing.contenido); } catch { /* documento antiguo no legible: regenerar */ }
+      if (datosCorregidos) return res.json({ id: existing.id, datosCorregidos, cached: true });
+    }
+
+    // La cuota se consume únicamente cuando la fuente cambió y habrá llamada de IA.
+    const cap = await consumeDailyCap(userId);
+    if (!cap.allowed) {
+      return res.status(429).json({ error: cap.error, scope: cap.scope, retryAfter: cap.retryAfter });
+    }
+
     // 1. Corrección IA (Ortografía Hispanoamericana) con fallback robusto
     let proyectoCorregido;
     try {
@@ -530,46 +568,20 @@ const generarInfografiaProyecto = async (req, res, next) => {
     }
 
     // Adjuntar nombre para la UI
-    proyectoCorregido.nombreCandidato = `${profile.nombre1 || ''} ${profile.apellido1 || ''}`.trim() || 'Ejecutivo';
+    proyectoCorregido.nombreCandidato = nombreCandidato;
 
-    // 2. Guardar en cv_results — reemplazar si ya existe, insertar si no
-    const infografiaPayload = {
-      user_id: userId,
-      tipo: 'optimize',
-      contenido: JSON.stringify(proyectoCorregido),
-      metadata: {
-        filename: 'Infografia Autoconocimiento.pdf',
-        frontend_pdf: true,
-        subtipo: 'infografia_proyecto'
-      }
-    };
-
-    let savedRecord, dbError;
-    if (existingId) {
-      ({ data: savedRecord, error: dbError } = await db
-        .from('cv_results')
-        .update({ contenido: infografiaPayload.contenido, metadata: infografiaPayload.metadata })
-        .eq('id', existingId)
-        .select('id')
-        .single());
-    } else {
-      ({ data: savedRecord, error: dbError } = await db
-        .from('cv_results')
-        .insert(infografiaPayload)
-        .select('id')
-        .single());
-    }
-
-    if (dbError) {
-      console.error('[generarInfografiaProyecto] DB Error:', dbError.message);
-      throw dbError;
-    }
-
-    // 3. Devolver datos corregidos (Flattened para evitar errores de respData.data.id)
-    res.json({ id: savedRecord.id, datosCorregidos: proyectoCorregido });
+    const { data: id, error: saveError } = await db.rpc('save_project_infographic', {
+      p_token: token, p_content: JSON.stringify(proyectoCorregido), p_hash: sourceHash,
+    });
+    if (saveError) throw saveError;
+    return res.json({ id, datosCorregidos: proyectoCorregido });
   } catch (err) {
-    console.error('[generarInfografiaProyecto] Fatal Error:', err.message);
     next(err);
+  } finally {
+    if (token) {
+      try { await liberarInfografia(db, userId, token); }
+      catch { console.error('[infografia] No se pudo liberar la reserva antes de su vencimiento'); }
+    }
   }
 };
 
