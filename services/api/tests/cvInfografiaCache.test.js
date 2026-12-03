@@ -10,7 +10,7 @@ const { corregirProyectoLaboral } = require('../src/platform/ai');
 const { consumeDailyCap } = require('../src/middleware/dailyCap');
 const { generarInfografiaProyecto } = require('../src/modules/cv/cv.controller');
 
-function makeRequest({ profile, existing = null, saved = {} }) {
+function makeRequest({ profile, existing = null, shared = { existing }, saved = {} }) {
   const response = { status: jest.fn(), json: jest.fn() };
   response.status.mockReturnValue(response);
 
@@ -24,13 +24,28 @@ function makeRequest({ profile, existing = null, saved = {} }) {
     eq: jest.fn(() => cvQuery),
     filter: jest.fn(() => cvQuery),
     order: jest.fn(() => cvQuery),
-    limit: jest.fn().mockResolvedValue({ data: existing ? [existing] : [], error: null }),
-    insert: jest.fn((payload) => { saved.payload = payload; return cvQuery; }),
-    update: jest.fn((payload) => { saved.payload = payload; return cvQuery; }),
-    single: jest.fn().mockResolvedValue({ data: { id: existing?.id || 'infografia-1' }, error: null }),
+    limit: jest.fn(async () => ({ data: shared.existing ? [shared.existing] : [], error: null })),
+  };
+  const leases = {
+    delete: () => ({ eq: () => ({ eq: async (_, token) => {
+      if (shared.token === token) shared.token = null;
+      return { error: null };
+    } }) }),
   };
   const db = {
-    from: jest.fn((table) => table === 'profiles' ? profileQuery : cvQuery),
+    from: jest.fn((table) => ({ profiles: profileQuery, cv_results: cvQuery, project_infographic_leases: leases })[table]),
+    rpc: jest.fn(async (name, args) => {
+      if (name === 'claim_project_infographic') {
+        if (shared.token) return { data: false };
+        shared.token = args.p_token;
+        return { data: true };
+      }
+      if (name !== 'save_project_infographic' || args.p_token !== shared.token) throw new Error('Reserva inválida');
+      saved.payload = { contenido: args.p_content, metadata: { source_hash: args.p_hash } };
+      const id = shared.existing?.id || 'infografia-1';
+      shared.existing = { id, ...saved.payload };
+      return { data: id };
+    }),
   };
 
   return {
@@ -95,5 +110,31 @@ describe('generarInfografiaProyecto — cache por contenido', () => {
     expect(corregirProyectoLaboral).toHaveBeenCalledTimes(2);
     expect(changed.saved.payload.metadata.source_hash).not.toBe(existing.metadata.source_hash);
     expect(changed.res.json).toHaveBeenCalledWith(expect.objectContaining({ id: 'infografia-1' }));
+  });
+
+  test('dos sesiones simultáneas comparten documento, cuota y corrección', async () => {
+    const shared = {};
+    const profile = { nombre1: 'Ana', job_search_profile: {} };
+    const requests = [1, 2].map(() => makeRequest({ profile, shared }));
+    await Promise.all(requests.map(({ req, res, next }) => generarInfografiaProyecto(req, res, next)));
+    expect(consumeDailyCap).toHaveBeenCalledTimes(1);
+    expect(corregirProyectoLaboral).toHaveBeenCalledTimes(1);
+    expect(requests.filter(r => r.saved.payload)).toHaveLength(1);
+    for (const r of requests) {
+      expect(r.next).not.toHaveBeenCalled();
+      expect(r.res.json).toHaveBeenCalledWith(expect.objectContaining({ id: shared.existing.id }));
+    }
+    expect(shared.token).toBeNull();
+  });
+
+  test('una denegación de cuota libera la reserva y conserva el documento', async () => {
+    const shared = {};
+    consumeDailyCap.mockResolvedValueOnce({ allowed: false, error: 'Límite diario' });
+    const r = makeRequest({ profile: {}, shared });
+    await generarInfografiaProyecto(r.req, r.res, r.next);
+    expect(r.res.status).toHaveBeenCalledWith(429);
+    expect(corregirProyectoLaboral).not.toHaveBeenCalled();
+    expect(shared.token).toBeNull();
+    expect(r.saved.payload).toBeUndefined();
   });
 });

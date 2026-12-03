@@ -1,5 +1,6 @@
 // Orquesta los servicios para cada endpoint de CV
 const crypto = require('crypto');
+const { reservarInfografia, liberarInfografia } = require('./cv.infografiaLease');
 const { parseCV } = require('../../utils/cvParser');
 const { detectLanguage } = require('../../utils/languageDetector');
 const {
@@ -485,9 +486,15 @@ const generarInfografia = async (req, res, next) => {
 // POST /api/cv/infografia-proyecto
 // Genera una versión corregida ortográficamente del proyecto laboral y la guarda para visualización
 const generarInfografiaProyecto = async (req, res, next) => {
+  const db = req.supabase;
+  const userId = req.user.id;
+  let token;
   try {
-    const db = req.supabase;
-    const userId = req.user.id;
+    token = await reservarInfografia(db);
+    if (!token) {
+      res.set('Retry-After', '5');
+      return res.status(409).json({ error: 'Tu infografía sigue en proceso. Vuelve a abrirla en unos momentos.' });
+    }
 
     const { data: profile, error } = await db
       .from('profiles')
@@ -534,6 +541,7 @@ const generarInfografiaProyecto = async (req, res, next) => {
       .eq('tipo', 'optimize')
       .filter('metadata->>subtipo', 'eq', 'infografia_proyecto')
       .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(1);
 
     if (existingError) throw existingError;
@@ -562,46 +570,18 @@ const generarInfografiaProyecto = async (req, res, next) => {
     // Adjuntar nombre para la UI
     proyectoCorregido.nombreCandidato = nombreCandidato;
 
-    // 2. Guardar en cv_results — reemplazar si ya existe, insertar si no
-    const infografiaPayload = {
-      user_id: userId,
-      tipo: 'optimize',
-      contenido: JSON.stringify(proyectoCorregido),
-      metadata: {
-        filename: 'Infografia Autoconocimiento.pdf',
-        frontend_pdf: true,
-        subtipo: 'infografia_proyecto',
-        source_hash: sourceHash,
-      }
-    };
-
-    let savedRecord, dbError;
-    if (existing?.id) {
-      ({ data: savedRecord, error: dbError } = await db
-        .from('cv_results')
-        .update({ contenido: infografiaPayload.contenido, metadata: infografiaPayload.metadata })
-        .eq('id', existing.id)
-        .eq('user_id', userId)
-        .select('id')
-        .single());
-    } else {
-      ({ data: savedRecord, error: dbError } = await db
-        .from('cv_results')
-        .insert(infografiaPayload)
-        .select('id')
-        .single());
-    }
-
-    if (dbError) {
-      console.error('[generarInfografiaProyecto] DB Error:', dbError.message);
-      throw dbError;
-    }
-
-    // 3. Devolver datos corregidos (Flattened para evitar errores de respData.data.id)
-    res.json({ id: savedRecord.id, datosCorregidos: proyectoCorregido });
+    const { data: id, error: saveError } = await db.rpc('save_project_infographic', {
+      p_token: token, p_content: JSON.stringify(proyectoCorregido), p_hash: sourceHash,
+    });
+    if (saveError) throw saveError;
+    return res.json({ id, datosCorregidos: proyectoCorregido });
   } catch (err) {
-    console.error('[generarInfografiaProyecto] Fatal Error:', err.message);
     next(err);
+  } finally {
+    if (token) {
+      try { await liberarInfografia(db, userId, token); }
+      catch { console.error('[infografia] No se pudo liberar la reserva antes de su vencimiento'); }
+    }
   }
 };
 
