@@ -4,6 +4,8 @@
 //   editable — boolean, activa inputs inline
 //   onChange — fn(nuevosDatos) — requerida cuando editable=true
 
+import { agruparHabilidadesHarvard } from '../../features/cv/skillsGrouping'
+
 const S = {
   paper: {
     fontFamily: 'Georgia, "Times New Roman", serif',
@@ -310,12 +312,28 @@ export default function CVHarvardPreview({ datos, editable = false, onChange }) 
       )}
 
       {/* ── Habilidades ────────────────────────────────── */}
-      {habs.length > 0 && (
-        <div style={S.section}>
-          <SectionTitle>Habilidades</SectionTitle>
-          <p style={S.inlineList}>{habs.join(' · ')}</p>
-        </div>
-      )}
+      {habs.length > 0 && (() => {
+        const { flat, groups } = agruparHabilidadesHarvard(habs)
+        return (
+          <div style={S.section}>
+            <SectionTitle>Habilidades</SectionTitle>
+            {groups ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {groups.map((g) => (
+                  <p key={g.label} style={{ ...S.inlineList, margin: 0 }}>
+                    <strong style={{ fontFamily: 'Inter, system-ui, sans-serif', fontSize: '9pt', color: '#111827' }}>
+                      {g.label}:
+                    </strong>{' '}
+                    {g.items.join(' · ')}
+                  </p>
+                ))}
+              </div>
+            ) : (
+              <p style={S.inlineList}>{flat.join(' · ')}</p>
+            )}
+          </div>
+        )
+      })()}
 
       {/* ── Idiomas ────────────────────────────────────── */}
       {idiomas.length > 0 && (
