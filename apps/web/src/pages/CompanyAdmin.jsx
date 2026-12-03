@@ -88,6 +88,7 @@ export default function CompanyAdmin() {
             onClose={() => ca.setShowInviteModal(false)}
             onSubmit={ca.handleInvite}
             primary={ca.primary}
+            defaultLicenseDays={ca.company?.default_license_days || 90}
           />
         )}
 
@@ -97,6 +98,7 @@ export default function CompanyAdmin() {
             onSubmit={ca.handleCsvBulk}
             primary={ca.primary}
             defaultCohort={ca.cohort || ''}
+            defaultLicenseDays={ca.company?.default_license_days || 90}
           />
         )}
       </div>

@@ -6,7 +6,8 @@ import { useState } from 'react'
 import { FileCsv, Info, UploadSimple, WarningCircle, X } from '@phosphor-icons/react'
 import { useSectorLabels } from '../../../hooks/useSectorLabels'
 
-export default function CsvUploadModal({ onClose, onSubmit, primary, defaultCohort }) {
+export default function CsvUploadModal({ onClose, onSubmit, primary, defaultCohort, defaultLicenseDays = 90 }) {
+  const defaultDays = Number(defaultLicenseDays) > 0 ? Number(defaultLicenseDays) : 90
   const [file, setFile]   = useState(null)
   const [rows, setRows]   = useState([])
   const [errors, setErrors] = useState([])
@@ -65,7 +66,7 @@ export default function CsvUploadModal({ onClose, onSubmit, primary, defaultCoho
           cohort:       idx.cohort   !== -1 ? cols[idx.cohort]   : '',
           area:         idx.area     !== -1 ? cols[idx.area]     : '',
           cargo_actual: idx.cargo_actual !== -1 ? cols[idx.cargo_actual] : '',
-          license_days: !isNaN(rawDays) && rawDays > 0 ? rawDays : 90,
+          license_days: defaultDays,
         })
       }
 
@@ -77,7 +78,7 @@ export default function CsvUploadModal({ onClose, onSubmit, primary, defaultCoho
   }
 
   const downloadTemplate = () => {
-    const csv = `email,nombre,apellido,cohort,area,cargo_actual,dias_licencia\n${L.csvSampleEmail},Juan,Perez,cohort-2026,Programa,${L.member},90\n`
+    const csv = `email,nombre,apellido,cohort,area,cargo_actual\nnombre@correo.com,Juan,Perez,cohort-2026,Programa,${L.member}\n`
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -114,7 +115,7 @@ export default function CsvUploadModal({ onClose, onSubmit, primary, defaultCoho
             <div className="bg-gray-50 border border-gray-100 rounded-xl p-4 flex items-start gap-3">
               <Info size={18} className="text-gray-400 mt-0.5 shrink-0" weight="duotone" />
               <div className="flex-1 text-sm text-gray-600 leading-relaxed">
-                Columnas requeridas: <code className="px-1 bg-white rounded">email</code>. Opcionales: <code className="px-1 bg-white rounded">nombre, apellido, cohort, area, cargo_actual, dias_licencia</code> (días de acceso; default 90).
+                Columnas requeridas: <code className="px-1 bg-white rounded">email</code> (correo personal del participante). Opcionales: <code className="px-1 bg-white rounded">nombre, apellido, cohort, area, cargo_actual</code>. Vigencia automática: <strong>{defaultDays} días</strong> según acuerdo comercial.
                 <button onClick={downloadTemplate} className="font-semibold ml-2 hover:underline" style={{ color: primary }}>
                   Descargar plantilla
                 </button>

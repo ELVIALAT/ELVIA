@@ -59,9 +59,12 @@ describe('Landing V2 y Legal Bilingüe (ES ↔ EN)', () => {
     expect(document.body.textContent).not.toMatch(/\bOptima\b/i)
     expect(document.body.textContent).not.toContain('ELVIA®')
 
+    expect(screen.getAllByText(/Gerente de Búsqueda/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/disponible como complemento/i).length).toBeGreaterThan(0)
+
     // Cambio instantáneo a inglés
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
-    expect(screen.getByText(/Turn every career transition/i)).toBeTruthy()
+    expect(screen.getByText(/Support your people through career transitions/i)).toBeTruthy()
     expect(screen.getAllByText(/Strategic Self-Discovery & Career Blueprint/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Smart CV Generator & Job Match/i).length).toBeGreaterThan(0)
     expect(screen.getByText(/Building Community/i)).toBeTruthy()
