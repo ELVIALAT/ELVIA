@@ -1,6 +1,6 @@
 // features/cv/skillsGrouping.js
-// Deduplica y agrupa habilidades en categorías ejecutivas (formato Harvard ATS-Friendly)
-// para evitar bloques densos de texto cuando el candidato tiene muchas competencias.
+// Deduplica, prioriza las competencias más relevantes (máx. 12) y organiza
+// las habilidades en 2 columnas ejecutivas limpias (formato Harvard ATS-Friendly).
 
 const norm = (s) => String(s || '')
   .toLowerCase()
@@ -10,16 +10,14 @@ const norm = (s) => String(s || '')
   .trim()
 
 /**
- * Elimina duplicados exactos (insensible a acentos/mayúsculas) y también
- * omite entradas genéricas cuando ya existe una más específica que las contiene
- * (ej. "Gestión de Proyectos" si ya está "Gestión de proyectos (Agile, Scrum...)").
+ * Elimina duplicados exactos (insensible a acentos/mayúsculas) y omite entradas
+ * genéricas cuando ya existe otra más específica que las contiene.
  */
 export function deduplicarHabilidades(rawList = []) {
   const clean = (Array.isArray(rawList) ? rawList : [])
     .map((s) => String(s || '').trim())
     .filter(Boolean)
 
-  // 1. Quitar duplicados exactos normalizados preservando orden
   const seen = new Set()
   const unique = []
   for (const item of clean) {
@@ -30,7 +28,6 @@ export function deduplicarHabilidades(rawList = []) {
     }
   }
 
-  // 2. Quitar entradas cortas que ya están contenidas en otra más específica
   return unique.filter((item) => {
     const k = norm(item)
     if (k.length < 6) return true
@@ -41,45 +38,46 @@ export function deduplicarHabilidades(rawList = []) {
   })
 }
 
-const BUCKETS = [
-  {
-    label: 'Tecnología, IA y Metodologías',
-    re: /\b(ia|inteligencia artificial|machine learning|prompt|low-code|no-code|software|python|sql|excel|power bi|tableau|sap|erp|crm|cloud|aws|azure|data|datos|anal[ií]tica|automatizaci[oó]n|digital|agile|scrum|kanban|prince2|lean|six sigma|devops)\b/i,
-  },
-  {
-    label: 'Estrategia, Negocio y Gestión',
-    re: /\b(estrategia|p&l|presupuesto|finanzas|comercial|ventas?|venta consultiva|go-to-market|ingresos|crecimiento|clientes?|cuentas?|negociaci[oó]n|proyectos?|procesos?|operaciones?|cadena|supply|compras?|stakeholders?|transformaci[oó]n|marketing|producto|pricing|roi|kpi)\b/i,
-  },
-  {
-    label: 'Liderazgo, Talento y Poder Personal',
-    re: /\b(liderazgo|equipos?|personal|talento|headhunting|reclutamiento|b[uú]squeda ejecutiva|executive search|marca empleadora|employer branding|engagement|compromiso|cultura|rrhh|recursos humanos|coaching|mentor[ií]a|empat[ií]a|escucha|comunicaci[oó]n|pensamiento|aprendizaje|curiosidad|tiempo|trabajo en equipo|colaboraci[oó]n|adaptabilidad|resiliencia)\b/i,
-  },
-]
+// Prioridad ejecutiva: habilidades de negocio/estrategia/tecnología/liderazgo concreto
+// sobre habilidades blandas genéricas cuando el usuario supera el tope recomendado (12).
+const EXEC_CORE_RE = /\b(p&l|estrategia comercial|go-to-market|transformaci[oó]n organizacional|inteligencia artificial|b[uú]squeda ejecutiva|executive search)\b/i
+const HIGH_IMPACT_RE = /\b(ia|inteligencia artificial|machine learning|low-code|no-code|p&l|estrategia|presupuestos?|proyectos?|agile|scrum|go-to-market|comercial|ventas?|ingresos|transformaci[oó]n|b[uú]squeda ejecutiva|executive search|headhunting|atracci[oó]n de talento|marca empleadora|liderazgo|stakeholders?|negociaci[oó]n|procesos?|clientes?|datos|python|sql|finanzas|operaciones?)\b/i
+const SOFT_GENERIC_RE = /\b(aprendizaje continuo|curiosidad|empat[ií]a|escucha activa|gesti[oó]n del tiempo|trabajo en equipo|pensamiento cr[ií]tico)\b/i
 
 /**
- * Si hay <= 8 habilidades, devuelve null (render en una sola línea).
- * Si hay > 8 habilidades, devuelve un array de { label, items } limpio y escaneable.
+ * Selecciona hasta `maxItems` (default 12) habilidades más relevantes y las reparte
+ * equitativamente en 2 columnas limpias para el CV Harvard.
  */
-export function agruparHabilidadesHarvard(rawList = []) {
+export function prepararHabilidadesColumnas(rawList = [], maxItems = 12) {
   const dedup = deduplicarHabilidades(rawList)
-  if (dedup.length <= 8) return { flat: dedup, groups: null }
+  const scored = dedup.map((label, idx) => {
+    let score = 10
+    if (HIGH_IMPACT_RE.test(label)) score += 20
+    if (EXEC_CORE_RE.test(label)) score += 6
+    if (SOFT_GENERIC_RE.test(label)) score -= 12
+    // Evitar bloques excesivamente largos en una columna si hay mejores opciones
+    if (label.length > 55) score -= 2
+    return { label, idx, score }
+  })
 
-  const map = BUCKETS.map((b) => ({ label: b.label, items: [] }))
-  const otras = []
+  // Seleccionar el top `maxItems` conservando el orden natural original
+  const selected = scored
+    .slice()
+    .sort((a, b) => (b.score - a.score) || (a.idx - b.idx))
+    .slice(0, maxItems)
+    .sort((a, b) => a.idx - b.idx)
+    .map((x) => x.label)
 
-  for (const skill of dedup) {
-    const idx = BUCKETS.findIndex((b) => b.re.test(skill))
-    if (idx !== -1) map[idx].items.push(skill)
-    else otras.push(skill)
+  const omittedCount = Math.max(0, dedup.length - selected.length)
+
+  // Si son <= 4 habilidades, una sola columna; si > 4, 2 columnas equilibradas
+  if (selected.length <= 4) {
+    return { columns: [selected], selected, omittedCount }
   }
-
-  const groups = map.filter((g) => g.items.length > 0)
-  if (otras.length > 0) {
-    if (groups.length === 0) return { flat: dedup, groups: null }
-    groups.push({ label: 'Otras Competencias', items: otras })
+  const mid = Math.ceil(selected.length / 2)
+  return {
+    columns: [selected.slice(0, mid), selected.slice(mid)],
+    selected,
+    omittedCount,
   }
-
-  // Si todo cayó en una sola categoría, devolver plano para no añadir etiqueta redundante
-  if (groups.length <= 1) return { flat: dedup, groups: null }
-  return { flat: dedup, groups }
 }
