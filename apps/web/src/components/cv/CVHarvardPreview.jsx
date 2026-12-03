@@ -4,7 +4,7 @@
 //   editable — boolean, activa inputs inline
 //   onChange — fn(nuevosDatos) — requerida cuando editable=true
 
-import { agruparHabilidadesHarvard } from '../../features/cv/skillsGrouping'
+import { prepararHabilidadesColumnas } from '../../features/cv/skillsGrouping'
 
 const S = {
   paper: {
@@ -311,26 +311,28 @@ export default function CVHarvardPreview({ datos, editable = false, onChange }) 
         </div>
       )}
 
-      {/* ── Habilidades ────────────────────────────────── */}
+      {/* ── Habilidades (Top 12 más relevantes en 2 columnas ejecutivas) ── */}
       {habs.length > 0 && (() => {
-        const { flat, groups } = agruparHabilidadesHarvard(habs)
+        const { columns } = prepararHabilidadesColumnas(habs, 12)
         return (
           <div style={S.section}>
             <SectionTitle>Habilidades</SectionTitle>
-            {groups ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                {groups.map((g) => (
-                  <p key={g.label} style={{ ...S.inlineList, margin: 0 }}>
-                    <strong style={{ fontFamily: 'Inter, system-ui, sans-serif', fontSize: '9pt', color: '#111827' }}>
-                      {g.label}:
-                    </strong>{' '}
-                    {g.items.join(' · ')}
-                  </p>
-                ))}
-              </div>
-            ) : (
-              <p style={S.inlineList}>{flat.join(' · ')}</p>
-            )}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: columns.length > 1 ? '1fr 1fr' : '1fr',
+              columnGap: '24px',
+              rowGap: '3px',
+            }}>
+              {columns.map((col, ci) => (
+                <ul key={ci} style={{ margin: 0, paddingLeft: '14px', listStyleType: 'disc' }}>
+                  {col.map((skill) => (
+                    <li key={skill} style={{ ...S.inlineList, marginBottom: '2px', lineHeight: 1.4 }}>
+                      {skill}
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
           </div>
         )
       })()}
