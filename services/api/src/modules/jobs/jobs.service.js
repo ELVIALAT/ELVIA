@@ -85,20 +85,21 @@ async function findSimilar(query) {
   if (!queryOriginal) throw new DomainError('Se requiere el cargo o palabras clave', 400);
 
   const modoEmpresas = companies.length > 0;
+  const gl = providers.detectarGL(location);
+  const queries = providers.expandirConsultasCargo(queryOriginal);
+  const primaryQuery = queries[0] || queryOriginal;
 
   if (modoEmpresas) {
     const searchPromises = companies.flatMap(empresa => [
-      providers.searchJooble({ title: `${queryOriginal} ${empresa}`, location, datecreated, employment_type, experience, radius, salary, page }),
-      providers.searchGoogleJobs({ title: `${queryOriginal} at ${empresa}`, location, datecreated }),
-      providers.searchAdzuna({ title: `${queryOriginal} ${empresa}`, location, datecreated, employment_type }),
-      providers.searchJSearch({ title: `${queryOriginal} ${empresa}`, location, employment_type }),
+      providers.searchJooble({ title: `${primaryQuery} ${empresa}`, location, datecreated, employment_type, experience, radius, salary, page }),
+      providers.searchGoogleJobs({ title: `${primaryQuery} ${empresa}`, location, datecreated }),
+      providers.searchAdzuna({ title: `${primaryQuery} ${empresa}`, location, datecreated, employment_type }),
+      providers.searchJSearch({ title: `${primaryQuery} ${empresa}`, location, employment_type }),
     ]);
     const flat = (await Promise.all(searchPromises)).flat();
     let resultados = dedupe(flat);
-    const gl = providers.detectarGL(location);
-    if (gl !== 'us' && location) {
-      const sinUSA = resultados.filter(v => !providers.esResultadoUSA(v));
-      if (sinUSA.length > 0) resultados = sinUSA;
+    if (gl !== 'us') {
+      resultados = resultados.filter(v => !providers.esResultadoUSA(v));
     }
     const norm = s => (s || '').toLowerCase().trim();
     const enObjetivo = v => companies.some(e => norm(v.company).includes(norm(e)));
@@ -107,30 +108,35 @@ async function findSimilar(query) {
   }
 
   const esRemoto = /remot|remote/i.test(location || '') || /remot|remote/i.test(queryOriginal);
-  const results = await Promise.all([
-    providers.searchJooble({ title: queryOriginal, location, datecreated, employment_type, experience, radius, salary, page }),
-    providers.searchGoogleJobs({ title: queryOriginal, location, datecreated }),
-    providers.searchAdzuna({ title: queryOriginal, location, datecreated, employment_type }),
-    providers.searchJSearch({ title: queryOriginal, location, employment_type }),
-    esRemoto ? providers.searchRemotive({ title: queryOriginal }) : Promise.resolve([]),
+  const providerCalls = queries.flatMap((qTitle) => [
+    providers.searchGoogleJobs({ title: qTitle, location, datecreated }),
+    providers.searchJooble({ title: qTitle, location, datecreated, employment_type, experience, radius, salary, page }),
+    providers.searchAdzuna({ title: qTitle, location, datecreated, employment_type }),
+    providers.searchJSearch({ title: qTitle, location, employment_type }),
   ]);
+  if (esRemoto) providerCalls.push(providers.searchRemotive({ title: primaryQuery }));
+
+  const results = await Promise.all(providerCalls);
   let vacantes = dedupe(results.flat());
+
+  // Bloqueo estricto: si la búsqueda NO es en EE. UU., jamás devolver vacantes de EE. UU.
+  if (gl !== 'us') {
+    vacantes = vacantes.filter(v => !providers.esResultadoUSA(v));
+  }
   if (vacantes.length === 0) return { vacantes: [], total: 0 };
 
   if (!isProviderReady(TASKS.JOBS_FILTER)) return { vacantes, total: vacantes.length, sinFiltroIA: true };
 
-  const gl = providers.detectarGL(location);
-  if (gl !== 'us' && location) {
-    const filtrados = vacantes.filter(v => !providers.esResultadoUSA(v));
-    if (filtrados.length > 0) vacantes = filtrados;
-  }
-
-  // Filtro IA: relevancia de cargo + ubicación
+  // Filtro IA: relevancia real de cargo, seniority y ubicación
   const ubicacionCtx = location || 'LATAM';
   const lista = vacantes.map((v, i) => `${i}. ${v.title} | ${v.company || ''} | ${v.location || ''}`).join('\n');
   try {
     const indices = await filtrarVacantesIndices({ queryOriginal, ubicacionCtx, lista });
-    if (indices.size > 0) vacantes = vacantes.filter((_, i) => indices.has(i));
+    if (indices.has(-1)) {
+      vacantes = [];
+    } else if (indices.size > 0) {
+      vacantes = [...indices].filter((i) => i >= 0 && i < vacantes.length).map((i) => vacantes[i]);
+    }
   } catch (e) {
     console.warn('[jobs.service] filtro IA falló:', e.message);
   }

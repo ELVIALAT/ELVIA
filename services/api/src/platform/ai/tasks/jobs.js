@@ -23,10 +23,18 @@ async function limpiarDescripcionVacante(textoRecortado, ctx = {}) {
 async function filtrarVacantesIndices({ queryOriginal, ubicacionCtx, lista }, ctx = {}) {
   const out = await complete({
     task: TASKS.JOBS_FILTER,
-    messages: [{ role: 'user', content: `Se buscó con: "${queryOriginal}", ubicación: "${ubicacionCtx}". De esta lista devuelve los índices de vacantes relacionadas y compatibles con esa ubicación. Responde solo con los índices separados por comas.\n\n${lista}` }],
+    messages: [{ role: 'user', content: `El candidato busca el rol: "${queryOriginal}" en la ubicación: "${ubicacionCtx}".
+De la siguiente lista numerada de vacantes:
+1. Selecciona SOLO las vacantes pertinentes en función y nivel de seniority (ej. si busca Dirección/Gerencia/C-Level, DESCARTA puestos operativos, asistentes, cajeros, enfermería o asociados junior aunque compartan una palabra como "General").
+2. DESCARTA cualquier vacante ubicada fuera del país correspondiente a "${ubicacionCtx}" (salvo que diga explícitamente Remoto LATAM).
+3. Ordénalas de mayor a menor afinidad con "${queryOriginal}".
+Responde ÚNICAMENTE con los índices numéricos separados por comas (ej: 2, 0, 5) o la palabra NINGUNA si ninguna aplica.
+
+${lista}` }],
     maxTokens: 512,
     tenant: ctx.tenant,
   });
+  if (/ninguna/i.test(out)) return new Set([-1]);
   return new Set(out.trim().split(',').map(n => parseInt(n.trim())).filter(n => !isNaN(n)));
 }
 
