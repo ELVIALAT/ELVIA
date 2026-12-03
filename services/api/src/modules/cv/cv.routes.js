@@ -34,7 +34,7 @@ router.post('/generar', auth, limiterOptimize, dailyCap, generarCV);
 router.get('/infografia/:id', auth, generarInfografia);
 
 // Infografía Visual del Proyecto Laboral
-router.post('/infografia-proyecto', auth, limiterResumen, dailyCap, generarInfografiaProyecto);
+router.post('/infografia-proyecto', auth, limiterResumen, generarInfografiaProyecto);
 
 // Carta de presentación
 router.post('/carta', auth, dailyCap, limiterMatch, generarCartaPresentacion);

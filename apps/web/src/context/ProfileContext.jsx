@@ -5,7 +5,9 @@
 // el perfil casi nunca cambia. Al vivir en su propio Provider, un refresh de token
 // NO re-renderiza a los consumidores de perfil. Este contexto solo se actualiza
 // cuando cambia el usuario (login/logout) o se recarga el perfil explícitamente.
-import { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react'
+import { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from 'react'
+import toast from 'react-hot-toast'
+import { careerProjectApi } from '../features/career-project/api'
 import { supabase } from '../services/authService' // solo auth (getUser / onAuthStateChange); las queries van por profileApi
 import { profileApi } from '../features/profile/api'
 import { calcularProgreso } from '../utils/progresoLaboral'
@@ -147,6 +149,18 @@ export function ProfileProvider({ children }) {
 
   // Features se desbloquean al completar Autoconocimiento al 100% (flujo educativo).
   const featuresDesbloqueadas = progresoLaboral >= 100
+
+  // El último pilar también puede completarse al guardar el CV en otra pantalla.
+  const progresoAnterior = useRef(null)
+  useEffect(() => {
+    if (!user || !perfilCargado || !jpLoaded || !perfil) return
+    const anterior = progresoAnterior.current
+    progresoAnterior.current = { userId: user.id, completo: featuresDesbloqueadas }
+    if (anterior?.userId !== user.id || anterior.completo || !featuresDesbloqueadas) return
+    careerProjectApi.generarInfografia(user.id)
+      .then(() => toast.success('Tu infografía ejecutiva está lista en Mis Documentos.'))
+      .catch(() => toast.error('Puedes volver a generar tu infografía desde el Proyecto Laboral.'))
+  }, [user, perfilCargado, jpLoaded, perfil, featuresDesbloqueadas])
 
   // Finanzas Personales en el menú se habilita tras guardar el diagnóstico inicial en Autoconocimiento
   // (o si el usuario ya tenía completado el 100% antes de esta actualización).

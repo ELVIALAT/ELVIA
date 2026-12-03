@@ -62,7 +62,7 @@ const POLICY = {
   [TASKS.LINKEDIN_ANALIZAR]:    { claudeModel: 'sonnet', piiLock: false },
   // ── BULK / CHAT sin PII → Haiku (tier objetivo), DeepSeek en aterrizaje ───
   [TASKS.CV_DESCRIPCION_EXP]:   { claudeModel: 'haiku',  piiLock: false },
-  [TASKS.CV_CORREGIR_PROYECTO]: { claudeModel: 'haiku',  piiLock: false },
+  [TASKS.CV_CORREGIR_PROYECTO]: { claudeModel: 'haiku',  piiLock: true },
   [TASKS.MENTOR_CHAT]:          { claudeModel: 'haiku',  piiLock: false },
   // ── Jobs (búsqueda/compatibilidad de vacantes) ───────────────────────────
   [TASKS.JOBS_COMPAT]:          { claudeModel: 'haiku',  piiLock: true },  // cvText = PII → Claude Haiku

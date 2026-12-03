@@ -7,7 +7,27 @@
 // El mock de Supabase va en el nivel de módulo (authService) — igual que en cv/api.test.js.
 import { supabase } from '../../services/authService'
 
+const pendientes = new Map()
+
 export const careerProjectApi = {
+  generarInfografia(userId) {
+    if (pendientes.has(userId)) return pendientes.get(userId)
+    const solicitud = (async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session?.user?.id !== userId) throw new Error('Tu sesión ha expirado.')
+      const rawUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3001').trim().replace(/\/+$/, '')
+      const apiUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`
+      const res = await fetch(`${apiUrl}/api/cv/infografia-proyecto`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` }
+      })
+      const respData = await res.json()
+      if (!res.ok) throw new Error(respData.error || 'Error al generar infografía')
+      return respData
+    })().finally(() => pendientes.delete(userId))
+    pendientes.set(userId, solicitud)
+    return solicitud
+  },
   /**
    * Comprueba si el usuario ya tiene un CV de tipo 'original' guardado en cv_results.
    * Usado en PilarMiPerfil para saber si habilitar la descarga del CV original.

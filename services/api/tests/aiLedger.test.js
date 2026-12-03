@@ -90,14 +90,14 @@ describe('ai/cost/report · aggregateByTenant', () => {
 
 describe('ai/policy · resolve (invariante PII-lock)', () => {
   it('las tareas con PII (CV o fotograma efímero) resuelven SIEMPRE a Claude', () => {
-    for (const t of ['cv.optimize', 'cv.match', 'cv.carta', 'cv.infografia', 'cv.extractProfile', 'linkedin.extraer', 'interview.preguntas', 'interview.evaluar', 'interview.entorno']) {
+    for (const t of ['cv.optimize', 'cv.match', 'cv.corregirProyecto', 'cv.carta', 'cv.infografia', 'cv.extractProfile', 'linkedin.extraer', 'interview.preguntas', 'interview.evaluar', 'interview.entorno']) {
       const r = resolve(t);
       expect(r.provider).toBe('claude');
       expect(r.piiLock).toBe(true);
     }
   });
   it('las tareas sin PII resuelven a DeepSeek en el aterrizaje', () => {
-    for (const t of ['cv.resumen.optimizar', 'cv.resumen.fusionar', 'cv.descripcionExp', 'cv.corregirProyecto', 'linkedin.analizar', 'mentor.chat']) {
+    for (const t of ['cv.resumen.optimizar', 'cv.resumen.fusionar', 'cv.descripcionExp', 'linkedin.analizar', 'mentor.chat']) {
       const r = resolve(t);
       expect(r.provider).toBe('deepseek');
       expect(r.piiLock).toBe(false);

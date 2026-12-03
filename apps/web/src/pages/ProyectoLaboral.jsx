@@ -7,7 +7,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { usePlan } from '../context/usePlan'
-import { supabase } from '../services/authService' // solo auth.getSession (inline); las queries van por careerProjectApi
 import { careerProjectApi } from '../features/career-project/api'
 import { extractarPerfilCV, descargarCV } from '../services/cvService'
 import { generarPdf } from '../utils/pdf'
@@ -135,7 +134,6 @@ export default function ProyectoLaboral() {
   const [errorCarga, setErrorCarga] = useState(null)  // error al cargar datos
   const [bannerCvCreada, setBannerCvCreada] = useState(false)  // banner tras guardar CV
   const [generandoPdf, setGenerandoPdf] = useState(false)
-  const [modalConfirmInfografia, setModalConfirmInfografia] = useState(false)
   const [generandoReporteComp, setGenerandoReporteComp] = useState(false)
   const pilarCardRef         = useRef(null)
   const saveTimeoutRef       = useRef(null)
@@ -148,29 +146,14 @@ export default function ProyectoLaboral() {
       toast.error('Completa al menos el 50% de tu Proyecto Laboral o el 100% de tu Oferta de Valor para generar tu infografía.')
       return
     }
-    // Verificar si ya tiene una infografía generada
-    const { data: existing } = await careerProjectApi.getInfografiaProyectoExistente(user.id)
-    if (existing?.length > 0) {
-      setModalConfirmInfografia(true)
-    } else {
-      generarInfografia()
-    }
+    await generarInfografia()
   }
 
   const generarInfografia = async () => {
-    setModalConfirmInfografia(false)
     setGenerandoPdf(true)
     try {
-      const { data: { session } } = await supabase.auth.getSession()
-      const rawUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3001').trim().replace(/\/+$/, '')
-      const apiUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`
-      const res = await fetch(`${apiUrl}/api/cv/infografia-proyecto`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` }
-      })
-      const respData = await res.json()
-      if (!res.ok) throw new Error(respData.error || 'Error al generar infografía')
-      navigate(`/reporte-visual/${respData.id}`)
+      const { id } = await careerProjectApi.generarInfografia(user.id)
+      navigate(`/reporte-visual/${id}`)
     } catch(e) {
       toast.error(e.message || 'No pudimos generar la infografía en este momento.')
     } finally {
@@ -404,18 +387,21 @@ export default function ProyectoLaboral() {
 
     // Actualizar caché inmediatamente para que al regresar cargue instantáneo
     sessionStorage.setItem(`jsp_${user.id}`, JSON.stringify(sanitizedData))
-    careerProjectApi.saveJobSearchProfile(user.id, sanitizedData)
-      .then(function(){
+    return careerProjectApi.saveJobSearchProfile(user.id, sanitizedData)
+      .then(function({ error }){
+        if (error) throw error
         setSaving(false)
         setSaved(true)
         setTimeout(function(){setSaved(false)},2500)
         refreshJpData()  // sincronizar progreso global en AuthContext
+        return true
       })
       .catch(function(err){
         console.error('Error guardando datos:', err)
         setSaving(false)
         setErrorCarga('Error al guardar. Intenta nuevamente.')
         setTimeout(function(){setErrorCarga(null)},5000)
+        return false
       })
   },[user])
 
@@ -815,33 +801,7 @@ export default function ProyectoLaboral() {
         />
       </div>
 
-      {/* Modal confirmación: regenerar infografía */}
-      {modalConfirmInfografia && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
-                <svg className="w-5 h-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-800 text-sm">¿Regenerar Infografía?</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Ya tienes una Infografía de Autoconocimiento guardada</p>
-              </div>
-            </div>
-            <p className="text-sm text-slate-600 mb-5">Al continuar, la infografía anterior será reemplazada con los datos actualizados. Solo se guarda una versión en Mis Documentos.</p>
-            <div className="flex gap-3">
-              <button onClick={() => setModalConfirmInfografia(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 transition-colors">
-                Cancelar
-              </button>
-              <button onClick={generarInfografia}
-                className="flex-1 py-2.5 rounded-xl bg-violet-600 text-white text-sm font-bold hover:bg-violet-700 transition-colors">
-                Sí, regenerar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+
     </div>
   )
 }
