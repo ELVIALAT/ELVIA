@@ -422,15 +422,20 @@ const extractProfile = async (req, res, next) => {
       }
     }
 
-    // Guardar el CV original en cv_results
-    const { data: savedCV } = await db.from('cv_results').insert({
-      user_id: req.user.id,
-      tipo: 'optimize',
-      contenido: cvText,
-      metadata: { filename: req.file.originalname, extracted: true, subtipo: 'original' }
-    }).select('id').single();
+    // CRÍTICO: Si hay mismatch de identidad (CV de otra persona), JAMÁS guardar en cv_results.
+    // Y cuando sí coincide con el titular, guardar como tipo 'original' para no ensuciar 'CV Optimizado'.
+    let savedId = null;
+    if (!mismatch) {
+      const { data: savedCV } = await db.from('cv_results').insert({
+        user_id: req.user.id,
+        tipo: 'original',
+        contenido: cvText,
+        metadata: { filename: req.file.originalname, extracted: true, subtipo: 'original' }
+      }).select('id').single();
+      savedId = savedCV?.id || null;
+    }
 
-    res.json({ ...perfil, mismatch, id: savedCV?.id });
+    res.json({ ...perfil, mismatch, id: savedId });
 
   } catch (err) {
     console.error('extractProfile ERROR:', err.message, err.stack);
