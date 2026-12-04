@@ -21,6 +21,28 @@ async function listCompanies() {
   return data || []
 }
 
+async function getCompanyById(companyId) {
+  const { data, error } = await supabaseAdmin
+    .from('companies')
+    .select('id, name, slug, sector, plan, logo_url, primary_color, program_badge_text, hero_title, require_mfa')
+    .eq('id', companyId)
+    .maybeSingle()
+  if (error) throw error
+  return data || null
+}
+
+async function listCompanyHrAdmins(companyId) {
+  const { data, error } = await supabaseAdmin
+    .from('profiles')
+    .select('id, email_principal, nombre1, apellido1, created_at, suspended')
+    .eq('company_id', companyId)
+    .eq('role', 'company_admin')
+    .order('created_at', { ascending: true })
+    .range(0, 49)
+  if (error) throw error
+  return data || []
+}
+
 async function getCompanySlug(companyId) {
   const { data, error } = await supabaseAdmin
     .from('companies')
@@ -108,6 +130,8 @@ function getLogoPublicUrl(path) {
 
 module.exports = {
   listCompanies,
+  getCompanyById,
+  listCompanyHrAdmins,
   getCompanySlug,
   findCompanyBySlug,
   updateCompany,

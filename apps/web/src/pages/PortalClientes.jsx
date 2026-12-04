@@ -1,7 +1,7 @@
 // pages/PortalClientes.jsx
 // Landing y Portal de Acceso exclusivo para Clientes Corporativos (RRHH y Universidades).
 // Ruta: /acceso-empresas (bilingüe ES ↔ EN, soporta TOTP MFA y redirige a /empresa-admin).
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, ArrowRight, Buildings, ChartLine, ShieldCheck, UsersThree,
@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { supabase } from '../services/authService'
 import { useLandingLocale } from '../features/landing/useLandingLocale'
+import { Turnstile } from '@marsidev/react-turnstile'
 
 const COPY = {
   es: {
@@ -57,7 +58,7 @@ const COPY = {
       },
       {
         title: 'Seguridad Empresarial (RLS + MFA)',
-        desc: 'Entorno estrictamente aislado por organización, doble factor TOTP y auditoría de cumplimiento.',
+        desc: 'Entorno estrictamente aislado por organización, doble factor TOTP, protección anti-bot Cloudflare Turnstile y auditoría de cumplimiento.',
       },
     ],
     footerNote: '¿Tienes un enlace personalizado de tu organización (ej. /empresas/tu-empresa/hr)? También puedes ingresar directamente desde allí.',
@@ -106,7 +107,7 @@ const COPY = {
       },
       {
         title: 'Enterprise Security (RLS + MFA)',
-        desc: 'Strict multi-tenant isolation, TOTP Two-Factor Authentication, and compliance audit trails.',
+        desc: 'Strict multi-tenant isolation, TOTP Two-Factor Authentication, Cloudflare Turnstile anti-bot protection, and compliance audit trails.',
       },
     ],
     footerNote: 'Have a dedicated organization URL (e.g. /empresas/your-company/hr)? You can also sign in directly there.',
@@ -141,6 +142,9 @@ export default function PortalClientes() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [isParticipantAccount, setIsParticipantAccount] = useState(false)
+  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY
+  const [turnstileToken, setTurnstileToken] = useState(null)
+  const turnstileRef = useRef(null)
 
   // Soporte MFA si el admin corporativo ya tiene factor TOTP verificado
   const [mfaChallenge, setMfaChallenge] = useState(null) // { factorId, challengeId }
@@ -201,14 +205,21 @@ export default function PortalClientes() {
     setLoading(true)
     try {
       // Supabase NO lanza excepción en credenciales inválidas: devuelve { error }.
-      const { error: authErr } = await login(email.trim(), password)
+      const trimmedEmail = email.trim()
+      const { error: authErr } = await (
+        turnstileToken ? login(trimmedEmail, password, turnstileToken) : login(trimmedEmail, password)
+      )
       if (authErr) {
         setError(mapLoginError(authErr, c))
+        turnstileRef.current?.reset?.()
+        setTurnstileToken(null)
         setLoading(false)
       }
       // Sin error: el efecto de rol/MFA se encarga de redirigir y apagar `loading`.
     } catch (err) {
       setError(mapLoginError(err, c))
+      turnstileRef.current?.reset?.()
+      setTurnstileToken(null)
       setLoading(false)
     }
   }
@@ -395,9 +406,22 @@ export default function PortalClientes() {
                     </div>
                   </div>
 
+                  <div className="flex justify-center">
+                    <Turnstile
+                      ref={turnstileRef}
+                      siteKey={turnstileSiteKey || '1x00000000000000000000AA'}
+                      onSuccess={(token) => setTurnstileToken(token)}
+                      onExpire={() => setTurnstileToken(null)}
+                      onError={() => {
+                        turnstileRef.current?.reset?.()
+                        setTurnstileToken(null)
+                      }}
+                    />
+                  </div>
+
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || (Boolean(turnstileSiteKey) && !turnstileToken)}
                     className="w-full py-3.5 rounded-xl text-sm font-bold bg-[#0B1F36] text-white hover:bg-[#123254] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
                   >
                     {loading ? <CircleNotch size={16} className="animate-spin" /> : <LockKey size={16} weight="duotone" className="text-[#14B8C4]" />}

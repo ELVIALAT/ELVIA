@@ -19,6 +19,7 @@ import { useTenant, DEFAULT_TENANT } from '../context/TenantContext'
 import { useSectorLabels } from '../hooks/useSectorLabels'
 import { supabase } from '../services/authService'
 import { getEmailMfaStatus, sendEmailMfaCode, verifyEmailMfaCode } from '../features/mfa/api'
+import { Turnstile } from '@marsidev/react-turnstile'
 
 const NAVY = '#0B1F36'
 const ELVIA_CYAN = '#14B8C4'
@@ -89,6 +90,9 @@ export default function LoginHR() {
   const [showPwd, setShowPwd] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY
+  const [turnstileToken, setTurnstileToken] = useState(null)
+  const turnstileRef = useRef(null)
 
   // 2FA: null | 'choose' | 'enroll' | 'verify' | 'email'
   const [mfaScreen, setMfaScreen] = useState(null)
@@ -250,18 +254,24 @@ export default function LoginHR() {
     setError('')
     setLoading(true)
     try {
-      const { error: authErr } = await login(email, password)
+      const { error: authErr } = await (
+        turnstileToken ? login(email, password, turnstileToken) : login(email, password)
+      )
       if (authErr) {
         const msg = (authErr.message || '').toLowerCase()
         if (msg.includes('invalid')) setError('Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.')
         else if (msg.includes('not confirmed')) setError('Tu cuenta aún no está confirmada. Revisa tu correo o contacta a soporte@elvia.lat.')
         else if (msg.includes('rate') || authErr.status === 429) setError('Demasiados intentos. Espera unos minutos antes de volver a intentarlo.')
         else setError('No fue posible iniciar sesión. Intenta de nuevo o escribe a soporte@elvia.lat.')
+        turnstileRef.current?.reset?.()
+        setTurnstileToken(null)
         setLoading(false)
       }
       // Sin error: el efecto de arriba valida rol/tenant y dispara 2FA (fuente única de verdad).
     } catch {
       setError('Error inesperado. Intenta de nuevo.')
+      turnstileRef.current?.reset?.()
+      setTurnstileToken(null)
       setLoading(false)
     }
   }
@@ -564,7 +574,20 @@ export default function LoginHR() {
 
                   {error && <Alert>{error}</Alert>}
 
-                  <button type="submit" disabled={loading || !email || !password}
+                  <div className="flex justify-center">
+                    <Turnstile
+                      ref={turnstileRef}
+                      siteKey={turnstileSiteKey || '1x00000000000000000000AA'}
+                      onSuccess={(token) => setTurnstileToken(token)}
+                      onExpire={() => setTurnstileToken(null)}
+                      onError={() => {
+                        turnstileRef.current?.reset?.()
+                        setTurnstileToken(null)
+                      }}
+                    />
+                  </div>
+
+                  <button type="submit" disabled={loading || !email || !password || (Boolean(turnstileSiteKey) && !turnstileToken)}
                     className={primaryBtn} style={{ background: primary, boxShadow: `0 10px 24px -10px ${primary}99` }}>
                     {loading ? Spinner('Validando acceso...') : <>Acceder al {L.adminPanelTitle} <ArrowRight size={14} weight="bold" /></>}
                   </button>

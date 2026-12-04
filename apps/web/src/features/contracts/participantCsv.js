@@ -1,4 +1,19 @@
 // La plantilla de participantes admite CSV de Excel con comas o punto y coma.
+export const PARTICIPANTS_CSV_TEMPLATE =
+  'data:text/csv;charset=utf-8,' +
+  encodeURIComponent('\uFEFFsep=,\r\nemail,nombre,apellido,area\r\nana.perez@gmail.com,Ana,Pérez,Finanzas\r\n')
+
+const HEADER_ALIASES = {
+  email: 'email',
+  correo: 'email',
+  correo_personal: 'email',
+  nombre: 'nombre',
+  apellido: 'apellido',
+  area: 'area',
+  área: 'area',
+  departamento: 'area',
+}
+
 function splitRow(line, separator) {
   const fields = []
   let field = '', quoted = false, closed = false
@@ -26,26 +41,52 @@ function splitRow(line, separator) {
 }
 
 export function parseParticipants(text) {
-  const lines = text.trim().replace(/^\uFEFF/, '').split(/\r\n|\r|\n/)
-  const separator = lines[0].includes(';') ? ';' : ','
-  const header = splitRow(lines[0], separator).map(h => h.toLowerCase())
-  if (!header.includes('email') || new Set(header).size !== header.length)
-    throw new Error('Usa la plantilla con una columna email y encabezados únicos.')
+  const rawLines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/)
+  let start = rawLines.findIndex(line => line.trim() !== '')
+  if (start === -1) throw new Error('La plantilla está vacía.')
+  let forcedSeparator = null
+  const sepMatch = rawLines[start].trim().match(/^sep=([,;])$/i)
+  if (sepMatch) {
+    forcedSeparator = sepMatch[1]
+    start++
+    while (start < rawLines.length && rawLines[start].trim() === '') start++
+  }
+  if (start >= rawLines.length) throw new Error('La plantilla está vacía.')
+  const lines = rawLines.slice(start)
+  const separator = forcedSeparator || (lines[0].includes(';') ? ';' : ',')
+  const rawHeader = splitRow(lines[0], separator).map(h => h.toLowerCase())
+  const header = rawHeader.map(h => HEADER_ALIASES[h] || h)
+  const emailIdx = header.indexOf('email')
+  const nombreIdx = header.indexOf('nombre')
+  const apellidoIdx = header.indexOf('apellido')
+  const areaIdx = header.indexOf('area')
+  if (
+    emailIdx === -1 ||
+    nombreIdx === -1 ||
+    apellidoIdx === -1 ||
+    new Set(rawHeader).size !== rawHeader.length ||
+    new Set(header).size !== header.length
+  ) {
+    throw new Error('Usa la plantilla con columnas obligatorias (email, nombre, apellido) y encabezados únicos.')
+  }
   const rows = [], issues = [], seen = new Set()
   for (let i = 1; i < lines.length; i++) {
     if (!lines[i].trim()) continue
     try {
       const fields = splitRow(lines[i], separator)
-      if (fields.length !== header.length) throw new Error('Número de columnas incorrecto')
-      const email = fields[header.indexOf('email')].toLowerCase()
+      if (fields.length !== rawHeader.length) throw new Error('Número de columnas incorrecto')
+      const email = fields[emailIdx].toLowerCase()
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
         throw new Error('Correo inválido')
       if (seen.has(email)) throw new Error('Correo duplicado en el archivo')
-      const nombre = fields[header.indexOf('nombre')] || ''
-      const apellido = fields[header.indexOf('apellido')] || ''
+      const nombre = (fields[nombreIdx] || '').trim()
+      const apellido = (fields[apellidoIdx] || '').trim()
+      if (!nombre || !apellido) throw new Error('Nombre y apellido son obligatorios')
       if (nombre.length > 80 || apellido.length > 80) throw new Error('Nombre o apellido demasiado largo')
+      const area = areaIdx !== -1 ? (fields[areaIdx] || '').trim() : ''
+      if (area.length > 100) throw new Error('Área demasiado larga')
       seen.add(email)
-      rows.push({ email, nombre, apellido })
+      rows.push({ email, nombre, apellido, area })
     } catch (error) {
       issues.push(`Fila ${i + 1}: ${error.message}`)
     }

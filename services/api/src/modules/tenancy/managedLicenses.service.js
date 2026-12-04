@@ -2,7 +2,7 @@ const crypto = require('node:crypto')
 const tenantQuery = require('../../lib/tenantQuery')
 const { resend, FROM_EMAIL } = require('../../platform/email/client')
 
-const visibleFields = 'id,email,nombre,apellido,status,activated_at,license_expires_at,invitation_sent_at,activation_deadline,delivery_status,reassigned_count'
+const visibleFields = 'id,email,nombre,apellido,area,status,activated_at,license_expires_at,invitation_sent_at,activation_deadline,delivery_status,reassigned_count'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const messages = {
   cannot_reassign: 'Solo se puede reasignar una invitación vencida a un destinatario nuevo.',
@@ -75,7 +75,8 @@ async function invite(db, companyId, actor, rows, replace = null) {
     let row
     try {
       row = await checked(db.rpc('reserve_company_license', { p_company:companyId,p_admin:actor,
-        p_email:person.email,p_nombre:person.nombre || null,p_apellido:person.apellido || null,p_replace:replace }).single())
+        p_email:person.email,p_nombre:person.nombre || null,p_apellido:person.apellido || null,p_replace:replace,
+        p_area:person.area || null }).single())
       if (row.invitation_sent_at) {
         results.push({email:person.email,status:'already_sent'})
         continue
@@ -99,8 +100,9 @@ async function list(db, companyId, offset) {
 }
 async function release(db,companyId,id,actor) {
   const now = new Date().toISOString()
+  const actorProfile = await checked(db.from('profiles').select('id').eq('id',actor).maybeSingle())
   const row = await checked(tenantQuery(db,companyId)('company_allowlist')
-    .update({status:'revoked',revoked_by:actor,revoked_at:now,invitation_generation:null})
+    .update({status:'revoked',revoked_by:actorProfile?.id || null,revoked_at:now,invitation_generation:null})
     .eq('id',id).eq('status','pending').is('activated_at',null)
     .or('activation_deadline.lte.'+now+',delivery_status.eq.failed').select('id').maybeSingle())
   if (!row) throw failure(409,'Solo puedes liberar invitaciones vencidas o con error de envío.')

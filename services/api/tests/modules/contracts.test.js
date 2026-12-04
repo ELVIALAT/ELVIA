@@ -40,9 +40,9 @@ test.each([null, { role: 'billing' }, { role: 'auditor' }])('rechaza cuentas sin
   expect(queries).toHaveLength(1)
 })
 
-test('detalle de licencias filtra el tenant y no devuelve datos personales', async () => {
+test('detalle de licencias filtra el tenant e incluye nombre, correo y área sin exponer id interno', async () => {
   const { db, queries } = database([{ data: [{
-    id: 'license-id', email: 'private@example.org', nombre: 'Private',
+    id: 'license-id', email: 'ana@example.org', nombre: 'Ana', apellido: 'Paz', area: 'Finanzas',
     status: 'activated', activated_user_id: null, activated_at: '2026-01-01', license_expires_at: '2026-04-01',
     invitation_sent_at: null, activation_deadline: null, delivery_status: null,
   }] }])
@@ -51,10 +51,11 @@ test('detalle de licencias filtra el tenant y no devuelve datos personales', asy
   expect(queries[0].calls).toContainEqual(['range', 50, 99])
   expect(result[0]).toEqual({
     code: expect.stringMatching(/^[A-F0-9]{12}$/),
+    email: 'ana@example.org', nombre: 'Ana', apellido: 'Paz', area: 'Finanzas',
     status: 'activated', invitation_sent_at: null,
     activation_deadline: null, delivery_status: null,
     modules: null, reassignable: false,
     activated_at: '2026-01-01', license_expires_at: '2026-04-01',
   })
-  expect(JSON.stringify(result)).not.toMatch(/private|license-id/i)
+  expect(JSON.stringify(result)).not.toMatch(/license-id/i)
 })

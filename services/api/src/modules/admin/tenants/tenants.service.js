@@ -114,7 +114,96 @@ async function checkSlug(slug) {
   return { available: !existing, slug }
 }
 
-// ── Wizard: crear empresa + HR admin (saga con rollback) ───────────────────
+async function provisionHrAdminForCompany(company, hrItem) {
+  const initialPassword = crypto.randomBytes(32).toString('hex')
+  const hrEmail = String(hrItem.email || '').trim().toLowerCase()
+  const hrNombre = String(hrItem.nombre || '').trim()
+  const hrApellido = String(hrItem.apellido || '').trim()
+
+  const { data: authUser, error: authErr } = await repo.createHrAuthUser({
+    email: hrEmail,
+    password: initialPassword,
+    email_confirm: true,
+    user_metadata: { nombre: hrNombre, apellido: hrApellido },
+  })
+  if (authErr) {
+    console.error('[Admin/Tenants] createHrAuthUser falló:', authErr.code || authErr.name || 'auth_error')
+    if (['email_exists', 'user_already_exists'].includes(authErr.code) || authErr.status === 422) {
+      throw new DomainError(409, 'HR_EMAIL_EXISTS', `El correo ${hrEmail} ya está registrado en ELVIA`)
+    }
+    throw new DomainError(500, 'HR_AUTH_FAILED', 'No se pudo crear el usuario administrador HR')
+  }
+  const hrUserId = authUser.user.id
+
+  try {
+    await repo.upsertHrProfile({
+      id: hrUserId,
+      email_principal: hrEmail,
+      nombre1: hrNombre,
+      apellido1: hrApellido,
+      role: 'company_admin',
+      company_id: company.id,
+      plan: 'business',
+      is_admin: false,
+    })
+  } catch (profileErr) {
+    await repo.deleteAuthUser(hrUserId).catch(() => {})
+    console.error('[Admin/Tenants] upsertHrProfile falló:', profileErr.code || profileErr.name || 'profile_error')
+    throw new DomainError(500, 'HR_PROFILE_FAILED', 'No se pudo crear el perfil administrador HR')
+  }
+
+  const frontendUrl = process.env.FRONTEND_URL || 'https://www.elvia.lat'
+  const sectorPath = company.sector === 'university' ? 'universidades' : 'empresas'
+  const hrUrl = `${frontendUrl}/${sectorPath}/${company.slug}/hr`
+  const activateUrl = `${frontendUrl}/${sectorPath}/${company.slug}/activar`
+  const { data: linkData, error: linkErr } = await repo.generateRecoveryLink(hrEmail, activateUrl)
+  if (linkErr) {
+    console.error('[Admin/Tenants] generateLink falló:', linkErr.code || linkErr.name || 'link_error')
+  }
+  const setupLink = linkData?.properties?.action_link || activateUrl
+
+  let emailSent = true
+  try {
+    await sendHRWelcomeEmail(hrEmail, {
+      hrNombre,
+      companyName: company.name,
+      hrUrl,
+      setupLink,
+      sector: company.sector,
+      plan: company.plan,
+      programName: company.program_badge_text || company.hero_title || null,
+      companyLogoUrl: company.logo_url || null,
+      primaryColor: company.primary_color,
+      requireMfa: Boolean(company.require_mfa),
+    })
+  } catch (e) {
+    emailSent = false
+    console.error('[Admin/Tenants] Email HR no enviado:', e.code || e.name || 'email_error')
+  }
+
+  return { id: hrUserId, email: hrEmail, nombre: hrNombre, apellido: hrApellido, hrUrl, emailSent }
+}
+
+async function listCompanyHrAdmins(companyId) {
+  return repo.listCompanyHrAdmins(companyId)
+}
+
+async function addCompanyHrAdmin(companyId, body, actorUserId) {
+  const company = await repo.getCompanyById(companyId)
+  if (!company) throw new DomainError(404, 'COMPANY_NOT_FOUND', 'Empresa no encontrada')
+  const created = await provisionHrAdminForCompany(company, body)
+  await logAudit(supabaseAdmin, {
+    company_id: companyId,
+    user_id: actorUserId,
+    action: 'hr_admin_added',
+    entity: 'profiles',
+    entity_id: created.id,
+    metadata: { email_sent: created.emailSent },
+  }).catch(() => {})
+  return created
+}
+
+// ── Wizard: crear empresa + 1..N HR admins (saga con rollback) ──────────────
 
 async function createTenant(body, actorUserId) {
   const {
@@ -124,7 +213,7 @@ async function createTenant(body, actorUserId) {
     hero_title, hero_subtitle, welcome_message,
     branding_mode = 'cobranded', show_program_badge = true, program_badge_text,
     allowed_email_domain, require_allowlist = false, require_invite = false, require_mfa = false,
-    hr_nombre, hr_email, hr_apellido = '',
+    hr_nombre, hr_email, hr_apellido = '', hr_admins,
   } = body
 
   if (!ALLOWED_BRANDING_MODES.includes(branding_mode)) {
@@ -133,8 +222,24 @@ async function createTenant(body, actorUserId) {
   if (!ALLOWED_SECTORS.includes(sector)) {
     throw new DomainError(400, 'INVALID_SECTOR', 'sector inválido')
   }
-  if (!nombre || !slug || !hr_nombre || !hr_email) {
-    throw new DomainError(400, 'MISSING_FIELDS', 'nombre, slug, hr_nombre y hr_email son requeridos')
+
+  const rawAdmins = Array.isArray(hr_admins) && hr_admins.length > 0
+    ? hr_admins
+    : (hr_nombre && hr_email ? [{ nombre: hr_nombre, apellido: hr_apellido, email: hr_email }] : [])
+
+  const seenEmails = new Set()
+  const adminList = []
+  for (const item of rawAdmins) {
+    const cleanEmail = String(item?.email || '').trim().toLowerCase()
+    const cleanNombre = String(item?.nombre || '').trim()
+    if (!cleanNombre || !cleanEmail) continue
+    if (seenEmails.has(cleanEmail)) continue
+    seenEmails.add(cleanEmail)
+    adminList.push({ nombre: cleanNombre, apellido: String(item?.apellido || '').trim(), email: cleanEmail })
+  }
+
+  if (!nombre || !slug || adminList.length === 0) {
+    throw new DomainError(400, 'MISSING_FIELDS', 'nombre, slug y al menos un responsable HR son requeridos')
   }
   if (!SLUG_RE.test(slug)) {
     throw new DomainError(400, 'INVALID_SLUG', 'Slug inválido: solo letras minúsculas, números y guiones (2-60 chars)')
@@ -145,14 +250,12 @@ async function createTenant(body, actorUserId) {
     throw new DomainError(409, 'SLUG_CONFLICT', `El slug "${slug}" ya está en uso`)
   }
 
-  // Password aleatoria descartable: el HR setea la suya vía recovery link.
-  const initialPassword = crypto.randomBytes(32).toString('hex')
   let company = null
-  let hrUserId = null
+  const createdIds = []
 
   try {
     // 1. Crear empresa.
-    company = await repo.insertCompany({
+    const companyPayload = {
       name: nombre, slug, sector, plan, country,
       logo_url: logo_url || null,
       primary_color, secondary_color, accent_color,
@@ -166,84 +269,39 @@ async function createTenant(body, actorUserId) {
       require_allowlist, require_invite, require_mfa: Boolean(require_mfa),
       is_active: true, is_template: false,
       created_by: actorUserId,
-    })
-
-    // 2. Crear auth user del HR (password descartable).
-    const { data: authUser, error: authErr } = await repo.createHrAuthUser({
-      email: hr_email,
-      password: initialPassword,
-      email_confirm: true,
-      user_metadata: { nombre: hr_nombre, apellido: hr_apellido },
-    })
-    if (authErr) {
-      await repo.deleteCompany(company.id).catch(() => {})
-      console.error('[Admin/Tenants] createHrAuthUser falló:', authErr.code || authErr.name || 'auth_error')
-      throw new DomainError(500, 'HR_AUTH_FAILED', 'No se pudo crear el usuario administrador HR')
     }
-    hrUserId = authUser.user.id
+    company = await repo.insertCompany(companyPayload)
+    const fullCompany = { ...companyPayload, ...company }
 
-    // 3. Upsert perfil company_admin (upsert por el trigger handle_new_user).
+    // 2. Provisionar 1..N gestores HR.
+    const createdAdmins = []
     try {
-      await repo.upsertHrProfile({
-        id: hrUserId,
-        email_principal: hr_email,
-        nombre1: hr_nombre,
-        apellido1: hr_apellido,
-        role: 'company_admin',
-        company_id: company.id,
-        plan: 'business',
-        is_admin: false,
-      })
-    } catch (profileErr) {
-      await repo.deleteAuthUser(hrUserId).catch(() => {})
+      for (const hrItem of adminList) {
+        const resAdmin = await provisionHrAdminForCompany(fullCompany, hrItem)
+        createdIds.push(resAdmin.id)
+        createdAdmins.push(resAdmin)
+      }
+    } catch (adminErr) {
+      for (const uid of createdIds) await repo.deleteAuthUser(uid).catch(() => {})
       await repo.deleteCompany(company.id).catch(() => {})
-      console.error('[Admin/Tenants] upsertHrProfile falló:', profileErr.code || profileErr.name || 'profile_error')
-      throw new DomainError(500, 'HR_PROFILE_FAILED', 'No se pudo crear el perfil administrador HR')
+      throw adminErr
     }
 
-    // 4. Recovery link co-brandeado para que el HR active su contraseña.
-    const frontendUrl = process.env.FRONTEND_URL || 'https://www.elvia.lat'
-    const sectorPath = sector === 'university' ? 'universidades' : 'empresas'
-    const hrUrl = `${frontendUrl}/${sectorPath}/${slug}/hr`
-    const activateUrl = `${frontendUrl}/${sectorPath}/${slug}/activar`
-    const { data: linkData, error: linkErr } = await repo.generateRecoveryLink(hr_email, activateUrl)
-    if (linkErr) {
-      console.error('[Admin/Tenants] generateLink falló:', linkErr.code || linkErr.name || 'link_error')
-    }
-    const setupLink = linkData?.properties?.action_link || activateUrl
+    const emailSent = createdAdmins.every(a => a.emailSent)
+    const hrUrl = createdAdmins[0].hrUrl
 
-    // 5. Email de bienvenida — incluye magic link de activación, NO la password.
-    let emailSent = true
-    try {
-      await sendHRWelcomeEmail(hr_email, {
-        hrNombre: hr_nombre,
-        companyName: nombre,
-        hrUrl,
-        setupLink,
-        sector,
-        plan,
-        programName: program_badge_text || hero_title || null,
-        companyLogoUrl: logo_url || null,
-        primaryColor: primary_color,
-        requireMfa: Boolean(require_mfa),
-      })
-    } catch (e) {
-      emailSent = false
-      console.error('[Admin/Tenants] Email HR no enviado:', e.code || e.name || 'email_error')
-    }
-
-    // 6. Audit log.
+    // 3. Audit log.
     await logAudit(supabaseAdmin, {
       company_id: company.id,
       user_id: actorUserId,
       action: 'tenant_created',
       entity: 'companies',
       entity_id: company.id,
-      metadata: { slug, sector, plan, require_mfa: Boolean(require_mfa), email_sent: emailSent },
+      metadata: { slug, sector, plan, require_mfa: Boolean(require_mfa), hr_count: createdAdmins.length, email_sent: emailSent },
     })
 
-    console.log(`[Admin] Tenant "${slug}" creado por ${actorUserId} (email_sent=${emailSent})`)
-    return { company, hr_email, hr_url: hrUrl, email_sent: emailSent }
+    console.log(`[Admin] Tenant "${slug}" creado por ${actorUserId} (hr_count=${createdAdmins.length}, email_sent=${emailSent})`)
+    return { company, hr_email: createdAdmins[0].email, hr_admins: createdAdmins, hr_url: hrUrl, email_sent: emailSent }
   } catch (err) {
     if (err instanceof DomainError) throw err
     console.error('[Admin/Tenants] Error:', err.message)
@@ -261,4 +319,6 @@ module.exports = {
   uploadLogo,
   checkSlug,
   createTenant,
+  listCompanyHrAdmins,
+  addCompanyHrAdmin,
 }

@@ -40,8 +40,9 @@ const INITIAL_DATA = {
   logo_url: '', primary_color: '#0066FF', secondary_color: '#0D1B2A', accent_color: '#00D4FF',
   hero_title: '', welcome_message: '',
   branding_mode: 'cobranded', show_program_badge: true, program_badge_text: '',
-  allowed_email_domain: '', require_allowlist: false, require_invite: false, require_mfa: true,
+  allowed_email_domain: '', require_allowlist: false, require_invite: false, require_mfa: false,
   hr_nombre: '', hr_apellido: '', hr_email: '',
+  hr_admins: [{ nombre: '', apellido: '', email: '' }],
 }
 
 // ─── Shared input styles ──────────────────────────────────────────────────────
@@ -96,9 +97,28 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
     }
   }
 
+  const updateHrAdmin = (idx, field, val) => {
+    setData(prev => ({
+      ...prev,
+      hr_admins: prev.hr_admins.map((item, i) => i === idx ? { ...item, [field]: val } : item),
+    }))
+  }
+
+  const addHrAdminRow = () => {
+    setData(prev => prev.hr_admins.length >= 10
+      ? prev
+      : ({ ...prev, hr_admins: [...prev.hr_admins, { nombre: '', apellido: '', email: '' }] }))
+  }
+
+  const removeHrAdminRow = (idx) => {
+    setData(prev => prev.hr_admins.length <= 1
+      ? prev
+      : ({ ...prev, hr_admins: prev.hr_admins.filter((_, i) => i !== idx) }))
+  }
+
   const canNext = () => {
     if (step === 1) return data.nombre.trim() && data.slug.trim() && slugStatus !== 'taken' && slugStatus !== 'invalid'
-    if (step === 4) return data.hr_nombre.trim() && data.hr_email.trim()
+    if (step === 4) return data.hr_admins.length > 0 && data.hr_admins.every(a => a.nombre.trim() && a.email.trim())
     return true
   }
 
@@ -106,8 +126,17 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
     setSubmitting(true)
     try {
       const { data: { session } } = await db.auth.getSession()
+      const cleanAdmins = data.hr_admins.map(a => ({
+        nombre: a.nombre.trim(),
+        apellido: a.apellido.trim(),
+        email: a.email.trim().toLowerCase(),
+      }))
       const payload = {
         ...data,
+        hr_nombre: cleanAdmins[0]?.nombre || '',
+        hr_apellido: cleanAdmins[0]?.apellido || '',
+        hr_email: cleanAdmins[0]?.email || '',
+        hr_admins: cleanAdmins,
         allowed_email_domain: data.allowed_email_domain.trim() || undefined,
         logo_url: data.logo_url.trim() || undefined,
         hero_title: data.hero_title.trim() || undefined,
@@ -352,8 +381,8 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
             },
             {
               field: 'require_mfa',
-              label: 'Requerir MFA (2FA) para HR Admin',
-              desc: 'Exige autenticador TOTP para ingresar al portal corporativo (recomendado Enterprise)',
+              label: 'Requerir MFA (2FA) obligatorio para HR Admin',
+              desc: 'Opcional: exige código 2FA adicional además de Cloudflare Turnstile al ingresar al portal corporativo',
               icon: ShieldCheck,
             },
           ].map(({ field, label, desc, icon: Icon }) => (
@@ -394,37 +423,62 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
       </div>
     )
 
-    // ── Step 4: HR Admin ────────────────────────────────────────────────────
+    // ── Step 4: HR Admin (1..N responsables) ───────────────────────────────
     if (step === 4) return (
-      <div className="space-y-5">
+      <div className="space-y-5 max-h-[60vh] overflow-y-auto pr-1">
         <div className="bg-indigo-500/5 border border-indigo-500/20 rounded-2xl p-4">
           <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">¿Qué pasa al crear?</p>
           <p className="text-xs text-slate-400">
-            Se creará una cuenta con rol <span className="text-indigo-400 font-bold">company_admin</span> y se enviará un correo con enlace seguro de activación al gestor HR (sin contraseñas en texto plano). La URL de acceso será:
+            Se crearán las cuentas con rol <span className="text-indigo-400 font-bold">company_admin</span> y se enviará un correo con enlace seguro de activación a cada responsable HR (sin contraseñas en texto plano). La URL de acceso será:
           </p>
           <p className="text-xs font-mono text-indigo-300 mt-2">
             www.elvia.lat/{data.sector === 'university' ? 'universidades' : 'empresas'}/<span className="text-white">{data.slug || 'slug'}</span>/hr
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className={labelCls}>Nombre *</label>
-            <input type="text" value={data.hr_nombre} onChange={set('hr_nombre')}
-              className={inputCls} placeholder="Ana" />
-          </div>
-          <div>
-            <label className={labelCls}>Apellido</label>
-            <input type="text" value={data.hr_apellido} onChange={set('hr_apellido')}
-              className={inputCls} placeholder="García" />
-          </div>
+        <div className="space-y-4">
+          {data.hr_admins.map((hr, idx) => (
+            <div key={idx} className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-black text-indigo-300 uppercase tracking-widest">
+                  Responsable HR #{idx + 1}
+                </span>
+                {data.hr_admins.length > 1 && (
+                  <button type="button" onClick={() => removeHrAdminRow(idx)} className="text-xs text-rose-400 hover:underline">
+                    Quitar
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelCls}>Nombre *</label>
+                  <input type="text" value={hr.nombre} onChange={e => updateHrAdmin(idx, 'nombre', e.target.value)}
+                    className={inputCls} placeholder="Ana" />
+                </div>
+                <div>
+                  <label className={labelCls}>Apellido</label>
+                  <input type="text" value={hr.apellido} onChange={e => updateHrAdmin(idx, 'apellido', e.target.value)}
+                    className={inputCls} placeholder="García" />
+                </div>
+              </div>
+              <div>
+                <label className={labelCls}>Email del gestor HR *</label>
+                <input type="email" value={hr.email} onChange={e => updateHrAdmin(idx, 'email', e.target.value)}
+                  className={inputCls} placeholder="ana.garcia@empresa.com" />
+              </div>
+            </div>
+          ))}
         </div>
 
-        <div>
-          <label className={labelCls}>Email del gestor HR *</label>
-          <input type="email" value={data.hr_email} onChange={set('hr_email')}
-            className={inputCls} placeholder="ana.garcia@empresa.com" />
-        </div>
+        {data.hr_admins.length < 10 && (
+          <button
+            type="button"
+            onClick={addHrAdminRow}
+            className="w-full rounded-2xl border border-dashed border-indigo-500/40 py-2.5 text-xs font-bold text-indigo-300 hover:bg-indigo-500/10 transition-colors"
+          >
+            + Agregar otro responsable del cliente (HR)
+          </button>
+        )}
 
         <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-4">
           <p className="text-[10px] font-black text-amber-400 uppercase tracking-widest mb-1">Resumen del tenant</p>
@@ -433,6 +487,7 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
             <span>Slug:</span>        <span className="text-white font-bold">{data.slug}</span>
             <span>Sector:</span>      <span className="text-white">{SECTOR_OPTIONS.find(o => o.value === data.sector)?.label}</span>
             <span>Plan:</span>        <span className="text-white">{data.plan}</span>
+            <span>Responsables:</span><span className="text-white">{data.hr_admins.length}</span>
             <span>Acceso:</span>      <span className="text-white">{data.require_allowlist ? 'Allowlist' : data.require_invite ? 'Invitación' : 'Abierto'}</span>
           </div>
         </div>
@@ -461,8 +516,8 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
           </div>
           <p className={`text-[10px] ${result.email_sent === false ? 'text-amber-400' : 'text-slate-500'}`}>
             {result.email_sent === false
-              ? <>Tenant creado, pero el correo de activación a <span className="text-white">{data.hr_email}</span> no pudo enviarse. Verifica Resend o solicita recuperación desde el portal HR.</>
-              : <>Se envió un enlace seguro de activación a <span className="text-white">{data.hr_email}</span>.</>
+              ? <>Tenant creado, pero algún correo de activación no pudo enviarse. Verifica Resend o solicita recuperación desde el portal HR.</>
+              : <>Se envió enlace seguro de activación a <span className="text-white">{(result.hr_admins || []).map(a => a.email).join(', ') || result.hr_email}</span>.</>
             }
           </p>
         </div>
