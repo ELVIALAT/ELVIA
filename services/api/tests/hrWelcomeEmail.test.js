@@ -81,7 +81,7 @@ describe('templates corporativos adicionales (equipo, licencias y soporte)', () 
     expect(subject + html).not.toContain('ELVIA\u00AE')
   })
 
-  test('buildManagedLicenseEmail co-brandea con logo https del cliente y escapa contenido', () => {
+  test('buildManagedLicenseEmail co-brandea con logo https del cliente sobre header blanco contrastado y escapa contenido', () => {
     const { subject, html } = buildManagedLicenseEmail({
       companyName: 'APAZ TS',
       companyLogoUrl: 'https://cdn.apaz.com/logo.png',
@@ -90,19 +90,32 @@ describe('templates corporativos adicionales (equipo, licencias y soporte)', () 
       activateUrl: 'https://elvialat.netlify.app/empresas/apaz-ts/activar#licencia=abc',
     })
     expect(subject).toContain('APAZ TS')
+    expect(html).toContain('background:#FFFFFF')
+    expect(html).not.toMatch(/style="background:#0B1F36[^>]*>[^<]*<[^]*ELVIA_logo_fondo_transparente\.png/)
     expect(html).toContain('https://cdn.apaz.com/logo.png')
     expect(html).toContain('10 días calendario')
     expect(subject + html).not.toContain('ELVIA\u00AE')
   })
 
-  test('buildSupportTicketEmail muestra folio, empresa y escapa XSS en subject', () => {
+  test('buildSupportTicketEmail muestra folio, header claro para el logo y escapa XSS en subject', () => {
     const { subject, html } = buildSupportTicketEmail({
       ticketId: '05c2f311-1111-2222-3333-444444444444',
       companyName: 'APAZ TS',
       subject: '<img src=x onerror=alert(1)> Necesito reporte',
     })
     expect(subject).toContain('05c2f311')
+    expect(html).toContain('background:#FFFFFF')
     expect(html).not.toContain('<img src=x')
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+  })
+
+  test('ningún template corporativo coloca ELVIA_logo_fondo_transparente sobre fondo NAVY oscuro', () => {
+    const staff = buildInternalStaffInviteEmail({ nombre: 'Andrés', roleLabel: 'KAM', actionUrl: 'https://x.test/a', adminUrl: 'https://x.test/admin' }).html
+    const license = buildManagedLicenseEmail({ companyName: 'APAZ TS', activateUrl: 'https://x.test/act' }).html
+    const support = buildSupportTicketEmail({ ticketId: 'abc12345', companyName: 'APAZ TS', subject: 'Duda' }).html
+    for (const html of [staff, license, support]) {
+      expect(html).toContain('background:#FFFFFF')
+      expect(html).not.toMatch(/background:\s*#0B1F36[^>]*>[\s\S]{0,180}ELVIA_logo_fondo_transparente\.png/i)
+    }
   })
 })

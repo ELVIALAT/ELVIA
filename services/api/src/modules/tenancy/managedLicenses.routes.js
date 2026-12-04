@@ -16,7 +16,9 @@ const assignment = params.extend({licenseId:z.string().uuid()})
 const person = z.object({email:z.string().trim().email().max(254).transform(email=>email.toLowerCase()),
   nombre:z.string().trim().min(1).max(100),apellido:z.string().trim().min(1).max(100),
   area:z.string().trim().max(100).optional().default('')}).strict()
-const proof = z.object({token:z.string().max(200)})
+const proof = z.object({
+  token: z.string({ required_error: 'Falta el enlace de activación.' }).min(1, 'Falta el enlace de activación.').max(200),
+})
 const path='/admin/:companyId/licenses'
 function handle(fn) {
   return async (req,res) => {
@@ -34,8 +36,12 @@ router.post(path+'/:licenseId/release',...admin,validate(assignment,'params'),
   handle((db,req)=>licenses.release(db,req.params.companyId,req.params.licenseId,req.user.id)))
 router.post(path+'/:licenseId/reassign',...admin,validate(assignment,'params'),validate(person),
   handle((db,req)=>licenses.invite(db,req.params.companyId,req.user.id,[req.body],req.params.licenseId)))
-router.post('/invitations/prepare',rateLimit({windowMs:600000,max:30}),validate(proof.extend({password:z.string().min(8).max(128)}).strict()),
+const prepareSchema = proof.extend({
+  password:z.string({required_error:'Ingresa una contraseña.'}).min(8,'La contraseña debe tener al menos 8 caracteres.').max(128,'La contraseña no puede superar los 128 caracteres.'),
+}).strict()
+router.post('/invitations/prepare',rateLimit({windowMs:600000,max:30}),validate(prepareSchema),
   handle((db,req)=>licenses.prepare(db,req.body.token,req.body.password)))
 router.post('/invitations/activate',auth,validate(proof.strict()),
   handle((db,req)=>licenses.activate(db,req.body.token,req.user.id)))
+router.prepareSchema=prepareSchema
 module.exports=router

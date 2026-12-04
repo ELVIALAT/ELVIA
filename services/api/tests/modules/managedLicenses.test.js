@@ -49,3 +49,22 @@ test('un error del proveedor no cuenta como invitación enviada',async()=>{
 test('el contador usa la fecha de la zona del contrato, incluyendo fines de semana',()=>{
   expect(remainingDays('2026-12-07T05:50:00Z','America/Mexico_City',new Date('2026-12-05T06:01:00Z'))).toBe(1)
 })
+
+test('la validación de /invitations/prepare exige 8 caracteres con mensaje en español', () => {
+  jest.isolateModules(() => {
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY
+    const { validate } = require('../../src/middleware/validate')
+    const router = require('../../src/modules/tenancy/managedLicenses.routes')
+    let nextCalled = false
+    let statusCode = null
+    let jsonBody = null
+    const res = {
+      status(c) { statusCode = c; return this },
+      json(b) { jsonBody = b; return this },
+    }
+    validate(router.prepareSchema)({ body: { token: 'abc', password: '1234567' } }, res, () => { nextCalled = true })
+    expect(nextCalled).toBe(false)
+    expect(statusCode).toBe(400)
+    expect(jsonBody.mensaje).toContain('La contraseña debe tener al menos 8 caracteres.')
+  })
+})

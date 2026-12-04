@@ -119,7 +119,7 @@ const buildHRWelcomeEmail = (to, {
     <div style="display:none; max-height:0; overflow:hidden;">Gracias por confiar en ELVIA. Activa tu portal de ${companySafe} en 1 minuto.</div>
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0;">
       <tr>
-        <td style="padding: 24px 32px; border-bottom: 1px solid #eef2f7;">
+        <td style="padding: 24px 32px; background: #ffffff; border-bottom: 1px solid #eef2f7;">
           <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
             <tr>
               <td align="left" valign="middle"><img src="${escapeHtml(elviaLogoUrl())}" alt="ELVIA" style="height: 40px; width: auto; display: block;" /></td>
@@ -222,7 +222,7 @@ const buildMfaCodeEmail = (to, { nombre, companyName, code, expiresMin = 10, now
   <div style="background: #F5F8FC; padding: 32px 12px; font-family: Arial, Helvetica, sans-serif; color: #1e293b;">
     <div style="display:none; max-height:0; overflow:hidden;">Tu código de verificación de ELVIA vence en ${expiresMin} minutos.</div>
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0;">
-      <tr><td style="padding: 24px 32px; border-bottom: 1px solid #eef2f7;"><img src="${escapeHtml(elviaLogoUrl())}" alt="ELVIA" style="height: 36px; width: auto; display: block;" /></td></tr>
+      <tr><td style="padding: 24px 32px; background: #ffffff; border-bottom: 1px solid #eef2f7;"><img src="${escapeHtml(elviaLogoUrl())}" alt="ELVIA" style="height: 36px; width: auto; display: block;" /></td></tr>
       <tr><td style="height: 4px; background: ${CYAN}; line-height: 4px; font-size: 0;">&nbsp;</td></tr>
       <tr>
         <td style="padding: 32px 32px 8px;">
@@ -427,10 +427,13 @@ const buildInternalStaffInviteEmail = ({ nombre, roleLabel, actionUrl, adminUrl 
     subject: 'Tu acceso corporativo al equipo de ELVIA',
     html: `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
-        <tr><td style="background:${NAVY};padding:28px 32px;text-align:left;">
-          <img src="${logo}" alt="ELVIA" height="34" style="display:block;height:34px;width:auto;" />
-          <p style="margin:12px 0 0;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:${CYAN};font-weight:700;">Equipo Interno · Acceso Corporativo</p>
+        <tr><td style="background:#FFFFFF;padding:24px 32px;border-bottom:1px solid #E2E8F0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td valign="middle"><img src="${logo}" alt="ELVIA" height="36" style="display:block;height:36px;width:auto;" /></td>
+            <td align="right" valign="middle"><span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#0891B2;font-weight:700;">Equipo Interno · Acceso</span></td>
+          </tr></table>
         </td></tr>
+        <tr><td style="height:4px;background:${CYAN};line-height:4px;font-size:0;">&nbsp;</td></tr>
         <tr><td style="padding:32px;line-height:1.65;font-size:15px;">
           <h2 style="margin:0 0 12px;color:${NAVY};font-size:20px;">Hola${nombreSafe ? `, ${nombreSafe}` : ''}</h2>
           <p style="margin:0 0 16px;">Te damos la bienvenida al equipo interno de <strong>ELVIA</strong> con el perfil <strong>${roleSafe}</strong>.</p>
@@ -450,13 +453,14 @@ const buildInternalStaffInviteEmail = ({ nombre, roleLabel, actionUrl, adminUrl 
   }
 }
 
-const buildManagedLicenseEmail = ({ companyName, companyLogoUrl, nombre, activationDays = 10, reminderDays = null, activateUrl } = {}) => {
+const buildManagedLicenseEmail = ({ companyName, companyLogoUrl, primaryColor, nombre, activationDays = 10, reminderDays = null, activateUrl } = {}) => {
   const companyPlain = (companyName || 'Tu organización').replace(/[\r\n]+/g, ' ').trim()
   const companySafe = escapeHtml(companyPlain)
   const nombreSafe = escapeHtml((nombre || '').trim())
   const urlSafe = escapeHtml(activateUrl || '')
   const elviaLogo = escapeHtml(elviaLogoUrl())
   const clientLogo = companyLogoUrl ? safeHttpsUrl(companyLogoUrl) : null
+  const brandBar = HEX_RE.test(primaryColor || '') ? primaryColor : CYAN
 
   const isReminder = reminderDays !== null && reminderDays !== undefined
   const subject = isReminder
@@ -480,14 +484,16 @@ const buildManagedLicenseEmail = ({ companyName, companyLogoUrl, nombre, activat
     text: `${companyPlain} te invita a ELVIA. ${urgencyPlain}\n\nCompleta tu alta desde este enlace personal:\n${activateUrl}`,
     html: `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
-        <tr><td style="background:${NAVY};padding:26px 32px;">
+        <tr><td style="background:#FFFFFF;padding:24px 32px;border-bottom:1px solid #EEF2F7;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-            <td><img src="${elviaLogo}" alt="ELVIA" height="32" style="display:block;height:32px;width:auto;" /></td>
-            ${clientLogo ? `<td align="right"><span style="display:inline-block;background:#FFFFFF;padding:6px 10px;border-radius:8px;"><img src="${escapeHtml(clientLogo)}" alt="${companySafe}" height="26" style="display:block;height:26px;width:auto;" /></span></td>` : ''}
+            <td align="left" valign="middle"><img src="${elviaLogo}" alt="ELVIA" height="36" style="display:block;height:36px;width:auto;" /></td>
+            ${clientLogo ? `<td align="right" valign="middle"><img src="${escapeHtml(clientLogo)}" alt="${companySafe}" style="display:block;max-height:36px;max-width:150px;width:auto;height:auto;" /></td>` : ''}
           </tr></table>
         </td></tr>
+        <tr><td style="height:4px;background:${brandBar};line-height:4px;font-size:0;">&nbsp;</td></tr>
         <tr><td style="padding:32px;line-height:1.65;font-size:15px;">
-          <h2 style="margin:0 0 12px;color:${NAVY};font-size:20px;">Hola${nombreSafe ? `, ${nombreSafe}` : ''}</h2>
+          <p style="margin:0 0 8px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0891B2;font-weight:700;">Programa corporativo · ${companySafe}</p>
+          <h2 style="margin:0 0 12px;color:${NAVY};font-size:21px;">Hola${nombreSafe ? `, ${nombreSafe}` : ''}</h2>
           <p style="margin:0 0 14px;"><strong>${companySafe}</strong> puso a tu disposición el programa integral de acompañamiento profesional en <strong>ELVIA</strong> (Autoconocimiento, CV Ejecutivo Harvard, LinkedIn® Pro, Simulador de Entrevistas y Gerente de Búsqueda).</p>
           <p style="margin:0 0 24px;">${urgencyText} Tu espacio es 100% confidencial.</p>
           <div style="text-align:center;margin:28px 0;">
@@ -515,10 +521,13 @@ const buildSupportTicketEmail = ({ ticketId, companyName, subject: ticketBody, p
     text: `Consulta ${ticketId}\nEmpresa: ${companyName || 'Cliente B2B'}\n\n${ticketBody}\n\nAtiende esta solicitud en el panel de ELVIA: ${portalUrl || frontendBase() + '/admin'}`,
     html: `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
-        <tr><td style="background:${NAVY};padding:24px 32px;">
-          <img src="${logo}" alt="ELVIA" height="30" style="display:block;height:30px;width:auto;" />
-          <p style="margin:10px 0 0;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:${CYAN};font-weight:700;">Soporte Corporativo B2B · Folio ${folioSafe}</p>
+        <tr><td style="background:#FFFFFF;padding:22px 32px;border-bottom:1px solid #E2E8F0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td valign="middle"><img src="${logo}" alt="ELVIA" height="32" style="display:block;height:32px;width:auto;" /></td>
+            <td align="right" valign="middle"><span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#0891B2;font-weight:700;">Soporte B2B · Folio ${folioSafe}</span></td>
+          </tr></table>
         </td></tr>
+        <tr><td style="height:4px;background:${CYAN};line-height:4px;font-size:0;">&nbsp;</td></tr>
         <tr><td style="padding:28px 32px;line-height:1.6;font-size:14px;">
           <p style="margin:0 0 12px;">Se registró una nueva consulta desde el portal de RR. HH. de <strong>${companySafe}</strong>:</p>
           <div style="background:#F8FAFC;border-left:4px solid ${CYAN};padding:14px 16px;border-radius:8px;margin:16px 0;white-space:pre-wrap;color:#0F172A;">${bodySafe}</div>

@@ -1,10 +1,12 @@
 // Página de autenticación — login, registro y recuperar contraseña
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, Eye, EyeSlash, LockKey, ShieldCheck, Sparkle, WarningCircle } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { supabase } from '../services/authService'
 import { Turnstile } from '@marsidev/react-turnstile'
+import ParticipantValuePanel from '../components/auth/ParticipantValuePanel'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
@@ -32,6 +34,7 @@ export default function Auth() {
   const turnstileRef = useRef(null)
 
   const [searchParams] = useSearchParams()
+  const justActivated = searchParams.get('activated') === '1'
   // /auth solo muestra login — registro B2C deshabilitado en modo comercial B2B
   const [modo, setModo]         = useState(
     searchParams.get('forgot') ? 'forgot' : 'login'
@@ -49,6 +52,9 @@ export default function Auth() {
   const [aceptaPolitica, setAceptaPolitica] = useState(false)
   const [codigoAcceso, setCodigoAcceso] = useState('')
   const [turnstileToken, setTurnstileToken] = useState(null)
+  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY
+  const isLiveProdHost = typeof window !== 'undefined' && /(^|\.)elvia\.lat$/i.test(window.location.hostname)
+  const effectiveSiteKey = turnstileSiteKey || (isLiveProdHost ? '' : '1x00000000000000000000AA')
 
   const pwdChecks = checkPassword(password)
   const pwdScore  = Object.values(pwdChecks).filter(Boolean).length
@@ -73,11 +79,7 @@ export default function Auth() {
     }
 
     if (!user || !loginSuccess) return
-
-    if (isCompanyAdmin) {
-      navigate('/empresa-admin', { replace: true })
-      return
-    }
+    if (isCompanyAdmin) return
     const returnTo = searchParams.get('returnTo')
     if (returnTo && returnTo.startsWith('/')) {
       navigate(returnTo, { replace: true })
@@ -112,12 +114,23 @@ export default function Auth() {
   // ── Login / Registro ──────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setLoading(true)
     setError('')
+
+    const cleanEmail = email.trim().toLowerCase()
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Por favor, ingresa un correo electrónico válido.')
+      return
+    }
+    if (!password) {
+      setError('Ingresa tu contraseña para continuar.')
+      return
+    }
+
+    setLoading(true)
 
     try {
       if (modo === 'login') {
-        const { error } = await login(email, password, turnstileToken)
+        const { error } = await login(cleanEmail, password, turnstileToken)
         if (error) {
           setError(traducirError(error.message))
           if (turnstileRef.current) turnstileRef.current.reset()
@@ -165,7 +178,11 @@ export default function Auth() {
   // ── Recuperar contraseña ──────────────────────────────────────────────────
   const handleForgot = async (e) => {
     e.preventDefault()
-    if (!email.trim()) { setError('Ingresa tu email para continuar.'); return }
+    const cleanEmail = email.trim().toLowerCase()
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Por favor, ingresa un correo electrónico válido.')
+      return
+    }
     setLoading(true)
     setError('')
 
@@ -250,37 +267,98 @@ export default function Auth() {
     )
   }
 
+  // ── Separación estricta: cuenta corporativa / RR. HH. en login de usuarios ──
+  if (user && isCompanyAdmin && !verificando && !resetEnviado) {
+    const emailActivo = perfil?.email_principal || user.email || ''
+    return (
+      <div className="min-h-screen bg-[#F5F8FC] text-slate-900 flex flex-col">
+        <header className="bg-white border-b border-slate-200/80">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+            <Link to="/" aria-label="ELVIA">
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
+            </Link>
+            <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36]">
+              <ArrowLeft size={14} weight="bold" />
+              <span>Volver al inicio</span>
+            </Link>
+          </div>
+        </header>
+        <div className="flex-1 flex items-center justify-center px-4 py-12">
+          <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 p-8 shadow-sm text-center space-y-4">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800">
+              <ShieldCheck size={14} weight="duotone" />
+              <span>Portales separados</span>
+            </div>
+            <h1 className="text-xl font-extrabold text-[#0B1F36]">Acceso exclusivo para participantes</h1>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              La cuenta <strong>{emailActivo}</strong> pertenece a un administrador corporativo (RR. HH.). Por seguridad y orden, el acceso de empresas está separado del ingreso de usuarios.
+            </p>
+            <div className="space-y-2.5 pt-2">
+              <Link
+                to="/acceso-empresas"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 bg-[#0B1F36] hover:bg-[#123254] text-white font-bold text-sm rounded-xl transition-all"
+              >
+                <span>Ir al Portal de Clientes</span>
+                <ArrowRight size={15} weight="bold" />
+              </Link>
+              <button
+                type="button"
+                onClick={async () => { await logout(); setLoginSuccess(false) }}
+                className="w-full py-2.5 px-6 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold rounded-xl transition-all text-sm cursor-pointer"
+              >
+                Cerrar sesión y entrar como participante
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   // ── Sesión activa (usuario llegó a /auth ya logueado, sin hacer login aquí) ──
   if (user && !loginSuccess && !verificando && !resetEnviado) {
-    const destino = isCompanyAdmin ? '/empresa-admin' : (onboardingPendiente ? '/bienvenida' : '/cv-optimizer')
+    const destino = onboardingPendiente ? '/bienvenida' : '/proyecto-laboral'
     const emailActivo = perfil?.email_principal || user.email || ''
     const handleContinuar = () => navigate(destino, { replace: true })
     const handleCerrar = async () => { await logout(); setLoginSuccess(false) }
 
     return (
-      <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md">
-          <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm text-center">
-            <div className="w-14 h-14 bg-teal-50 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-7 h-7 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
+      <div className="min-h-screen bg-[#F5F8FC] text-slate-900 flex flex-col">
+        <header className="bg-white border-b border-slate-200/80">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+            <Link to="/" aria-label="ELVIA">
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
+            </Link>
+            <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36]">
+              <ArrowLeft size={14} weight="bold" />
+              <span>Volver al inicio</span>
+            </Link>
+          </div>
+        </header>
+        <div className="flex-1 flex items-center justify-center px-4 py-10">
+          <div className="w-full max-w-md">
+            <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm text-center">
+              <div className="w-14 h-14 bg-teal-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg className="w-7 h-7 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              </div>
+              <h2 className="text-xl font-bold text-[#0B1F36] mb-1">Ya tienes sesión activa</h2>
+              <p className="text-sm text-slate-500 mb-1">Conectado como:</p>
+              <p className="text-sm font-semibold text-slate-800 mb-6 truncate">{emailActivo}</p>
+              <button
+                onClick={handleContinuar}
+                className="w-full py-3 px-6 bg-[#0B1F36] hover:bg-[#123254] text-white font-semibold rounded-xl transition-all mb-3 cursor-pointer"
+              >
+                Continuar con esta cuenta
+              </button>
+              <button
+                onClick={handleCerrar}
+                className="w-full py-2.5 px-6 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 font-medium rounded-xl transition-all text-sm cursor-pointer"
+              >
+                Cerrar sesión y cambiar de cuenta
+              </button>
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-1">Ya tienes sesión activa</h2>
-            <p className="text-sm text-gray-500 mb-1">Conectado como:</p>
-            <p className="text-sm font-semibold text-gray-800 mb-6 truncate">{emailActivo}</p>
-            <button
-              onClick={handleContinuar}
-              className="w-full py-2.5 px-6 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl transition-all mb-3"
-            >
-              Continuar con esta cuenta
-            </button>
-            <button
-              onClick={handleCerrar}
-              className="w-full py-2.5 px-6 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 font-medium rounded-xl transition-all text-sm"
-            >
-              Cerrar sesión y cambiar de cuenta
-            </button>
           </div>
         </div>
       </div>
@@ -289,42 +367,52 @@ export default function Auth() {
 
   // ── Formulario principal ──────────────────────────────────────────────────
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm">
+    <div className="min-h-screen bg-[#F5F8FC] text-slate-900 flex flex-col">
+      {/* Header limpio de participantes (sin login HR) */}
+      <header className="bg-white border-b border-slate-200/80">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+          <Link to="/" aria-label="ELVIA">
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
+          </Link>
+          <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36] transition-colors">
+            <ArrowLeft size={14} weight="bold" />
+            <span>Volver al inicio</span>
+          </Link>
+        </div>
+      </header>
 
-          {/* Logo + título */}
-          <div className="text-center mb-6">
-            <Link to="/">
-              <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-10 mx-auto mb-6" />
-            </Link>
-            <h1 className="text-2xl font-bold text-gray-900">
-              {modo === 'login' ? 'Iniciar sesión' : modo === 'register' ? 'Crear cuenta' : 'Recuperar contraseña'}
-            </h1>
-            <p className="text-sm text-gray-500 mt-1">
-              {modo === 'login' ? 'Accede a tu cuenta ELVIA' : modo === 'register' ? 'Crea tu cuenta' : 'Te enviaremos un enlace por email'}
-            </p>
-          </div>
+      <main className="flex-1 flex items-center py-8 sm:py-12 px-5 sm:px-8">
+        <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-5">
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-7 sm:p-8 shadow-[0_20px_50px_-24px_rgba(11,31,54,0.22)]">
 
-          {/* Banner informativo — solo en login */}
-          {modo === 'login' && (
-            <div className="mb-5 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 flex gap-3 items-start">
-              <svg className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <div>
-                <p className="text-xs font-semibold text-blue-800 mb-0.5">Acceso exclusivo para participantes</p>
-                <p className="text-xs text-blue-700 leading-relaxed">
-                  Este portal es para usuarios registrados en un programa corporativo ELVIA.
-                  Si tu empresa aún no hace parte, <a href="/#contacto-comercial" className="underline font-semibold hover:text-blue-900">solicita información aquí</a>.
+              {/* Encabezado de tarjeta */}
+              <div className="mb-6">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-teal-800 mb-3">
+                  <Sparkle size={13} weight="duotone" />
+                  <span>{modo === 'forgot' ? 'Recuperación de acceso' : 'Acceso Participantes'}</span>
+                </div>
+                <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#0B1F36] tracking-tight">
+                  {modo === 'login' ? 'Impulsa tu transición hoy' : modo === 'register' ? 'Crear cuenta' : 'Recuperar contraseña'}
+                </h1>
+                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                  {modo === 'login'
+                    ? 'Ingresa a tu espacio confidencial para avanzar en tu estrategia, CV y entrevistas.'
+                    : modo === 'register'
+                      ? 'Crea tu cuenta'
+                      : 'Te enviaremos un enlace seguro a tu correo para definir una nueva contraseña.'}
                 </p>
               </div>
-            </div>
-          )}
+
+              {justActivated && modo === 'login' && (
+                <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-900">
+                  <span>Tu licencia quedó activada. Inicia sesión con tu correo y la contraseña que creaste.</span>
+                </div>
+              )}
 
           {/* ── Formulario olvidé contraseña ── */}
           {modo === 'forgot' ? (
-            <form onSubmit={handleForgot} className="space-y-4">
+            <form noValidate onSubmit={handleForgot} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-600 mb-1">Email de tu cuenta</label>
                 <input
@@ -358,7 +446,7 @@ export default function Auth() {
 
           ) : (
             /* ── Formulario login / registro ── */
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleSubmit} className="space-y-4">
 
               {/* Nombre + Apellido — solo en registro */}
               {modo === 'register' && (
@@ -455,8 +543,9 @@ export default function Auth() {
                     className="w-full border border-gray-200 rounded-xl px-4 py-2.5 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-colors bg-transparent text-gray-900"
                   />
                   <button type="button" onClick={() => setShowPwd(v => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs font-medium">
-                    {showPwd ? 'Ocultar' : 'Ver'}
+                    aria-label={showPwd ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+                    {showPwd ? <EyeSlash size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
 
@@ -527,47 +616,67 @@ export default function Auth() {
 
               {/* Validación de robot (Cloudflare Turnstile) — login y registro */}
               <div className="flex justify-center py-2">
-                <Turnstile
-                  ref={turnstileRef}
-                  siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'}
-                  onSuccess={(token) => setTurnstileToken(token)}
-                  onExpire={() => setTurnstileToken(null)}
-                  onError={() => {
-                    setError('Error en la validación de seguridad. Intenta de nuevo.')
-                    if (turnstileRef.current) turnstileRef.current.reset()
-                    setTurnstileToken(null)
-                  }}
-                />
+                {effectiveSiteKey ? (
+                  <Turnstile
+                    ref={turnstileRef}
+                    siteKey={effectiveSiteKey}
+                    onSuccess={(token) => setTurnstileToken(token)}
+                    onExpire={() => setTurnstileToken(null)}
+                    onError={() => {
+                      setError('Error en la validación de seguridad. Intenta de nuevo.')
+                      if (turnstileRef.current) turnstileRef.current.reset()
+                      setTurnstileToken(null)
+                    }}
+                  />
+                ) : (
+                  <p role="alert" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                    Verificación de seguridad pendiente de configuración en este entorno.
+                  </p>
+                )}
               </div>
 
               {error && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">
+                <div role="alert" className="flex items-start gap-2 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-medium text-rose-800">
+                  <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5 text-rose-600" />
                   {error === '__NO_REGISTRADO__' ? (
                     <span>
                       No encontramos una cuenta con ese correo y contraseña.{' '}
                       <button type="button" onClick={() => cambiarModo('forgot')}
-                        className="underline font-semibold hover:text-red-800 cursor-pointer">
+                        className="underline font-semibold hover:text-rose-950 cursor-pointer">
                         ¿Olvidaste tu contraseña?
                       </button>
-                      {' '}Si no tienes acceso, contacta al administrador de tu programa.
+                      {' '}Si es tu primera vez, revisa tu correo de invitación.
                     </span>
-                  ) : error}
+                  ) : <span>{error}</span>}
                 </div>
               )}
 
               <button
                 type="submit"
                 disabled={loading || (modo === 'register' && (!aceptaPolitica || !pwdStrong))}
-                className="btn-primary w-full disabled:opacity-60"
+                className="w-full py-3.5 bg-[#0B1F36] hover:bg-[#123254] text-white font-bold text-sm rounded-xl shadow-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading
                   ? <span className="flex items-center justify-center gap-2">
                       <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"/>
                       {modo === 'login' ? 'Entrando...' : 'Registrando...'}
                     </span>
-                  : modo === 'login' ? 'Entrar' : 'Registrarme'
+                  : <>
+                      <LockKey size={16} weight="duotone" className="text-[#14B8C4]" />
+                      <span>{modo === 'login' ? 'Entrar a mi espacio' : 'Registrarme'}</span>
+                      <ArrowRight size={15} weight="bold" />
+                    </>
                 }
               </button>
+
+              {modo === 'login' && (
+                <p className="text-xs text-slate-500 leading-relaxed pt-2 border-t border-slate-100">
+                  ¿Tu organización aún no cuenta con ELVIA?{' '}
+                  <a href="/#contacto-comercial" className="font-semibold text-[#0891B2] hover:underline">
+                    Conoce nuestros programas
+                  </a>
+                </p>
+              )}
             </form>
           )}
 
@@ -588,62 +697,14 @@ export default function Auth() {
               </button>
             </p>
           )}
-        </div>
-
-        {/* ── Testimonios — solo en registro ── */}
-        {modo === 'register' && (
-          <div className="mt-6 space-y-3">
-            <p className="text-center text-[11px] font-semibold text-gray-400 uppercase tracking-widest">
-              Lo que dicen nuestros candidatos
-            </p>
-
-            {[
-              {
-                texto: 'En 3 días de usar ELVIA conseguí 4 entrevistas. Mi CV pasó de ser ignorado a destacar en cada postulación.',
-                nombre: 'Carlos M.',
-                cargo: 'Gerente de Proyectos · CDMX',
-                iniciales: 'CM',
-                color: 'bg-teal-500',
-              },
-              {
-                texto: 'El análisis CV vs Vacante me mostró exactamente qué palabras clave me faltaban. Conseguí el trabajo que quería.',
-                nombre: 'Andrea R.',
-                cargo: 'Analista de Datos · Bogotá',
-                iniciales: 'AR',
-                color: 'bg-indigo-500',
-              },
-              {
-                texto: 'Nunca pensé que mi CV estuviera tan mal estructurado. ELVIA lo transformó completamente en minutos.',
-                nombre: 'Miguel T.',
-                cargo: 'Ingeniero de Software · Buenos Aires',
-                iniciales: 'MT',
-                color: 'bg-orange-500',
-              },
-            ].map((t, i) => (
-              <div key={i} className="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm">
-                <p className="text-xs text-gray-600 leading-relaxed mb-3">"{t.texto}"</p>
-                <div className="flex items-center gap-2.5">
-                  <div className={`w-7 h-7 rounded-full ${t.color} flex items-center justify-center shrink-0`}>
-                    <span className="text-white text-[10px] font-bold">{t.iniciales}</span>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-gray-800">{t.nombre}</p>
-                    <p className="text-[10px] text-gray-400">{t.cargo}</p>
-                  </div>
-                  <div className="ml-auto flex gap-0.5">
-                    {[...Array(5)].map((_, s) => (
-                      <svg key={s} className="w-3 h-3 text-amber-400 fill-current" viewBox="0 0 20 20">
-                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                      </svg>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
+            </div>
           </div>
-        )}
 
-      </div>
+          <div className="lg:col-span-7">
+            <ParticipantValuePanel />
+          </div>
+        </div>
+      </main>
     </div>
   )
 }

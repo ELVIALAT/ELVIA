@@ -7,6 +7,7 @@ import {
   evaluatePublicRoute,
   evaluateOnboarding,
   evaluateBienvenida,
+  shouldShowCandidateChat,
 } from './decisions'
 import { APP_PATHS, GATED_PATHS, SKIP_ONBOARDING_PATHS } from './registry'
 
@@ -54,9 +55,11 @@ describe('evaluatePublicRoute', () => {
   test('no autenticado → render', () => {
     expect(evaluatePublicRoute(basePublic)).toEqual({ type: 'render' })
   })
-  test('company admin autenticado → /empresa-admin', () => {
+  test('company admin autenticado en raíz → /empresa-admin; en /auth → render para aviso de separación', () => {
     expect(evaluatePublicRoute({ ...basePublic, user: { id: 'u' }, isCompanyAdmin: true }))
       .toEqual({ type: 'redirect', to: '/empresa-admin' })
+    expect(evaluatePublicRoute({ ...basePublic, user: { id: 'u' }, isCompanyAdmin: true, pathname: '/auth' }))
+      .toEqual({ type: 'render' })
   })
   test('usuario sin onboarding pendiente y sin features → /proyecto-laboral', () => {
     expect(evaluatePublicRoute({ ...basePublic, user: { id: 'u' }, onboardingPendiente: false, featuresDesbloqueadas: false }))
@@ -169,6 +172,32 @@ describe('conjuntos derivados del registry', () => {
     for (const p of ['/expertos', '/infografias']) {
       const entry = ROUTES.find((r) => r.path === p)
       expect(entry?.guard).toBe('private')
+    }
+  })
+})
+
+describe('shouldShowCandidateChat — visibilidad del bot flotante de ELVIA', () => {
+  test('oculta el bot en activación de licencia, login, landings B2B y consolas admin', () => {
+    for (const p of [
+      '/',
+      '/auth',
+      '/acceso-empresas',
+      '/reset-password',
+      '/empresas/apaz-ts',
+      '/empresas/apaz-ts/activar',
+      '/empresas/apaz-ts/login',
+      '/empresas/apaz-ts/hr',
+      '/universidades/tec/activar',
+      '/empresa-admin',
+      '/admin',
+    ]) {
+      expect(shouldShowCandidateChat(p)).toBe(false)
+    }
+  })
+
+  test('muestra el bot únicamente en rutas del espacio de trabajo del candidato', () => {
+    for (const p of ['/bienvenida', '/proyecto-laboral', '/dashboard', '/cv-optimizer', '/reporte-visual/123']) {
+      expect(shouldShowCandidateChat(p)).toBe(true)
     }
   })
 })
