@@ -42,7 +42,7 @@ jobs:
           trigger_phrase: "@claude"
           track_progress: true
           claude_args: |
-            --max-turns 20
+            --max-turns 30
           prompt: |
             Revisá este PR de ELVIA® (SaaS B2B multi-tenant: Node/Express + React/Supabase) en modo SOLO LECTURA (no edites ni commitees archivos; publicá tus hallazgos directamente en el comentario del PR).
             Priorizá, en este orden:

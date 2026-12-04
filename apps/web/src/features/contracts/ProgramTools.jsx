@@ -298,6 +298,7 @@ export function ProgramAssistant({ token }) {
     const trimmed = text.trim()
     if (trimmed.length < 2 || busy) return
     const history = messages
+      .filter((m) => !m.isError)
       .slice(-6)
       .map((m) => ({
         role: m.from === 'Tú' ? 'user' : 'assistant',
@@ -312,7 +313,7 @@ export function ProgramAssistant({ token }) {
       const { reply } = await programRequest(token, 'hr/assistant', { question: trimmed, history })
       setMessages((prev) => [...prev, { from: 'ELVIA', text: reply }])
     } catch (err) {
-      setMessages((prev) => [...prev, { from: 'ELVIA', text: err.message }])
+      setMessages((prev) => [...prev, { from: 'ELVIA', text: err.message, isError: true }])
     } finally {
       setBusy(false)
     }

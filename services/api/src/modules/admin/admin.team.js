@@ -64,18 +64,32 @@ router.post('/', validate(newMember), operation(async (req, res, db) => {
     email, password: crypto.randomBytes(48).toString('base64url'), email_confirm: true,
     app_metadata: { elvia_staff_role: role, elvia_staff_name: nombre },
   })
+  let userId = data?.user?.id
   if (error) {
     if (['email_exists', 'user_already_exists'].includes(error.code) || error.status === 422) {
-      return res.status(409).json({ error: 'Este correo ya tiene una cuenta. Utiliza un correo dedicado al equipo interno.' })
+      // Recuperar cuentas internas huérfanas cuyo paso en administrators falló previamente.
+      if (db.auth?.admin?.getUserById) {
+        const { data: prof } = await db.from('profiles').select('id,company_id,role').eq('email_principal', email).maybeSingle()
+        if (prof?.id && !prof.company_id && prof.role !== 'company_admin') {
+          const { data: authInfo } = await db.auth.admin.getUserById(prof.id)
+          if (roles.includes(authInfo?.user?.app_metadata?.elvia_staff_role)) {
+            userId = prof.id
+          }
+        }
+      }
+      if (!userId) {
+        return res.status(409).json({ error: 'Este correo ya tiene una cuenta. Utiliza un correo dedicado al equipo interno.' })
+      }
+    } else {
+      throw error
     }
-    throw error
   }
   const { data: member, error: memberError } = await db.from('administrators')
-    .upsert({ id: data.user.id, email, nombre, role, is_active: true }, { onConflict: 'id' })
+    .upsert({ id: userId, email, nombre, role, is_active: true }, { onConflict: 'id' })
     .select(fields)
     .single()
   if (memberError || !member) {
-    if (db.auth?.admin?.deleteUser) await db.auth.admin.deleteUser(data.user.id).catch(() => {})
+    if (data?.user?.id && db.auth?.admin?.deleteUser) await db.auth.admin.deleteUser(data.user.id).catch(() => {})
     throw new Error('Alta incompleta')
   }
   try {

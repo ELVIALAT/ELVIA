@@ -1,5 +1,6 @@
 const crypto = require('node:crypto')
 const tenantQuery = require('../../lib/tenantQuery')
+const logAudit = require('../../lib/logAudit')
 const { resend, FROM_EMAIL } = require('../../platform/email/client')
 
 const visibleFields = 'id,email,nombre,apellido,area,status,activated_at,license_expires_at,invitation_sent_at,activation_deadline,delivery_status,reassigned_count'
@@ -90,6 +91,17 @@ async function invite(db, companyId, actor, rows, replace = null) {
       results.push({email:person.email,status:'error',message:err.publicMessage || 'No se pudo enviar la invitación.'})
     }
   }
+  const sentCount = results.filter(r => r.status === 'sent').length
+  if (sentCount > 0) {
+    await logAudit(db, {
+      company_id: companyId,
+      user_id: actor,
+      action: replace ? 'license_reassigned' : 'licenses_invited',
+      entity: 'company_allowlist',
+      entity_id: replace || companyId,
+      metadata: { sent_count: sentCount },
+    }).catch(() => {})
+  }
   return { results }
 }
 async function list(db, companyId, offset) {
@@ -106,6 +118,13 @@ async function release(db,companyId,id,actor) {
     .eq('id',id).eq('status','pending').is('activated_at',null)
     .or('activation_deadline.lte.'+now+',delivery_status.eq.failed').select('id').maybeSingle())
   if (!row) throw failure(409,'Solo puedes liberar invitaciones vencidas o con error de envío.')
+  await logAudit(db, {
+    company_id: companyId,
+    user_id: actor,
+    action: 'license_released',
+    entity: 'company_allowlist',
+    entity_id: id,
+  }).catch(() => {})
   return {ok:true}
 }
 async function prepare(db,token,password) {

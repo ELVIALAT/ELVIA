@@ -143,6 +143,9 @@ export default function PortalClientes() {
   const [error, setError] = useState('')
   const [isParticipantAccount, setIsParticipantAccount] = useState(false)
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY
+  const isLiveProdHost = typeof window !== 'undefined' && /(^|\.)elvia\.lat$/i.test(window.location.hostname)
+  const effectiveSiteKey = turnstileSiteKey || (isLiveProdHost ? '' : '1x00000000000000000000AA')
+  const requireCaptcha = isLiveProdHost || Boolean(turnstileSiteKey)
   const [turnstileToken, setTurnstileToken] = useState(null)
   const turnstileRef = useRef(null)
 
@@ -407,21 +410,27 @@ export default function PortalClientes() {
                   </div>
 
                   <div className="flex justify-center">
-                    <Turnstile
-                      ref={turnstileRef}
-                      siteKey={turnstileSiteKey || '1x00000000000000000000AA'}
-                      onSuccess={(token) => setTurnstileToken(token)}
-                      onExpire={() => setTurnstileToken(null)}
-                      onError={() => {
-                        turnstileRef.current?.reset?.()
-                        setTurnstileToken(null)
-                      }}
-                    />
+                    {effectiveSiteKey ? (
+                      <Turnstile
+                        ref={turnstileRef}
+                        siteKey={effectiveSiteKey}
+                        onSuccess={(token) => setTurnstileToken(token)}
+                        onExpire={() => setTurnstileToken(null)}
+                        onError={() => {
+                          turnstileRef.current?.reset?.()
+                          setTurnstileToken(null)
+                        }}
+                      />
+                    ) : (
+                      <p role="alert" className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                        Verificación de seguridad pendiente de configuración en este entorno.
+                      </p>
+                    )}
                   </div>
 
                   <button
                     type="submit"
-                    disabled={loading || (Boolean(turnstileSiteKey) && !turnstileToken)}
+                    disabled={loading || (requireCaptcha && !turnstileToken)}
                     className="w-full py-3.5 rounded-xl text-sm font-bold bg-[#0B1F36] text-white hover:bg-[#123254] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
                   >
                     {loading ? <CircleNotch size={16} className="animate-spin" /> : <LockKey size={16} weight="duotone" className="text-[#14B8C4]" />}
