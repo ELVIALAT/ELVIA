@@ -46,7 +46,7 @@ const TASKS = {
 
 // piiLock=true → Claude-lock (privacidad). claudeModel = tier en Claude.
 const POLICY = {
-  [TASKS.HR_ASSISTANT]: { claudeModel: 'haiku', piiLock: true },
+  [TASKS.HR_ASSISTANT]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
   // ── PREMIUM con PII (CV crudo) → Sonnet, Claude-lock ──────────────────────
   [TASKS.CV_OPTIMIZE]:          { claudeModel: 'sonnet', piiLock: true },
   [TASKS.CV_MATCH]:             { claudeModel: 'sonnet', piiLock: true },
@@ -65,7 +65,7 @@ const POLICY = {
   // ── BULK / CHAT sin PII → Haiku (tier objetivo), DeepSeek en aterrizaje ───
   [TASKS.CV_DESCRIPCION_EXP]:   { claudeModel: 'haiku',  piiLock: false },
   [TASKS.CV_CORREGIR_PROYECTO]: { claudeModel: 'haiku',  piiLock: true },
-  [TASKS.MENTOR_CHAT]:          { claudeModel: 'haiku',  piiLock: false },
+  [TASKS.MENTOR_CHAT]:          { claudeModel: 'haiku',  piiLock: false, neutralSpanish: true },
   // ── Jobs (búsqueda/compatibilidad de vacantes) ───────────────────────────
   [TASKS.JOBS_COMPAT]:          { claudeModel: 'haiku',  piiLock: true },  // cvText = PII → Claude Haiku
   [TASKS.JOBS_CLEAN]:           { claudeModel: 'haiku',  piiLock: false }, // limpia HTML público scrapeado
@@ -82,7 +82,7 @@ function resolve(task) {
   if (!p) throw new Error(`[ai] task desconocida: ${task}`);
   const provider = p.piiLock ? 'claude' : (p.provider || NONPII_PROVIDER);
   const model = provider === 'claude' ? MODELS[p.claudeModel] : MODEL_DEEPSEEK;
-  return { provider, model, piiLock: !!p.piiLock };
+  return { provider, model, piiLock: !!p.piiLock, neutralSpanish: !!p.neutralSpanish };
 }
 
 module.exports = { TASKS, POLICY, MODELS, MODEL_DEEPSEEK, resolve };

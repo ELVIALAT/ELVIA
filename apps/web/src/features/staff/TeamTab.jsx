@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'react-hot-toast'
 import { internalRoles, staffRequest } from './api'
 
 const empty = { nombre: '', email: '', role: 'kam' }
 const control = 'rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white'
 const button = 'rounded-lg border border-indigo-400 px-3 py-2 text-sm disabled:opacity-50'
 
-export default function TeamTab({ db }) {
+export default function TeamTab({ db, refreshSignal = 0 }) {
   const [form, setForm] = useState(empty)
   const [offset, setOffset] = useState(0)
   const [revision, refresh] = useState(0)
@@ -13,15 +14,25 @@ export default function TeamTab({ db }) {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [loadError, setLoadError] = useState('')
+  const prevSignal = useRef(refreshSignal)
   useEffect(() => {
+    const manual = refreshSignal !== prevSignal.current
+    prevSignal.current = refreshSignal
     const controller = new AbortController()
-    setRows(null)
     setLoadError('')
     staffRequest(db, `team?offset=${offset}`, { signal: controller.signal })
-      .then(data => { if (!controller.signal.aborted) setRows(data) })
-      .catch(error => { if (!controller.signal.aborted) setLoadError(error.message) })
+      .then(data => {
+        if (controller.signal.aborted) return
+        setRows(data)
+        if (manual) toast.success('Equipo actualizado')
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return
+        setLoadError(error.message)
+        if (manual) toast.error('No se pudo actualizar el equipo')
+      })
     return () => controller.abort()
-  }, [db, offset, revision])
+  }, [db, offset, revision, refreshSignal])
 
   async function run(path, method, body) {
     setBusy(true)

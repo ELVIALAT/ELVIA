@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { ArrowClockwise, Buildings, Check, CheckCircle, CircleNotch, Copy, EnvelopeSimple, ListChecks, PaintBucket, Plus, ShieldCheck, UserPlus, Warning, X, XCircle } from '@phosphor-icons/react'
 import CompanyPanel from '../../../features/contracts/CompanyPanel'
 import { contractRequest } from '../../../features/contracts/api'
@@ -635,13 +635,14 @@ const metrics = [
   ['expired', 'Vencidas'], ['reassigned', 'Reasignaciones'],
 ]
 
-const B2BTab = ({ db, API_URL }) => {
+const B2BTab = ({ db, API_URL, refreshSignal = 0 }) => {
   const [selectedId, setSelectedId] = useState(null)
   const [metric, setMetric] = useState(null)
   const [companies, setCompanies] = useState([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState('')
   const [showWizard, setShowWizard] = useState(false)
+  const prevSignal = useRef(refreshSignal)
 
   const fetchCompanies = useCallback(async () => {
     setLoading(true)
@@ -650,16 +651,24 @@ const B2BTab = ({ db, API_URL }) => {
       const { data: { session } } = await db.auth.getSession()
       const items = await contractRequest('admin/cartera', session?.access_token, { base: API_URL })
       setCompanies(items.map(row => ({ ...row, id: row.company_id })))
+      return true
     } catch (error) {
       setFetchError(error.message || 'No se pudo cargar la cartera')
+      return false
     } finally { setLoading(false) }
   }, [db, API_URL])
   useEffect(() => { fetchCompanies() }, [fetchCompanies])
 
-  const handleManualRefresh = async () => {
-    await fetchCompanies()
-    toast.success('Cartera actualizada')
-  }
+  const handleManualRefresh = useCallback(async () => {
+    const ok = await fetchCompanies()
+    if (ok) toast.success('Cartera actualizada')
+  }, [fetchCompanies])
+
+  useEffect(() => {
+    if (refreshSignal === prevSignal.current) return
+    prevSignal.current = refreshSignal
+    handleManualRefresh()
+  }, [refreshSignal, handleManualRefresh])
 
   const handleToggleActive = async company => {
     try {

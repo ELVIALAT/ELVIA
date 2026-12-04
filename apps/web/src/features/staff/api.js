@@ -9,7 +9,10 @@ export async function staffRequest(db, path, { method = 'GET', body, signal } = 
   const { data: { session } } = await db.auth.getSession()
   if (!session?.access_token) throw new Error('Inicia sesión con tu cuenta de ELVIA.')
   const res = await fetch(`${base}/api/admin/${path}`, {
-    signal, method, headers: { Authorization: `Bearer ${session.access_token}`, ...(body && { 'Content-Type': 'application/json' }) },
+    signal,
+    method,
+    cache: 'no-store',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(body && { 'Content-Type': 'application/json' }) },
     body: body && JSON.stringify(body),
   })
   const data = await res.json().catch(() => null)

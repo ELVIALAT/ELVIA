@@ -112,7 +112,7 @@ function useLoad(token, path, revision) {
       .catch((e) => live && setState({ error: e.message, path, token, revision }))
     return () => { live = false }
   }, [token, path, revision])
-  return state?.path === path && state.token === token && state.revision === revision ? state : {}
+  return state?.path === path && state.token === token ? state : {}
 }
 
 export function Feedback({ token, participant = false, onSaved }) {
@@ -486,7 +486,7 @@ function Tickets({ token, scope, externalRevision = 0 }) {
   const [revision, refresh] = useState(0)
   const [offset, setOffset] = useState(0)
   const [error, setError] = useState('')
-  const { data, error: loadError } = useLoad(token, scope + '/tickets?offset=' + offset, revision + externalRevision * 1000)
+  const { data, error: loadError } = useLoad(token, scope + '/tickets?offset=' + offset, `${revision}:${externalRevision}`)
 
   async function update(id, status) {
     try {
@@ -568,7 +568,7 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
   const [hrSnoozed, setHrSnoozed] = useState(() => isSnoozed(HR_FEEDBACK_SNOOZE_KEY))
   const reportRef = useRef(null)
 
-  const { data, error } = useLoad(token, scope + '/report?period=' + month, revision + externalRevision * 1000)
+  const { data, error } = useLoad(token, scope + '/report?period=' + month, `${revision}:${externalRevision}`)
   if (section === 'soporte') return <Tickets token={token} scope={scope} externalRevision={externalRevision} />
 
   const all = section === 'informe'

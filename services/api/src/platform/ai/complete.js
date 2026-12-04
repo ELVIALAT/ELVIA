@@ -10,13 +10,14 @@ const PROVIDERS = {
   deepseek: require('./providers/deepseek'),
 };
 
-async function complete({ task, system, messages, maxTokens, temperature, cacheSystem, tenant }) {
-  const { provider, model } = resolve(task);
+async function complete({ task, system, messages, maxTokens, temperature, cacheSystem, tenant, neutralSpanish }) {
+  const { provider, model, neutralSpanish: policyNeutral } = resolve(task);
   const impl = PROVIDERS[provider];
   if (!impl) throw new Error(`[ai] provider desconocido: ${provider}`);
 
+  const applyNeutral = neutralSpanish ?? policyNeutral;
   const t0 = Date.now();
-  const effectiveSystem = appendNeutralSpanishSystem(system);
+  const effectiveSystem = applyNeutral ? appendNeutralSpanishSystem(system) : system;
   const { text, usage } = await impl.call({ model, system: effectiveSystem, messages, maxTokens, temperature, cacheSystem });
 
   // Atribución de costo: tenant explícito gana; si no, el del request (AsyncLocalStorage).
@@ -26,7 +27,7 @@ async function complete({ task, system, messages, maxTokens, temperature, cacheS
   if (process.env.AI_LOG_TIMING === '1') {
     console.log(`[ai] ${task} via ${provider}/${model} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   }
-  return sanitizeVoseo(text);
+  return applyNeutral ? sanitizeVoseo(text) : text;
 }
 
 // ¿El provider que atendería esta task está configurado (API key presente)?

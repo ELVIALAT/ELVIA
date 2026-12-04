@@ -1,13 +1,16 @@
-// Regla global y sanitizador determinista de Español Neutro (tuteo estándar: "tú").
+// Regla y sanitizador determinista de Español Neutro (tuteo estándar: "tú") para asistentes conversacionales.
 // Evita voseo rioplatense/centroamericano ("vos", "podés", "tenés", "contás", "necesitás")
-// y formas peninsulares ("vosotros", "podéis", "tenéis") en las respuestas de IA.
+// y formas peninsulares ("vosotros", "podéis", "tenéis") sin alterar el pretérito de 1.ª persona ("elegí", "subí", "compartí").
 
 const NEUTRAL_SPANISH_RULE =
   '\n\nREGLA ESTRICTA DE IDIOMA (ESPAÑOL NEUTRO): Cuando respondas en español, utiliza SIEMPRE español neutro con tuteo estándar ("tú": tienes, cuentas, necesitas, puedes, quieres, haz, revisa, comparte, ingresa). ' +
-  'QUEDA ESTRICTAMENTE PROHIBIDO usar voseo ("vos", "podés", "tenés", "contás", "necesitás", "querés", "sabés", "hacés", "mirá", "fijate", "ingresá", "cargá", "elegí", "subí", "enviá", "compartí") y también "vosotros" ("podéis", "tenéis", "necesitáis").';
+  'QUEDA ESTRICTAMENTE PROHIBIDO usar voseo ("vos", "podés", "tenés", "contás", "necesitás", "querés", "sabés", "hacés", "mirá", "fijate", "ingresá", "cargá", "enviá", o imperativos con voseo) y también "vosotros" ("podéis", "tenéis", "necesitáis").';
 
-// Diccionario cerrado de conjugaciones de voseo e imperativos rioplatenses → español neutro ("tú").
-// No incluye palabras estándar agudas en -ás/-és (como "estás", "más", "además", "serás", "podrás", "interés").
+// Diccionario cerrado de conjugaciones de voseo e imperativos inequívocos → español neutro ("tú").
+// IMPORTANTE:
+// - NO incluye verbos terminados en -í ("elegí", "subí", "compartí", "escribí"), ya que en español estándar
+//   son pretérito indefinido de 1.ª persona singular ("yo elegí", "yo subí").
+// - NO incluye palabras agudas estándar en -ás/-és ("estás", "más", "además", "serás", "podrás", "interés", "inglés").
 const VOSEO_MAP = {
   'podés': 'puedes',
   'tenés': 'tienes',
@@ -57,10 +60,9 @@ const VOSEO_MAP = {
   'ingresá': 'ingresa',
   'cargá': 'carga',
   'completá': 'completa',
-  'elegí': 'elige',
-  'subí': 'sube',
   'descargá': 'descarga',
   'revisá': 'revisa',
+  'hablá': 'habla',
   'usá': 'usa',
   'hacé': 'haz',
   'poné': 'pon',
@@ -68,7 +70,6 @@ const VOSEO_MAP = {
   'contame': 'cuéntame',
   'enviá': 'envía',
   'agregá': 'agrega',
-  'compartí': 'comparte',
   'contactá': 'contacta',
   'solicitá': 'solicita',
   'consultá': 'consulta',
@@ -103,8 +104,9 @@ function sanitizeVoseo(text) {
     const target = VOSEO_MAP[lower];
     return target ? matchCase(matched, target) : matched;
   });
-  // Reemplazar "vos" pronominal aislado ("para vos", "con vos", "si vos ") sin tocar siglas en mayúsculas
-  out = out.replace(/(?<![\p{L}])(para|con|por|a|de)\s+vos(?![\p{L}])/giu, (full, prep) => {
+  // Reemplazar "vos" pronominal precedido de preposición ("para vos", "con vos", "en vos") sin tocar siglas "VOS"
+  out = out.replace(/(?<![\p{L}])(para|con|por|a|de|en)\s+(vos)(?![\p{L}])/giu, (full, prep, vosToken) => {
+    if (vosToken === 'VOS') return full;
     const pLower = prep.toLowerCase();
     if (pLower === 'con') return matchCase(prep, 'contigo');
     return `${prep} ti`;
@@ -119,6 +121,10 @@ function appendNeutralSpanishSystem(system) {
     return system + NEUTRAL_SPANISH_RULE;
   }
   if (Array.isArray(system)) {
+    const alreadyPresent = system.some(
+      (b) => typeof b?.text === 'string' && b.text.includes('REGLA ESTRICTA DE IDIOMA (ESPAÑOL NEUTRO)')
+    );
+    if (alreadyPresent) return system;
     return [...system, { type: 'text', text: NEUTRAL_SPANISH_RULE.trim() }];
   }
   return system;

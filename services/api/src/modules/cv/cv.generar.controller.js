@@ -169,19 +169,20 @@ Responde EXACTAMENTE con estos delimitadores XML (sin texto fuera de ellos):
       console.warn('[generarCV] Respuesta sin delimitadores <CV>. Reintentando una vez...')
       response = await callClaude()
     }
-    const text = language === 'es' ? sanitizeVoseo(response.content[0].text) : response.content[0].text
+    const text = response.content[0].text
 
-    // Parsear respuesta con delimitadores XML
+    // Parsear respuesta con delimitadores XML (el cuerpo <CV> del candidato NUNCA pasa por sanitizeVoseo)
     const cvMatch  = text.match(/<CV>([\s\S]*?)<\/CV>/)
     const cambiosMatch = text.match(/<CAMBIOS>([\s\S]*?)<\/CAMBIOS>/)
     const recMatch = text.match(/<RECOMENDACIONES>([\s\S]*?)<\/RECOMENDACIONES>/)
 
     const cvText = cvMatch ? cvMatch[1].trim() : text.trim()
+    const normalizeAdvisory = (line) => (language === 'es' ? sanitizeVoseo(line) : line)
     const cambios = cambiosMatch
-      ? cambiosMatch[1].trim().split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean)
+      ? cambiosMatch[1].trim().split('\n').map(l => normalizeAdvisory(l.replace(/^[-•]\s*/, '').trim())).filter(Boolean)
       : []
     const recomendaciones = recMatch
-      ? recMatch[1].trim().split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean)
+      ? recMatch[1].trim().split('\n').map(l => normalizeAdvisory(l.replace(/^[-•]\s*/, '').trim())).filter(Boolean)
       : []
 
     if (!cvText) {

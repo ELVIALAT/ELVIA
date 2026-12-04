@@ -19,7 +19,7 @@ function status(row) {
   return 'Sin envío confirmado'
 }
 
-export default function ParticipantOperations({ company, db, base, onChange }) {
+export default function ParticipantOperations({ company, db, base, onChange, refreshSignal = 0 }) {
   const [mode, setMode] = useState(null)
   const [target, setTarget] = useState(null)
   const [person, setPerson] = useState(empty)
@@ -41,13 +41,12 @@ export default function ParticipantOperations({ company, db, base, onChange }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    setPage(null)
     setListError('')
     api(`licenses?offset=${offset}`, { signal: controller.signal })
       .then(data => { if (!controller.signal.aborted) setPage(data) })
       .catch(e => { if (!controller.signal.aborted) setListError(e.message) })
     return () => controller.abort()
-  }, [api, revision, offset])
+  }, [api, revision, offset, refreshSignal])
 
   function choose(next, row = null) {
     setMode(next)

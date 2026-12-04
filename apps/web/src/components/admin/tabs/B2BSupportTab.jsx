@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import {
   ArrowClockwise,
   Buildings,
@@ -54,7 +54,7 @@ const fmtDateTime = (iso) => {
   })
 }
 
-const B2BSupportTab = ({ db, API_URL, theme }) => {
+const B2BSupportTab = ({ db, API_URL, theme, refreshSignal = 0 }) => {
   const isLight = theme === 'light'
   const [tickets, setTickets] = useState([])
   const [statusFilter, setStatusFilter] = useState('')
@@ -62,6 +62,7 @@ const B2BSupportTab = ({ db, API_URL, theme }) => {
   const [loading, setLoading] = useState(true)
   const [updatingId, setUpdatingId] = useState(null)
   const [fetchError, setFetchError] = useState('')
+  const prevSignal = useRef(refreshSignal)
 
   const fetchTickets = useCallback(async () => {
     setLoading(true)
@@ -70,6 +71,7 @@ const B2BSupportTab = ({ db, API_URL, theme }) => {
       const { data: { session } } = await db.auth.getSession()
       const query = `offset=${offset}${statusFilter ? '&status=' + encodeURIComponent(statusFilter) : ''}`
       const res = await fetch(`${API_URL}/api/program/admin/tickets?${query}`, {
+        cache: 'no-store',
         headers: { Authorization: `Bearer ${session?.access_token}` },
       })
       const json = await res.json().catch(() => null)
@@ -78,8 +80,10 @@ const B2BSupportTab = ({ db, API_URL, theme }) => {
       }
       const list = Array.isArray(json) ? json : (Array.isArray(json?.tickets) ? json.tickets : [])
       setTickets(list)
+      return true
     } catch (err) {
       setFetchError(err.message || 'No se pudieron cargar las consultas B2B')
+      return false
     } finally {
       setLoading(false)
     }
@@ -88,6 +92,12 @@ const B2BSupportTab = ({ db, API_URL, theme }) => {
   useEffect(() => {
     fetchTickets()
   }, [fetchTickets])
+
+  useEffect(() => {
+    if (refreshSignal === prevSignal.current) return
+    prevSignal.current = refreshSignal
+    fetchTickets().then(ok => { if (ok) toast.success('Consultas actualizadas') })
+  }, [refreshSignal, fetchTickets])
 
   const handleFilterChange = (nextStatus) => {
     if (nextStatus === statusFilter) return

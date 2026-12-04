@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import {
@@ -257,24 +257,37 @@ export default function CompanyAdmin() {
   const [revision, setRevision] = useState(0)
   const [reportData, setReportData] = useState(null)
   const [reportLoading, setReportLoading] = useState(false)
+  const [reportError, setReportError] = useState(false)
+  const pendingRefreshToast = useRef(false)
   const { data, loading, error, refreshing: hrRefreshing } = useContractQuery('hr', session?.access_token, revision)
-  const { data: admins } = useContractQuery('hr/admins', session?.access_token, revision)
-  const refreshing = hrRefreshing || reportLoading
+  const { data: admins, error: adminsError, refreshing: adminsRefreshing } = useContractQuery('hr/admins', session?.access_token, revision)
+  const refreshing = hrRefreshing || adminsRefreshing || reportLoading
 
   useEffect(() => {
     if (!session?.access_token) return
     let live = true
     setReportLoading(true)
+    setReportError(false)
     programRequest(session.access_token, 'hr/report')
       .then((res) => { if (live) setReportData(res) })
-      .catch(() => {})
+      .catch(() => { if (live) setReportError(true) })
       .finally(() => { if (live) setReportLoading(false) })
     return () => { live = false }
   }, [session?.access_token, revision])
 
+  useEffect(() => {
+    if (!pendingRefreshToast.current || refreshing) return
+    pendingRefreshToast.current = false
+    if (error || adminsError || reportError) {
+      toast.error('No se pudo actualizar toda la información')
+    } else {
+      toast.success('Información actualizada')
+    }
+  }, [refreshing, error, adminsError, reportError])
+
   const handleRefresh = () => {
+    pendingRefreshToast.current = true
     setRevision((r) => r + 1)
-    toast.success('Información actualizada')
   }
 
   const sector = tenant?.sector === 'university' ? 'universidades' : 'empresas'

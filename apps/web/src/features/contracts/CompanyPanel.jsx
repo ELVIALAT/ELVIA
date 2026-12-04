@@ -29,12 +29,17 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
     try {
       const { data: { session } } = await db.auth.getSession()
       const res = await fetch(`${base}/api/admin/companies/${company.id}/hr-admins`, {
+        cache: 'no-store',
         headers: { Authorization: `Bearer ${session?.access_token}` },
       })
       const json = await res.json().catch(() => ({}))
-      if (res.ok) setHrAdmins(json.admins || [])
+      if (res.ok) {
+        setHrAdmins(json.admins || [])
+        return true
+      }
+      return false
     } catch {
-      // silencioso, se muestra lista vacía
+      return false
     } finally {
       setLoadingAdmins(false)
     }
@@ -100,8 +105,12 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
     setRefreshing(true)
     try {
       setChildSeed(s => s + 1)
-      await Promise.all([onChange(), fetchHrAdmins()])
-      toast.success('Ficha de empresa actualizada')
+      const [companyOk, adminsOk] = await Promise.all([onChange(), fetchHrAdmins()])
+      if (companyOk !== false && adminsOk) {
+        toast.success('Ficha de empresa actualizada')
+      } else {
+        toast.error('No se pudo actualizar toda la ficha')
+      }
     } finally {
       setRefreshing(false)
     }
@@ -367,10 +376,10 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
         )}
       </section>
 
-      <ContractEditor key={`contract-${childSeed}`} company={company} db={db} base={base} onSaved={onChange} />
+      <ContractEditor company={company} db={db} base={base} onSaved={onChange} refreshSignal={childSeed} />
 
       {company.has_contract ? (
-        <ParticipantOperations key={`ops-${childSeed}`} company={company} db={db} base={base} onChange={onChange} />
+        <ParticipantOperations company={company} db={db} base={base} onChange={onChange} refreshSignal={childSeed} />
       ) : (
         <p className="rounded-xl border border-amber-700/60 bg-amber-950/40 p-4 text-sm text-amber-200">
           Guarda primero el contrato de {company.name} para habilitar la carga de participantes y el envío de invitaciones.

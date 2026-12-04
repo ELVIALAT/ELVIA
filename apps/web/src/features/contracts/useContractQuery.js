@@ -5,7 +5,10 @@ export function useContractQuery(path, token, revision = 0) {
   const [result, setResult] = useState(null)
   const [fetching, setFetching] = useState(false)
   useEffect(() => {
-    if (!token) return
+    if (!token) {
+      setFetching(false)
+      return
+    }
     const controller = new AbortController()
     setFetching(true)
     contractRequest(path, token, { signal: controller.signal })
@@ -16,7 +19,10 @@ export function useContractQuery(path, token, revision = 0) {
       .finally(() => {
         if (!controller.signal.aborted) setFetching(false)
       })
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      setFetching(false)
+    }
   }, [path, token, revision])
   return result?.path === path && result.token === token
     ? { ...result, loading: false, refreshing: fetching }
