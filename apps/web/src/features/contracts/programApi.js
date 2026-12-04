@@ -1,0 +1,10 @@
+import { API } from '../company-admin/constants'
+
+export async function programRequest(token,path,body,method) {
+  if (!token) throw new Error('Inicia sesión para continuar.')
+  const res=await fetch(API+'/api/program/'+path,{method:method || (body?'POST':'GET'),
+    headers:{Authorization:'Bearer '+token,...(body && {'Content-Type':'application/json'})}, body:body && JSON.stringify(body)})
+  const data=await res.json().catch(()=>null)
+  if (!res.ok) throw new Error(typeof data?.error==='string'?data.error:'No se pudo completar la consulta.')
+  return data
+}

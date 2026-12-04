@@ -28,6 +28,10 @@ function handle(fn) {
   }
 }
 router.get('/admin/responsables', ...staff, handle(async (db, req, res) => res.json(await repo.managers(db))))
+router.get('/admin/cartera', ...staff, handle(async (db, req, res) => res.json(await repo.portfolio(db))))
+router.post('/admin/:companyId/preview', ...staff, companyParam,
+  validate(z.object({ emails: z.array(z.string().trim().toLowerCase().email()).min(1).max(25) }).strict()),
+  handle(async (db, req, res) => res.json(await repo.previewParticipants(db, req.params.companyId, req.body.emails))))
 router.get('/admin/:companyId', ...staff, companyParam, handle(async (db, req, res) => res.json(await repo.getContract(db, req.params.companyId))))
 router.put('/admin/:companyId', ...staff, companyParam, validate(schema), handle(async (db, req, res) => {
   const companyId = req.params.companyId
@@ -45,5 +49,11 @@ router.get('/kam', auth, mfa.requireSuperAdminMFA, handle(async (db, req, res) =
 }))
 router.get('/hr', auth, role('company_admin'), tenant, mfa, handle(async (db, req, res) => {
   res.json(await repo.hrSummary(db, req.companyId))
+}))
+router.get('/hr/licenses', auth, role('company_admin'), tenant, mfa, handle(async (db, req, res) => {
+  const offset = Number(req.query.offset || 0)
+  if (!Number.isSafeInteger(offset) || offset < 0) return res.status(400).json({ error: 'Página inválida' })
+  if (!await repo.getContract(db, req.companyId)) return res.status(404).json({ error: 'Contrato pendiente de configuración' })
+  res.json(await repo.hrLicenses(db, req.companyId, offset))
 }))
 module.exports = router

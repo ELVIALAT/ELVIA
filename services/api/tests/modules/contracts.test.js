@@ -1,4 +1,4 @@
-const { assignedContracts, hrSummary } = require('../../src/modules/tenancy/contracts.repository')
+const { assignedContracts, hrSummary, hrLicenses } = require('../../src/modules/tenancy/contracts.repository')
 
 function database(replies) {
   const queries = []
@@ -15,10 +15,14 @@ function database(replies) {
 }
 
 test('HR obtiene solo indicadores y cada lectura lleva el tenant autenticado', async () => {
-  const { db, queries } = database([{ data: { kam_id: 'internal', seat_count: 10, license_days: 90,
-    activation_calendar_days: 10, timezone: 'UTC' } }, { count: 4 }, { count: 2 }])
-  expect(await hrSummary(db, 'empresa-a')).toEqual({ seat_count: 10, license_days: 90,
-    activation_calendar_days: 10, timezone: 'UTC', activated: 4, pending: 2, available: 4 })
+  const { db, queries } = database([{ data: {
+    seat_count: 10, license_days: 90, activation_calendar_days: 10, timezone: 'UTC',
+    activated: 4, pending: 2, expired: 0, available: 4, reserved: 0, revoked: 0, reassigned: 0,
+  } }])
+  expect(await hrSummary(db, 'empresa-a')).toEqual({
+    seat_count: 10, license_days: 90, activation_calendar_days: 10, timezone: 'UTC',
+    activated: 4, pending: 2, expired: 0, available: 4, reserved: 0, revoked: 0, reassigned: 0,
+  })
   for (const { calls } of queries) expect(calls).toContainEqual(['eq', 'company_id', 'empresa-a'])
 })
 
@@ -34,4 +38,23 @@ test.each([null, { role: 'billing' }, { role: 'auditor' }])('rechaza cuentas sin
   const { db, queries } = database([{ data }])
   expect(await assignedContracts(db, 'persona', 0)).toBeNull()
   expect(queries).toHaveLength(1)
+})
+
+test('detalle de licencias filtra el tenant y no devuelve datos personales', async () => {
+  const { db, queries } = database([{ data: [{
+    id: 'license-id', email: 'private@example.org', nombre: 'Private',
+    status: 'activated', activated_user_id: null, activated_at: '2026-01-01', license_expires_at: '2026-04-01',
+    invitation_sent_at: null, activation_deadline: null, delivery_status: null,
+  }] }])
+  const result = await hrLicenses(db, 'empresa-a', 50)
+  expect(queries[0].calls).toContainEqual(['eq', 'company_id', 'empresa-a'])
+  expect(queries[0].calls).toContainEqual(['range', 50, 99])
+  expect(result[0]).toEqual({
+    code: expect.stringMatching(/^[A-F0-9]{12}$/),
+    status: 'activated', invitation_sent_at: null,
+    activation_deadline: null, delivery_status: null,
+    modules: null, reassignable: false,
+    activated_at: '2026-01-01', license_expires_at: '2026-04-01',
+  })
+  expect(JSON.stringify(result)).not.toMatch(/private|license-id/i)
 })

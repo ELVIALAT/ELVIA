@@ -4,7 +4,7 @@
 const express = require('express')
 const auth = require('../../middleware/auth')
 const requireRole = require('../../middleware/requireAdmin')
-const { supabase } = require('../../lib/supabase')
+const { supabaseAdmin } = require('../../lib/supabase')
 
 const router = express.Router()
 
@@ -16,7 +16,7 @@ router.post('/config', auth, requireRole('super_admin'), async (req, res) => {
   }
 
   try {
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('landing_config')
       .upsert({ config_key, config_value, updated_at: new Date().toISOString() }, { onConflict: 'config_key' })
 

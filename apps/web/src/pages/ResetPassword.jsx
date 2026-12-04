@@ -19,6 +19,7 @@ export default function ResetPassword() {
   const [tokenValido, setTokenValido] = useState(false)
   const [tokenExpirado, setTokenExpirado] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState(null)
+  const [loginPath, setLoginPath] = useState('/auth')
 
   const checkPassword = (pwd) => ({
     length:  pwd.length >= 8,
@@ -65,7 +66,7 @@ export default function ResetPassword() {
     }
 
     setLoading(true)
-    const { error: err } = await supabase.auth.updateUser({ password })
+    const { data, error: err } = await supabase.auth.updateUser({ password })
     setLoading(false)
 
     if (err) {
@@ -75,7 +76,9 @@ export default function ResetPassword() {
       sessionStorage.removeItem('optima_recovery_mode')
       sessionStorage.removeItem('optima_recovery_hash')
       setExito(true)
-      setTimeout(() => navigate('/auth'), 3000)
+      const destination = data?.user?.app_metadata?.elvia_staff_role ? '/admin' : '/auth'
+      setLoginPath(destination)
+      setTimeout(() => navigate(destination), 3000)
     }
   }
 
@@ -143,7 +146,7 @@ export default function ResetPassword() {
             <p className="text-sm text-gray-500">
               Tu contraseña fue cambiada exitosamente. Serás redirigido en unos segundos...
             </p>
-            <Link to="/auth" className="inline-block text-teal-600 font-semibold text-sm hover:underline">
+            <Link to={loginPath} className="inline-block text-teal-600 font-semibold text-sm hover:underline">
               Ir a iniciar sesión →
             </Link>
           </div>

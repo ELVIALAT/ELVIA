@@ -15,6 +15,9 @@ import SubscriptionsTab from '../components/admin/tabs/SubscriptionsTab'
 import CodesTab from '../components/admin/tabs/CodesTab'
 import SystemTab from '../components/admin/tabs/SystemTab'
 import MarketingTab from '../components/admin/tabs/MarketingTab'
+import TeamTab from '../features/staff/TeamTab'
+import MarketingWorkspace from '../features/staff/MarketingWorkspace'
+import { ownInternalProfile } from '../features/staff/api'
 import KnowledgeTab from '../components/admin/tabs/KnowledgeTab'
 import KamAccounts from '../features/contracts/KamAccounts'
 import B2BTab from '../components/admin/tabs/B2BTab'
@@ -54,15 +57,8 @@ const AdminLogin = ({ onLogin }) => {
     const { data, error: authErr } = await db.auth.signInWithPassword({ email, password })
     if (authErr) { setError('Credenciales de acceso no válidas'); setLoading(false); return }
 
-    const { data: adminUser, error: adminErr } = await db.from('administrators').select('role, is_active').eq('id', data.user.id).single()
-    if (adminErr) {
-      console.error('Supabase RLS/Query Error:', adminErr);
-      await db.auth.signOut()
-      setError('No fue posible verificar permisos de administrador.')
-      setLoading(false)
-      return
-    }
-    if (!adminUser || !['super_admin', 'support'].includes(adminUser.role) || !adminUser.is_active) {
+    const adminUser = await ownInternalProfile(db, data.user.id)
+    if (!adminUser) {
       await db.auth.signOut()
       setError('Acceso denegado: Se requiere una cuenta interna habilitada.')
       setLoading(false)
@@ -317,7 +313,8 @@ function Dashboard({ adminUser, onLogout }) {
         case 'b2b':           return <B2BTab db={db} API_URL={API_URL} theme={theme} />
         case 'franquicias':   return <FranchisesTab db={db} API_URL={API_URL} theme={theme} />
         case 'waitlist':      return <WaitlistTab leads={waitlistLeads} views={landingViews} events={events} onRefresh={fetchData} fmtDate={fmtDate} theme={theme} />
-        case 'marketing':     return <MarketingTab config={config} onRefresh={fetchData} theme={theme} />
+        case 'marketing':     return <MarketingTab db={db} config={config} onRefresh={fetchData} theme={theme} />
+        case 'team':          return <TeamTab db={db} />
         case 'knowledge':     return <KnowledgeTab API_URL={API_URL} db={db} theme={theme} />
         case 'suscripciones': return <SubscriptionsTab users={users} theme={theme} />
         case 'codigos':       return <CodesTab db={db} API_URL={API_URL} theme={theme} />
@@ -368,8 +365,8 @@ export default function Admin({ kamOnly = false }) {
     const check = async () => {
       const { data: { session } } = await db.auth.getSession()
       if (session?.user) {
-        const { data } = await db.from('administrators').select('role, is_active').eq('id', session.user.id).single()
-        if (data?.is_active && ['super_admin', 'support'].includes(data.role)) {
+        const data = await ownInternalProfile(db, session.user.id)
+        if (data) {
           setAdminUser({ ...session.user, ...data })
         } else {
           await db.auth.signOut()
@@ -395,7 +392,8 @@ export default function Admin({ kamOnly = false }) {
   }
 
   if (!adminUser) return <AdminLogin onLogin={setAdminUser} />
-  if (kamOnly || adminUser.role === 'support') return <KamAccounts db={db} logout={handleLogout} />
+  if (adminUser.role === 'marketing') return <MarketingWorkspace db={db} logout={handleLogout} />
+  if (kamOnly || ['support','kam'].includes(adminUser.role)) return <KamAccounts db={db} logout={handleLogout} />
   
   return <Dashboard adminUser={adminUser} onLogout={handleLogout} />
 }

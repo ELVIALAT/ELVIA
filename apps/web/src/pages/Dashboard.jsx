@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { dashboardApi } from '../features/dashboard/api'
+import { Feedback } from '../features/contracts/ProgramTools'
 import { calcularProgreso, calcPerfilPts, calcularPorPilar } from '../utils/progresoLaboral'
 import { useTrackEvent } from '../hooks/useTrackEvent'
 import {
@@ -70,7 +71,7 @@ function MetricCard({ icon: Icon, iconBg, label, value, sub, to, isEmpty, ctaLab
 }
 
 export default function Dashboard() {
-  const { user } = useAuth()
+  const { user, session } = useAuth()
   const { perfil, jpData, refreshUsage } = useProfile()
   const { tenant, isB2B } = useTenant()
 
@@ -283,6 +284,7 @@ export default function Dashboard() {
   return (
     <div className="max-w-[1000px] mx-auto px-4 sm:px-6 py-8 space-y-8 bg-slate-50/50 min-h-screen text-slate-700 font-sans leading-relaxed animate-in fade-in duration-700" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
       
+      {isB2B && session?.access_token && <details className="rounded-xl border bg-white p-4"><summary className="cursor-pointer font-semibold">Encuesta mensual de ELVIA</summary><Feedback participant token={session.access_token}/></details>}
       {/* ── CABECERA APPLE PREMIUM B2B ── */}
       <header className="bg-white border border-slate-100 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-[0_8px_30px_rgb(0,0,0,0.015)]">
         <div className="flex gap-4 items-center">

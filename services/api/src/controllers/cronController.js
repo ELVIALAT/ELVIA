@@ -182,6 +182,7 @@ const runEmailTriggers = async (req, res) => {
       }
     }
 
+    results.activationReminders = await require('../modules/tenancy/managedLicenses.service').remind(supabaseAdmin)
     console.log('[Cron] email-triggers completado:', results)
     res.json({ ok: true, ...results })
   } catch (err) {

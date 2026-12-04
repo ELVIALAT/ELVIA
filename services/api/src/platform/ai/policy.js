@@ -21,6 +21,7 @@ const MODEL_DEEPSEEK = process.env.DEEPSEEK_MODEL || 'deepseek-v4-flash'; // dee
 const NONPII_PROVIDER = process.env.AI_NONPII_PROVIDER || 'deepseek';
 
 const TASKS = {
+  HR_ASSISTANT: 'hr.assistant',
   CV_OPTIMIZE: 'cv.optimize',
   CV_MATCH: 'cv.match',
   CV_CARTA: 'cv.carta',
@@ -45,6 +46,7 @@ const TASKS = {
 
 // piiLock=true → Claude-lock (privacidad). claudeModel = tier en Claude.
 const POLICY = {
+  [TASKS.HR_ASSISTANT]: { claudeModel: 'haiku', piiLock: true },
   // ── PREMIUM con PII (CV crudo) → Sonnet, Claude-lock ──────────────────────
   [TASKS.CV_OPTIMIZE]:          { claudeModel: 'sonnet', piiLock: true },
   [TASKS.CV_MATCH]:             { claudeModel: 'sonnet', piiLock: true },

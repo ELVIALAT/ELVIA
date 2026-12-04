@@ -1,0 +1,98 @@
+const express = require('express')
+const crypto = require('node:crypto')
+const { z } = require('zod')
+const { supabaseAdmin } = require('../../lib/supabase')
+const { validate } = require('../../middleware/validate')
+const { resend, FROM_EMAIL, escapeHtml } = require('../../platform/email/client')
+
+const router = express.Router()
+const roles = ['kam', 'marketing']
+const manageableRoles = [...roles, 'support']
+const profile = z.enum(roles)
+const newMember = z.object({
+  email: z.string().trim().email().max(255).transform(value => value.toLowerCase()),
+  nombre: z.string().trim().min(1).max(100), role: profile,
+}).strict()
+const memberUpdate = z.object({ role: profile.optional(), is_active: z.boolean().optional() })
+  .strict().refine(value => Object.keys(value).length > 0)
+const params = validate(z.object({ id: z.string().uuid() }), 'params')
+const fields = 'id,email,nombre,role,is_active,invitation_sent_at'
+
+function operation(handler) {
+  return async (req, res) => {
+    if (!supabaseAdmin) return res.status(503).json({ error: 'Servicio de equipo no disponible.' })
+    try {
+      await handler(req, res, supabaseAdmin)
+    } catch {
+      res.status(503).json({ error: 'No se pudo completar la gestión del equipo.' })
+    }
+  }
+}
+
+async function sendInvitation(db, member) {
+  if (!resend) throw new Error('Correo no configurado')
+  const frontend = new URL(process.env.FRONTEND_URL || 'https://elvia.lat')
+  const redirectTo = new URL('/reset-password', frontend).href
+  const { data, error } = await db.auth.admin.generateLink({ type: 'recovery', email: member.email, options: { redirectTo } })
+  if (error || data.user?.id !== member.id || !data.properties?.action_link) throw new Error('Invitación no disponible')
+  const action = new URL(data.properties.action_link)
+  if (action.origin !== new URL(process.env.SUPABASE_URL).origin) throw new Error('Origen inválido')
+  const { data: delivery, error: deliveryError } = await resend.emails.send({
+    from: FROM_EMAIL, to: member.email, subject: 'Tu acceso al equipo de ELVIA',
+    html: `<p>Hola, ${escapeHtml(member.nombre)}.</p><p>ELVIA te ha dado acceso al equipo interno. Usa este enlace personal para elegir tu contraseña.</p><p><a href="${escapeHtml(action.href)}">Configurar mi contraseña</a></p><p>Después puedes entrar al <a href="${escapeHtml(new URL('/admin', frontend).href)}">panel del equipo de ELVIA</a>.</p>`,
+  })
+  if (deliveryError || !delivery?.id) throw new Error('Envío no confirmado')
+  const { error: recordError } = await db.from('administrators').update({ invitation_sent_at: new Date().toISOString() }).eq('id', member.id)
+  if (recordError) throw recordError
+}
+
+router.get('/', operation(async (req, res, db) => {
+  const offset = Number(req.query.offset || 0)
+  if (!Number.isSafeInteger(offset) || offset < 0) return res.status(400).json({ error: 'Página inválida.' })
+  const { data, error } = await db.from('administrators').select(fields).order('id').range(offset, offset + 49)
+  if (error) throw error
+  res.json(data)
+}))
+
+router.post('/', validate(newMember), operation(async (req, res, db) => {
+  const { email, nombre, role } = req.body
+  const { data: existing, error: lookupError } = await db.from('administrators').select(fields).eq('email', email).maybeSingle()
+  if (lookupError) throw lookupError
+  if (existing) return res.status(409).json({ error: 'Esta persona ya figura en el equipo. Puedes gestionar su acceso en el listado.' })
+  const { data, error } = await db.auth.admin.createUser({
+    email, password: crypto.randomBytes(48).toString('base64url'), email_confirm: true,
+    app_metadata: { elvia_staff_role: role, elvia_staff_name: nombre },
+  })
+  if (error) {
+    if (['email_exists', 'user_already_exists'].includes(error.code) || error.status === 422) {
+      return res.status(409).json({ error: 'Este correo ya tiene una cuenta. Utiliza un correo dedicado al equipo interno.' })
+    }
+    throw error
+  }
+  const { data: member, error: memberError } = await db.from('administrators').select(fields).eq('id', data.user.id).single()
+  if (memberError || !member) throw new Error('Alta incompleta')
+  try {
+    await sendInvitation(db, member)
+    res.status(201).json({ sent: true })
+  } catch {
+    res.status(201).json({ sent: false, message: 'Cuenta creada. Envío sin confirmar. Usa Reenviar acceso en el listado.' })
+  }
+}))
+
+router.post('/:id/invitation', params, operation(async (req, res, db) => {
+  const { data, error } = await db.from('administrators').select(fields).eq('id', req.params.id)
+    .eq('is_active', true).in('role', manageableRoles).maybeSingle()
+  if (error) throw error
+  if (!data) return res.status(404).json({ error: 'No hay una cuenta interna habilitada que se pueda invitar.' })
+  await sendInvitation(db, data)
+  res.json({ sent: true })
+}))
+
+router.patch('/:id', params, validate(memberUpdate), operation(async (req, res, db) => {
+  const { data, error } = await db.from('administrators').update(req.body).eq('id', req.params.id)
+    .in('role', manageableRoles).select(fields).maybeSingle()
+  if (error) throw error
+  if (!data) return res.status(404).json({ error: 'Perfil fuera del equipo gestionable.' })
+  res.json(data)
+}))
+module.exports = router

@@ -1,9 +1,9 @@
 import { API } from '../company-admin/constants'
 
-export async function contractRequest(path, token, { signal, body, base = API } = {}) {
+export async function contractRequest(path, token, { signal, body, base = API, method = body ? 'PUT' : 'GET' } = {}) {
   if (!token) throw new Error('Inicia sesión para consultar el programa.')
   const response = await fetch(`${base}/api/contracts/${path}`, {
-    method: body ? 'PUT' : 'GET',
+    method,
     signal,
     headers: { Authorization: `Bearer ${token}`, ...(body && { 'Content-Type': 'application/json' }) },
     body: body && JSON.stringify(body),

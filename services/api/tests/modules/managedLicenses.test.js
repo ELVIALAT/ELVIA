@@ -1,0 +1,51 @@
+jest.mock('../../src/platform/email/client', () => ({
+  resend: {emails:{send:jest.fn()}}, FROM_EMAIL:'test@example.org',
+}))
+const {send} = require('../../src/platform/email/client').resend.emails
+const { signedToken, parseToken, invite, remainingDays, activate } = require('../../src/modules/tenancy/managedLicenses.service')
+const companyId='00000000-0000-4000-8000-000000000001'
+const id='00000000-0000-4000-8000-000000000002'
+const generation='00000000-0000-4000-8000-000000000003'
+const key='only-for-tests'
+const row={company_id:companyId,id,invitation_generation:generation,email:'sample@example.org',activation_days:10}
+function chain(response) {
+  const query={then:(yes,no)=>Promise.resolve(response).then(yes,no)}
+  for (const name of ['select','eq','maybeSingle','single','update','is']) query[name]=jest.fn(()=>query)
+  return query
+}
+const company=()=>chain({data:{name:'Prueba',slug:'prueba',sector:'corporate'}})
+beforeEach(()=>{jest.resetAllMocks(); process.env.SUPABASE_SERVICE_ROLE_KEY=key})
+
+test('el enlace solo permite canjear la asignación de la empresa que lo emitió',async()=>{
+  const token=signedToken(companyId,id,generation,key)
+  expect(parseToken(token,key)).toEqual({companyId,id,generation})
+  expect(()=>parseToken(token.replace(companyId,id),key)).toThrow('válida')
+  const db={rpc:jest.fn()}
+  await expect(activate(db,token.replace(generation,id),'actor')).rejects.toThrow('válida')
+  expect(db.rpc).not.toHaveBeenCalled()
+})
+test('una fila ya enviada no dispara correos; otra genera su enlace con clave de idempotencia',async()=>{
+  const rpc=jest.fn()
+    .mockReturnValueOnce(chain({data:{...row,invitation_sent_at:'2026-12-01'}}))
+    .mockReturnValueOnce(chain({data:row}))
+    .mockReturnValueOnce(chain({data:null}))
+  send.mockResolvedValue({data:{id:'accepted'}})
+  const data=await invite({from:company,rpc},companyId,'admin',[{email:'old@example.org'},{email:row.email}])
+  expect(data.results.map(result=>result.status)).toEqual(['already_sent','sent'])
+  expect(send).toHaveBeenCalledTimes(1)
+  expect(send.mock.calls[0][0].text).toContain('#licencia='+signedToken(companyId,id,generation,key))
+  expect(send.mock.calls[0][1].idempotencyKey).toContain(generation)
+  expect(rpc.mock.calls[2][0]).toBe('record_company_invitation_sent')
+})
+test('un error del proveedor no cuenta como invitación enviada',async()=>{
+  const failed=chain({data:null})
+  const db={from:jest.fn().mockImplementationOnce(company).mockReturnValueOnce(failed),
+    rpc:jest.fn().mockReturnValue(chain({data:row}))}
+  send.mockResolvedValue({error:{message:'invalid'}})
+  expect((await invite(db,companyId,'admin',[{email:row.email}])).results[0].status).toBe('error')
+  expect(failed.update).toHaveBeenCalledWith({delivery_status:'failed'})
+  expect(db.rpc).toHaveBeenCalledTimes(1)
+})
+test('el contador usa la fecha de la zona del contrato, incluyendo fines de semana',()=>{
+  expect(remainingDays('2026-12-07T05:50:00Z','America/Mexico_City',new Date('2026-12-05T06:01:00Z'))).toBe(1)
+})
