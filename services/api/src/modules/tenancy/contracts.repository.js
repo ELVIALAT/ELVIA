@@ -1,7 +1,10 @@
 const tenantQuery = require('../../lib/tenantQuery')
+const crypto = require('node:crypto')
 
 const terms = 'seat_count,license_days,activation_calendar_days,timezone'
 const fields = 'company_id,kam_id,' + terms
+const indicators = 'activated,pending,expired,available,reserved,revoked,reassigned'
+const kamRoles = ['kam', 'support', 'super_admin']
 
 async function result(query) {
   const { data, error } = await query
@@ -18,32 +21,66 @@ function saveContract(db, companyId, input) {
 }
 
 function managers(db) {
-  return result(db.from('administrators').select('id,nombre').in('role', ['super_admin','support'])
+  return result(db.from('administrators').select('id,nombre').in('role', kamRoles)
     .eq('is_active', true).order('nombre').range(0, 999))
 }
 
 async function assignedContracts(db, actor, offset) {
   const admin = await result(db.from('administrators').select('role').eq('id', actor)
     .eq('is_active', true).maybeSingle())
-  if (!admin || !['super_admin','support'].includes(admin.role)) return null
+  if (!admin || !kamRoles.includes(admin.role)) return null
   return result(db.from('company_contracts').select('company_id,companies!inner(name,is_active),' + terms)
     .eq('kam_id', actor).eq('companies.is_active', true).order('company_id').range(offset, offset + 49))
 }
 
 async function hrSummary(db, companyId) {
-  const contract = await getContract(db, companyId)
-  if (!contract) return null
-  const tq = tenantQuery(db, companyId)
-  async function count(activated) {
-    let q = tq('company_allowlist').select('id', { count: 'exact', head: true })
-    q = activated ? q.not('activated_at','is',null) : q.is('activated_at', null).neq('status','revoked')
-    const { count, error } = await q
-    if (error) throw error
-    return count
-  }
-  const [activated, pending] = await Promise.all([count(true), count(false)])
-  return { seat_count: contract.seat_count, license_days: contract.license_days,
-    activation_calendar_days: contract.activation_calendar_days, timezone: contract.timezone,
-    activated, pending, available: Math.max(0, contract.seat_count - activated - pending) }
+  return result(tenantQuery(db, companyId)('company_portfolio').select(terms + ',' + indicators)
+    .eq('has_contract', true).maybeSingle())
 }
-module.exports = { getContract, saveContract, managers, assignedContracts, hrSummary }
+
+async function portfolio(db) {
+  const accounts = []
+  const limit = 500
+  for (let offset = 0; ; offset += limit) {
+    const page = await result(db.from('company_portfolio')
+      .select('company_id,name,slug,sector,logo_url,plan,is_active,created_at,has_contract,' + terms + ',' + indicators)
+      .order('created_at', { ascending: false }).order('company_id').range(offset, offset + limit - 1))
+    accounts.push(...page)
+    if (page.length < limit) return accounts
+  }
+}
+
+async function hrLicenses(db, companyId, offset) {
+  const tq = tenantQuery(db, companyId)
+  const rows = await result(tq('company_allowlist')
+    .select('id,status,activated_user_id,activated_at,license_expires_at,license_days,invitation_sent_at,activation_deadline,delivery_status')
+    .order('id').range(offset, offset + 49))
+  const ids = rows.map(row => row.activated_user_id).filter(Boolean)
+  const progress = ids.length ? await result(tq('company_module_progress')
+    .select('user_id,autoconocimiento,cv,linkedin').in('user_id', ids).range(0,49)) : []
+  const modules = new Map(progress.map(({user_id, autoconocimiento, cv, linkedin}) => [user_id, {autoconocimiento, cv, linkedin}]))
+  return rows.map(row => ({
+    code: crypto.createHash('sha256').update(companyId + ':' + row.id).digest('hex').slice(0, 12).toUpperCase(),
+    status: row.status,
+    invitation_sent_at: row.invitation_sent_at,
+    activation_deadline: row.activation_deadline,
+    delivery_status: row.delivery_status,
+    modules: modules.get(row.activated_user_id) || null,
+    reassignable: !row.activated_at && row.status !== 'revoked' && Boolean(row.activation_deadline) && Date.parse(row.activation_deadline) <= Date.now(),
+    activated_at: row.activated_at,
+    license_expires_at: row.license_expires_at || (row.activated_at
+      ? new Date(Date.parse(row.activated_at) + (row.license_days || 90) * 86400000).toISOString() : null),
+  }))
+}
+
+async function previewParticipants(db, companyId, emails) {
+  // El listado completo nunca viaja al navegador para validar un archivo.
+  const matches = await result(tenantQuery(db, companyId)('company_allowlist')
+    .select('email,status,activated_at,delivery_status,invitation_sent_at')
+    .in('email', emails).range(0, emails.length - 1))
+  return matches.map(row => ({
+    email: row.email,
+    retry: !row.activated_at && row.status !== 'revoked' && row.delivery_status === 'failed' && !row.invitation_sent_at,
+  }))
+}
+module.exports = { getContract, saveContract, managers, assignedContracts, hrSummary, hrLicenses, portfolio, previewParticipants }

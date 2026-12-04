@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { Briefcase, Buildings, Check, CheckCircle, CheckSquareOffset, CircleNotch, Copy, EnvelopeSimple, ListChecks, PaintBucket, Plus, ShieldCheck, UserPlus, Warning, X, XCircle } from '@phosphor-icons/react'
-import KpiCard from '../shared/KpiCard'
-import SectionHeading from '../shared/SectionHeading'
-import Badge from '../shared/Badge'
-import ContractEditor from '../../../features/contracts/ContractEditor'
+import { Buildings, Check, CheckCircle, CircleNotch, Copy, EnvelopeSimple, ListChecks, PaintBucket, Plus, ShieldCheck, UserPlus, Warning, X, XCircle } from '@phosphor-icons/react'
+import CompanyPanel from '../../../features/contracts/CompanyPanel'
+import { contractRequest } from '../../../features/contracts/api'
 import AdminSkeleton from '../shared/AdminSkeleton'
 import { toast } from 'react-hot-toast'
 
@@ -577,174 +575,97 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
 
 // ─── B2BTab ───────────────────────────────────────────────────────────────────
 
+const metrics = [
+  ['activated', 'Activas'], ['pending', 'No activas'], ['available', 'Disponibles'],
+  ['expired', 'Vencidas'], ['reassigned', 'Reasignaciones'],
+]
+
 const B2BTab = ({ db, API_URL }) => {
-  const [editing, setEditing] = useState(null)
-  const [companies, setCompanies]     = useState([])
-  const [loading, setLoading]         = useState(true)
-  const [fetchError, setFetchError]   = useState('')
-  const [showWizard, setShowWizard]   = useState(false)
+  const [selectedId, setSelectedId] = useState(null)
+  const [metric, setMetric] = useState(null)
+  const [companies, setCompanies] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [fetchError, setFetchError] = useState('')
+  const [showWizard, setShowWizard] = useState(false)
 
   const fetchCompanies = useCallback(async () => {
+    setLoading(true)
+    setFetchError('')
     try {
-      setLoading(true)
-      setFetchError('')
       const { data: { session } } = await db.auth.getSession()
-      const res = await fetch(`${API_URL}/api/admin/companies`, {
-        headers: { Authorization: `Bearer ${session?.access_token}` }
-      })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        const msg = json.error || `Error ${res.status} al cargar alianzas`
-        setFetchError(msg)
-        toast.error(msg)
-        return
-      }
-      setCompanies(json.companies || [])
-    } catch {
-      setFetchError('Error al sincronizar alianzas')
-      toast.error('Error al sincronizar alianzas')
-    } finally {
-      setLoading(false)
-    }
+      const items = await contractRequest('admin/cartera', session?.access_token, { base: API_URL })
+      setCompanies(items.map(row => ({ ...row, id: row.company_id })))
+    } catch (error) {
+      setFetchError(error.message || 'No se pudo cargar la cartera')
+    } finally { setLoading(false) }
   }, [db, API_URL])
-
   useEffect(() => { fetchCompanies() }, [fetchCompanies])
 
-  const handleToggleActive = async (id, isActive) => {
+  const handleToggleActive = async company => {
     try {
       const { data: { session } } = await db.auth.getSession()
-      const res = await fetch(`${API_URL}/api/admin/companies/${id}`, {
+      const res = await fetch(`${API_URL}/api/admin/companies/${company.id}`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ is_active: !isActive }),
+        body: JSON.stringify({ is_active: !company.is_active }),
       })
-      if (res.ok) {
-        toast.success(isActive ? 'Cuenta suspendida' : 'Cuenta reactivada')
-        await fetchCompanies()
-      }
-    } catch {
-      toast.error('No se pudo cambiar el estado de la cuenta')
-    }
+      if (!res.ok) throw new Error()
+      toast.success(company.is_active ? 'Cuenta suspendida' : 'Cuenta reactivada')
+      await fetchCompanies()
+    } catch { toast.error('No se pudo cambiar el estado de la cuenta') }
   }
-
-  const activeCount = companies.filter(c => c.is_active).length
-
-  if (loading && companies.length === 0) return <AdminSkeleton type="table" />
-
+  const activeAccounts = companies.filter(company => company.is_active && (company.has_contract || SECTOR_OPTIONS.some(option => option.value === company.sector)))
+  const selected = companies.find(company => company.id === selectedId)
+  const visible = metric ? activeAccounts.filter(company => metric === 'accounts' || company[metric] > 0) : companies
+  const toggleMetric = id => setMetric(current => current === id ? null : id)
+  const cards = [['accounts', 'Cuentas activas'], ...metrics]
+  if (loading && !companies.length) return <AdminSkeleton type="table" />
   return (
-    <div className="space-y-10 animate-fade-in max-w-6xl">
-      <SectionHeading
-        title="Unidades de Negocio"
-        subtitle="Gestión de alianzas estratégicas y cuentas corporativas ELVIA"
-        icon={Buildings}
-      >
-        <button
-          onClick={() => setShowWizard(true)}
-          className="px-8 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-3 transition-all shadow-xl shadow-indigo-900/20"
-        >
-          <Plus size={16} weight="bold" /> Nuevo Tenant
+    <div className="max-w-7xl space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 px-6 py-5 text-white">
+        <h1 className="text-2xl font-semibold text-white">Empresas y licencias</h1>
+        <button onClick={() => setShowWizard(true)} className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">
+          <Plus size={16} weight="bold" /> Nueva empresa
         </button>
-      </SectionHeading>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <KpiCard label="Alianzas Activas"  value={activeCount}       sub="CUENTAS OPERATIVAS"   icon={CheckSquareOffset} color="blue" />
-        <KpiCard label="Pipeline Total"    value={companies.length}  sub="ENTIDADES REGISTRADAS" icon={Briefcase}         color="green" />
-      </div>
-
-      <a href="/admin/kam" className="inline-block text-indigo-300 underline">Mis cuentas KAM</a>
-      {editing && <ContractEditor key={editing.id} company={editing} db={db} base={API_URL} close={() => setEditing(null)} />}
-
-      <div className="bg-[#111827] rounded-[2.5rem] border border-slate-800 shadow-2xl overflow-hidden relative">
-        {loading && (
-          <div className="absolute inset-0 bg-slate-950/20 backdrop-blur-[1px] z-10 flex items-center justify-center">
-            <div className="bg-indigo-600/10 border border-indigo-500/30 px-6 py-3 rounded-2xl flex items-center gap-3">
-              <CircleNotch size={20} className="text-indigo-500 animate-spin" />
-              <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Sincronizando...</span>
-            </div>
-          </div>
-        )}
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-slate-900/50 border-b border-slate-800">
-              <tr className="text-[9px] uppercase font-black tracking-[0.3em] text-slate-500">
-                <th className="px-10 py-5">Empresa</th>
-                <th className="px-10 py-5">Slug / Sector</th>
-                <th className="px-10 py-5">Estado</th>
-                <th className="px-10 py-5">Alta</th>
-                <th className="px-10 py-5">Gestión</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/50">
-              {fetchError && !loading ? (
-                <tr>
-                  <td colSpan={5} className="px-10 py-16 text-center text-rose-400 text-xs font-bold">
-                    {fetchError}
-                  </td>
-                </tr>
-              ) : companies.length === 0 && !loading ? (
-                <tr>
-                  <td colSpan={5} className="px-10 py-24 text-center text-slate-600 text-[10px] font-black uppercase tracking-widest">
-                    No hay alianzas registradas — crea el primer tenant
-                  </td>
-                </tr>
-              ) : companies.map(c => (
-                <tr key={c.id} className="hover:bg-slate-800/40 transition-colors group">
-                  <td className="px-10 py-6">
-                    <div className="flex items-center gap-4">
-                      {c.logo_url
-                        ? <img src={c.logo_url} alt={c.name} className="w-10 h-10 object-contain rounded-xl" />
-                        : (
-                          <div className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-indigo-400 group-hover:border-indigo-500/30 transition-all">
-                            <Buildings size={18} weight="duotone" />
-                          </div>
-                        )
-                      }
-                      <p className="text-sm font-black text-white uppercase italic tracking-tight">{c.name}</p>
-                    </div>
-                  </td>
-                  <td className="px-10 py-6">
-                    <p className="text-[10px] font-mono text-indigo-400">{c.slug || '—'}</p>
-                    <p className="text-[9px] font-bold text-slate-600 uppercase mt-0.5">{c.sector || 'corporate'}</p>
-                  </td>
-                  <td className="px-10 py-6">
-                    <Badge color={c.is_active ? 'green' : 'red'}>
-                      {c.is_active ? 'OPERATIVA' : 'SUSPENDIDA'}
-                    </Badge>
-                  </td>
-                  <td className="px-10 py-6">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest italic">
-                      {c.created_at ? new Date(c.created_at).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'}
-                    </p>
-                  </td>
-                  <td className="px-10 py-6">
-                    <button className="mr-3 text-sm text-indigo-300 underline" onClick={() => setEditing(c)}>Contrato</button>
-                    <button
-                      onClick={() => handleToggleActive(c.id, c.is_active)}
-                      className={`text-[9px] font-black uppercase tracking-widest px-4 py-2 rounded-xl border transition-all ${
-                        c.is_active
-                          ? 'border-rose-500/20 text-rose-500 hover:bg-rose-500 hover:text-white'
-                          : 'border-emerald-500/20 text-emerald-500 hover:bg-emerald-500 hover:text-white'
-                      }`}
-                    >
-                      {c.is_active ? 'Suspender' : 'Activar'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      </header>
+      {fetchError && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-900">{fetchError}
+        <button className="ml-3 underline" onClick={fetchCompanies}>Reintentar</button></div>}
+      {(!fetchError || companies.length > 0) && <>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Indicadores de cuentas activas">
+          {cards.map(([id, label]) => <button key={id} onClick={() => toggleMetric(id)} aria-pressed={metric === id}
+            className={`rounded-xl border p-4 text-left text-white ${metric === id ? 'border-indigo-300 bg-indigo-800' : 'border-slate-700 bg-slate-900 hover:bg-slate-800'}`}>
+            <span className="block text-sm text-slate-200">{label}</span>
+            <strong className="mt-2 block text-3xl">{id === 'accounts' ? activeAccounts.length : activeAccounts.reduce((sum,c) => sum + Number(c[id] || 0), 0)}</strong>
+          </button>)}
         </div>
-      </div>
-
-      {showWizard && (
-        <TenantWizard
-          db={db}
-          API_URL={API_URL}
-          onClose={() => setShowWizard(false)}
-          onSuccess={fetchCompanies}
-        />
-      )}
+        {metric && <button className="rounded-lg border bg-white px-3 py-2 text-sm text-slate-900" onClick={() => setMetric(null)}>Ver todas las empresas</button>}
+        <div className="overflow-x-auto rounded-2xl border border-slate-700 bg-slate-900 p-2 text-slate-100" aria-busy={loading}>
+          <table className="w-full text-left text-sm">
+            <thead><tr>{['Empresa', 'Estado', 'Plan y vigencia', ...metrics.map(([, label]) => label), 'Alta', 'Gestión'].map(label =>
+              <th key={label} className="whitespace-nowrap px-3 py-3 text-xs font-medium text-slate-300">{label}</th>)}</tr></thead>
+            <tbody>{visible.map(c => <tr key={c.id} className="border-t border-slate-700">
+              <td className="px-3 py-4">
+                <button className="flex items-center gap-2 text-left font-semibold text-indigo-200 hover:underline" onClick={() => setSelectedId(c.id)}>
+                  {c.logo_url && <img alt="" src={c.logo_url} className="h-8 w-8 rounded bg-white object-contain" />}{c.name}
+                </button>
+                <span className="text-xs text-slate-400">{c.slug} · {SECTOR_OPTIONS.find(s => s.value === c.sector)?.label || c.sector}</span>
+              </td>
+              <td className="px-3">{c.is_active ? 'Operativa' : 'Suspendida'}</td>
+              <td className="px-3">{c.has_contract ? `${c.plan || 'Programa'} · ${c.license_days} días` : 'Sin contrato'}</td>
+              {metrics.map(([id]) => <td key={id} className="px-3 tabular-nums">{c[id] ?? '—'}</td>)}
+              <td className="px-3 whitespace-nowrap">{c.created_at && new Date(c.created_at).toLocaleDateString('es-MX')}</td>
+              <td className="px-3 py-2">
+                <button onClick={() => setSelectedId(c.id)} className="block whitespace-nowrap text-indigo-200 underline">Abrir cuenta</button>
+                <button onClick={() => handleToggleActive(c)} className="mt-1 text-xs text-slate-300 underline">{c.is_active ? 'Suspender' : 'Reactivar'}</button>
+              </td>
+            </tr>)}</tbody>
+          </table>
+          {!visible.length && <p className="p-4">No hay empresas para esta selección.</p>}
+        </div>
+      </>}
+      {selected && <CompanyPanel key={selected.id} company={selected} db={db} base={API_URL}
+        onChange={fetchCompanies} onClose={() => setSelectedId(null)} />}
+      {showWizard && <TenantWizard db={db} API_URL={API_URL} onClose={() => setShowWizard(false)} onSuccess={fetchCompanies} />}
     </div>
   )
 }

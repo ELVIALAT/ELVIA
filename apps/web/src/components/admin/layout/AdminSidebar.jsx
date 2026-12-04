@@ -4,6 +4,7 @@ import { Binoculars, Brain, CaretRight, ChartLineUp, ClockCounterClockwise, Coin
 const TABS_B2C = [
   { id: 'overview',      label: 'Escritorio',     icon: Kanban },
   { id: 'users',         label: 'Usuarios',       icon: UsersThree },
+  { id: 'team',          label: 'Equipo ELVIA',   icon: ShieldCheck },
   { id: 'b2b',           label: 'Empresas (B2B)', icon: Storefront },
   { id: 'franquicias',   label: 'Franquicias',    icon: Storefront },
   { id: 'suscripciones', label: 'Suscripciones',  icon: Coins },

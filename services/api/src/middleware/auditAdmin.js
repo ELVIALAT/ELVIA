@@ -14,12 +14,9 @@ const auditAdmin = (req, res, next) => {
 
     const entry = {
       admin_id:    req.user?.id    || null,
-      admin_email: req.user?.email || null,
       method:      req.method,
       path:        req.path,
       status_code: res.statusCode,
-      ip:          req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket?.remoteAddress || null,
-      user_agent:  req.headers['user-agent']?.slice(0, 200) || null,
     };
 
     supabaseAdmin

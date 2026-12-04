@@ -2,8 +2,9 @@ import React, { useState } from 'react'
 import { ArrowSquareOut, CircleNotch, Copy, Fire, Globe, Lightbulb, MagicWand, Sparkle, TrendUp } from '@phosphor-icons/react'
 import SectionHeading from '../shared/SectionHeading'
 import { toast } from 'react-hot-toast'
+import { staffRequest } from '../../../features/staff/api'
 
-const MarketingTab = ({ config, onRefresh }) => {
+const MarketingTab = ({ config, onRefresh, db }) => {
   const [generando, setGenerando] = useState(false)
   const [idea, setIdea] = useState('')
   const [tone, setTone] = useState('profesional')
@@ -37,27 +38,11 @@ const MarketingTab = ({ config, onRefresh }) => {
   const handleUpdateSeo = async (key, val) => {
     setSavingSeo(true)
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
-      const { supabase } = await import('../../../services/authService') 
-      const { data: { session } } = await supabase.auth.getSession()
-      
-      const res = await fetch(`${API_URL}/api/admin/config`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token}`
-        },
-        body: JSON.stringify({ config_key: key, config_value: val })
-      })
-      if (res.ok) {
-        toast.success(`Protocolo SEO actualizado: ${key}`)
-        onRefresh()
-      } else {
-        toast.error('Error al actualizar protocolos SEO')
-      }
+      await staffRequest(db, 'marketing/seo', { method: 'PUT', body: { config_key: key, config_value: val } })
+      toast.success('Configuración SEO guardada')
+      onRefresh()
     } catch (err) {
-      console.error("Error updating SEO:", err)
-      toast.error('Fallo en la conexión con el servidor')
+      toast.error(err.message)
     } finally {
       setSavingSeo(false)
     }

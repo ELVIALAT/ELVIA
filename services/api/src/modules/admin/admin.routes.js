@@ -9,6 +9,7 @@
 
 const express = require('express')
 const auth = require('../../middleware/auth')
+const requireRole = require('../../middleware/requireAdmin')
 const auditAdmin = require('../../middleware/auditAdmin')
 const { requireSuperAdminMFA } = require('../../middleware/requireMFA')
 
@@ -19,6 +20,8 @@ router.use(require('./admin.cron'))
 
 // 2. Gate global: autenticación + MFA super_admin (si REQUIRE_SUPER_ADMIN_MFA=true) + auditoría.
 router.use(auth, requireSuperAdminMFA, auditAdmin)
+router.use('/team', requireRole('super_admin'), require('./admin.team'))
+router.use('/marketing', require('./admin.marketing'))
 
 // 3. Funcionalidades autenticadas.
 router.use(require('./admin.system'))

@@ -11,6 +11,7 @@ import { CheckCircle, LockKey, Eye, EyeSlash, Warning, ShieldCheck } from '@phos
 import { Turnstile } from '@marsidev/react-turnstile'
 
 import { confirmProgramActivation } from '../features/contracts/api'
+import ManagedActivation from '../features/contracts/ManagedActivation'
 
 function PasswordStrength({ checks, score }) {
   const labels = { length: '8+ caracteres', upper: 'Mayúscula', number: 'Número', special: 'Caracter especial' }
@@ -33,6 +34,11 @@ function PasswordStrength({ checks, score }) {
 }
 
 export default function ActivarCuenta() {
+  const [invitation] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('licencia'))
+  return invitation ? <ManagedActivation token={invitation} /> : <LegacyActivation />
+}
+
+function LegacyActivation() {
   const { slug } = useParams()
   const navigate  = useNavigate()
   const { tenant, loading: tenantLoading, isUniversity } = useTenant()

@@ -8,7 +8,7 @@ const numericFields = [
   ['license_days', 'Vigencia desde el alta (días)', 1, 3650],
 ]
 
-export default function ContractEditor({ company, db, base, close }) {
+export default function ContractEditor({ company, db, base, onSaved }) {
   const [form, setForm] = useState(null)
   const [managers, setManagers] = useState([])
   const [error, setError] = useState('')
@@ -44,15 +44,16 @@ export default function ContractEditor({ company, db, base, close }) {
       const { data: { session } } = await db.auth.getSession()
       await contractRequest(path, session?.access_token, { base, body: form })
       toast.success('Contrato guardado')
-      close()
+      await onSaved()
     } catch (e) {
       setError(e.message)
+    } finally {
       setSaving(false)
     }
   }
   const inputClass = 'mt-1 block w-full rounded-lg border border-slate-600 bg-slate-900 p-2 text-white'
   return <section aria-label="Editar contrato" className="space-y-4 rounded-xl border border-slate-700 bg-slate-900 p-6 text-slate-100">
-    <h2 className="text-lg font-semibold">Contrato de {company.name}</h2>
+    <h2 className="text-lg font-semibold text-white">Contrato de {company.name}</h2>
     {error && <p role="alert" className="text-rose-300">{error}</p>}
     {!form && !error && <p role="status">Cargando contrato…</p>}
     {form && <form onSubmit={save} className="space-y-4">
@@ -74,6 +75,5 @@ export default function ContractEditor({ company, db, base, close }) {
       <p className="text-sm text-slate-300">Al guardar, las nuevas altas de esta empresa requieren una invitación de ELVIA.</p>
       <button disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2">{saving ? 'Guardando…' : 'Guardar contrato'}</button>
     </form>}
-    <button disabled={saving} className="underline" onClick={close}>Cerrar</button>
   </section>
 }
