@@ -225,10 +225,13 @@ async function addCompanyHrAdmin(companyId, body, actorUserId) {
 async function toggleCompanyHrAdmin(companyId, adminId, suspended, actorUserId) {
   const target = await repo.getCompanyHrAdmin(companyId, adminId)
   if (!target) throw new DomainError(404, 'HR_ADMIN_NOT_FOUND', 'Responsable HR no encontrado en esta empresa')
-  const updated = await repo.updateHrProfileSuspended(companyId, adminId, suspended)
   if (repo.updateAuthUserById) {
-    await repo.updateAuthUserById(adminId, { ban_duration: suspended ? '876000h' : 'none' }).catch(() => {})
+    const authRes = await repo.updateAuthUserById(adminId, { ban_duration: suspended ? '876000h' : 'none' })
+    if (authRes?.error) {
+      throw new DomainError(503, 'HR_AUTH_SUSPEND_FAILED', 'No se pudo actualizar el acceso del responsable HR')
+    }
   }
+  const updated = await repo.updateHrProfileSuspended(companyId, adminId, suspended)
   await logAudit(supabaseAdmin, {
     company_id: companyId,
     user_id: actorUserId,
@@ -242,8 +245,11 @@ async function toggleCompanyHrAdmin(companyId, adminId, suspended, actorUserId) 
 async function removeCompanyHrAdmin(companyId, adminId, actorUserId) {
   const target = await repo.getCompanyHrAdmin(companyId, adminId)
   if (!target) throw new DomainError(404, 'HR_ADMIN_NOT_FOUND', 'Responsable HR no encontrado en esta empresa')
+  const delRes = await repo.deleteAuthUser(adminId)
+  if (delRes?.error) {
+    throw new DomainError(503, 'HR_AUTH_DELETE_FAILED', 'No se pudo eliminar la cuenta del responsable HR')
+  }
   await repo.deleteHrProfile(companyId, adminId)
-  await repo.deleteAuthUser(adminId).catch(() => {})
   await logAudit(supabaseAdmin, {
     company_id: companyId,
     user_id: actorUserId,

@@ -9,7 +9,7 @@ const rateLimit = require('express-rate-limit')
 const auth = require('../../../middleware/auth')
 const requireRole = require('../../../middleware/requireAdmin')
 const { validate } = require('../../../middleware/validate')
-const { adminCreateTenant, hrAdminItem, hrAdminPatch } = require('./tenants.schemas')
+const { adminCreateTenant, hrAdminItem, hrAdminPatch, companyIdParams, hrAdminParams } = require('./tenants.schemas')
 const ctrl = require('./tenants.controller')
 
 const router = express.Router()
@@ -36,10 +36,10 @@ const logoUpload = multer({
 
 router.get('/companies', ...superAdmin, ctrl.listCompanies)
 router.patch('/companies/:id', ...superAdmin, ctrl.patchCompany)
-router.get('/companies/:id/hr-admins', ...superAdmin, ctrl.listHrAdmins)
-router.post('/companies/:id/hr-admins', ...superAdmin, validate(hrAdminItem), ctrl.addHrAdmin)
-router.patch('/companies/:id/hr-admins/:adminId', ...superAdmin, validate(hrAdminPatch), ctrl.patchHrAdmin)
-router.delete('/companies/:id/hr-admins/:adminId', ...superAdmin, ctrl.deleteHrAdmin)
+router.get('/companies/:id/hr-admins', ...superAdmin, validate(companyIdParams, 'params'), ctrl.listHrAdmins)
+router.post('/companies/:id/hr-admins', ...superAdmin, validate(companyIdParams, 'params'), validate(hrAdminItem), ctrl.addHrAdmin)
+router.patch('/companies/:id/hr-admins/:adminId', ...superAdmin, validate(hrAdminParams, 'params'), validate(hrAdminPatch), ctrl.patchHrAdmin)
+router.delete('/companies/:id/hr-admins/:adminId', ...superAdmin, validate(hrAdminParams, 'params'), ctrl.deleteHrAdmin)
 router.post('/companies/:id/logo',
   ...superAdmin,
   (req, res, next) => logoUpload.single('logo')(req, res, err => {

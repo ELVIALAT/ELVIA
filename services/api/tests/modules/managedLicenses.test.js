@@ -1,5 +1,5 @@
 jest.mock('../../src/platform/email/client', () => ({
-  resend: {emails:{send:jest.fn()}}, FROM_EMAIL:'test@example.org',
+  resend: {emails:{send:jest.fn()}}, FROM_EMAIL:'test@example.org', escapeHtml: s => String(s ?? ''),
 }))
 const {send} = require('../../src/platform/email/client').resend.emails
 const { signedToken, parseToken, invite, remainingDays, activate } = require('../../src/modules/tenancy/managedLicenses.service')

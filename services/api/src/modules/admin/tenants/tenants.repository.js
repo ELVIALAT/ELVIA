@@ -80,12 +80,15 @@ async function deleteHrProfile(companyId, adminId) {
 
 async function findExistingEmailAnywhere(email) {
   const clean = String(email || '').trim().toLowerCase()
-  const [{ data: p }, { data: a }, { data: l }] = await Promise.all([
-    supabaseAdmin.from('profiles').select('id').ilike('email_principal', clean).limit(1).maybeSingle(),
-    supabaseAdmin.from('administrators').select('id').ilike('email', clean).limit(1).maybeSingle(),
-    supabaseAdmin.from('company_allowlist').select('id').ilike('email', clean).neq('status', 'revoked').limit(1).maybeSingle(),
+  const [pRes, aRes, lRes] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id').eq('email_principal', clean).limit(1).maybeSingle(),
+    supabaseAdmin.from('administrators').select('id').eq('email', clean).limit(1).maybeSingle(),
+    supabaseAdmin.from('company_allowlist').select('id').eq('email', clean).neq('status', 'revoked').limit(1).maybeSingle(),
   ])
-  return Boolean(p?.id || a?.id || l?.id)
+  if (pRes.error) throw pRes.error
+  if (aRes.error) throw aRes.error
+  if (lRes.error) throw lRes.error
+  return Boolean(pRes.data?.id || aRes.data?.id || lRes.data?.id)
 }
 
 async function getAuthUserById(userId) {

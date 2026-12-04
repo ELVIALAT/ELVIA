@@ -30,10 +30,10 @@ async function resolveAdminContext(db, userId, { adminDb = null } = {}) {
     return { role: 'super_admin', companyId: null, profile: adminRecord, mfaRequired: false }
   }
 
-  // 2. Fallback a profiles (únicamente company_admin / user).
+  // 2. Fallback a profiles (únicamente company_admin / user activos y no suspendidos).
   const { data: userProfile, error } = await repo.getProfileRole(db, userId)
   if (!error && userProfile) {
-    if (!PROFILE_ALLOWED_ROLES.has(userProfile.role)) {
+    if (userProfile.suspended === true || !PROFILE_ALLOWED_ROLES.has(userProfile.role)) {
       return { role: null, companyId: null, profile: null, mfaRequired: false }
     }
     let mfaRequired = false

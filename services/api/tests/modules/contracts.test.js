@@ -1,4 +1,4 @@
-const { assignedContracts, hrSummary, hrLicenses } = require('../../src/modules/tenancy/contracts.repository')
+const { assignedContracts, hrSummary, hrLicenses, hrProgramAdmins } = require('../../src/modules/tenancy/contracts.repository')
 
 function database(replies) {
   const queries = []
@@ -58,4 +58,16 @@ test('detalle de licencias filtra el tenant e incluye nombre, correo y área sin
     activated_at: '2026-01-01', license_expires_at: '2026-04-01',
   })
   expect(JSON.stringify(result)).not.toMatch(/license-id/i)
+})
+
+test('hrProgramAdmins filtra por company_id y role company_admin', async () => {
+  const { db, queries } = database([{ data: [{
+    id: 'adm-1', nombre1: 'Alejandro', apellido1: 'Paz', email_principal: 'director@apaz.com', suspended: false,
+  }] }])
+  const admins = await hrProgramAdmins(db, 'empresa-a')
+  expect(queries[0].calls).toContainEqual(['eq', 'company_id', 'empresa-a'])
+  expect(queries[0].calls).toContainEqual(['eq', 'role', 'company_admin'])
+  expect(admins).toEqual([{
+    id: 'adm-1', nombre: 'Alejandro', apellido: 'Paz', email: 'director@apaz.com', suspended: false,
+  }])
 })

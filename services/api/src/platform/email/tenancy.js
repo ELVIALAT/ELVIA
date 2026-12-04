@@ -1,12 +1,5 @@
 // Emails B2B / tenancy: invitación, bienvenida HR, activación de candidato y post-activación.
-const _emailClient = require('./client');
-const { resend, FROM_EMAIL } = _emailClient;
-const escapeHtml = _emailClient.escapeHtml || ((str) => String(str ?? '')
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;')
-  .replace(/'/g, '&#39;'));
+const { resend, FROM_EMAIL, escapeHtml } = require('./client');
 
 const sendInvitacionEmail = async (to, nombre, companyName, inviteUrl) => {
   if (!process.env.RESEND_API_KEY) {
@@ -458,7 +451,8 @@ const buildInternalStaffInviteEmail = ({ nombre, roleLabel, actionUrl, adminUrl 
 }
 
 const buildManagedLicenseEmail = ({ companyName, companyLogoUrl, nombre, activationDays = 10, reminderDays = null, activateUrl } = {}) => {
-  const companySafe = escapeHtml(companyName || 'Tu organización')
+  const companyPlain = (companyName || 'Tu organización').replace(/[\r\n]+/g, ' ').trim()
+  const companySafe = escapeHtml(companyPlain)
   const nombreSafe = escapeHtml((nombre || '').trim())
   const urlSafe = escapeHtml(activateUrl || '')
   const elviaLogo = escapeHtml(elviaLogoUrl())
@@ -466,8 +460,14 @@ const buildManagedLicenseEmail = ({ companyName, companyLogoUrl, nombre, activat
 
   const isReminder = reminderDays !== null && reminderDays !== undefined
   const subject = isReminder
-    ? `Recordatorio: activa tu licencia de acompañamiento en ELVIA (${companySafe})`
-    : `${companySafe} y ELVIA · Activa tu programa de transición profesional`
+    ? `Recordatorio: activa tu licencia de acompañamiento en ELVIA (${companyPlain})`
+    : `${companyPlain} y ELVIA · Activa tu programa de transición profesional`
+
+  const urgencyPlain = !isReminder
+    ? `Tienes ${Number(activationDays) || 10} días calendario para activar tu licencia.`
+    : reminderDays === 0
+      ? 'Hoy vence tu invitación.'
+      : `Quedan ${Number(reminderDays)} días calendario para activar tu licencia.`
 
   const urgencyText = !isReminder
     ? `Cuentas con <strong>${Number(activationDays) || 10} días calendario</strong> para activar tu acceso sin costo para ti.`
@@ -477,7 +477,7 @@ const buildManagedLicenseEmail = ({ companyName, companyLogoUrl, nombre, activat
 
   return {
     subject,
-    text: `${companyName || 'Tu organización'} te invita a ELVIA. Completa tu alta desde este enlace personal:\n${activateUrl}`,
+    text: `${companyPlain} te invita a ELVIA. ${urgencyPlain}\n\nCompleta tu alta desde este enlace personal:\n${activateUrl}`,
     html: `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
         <tr><td style="background:${NAVY};padding:26px 32px;">

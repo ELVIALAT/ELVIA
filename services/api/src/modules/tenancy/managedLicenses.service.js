@@ -21,7 +21,7 @@ async function checked(query) {
     if (messages[error.message]) throw failure(409, messages[error.message])
     if (error.code === '23514') throw failure(409, 'Comprueba los cupos disponibles del contrato.')
     if (error.code === 'P0002') throw failure(404, 'La asignación o el contrato no están disponibles.')
-    console.error('[managedLicenses] DB error:', error.code || 'unknown', error.message || '')
+    console.error('[managedLicenses] DB error:', error.code || 'unknown')
     throw failure(503, 'No se pudo consultar el programa.')
   }
   return data

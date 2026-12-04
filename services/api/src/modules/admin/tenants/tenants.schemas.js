@@ -37,4 +37,13 @@ const hrAdminPatch = z.object({
   suspended: z.boolean(),
 }).strict()
 
-module.exports = { adminCreateTenant, hrAdminItem, hrAdminPatch }
+const companyIdParams = z.object({
+  id: z.string().uuid('id de empresa inválido'),
+})
+
+const hrAdminParams = z.object({
+  id: z.string().uuid('id de empresa inválido'),
+  adminId: z.string().uuid('id de responsable inválido'),
+})
+
+module.exports = { adminCreateTenant, hrAdminItem, hrAdminPatch, companyIdParams, hrAdminParams }
