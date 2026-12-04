@@ -139,6 +139,7 @@ test('/hr/assistant acepta historial conversacional y usa prompt limpio sin enca
   expect(res.body.reply).toContain('7 disponibles')
   expect(complete.mock.calls[0][0].messages).toHaveLength(3)
   expect(complete.mock.calls[0][0].system).toContain('Nunca uses encabezados Markdown')
+  expect(complete.mock.calls[0][0].system).toContain('PROHIBIDO usar el término "Super Admin"')
 })
 
 test('/hr/assistant normaliza historial mal ordenado (assistant inicial y user duplicado) antes de llamar a Claude', async () => {

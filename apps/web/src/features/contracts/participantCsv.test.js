@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { PARTICIPANTS_CSV_TEMPLATE, parseParticipants } from './participantCsv'
+import { PARTICIPANTS_CSV_TEMPLATE, SAMPLE_PARTICIPANT_EMAIL, parseParticipants } from './participantCsv'
 
 describe('importación de participantes', () => {
-  it('exporta plantilla con BOM UTF-8 y directiva sep=, para Excel', () => {
+  it('exporta plantilla con BOM UTF-8, directiva sep=, y ejemplo corporativo omitido al importar', () => {
     const decoded = decodeURIComponent(PARTICIPANTS_CSV_TEMPLATE.replace('data:text/csv;charset=utf-8,', ''))
     expect(decoded.startsWith('\uFEFFsep=,\r\n')).toBe(true)
-    const { rows, issues } = parseParticipants(decoded)
-    expect(rows).toEqual([{ email: 'ana.perez@gmail.com', nombre: 'Ana', apellido: 'Pérez', area: 'Finanzas' }])
+    expect(decoded).toContain('correo_personal,nombre,apellido,area')
+    expect(decoded).toContain(SAMPLE_PARTICIPANT_EMAIL)
+    expect(decoded).not.toContain('gmail.com')
+    expect(() => parseParticipants(decoded)).toThrow('Agrega al menos un participante real en la plantilla.')
+
+    const withRealRow = `${decoded}juan.silva@ejemplo.org,Juan,Silva,Tecnologia\r\n`
+    const { rows, issues } = parseParticipants(withRealRow)
+    expect(rows).toEqual([{ email: 'juan.silva@ejemplo.org', nombre: 'Juan', apellido: 'Silva', area: 'Tecnologia' }])
     expect(issues).toEqual([])
   })
 

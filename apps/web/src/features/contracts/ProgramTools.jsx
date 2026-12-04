@@ -234,17 +234,20 @@ export function PeriodicFeedbackPrompt({ token }) {
   )
 }
 
-export function SupportBox({ token, scope = 'hr', initial = '', onChange }) {
+export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavigateSupport }) {
   const [subject, setSubject] = useState(initial)
   const [id, setId] = useState(() => crypto.randomUUID())
   const [status, setStatus] = useState('')
+  const [createdTicket, setCreatedTicket] = useState(null)
   const [busy, setBusy] = useState(false)
 
   async function submit(e) {
     e.preventDefault()
     setBusy(true)
+    setCreatedTicket(null)
     try {
       const ticket = await programRequest(token, scope + '/tickets', { subject, id })
+      setCreatedTicket(ticket)
       setStatus('Folio ' + ticket.id.slice(0, 8) + (ticket.notified_at ? ' · Aviso enviado a ELVIA.' : ' · Registrado. Aviso por correo pendiente.'))
       if (ticket.notified_at) {
         setSubject('')
@@ -278,11 +281,20 @@ export function SupportBox({ token, scope = 'hr', initial = '', onChange }) {
       </label>
       <button className={button} disabled={busy}>Confirmar y avisar a ELVIA</button>
       {status && <p role="status" className="text-sm text-slate-700">{status}</p>}
+      {createdTicket && onNavigateSupport && (
+        <button
+          type="button"
+          onClick={onNavigateSupport}
+          className="inline-flex items-center text-sm font-semibold text-teal-800 underline underline-offset-2 transition hover:text-teal-900"
+        >
+          Ir a la página de Soporte actualizada →
+        </button>
+      )}
     </form>
   )
 }
 
-export function ProgramAssistant({ token }) {
+export function ProgramAssistant({ token, onOpenSupport }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([])
   const [question, setQuestion] = useState('')
@@ -416,7 +428,11 @@ export function ProgramAssistant({ token }) {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4">
-                <SupportBox token={token} initial={messages.filter((m) => m.from === 'Tú').at(-1)?.text || ''} />
+                <SupportBox
+                  token={token}
+                  initial={messages.filter((m) => m.from === 'Tú').at(-1)?.text || ''}
+                  onNavigateSupport={() => { setTicket(false); setOpen(false); onOpenSupport?.() }}
+                />
               </div>
             </div>
           )}

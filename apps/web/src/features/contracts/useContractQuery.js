@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { contractRequest } from './api'
 
-export function useContractQuery(path, token) {
+export function useContractQuery(path, token, revision = 0) {
   const [result, setResult] = useState(null)
   useEffect(() => {
     if (!token) return
@@ -12,6 +12,6 @@ export function useContractQuery(path, token) {
         if (!controller.signal.aborted) setResult({ path, token, error })
       })
     return () => controller.abort()
-  }, [path, token])
+  }, [path, token, revision])
   return result?.path === path && result.token === token ? result : { loading: true }
 }

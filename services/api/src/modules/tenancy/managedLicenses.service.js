@@ -2,6 +2,7 @@ const crypto = require('node:crypto')
 const tenantQuery = require('../../lib/tenantQuery')
 const logAudit = require('../../lib/logAudit')
 const { resend, FROM_EMAIL } = require('../../platform/email/client')
+const { buildManagedLicenseEmail } = require('../../platform/email/tenancy')
 
 const visibleFields = 'id,email,nombre,apellido,area,status,activated_at,license_expires_at,invitation_sent_at,activation_deadline,delivery_status,reassigned_count'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -20,6 +21,7 @@ async function checked(query) {
     if (messages[error.message]) throw failure(409, messages[error.message])
     if (error.code === '23514') throw failure(409, 'Comprueba los cupos disponibles del contrato.')
     if (error.code === 'P0002') throw failure(404, 'La asignación o el contrato no están disponibles.')
+    console.error('[managedLicenses] DB error:', error.code || 'unknown', error.message || '')
     throw failure(503, 'No se pudo consultar el programa.')
   }
   return data
@@ -41,7 +43,7 @@ function parseToken(token, key) {
   return { companyId, id, generation }
 }
 async function companyForMail(db, companyId) {
-  const company = await checked(db.from('companies').select('name,slug,sector').eq('id', companyId).eq('is_active', true).maybeSingle())
+  const company = await checked(db.from('companies').select('name,slug,sector,logo_url').eq('id', companyId).eq('is_active', true).maybeSingle())
   if (!company) throw failure(404, 'Empresa no disponible.')
   return company
 }
@@ -57,14 +59,21 @@ async function mail(company, row, reminder = null) {
   const sector = company.sector === 'university' ? 'universidades' : 'empresas'
   const url = new URL('/' + sector + '/' + encodeURIComponent(company.slug) + '/activar', process.env.FRONTEND_URL || 'https://www.elvia.lat')
   url.hash = 'licencia=' + signedToken(row.company_id, row.id, row.invitation_generation)
-  const text = reminder === null
-    ? 'Tienes ' + row.activation_days + ' días calendario para activar tu licencia.'
-    : reminder === 0 ? 'Hoy vence tu invitación.' : 'Quedan ' + reminder + ' días calendario para activar tu licencia.'
   if (!resend) throw failure(503, 'El servicio de correo no está configurado.')
+  const rendered = buildManagedLicenseEmail({
+    companyName: company.name,
+    companyLogoUrl: company.logo_url || null,
+    nombre: row.nombre || '',
+    activationDays: row.activation_days || 10,
+    reminderDays: reminder,
+    activateUrl: url.href,
+  })
   const response = await resend.emails.send({
-    from: FROM_EMAIL, to: row.email,
-    subject: reminder === null ? 'Activa tu licencia de ELVIA' : 'Recordatorio de activación de ELVIA',
-    text: company.name + ' te invita a ELVIA. ' + text + '\n\nCompleta tu alta desde este enlace personal:\n' + url.href,
+    from: FROM_EMAIL,
+    to: row.email,
+    subject: rendered.subject,
+    text: rendered.text,
+    html: rendered.html,
   }, { idempotencyKey: ['license',row.invitation_generation,reminder ?? 'invitation'].join('/') })
   if (response.error || !response.data?.id) throw failure(503, 'El proveedor no confirmó el envío.')
 }

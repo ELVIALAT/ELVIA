@@ -1,7 +1,23 @@
 // La plantilla de participantes admite CSV de Excel con comas o punto y coma.
+export const SAMPLE_PARTICIPANT_EMAIL = 'camila.valenzuela@empresa-ejemplo.org'
+const CSV_CONTENT =
+  'sep=,\r\ncorreo_personal,nombre,apellido,area\r\ncamila.valenzuela@empresa-ejemplo.org,Camila,Valenzuela,Operaciones\r\n'
 export const PARTICIPANTS_CSV_TEMPLATE =
-  'data:text/csv;charset=utf-8,' +
-  encodeURIComponent('\uFEFFsep=,\r\nemail,nombre,apellido,area\r\nana.perez@gmail.com,Ana,Pérez,Finanzas\r\n')
+  'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + CSV_CONTENT)
+
+export function downloadParticipantsTemplate() {
+  const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), CSV_CONTENT], {
+    type: 'text/csv;charset=utf-8;',
+  })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'plantilla_participantes_elvia.csv'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
 
 const HEADER_ALIASES = {
   email: 'email',
@@ -70,12 +86,17 @@ export function parseParticipants(text) {
     throw new Error('Usa la plantilla con columnas obligatorias (email, nombre, apellido) y encabezados únicos.')
   }
   const rows = [], issues = [], seen = new Set()
+  let skippedSample = false
   for (let i = 1; i < lines.length; i++) {
     if (!lines[i].trim()) continue
     try {
       const fields = splitRow(lines[i], separator)
       if (fields.length !== rawHeader.length) throw new Error('Número de columnas incorrecto')
       const email = fields[emailIdx].toLowerCase()
+      if (email === SAMPLE_PARTICIPANT_EMAIL) {
+        skippedSample = true
+        continue
+      }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
         throw new Error('Correo inválido')
       if (seen.has(email)) throw new Error('Correo duplicado en el archivo')
@@ -91,6 +112,9 @@ export function parseParticipants(text) {
       issues.push(`Fila ${i + 1}: ${error.message}`)
     }
   }
-  if (!rows.length && !issues.length) throw new Error('La plantilla está vacía.')
+  if (!rows.length && !issues.length) {
+    if (skippedSample) throw new Error('Agrega al menos un participante real en la plantilla.')
+    throw new Error('La plantilla está vacía.')
+  }
   return { rows, issues }
 }

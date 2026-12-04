@@ -87,4 +87,18 @@ async function previewParticipants(db, companyId, emails) {
     retry: !row.activated_at && row.status !== 'revoked' && row.delivery_status === 'failed' && !row.invitation_sent_at,
   }))
 }
-module.exports = { getContract, saveContract, managers, assignedContracts, hrSummary, hrLicenses, portfolio, previewParticipants }
+async function hrProgramAdmins(db, companyId) {
+  const rows = await result(tenantQuery(db, companyId)('profiles')
+    .select('id,nombre1,apellido1,email_principal,suspended,created_at')
+    .eq('role', 'company_admin')
+    .order('created_at', { ascending: true })
+    .range(0, 49))
+  return (rows || []).map(r => ({
+    id: r.id,
+    nombre: r.nombre1 || '',
+    apellido: r.apellido1 || '',
+    email: r.email_principal || '',
+    suspended: Boolean(r.suspended),
+  }))
+}
+module.exports = { getContract, saveContract, managers, assignedContracts, hrSummary, hrLicenses, portfolio, previewParticipants, hrProgramAdmins }

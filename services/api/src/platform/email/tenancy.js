@@ -1,5 +1,12 @@
 // Emails B2B / tenancy: invitación, bienvenida HR, activación de candidato y post-activación.
-const { resend, FROM_EMAIL, escapeHtml } = require('./client');
+const _emailClient = require('./client');
+const { resend, FROM_EMAIL } = _emailClient;
+const escapeHtml = _emailClient.escapeHtml || ((str) => String(str ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;'));
 
 const sendInvitacionEmail = async (to, nombre, companyName, inviteUrl) => {
   if (!process.env.RESEND_API_KEY) {
@@ -416,6 +423,115 @@ const sendBienvenidaActivacionEmail = async (to, { nombre, apellido, companyName
   })
 }
 
+const buildInternalStaffInviteEmail = ({ nombre, roleLabel, actionUrl, adminUrl } = {}) => {
+  const nombreSafe = escapeHtml((nombre || '').trim())
+  const roleSafe = escapeHtml(roleLabel || 'Equipo ELVIA')
+  const actionSafe = escapeHtml(actionUrl || '')
+  const adminSafe = escapeHtml(adminUrl || '')
+  const logo = escapeHtml(elviaLogoUrl())
+
+  return {
+    subject: 'Tu acceso corporativo al equipo de ELVIA',
+    html: `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+        <tr><td style="background:${NAVY};padding:28px 32px;text-align:left;">
+          <img src="${logo}" alt="ELVIA" height="34" style="display:block;height:34px;width:auto;" />
+          <p style="margin:12px 0 0;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:${CYAN};font-weight:700;">Equipo Interno · Acceso Corporativo</p>
+        </td></tr>
+        <tr><td style="padding:32px;line-height:1.65;font-size:15px;">
+          <h2 style="margin:0 0 12px;color:${NAVY};font-size:20px;">Hola${nombreSafe ? `, ${nombreSafe}` : ''}</h2>
+          <p style="margin:0 0 16px;">Te damos la bienvenida al equipo interno de <strong>ELVIA</strong> con el perfil <strong>${roleSafe}</strong>.</p>
+          <p style="margin:0 0 24px;">Para activar tu cuenta corporativa de forma segura, define tu contraseña personal desde el siguiente botón:</p>
+          <div style="text-align:center;margin:28px 0;">
+            <a href="${actionSafe}" style="display:inline-block;background:${NAVY};color:#FFFFFF;padding:14px 32px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;">Configurar mi contraseña</a>
+          </div>
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;font-size:13px;color:#475569;">
+            Una vez configurada tu contraseña, podrás ingresar siempre desde:<br />
+            <a href="${adminSafe}" style="color:#0284C7;font-weight:600;text-decoration:none;">${adminSafe}</a>
+          </div>
+          <hr style="border:none;border-top:1px solid #E2E8F0;margin:28px 0 16px;" />
+          <p style="margin:0;font-size:11px;color:#94A3B8;text-align:center;">© ${new Date().getFullYear()} ELVIA · Plataforma de Transición Laboral y Empleabilidad</p>
+        </td></tr>
+      </table>
+    </body></html>`,
+  }
+}
+
+const buildManagedLicenseEmail = ({ companyName, companyLogoUrl, nombre, activationDays = 10, reminderDays = null, activateUrl } = {}) => {
+  const companySafe = escapeHtml(companyName || 'Tu organización')
+  const nombreSafe = escapeHtml((nombre || '').trim())
+  const urlSafe = escapeHtml(activateUrl || '')
+  const elviaLogo = escapeHtml(elviaLogoUrl())
+  const clientLogo = companyLogoUrl ? safeHttpsUrl(companyLogoUrl) : null
+
+  const isReminder = reminderDays !== null && reminderDays !== undefined
+  const subject = isReminder
+    ? `Recordatorio: activa tu licencia de acompañamiento en ELVIA (${companySafe})`
+    : `${companySafe} y ELVIA · Activa tu programa de transición profesional`
+
+  const urgencyText = !isReminder
+    ? `Cuentas con <strong>${Number(activationDays) || 10} días calendario</strong> para activar tu acceso sin costo para ti.`
+    : reminderDays === 0
+      ? '<strong>Hoy es el último día</strong> para activar tu invitación personalizada.'
+      : `Te quedan <strong>${Number(reminderDays)} días calendario</strong> para activar tu acceso.`
+
+  return {
+    subject,
+    text: `${companyName || 'Tu organización'} te invita a ELVIA. Completa tu alta desde este enlace personal:\n${activateUrl}`,
+    html: `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+        <tr><td style="background:${NAVY};padding:26px 32px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td><img src="${elviaLogo}" alt="ELVIA" height="32" style="display:block;height:32px;width:auto;" /></td>
+            ${clientLogo ? `<td align="right"><span style="display:inline-block;background:#FFFFFF;padding:6px 10px;border-radius:8px;"><img src="${escapeHtml(clientLogo)}" alt="${companySafe}" height="26" style="display:block;height:26px;width:auto;" /></span></td>` : ''}
+          </tr></table>
+        </td></tr>
+        <tr><td style="padding:32px;line-height:1.65;font-size:15px;">
+          <h2 style="margin:0 0 12px;color:${NAVY};font-size:20px;">Hola${nombreSafe ? `, ${nombreSafe}` : ''}</h2>
+          <p style="margin:0 0 14px;"><strong>${companySafe}</strong> puso a tu disposición el programa integral de acompañamiento profesional en <strong>ELVIA</strong> (Autoconocimiento, CV Ejecutivo Harvard, LinkedIn® Pro, Simulador de Entrevistas y Gerente de Búsqueda).</p>
+          <p style="margin:0 0 24px;">${urgencyText} Tu espacio es 100% confidencial.</p>
+          <div style="text-align:center;margin:28px 0;">
+            <a href="${urlSafe}" style="display:inline-block;background:${NAVY};color:#FFFFFF;padding:14px 34px;border-radius:10px;text-decoration:none;font-weight:700;font-size:15px;">Activar mi cuenta en ELVIA</a>
+          </div>
+          <p style="margin:0;font-size:12px;color:#64748B;text-align:center;">¿Dudas con tu acceso? Escríbenos a <a href="mailto:soporte@elvia.lat" style="color:#0284C7;">soporte@elvia.lat</a></p>
+          <hr style="border:none;border-top:1px solid #E2E8F0;margin:26px 0 14px;" />
+          <p style="margin:0;font-size:11px;color:#94A3B8;text-align:center;">© ${new Date().getFullYear()} ELVIA · Confidencialidad y acompañamiento ejecutivo</p>
+        </td></tr>
+      </table>
+    </body></html>`,
+  }
+}
+
+const buildSupportTicketEmail = ({ ticketId, companyName, subject: ticketBody, portalUrl } = {}) => {
+  const folioSafe = escapeHtml(String(ticketId || '').slice(0, 8))
+  const fullIdSafe = escapeHtml(String(ticketId || ''))
+  const companySafe = escapeHtml(companyName || 'Cliente B2B')
+  const bodySafe = escapeHtml(ticketBody || '')
+  const urlSafe = escapeHtml(portalUrl || `${frontendBase()}/admin`)
+  const logo = escapeHtml(elviaLogoUrl())
+
+  return {
+    subject: `ELVIA Soporte B2B · Folio ${folioSafe} (${companyName || 'Programa'})`,
+    text: `Consulta ${ticketId}\nEmpresa: ${companyName || 'Cliente B2B'}\n\n${ticketBody}\n\nAtiende esta solicitud en el panel de ELVIA: ${portalUrl || frontendBase() + '/admin'}`,
+    html: `<!DOCTYPE html><html lang="es"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+        <tr><td style="background:${NAVY};padding:24px 32px;">
+          <img src="${logo}" alt="ELVIA" height="30" style="display:block;height:30px;width:auto;" />
+          <p style="margin:10px 0 0;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:${CYAN};font-weight:700;">Soporte Corporativo B2B · Folio ${folioSafe}</p>
+        </td></tr>
+        <tr><td style="padding:28px 32px;line-height:1.6;font-size:14px;">
+          <p style="margin:0 0 12px;">Se registró una nueva consulta desde el portal de RR. HH. de <strong>${companySafe}</strong>:</p>
+          <div style="background:#F8FAFC;border-left:4px solid ${CYAN};padding:14px 16px;border-radius:8px;margin:16px 0;white-space:pre-wrap;color:#0F172A;">${bodySafe}</div>
+          <p style="margin:0 0 22px;font-size:12px;color:#64748B;">ID completo: <code>${fullIdSafe}</code></p>
+          <div style="text-align:center;margin:24px 0;">
+            <a href="${urlSafe}" style="display:inline-block;background:${NAVY};color:#FFFFFF;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">Abrir Soporte B2B en ELVIA</a>
+          </div>
+        </td></tr>
+      </table>
+    </body></html>`,
+  }
+}
+
 module.exports = {
   sendInvitacionEmail,
   sendHRWelcomeEmail,
@@ -424,4 +540,7 @@ module.exports = {
   sendMfaCodeEmail,
   sendCandidatoInviteEmail,
   sendBienvenidaActivacionEmail,
+  buildInternalStaffInviteEmail,
+  buildManagedLicenseEmail,
+  buildSupportTicketEmail,
 };

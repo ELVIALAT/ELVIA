@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { Buildings, Check, CheckCircle, CircleNotch, Copy, EnvelopeSimple, ListChecks, PaintBucket, Plus, ShieldCheck, UserPlus, Warning, X, XCircle } from '@phosphor-icons/react'
+import { ArrowClockwise, Buildings, Check, CheckCircle, CircleNotch, Copy, EnvelopeSimple, ListChecks, PaintBucket, Plus, ShieldCheck, UserPlus, Warning, X, XCircle } from '@phosphor-icons/react'
 import CompanyPanel from '../../../features/contracts/CompanyPanel'
 import { contractRequest } from '../../../features/contracts/api'
 import AdminSkeleton from '../shared/AdminSkeleton'
@@ -679,9 +679,20 @@ const B2BTab = ({ db, API_URL }) => {
     <div className="max-w-7xl space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 px-6 py-5 text-white">
         <h1 className="text-2xl font-semibold text-white">Empresas y licencias</h1>
-        <button onClick={() => setShowWizard(true)} className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">
-          <Plus size={16} weight="bold" /> Nueva empresa
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={fetchCompanies}
+            disabled={loading}
+            className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+          >
+            <ArrowClockwise size={16} className={loading ? 'animate-spin' : ''} />
+            Actualizar
+          </button>
+          <button onClick={() => setShowWizard(true)} className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">
+            <Plus size={16} weight="bold" /> Nueva empresa
+          </button>
+        </div>
       </header>
       {fetchError && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-900">{fetchError}
         <button className="ml-3 underline" onClick={fetchCompanies}>Reintentar</button></div>}

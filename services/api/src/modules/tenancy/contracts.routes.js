@@ -4,13 +4,14 @@ const auth = require('../../middleware/auth')
 const role = require('../../middleware/requireAdmin')
 const tenant = require('../../middleware/requireTenantContext')
 const mfa = require('../../middleware/requireMFA')
+const auditAdmin = require('../../middleware/auditAdmin')
 const { validate } = require('../../middleware/validate')
 const logAudit = require('../../lib/logAudit')
 const { getClient } = require('./tenancy.client')
 const repo = require('./contracts.repository')
 
 const router = express.Router()
-const staff = [auth, role('super_admin'), mfa.requireSuperAdminMFA]
+const staff = [auth, role('super_admin'), mfa.requireSuperAdminMFA, auditAdmin]
 const schema = z.object({
   kam_id: z.string().uuid(), seat_count: z.number().int().min(0).max(1000000),
   license_days: z.number().int().min(1).max(3650),
@@ -49,6 +50,9 @@ router.get('/kam', auth, mfa.requireSuperAdminMFA, handle(async (db, req, res) =
 }))
 router.get('/hr', auth, role('company_admin'), tenant, mfa, handle(async (db, req, res) => {
   res.json(await repo.hrSummary(db, req.companyId))
+}))
+router.get('/hr/admins', auth, role('company_admin'), tenant, mfa, handle(async (db, req, res) => {
+  res.json(await repo.hrProgramAdmins(db, req.companyId))
 }))
 router.get('/hr/licenses', auth, role('company_admin'), tenant, mfa, handle(async (db, req, res) => {
   const offset = Number(req.query.offset || 0)

@@ -33,4 +33,8 @@ const adminCreateTenant = z.object({
   { message: 'Debes indicar al menos un gestor HR (nombre y correo)' },
 )
 
-module.exports = { adminCreateTenant, hrAdminItem }
+const hrAdminPatch = z.object({
+  suspended: z.boolean(),
+}).strict()
+
+module.exports = { adminCreateTenant, hrAdminItem, hrAdminPatch }
