@@ -9,6 +9,7 @@
 // controller los traduzca a HTTP sin filtrar detalle técnico.
 
 const repo = require('./tenancy.repository')
+const { getContract } = require('./contracts.repository')
 const logAudit = require('../../lib/logAudit')
 const { sendBienvenidaActivacionEmail } = require('../../services/resendService')
 
@@ -47,6 +48,9 @@ async function registerBySlug(db, slug, { email, password, nombre, apellido, inv
     throw new DomainError(404, 'COMPANY_NOT_FOUND', 'Empresa no encontrada o inactiva')
   }
 
+  if (company.company_contracts && (!Array.isArray(company.company_contracts) || company.company_contracts.length)) {
+    throw new DomainError(403, 'KAM_MANAGED', 'Activa tu licencia desde la invitación enviada por ELVIA.')
+  }
   // 1a. Gate por dominio corporativo.
   if (company.allowed_email_domain) {
     const userDomain = email.split('@')[1]?.toLowerCase()
@@ -172,14 +176,18 @@ async function registerBySlug(db, slug, { email, password, nombre, apellido, inv
 // El usuario ya tiene sesión (seteó su contraseña). Marca allowlist activada +
 // invitación aceptada + consentimiento PII. Idempotente.
 async function confirmActivation(db, { userId, userEmail }) {
-  const profile = await repo.getOwnProfile(db, userId, 'company_id, email_principal, role')
+  const profile = await repo.getOwnProfile(db, userId, 'company_id, role')
   const companyId = profile?.company_id
-  const email = (profile?.email_principal || userEmail || '').toLowerCase()
+  const email = (userEmail || '').toLowerCase()
 
   if (!companyId) {
     return { ok: true, skipped: true }
   }
 
+  // Las altas de contratos gestionados requieren el flujo de invitación del KAM.
+  if (await getContract(db, companyId)) {
+    throw new DomainError(403, 'KAM_MANAGED', 'Solicita a ELVIA la invitación vigente del programa.')
+  }
   // Defensa: el usuario debe estar en el allowlist de SU propia empresa.
   const allowEntry = await repo.getAllowlistByEmail(db, companyId, email,
     'id, status, company_id, nombre, apellido, license_days')
@@ -235,7 +243,7 @@ async function confirmActivation(db, { userId, userEmail }) {
     console.warn('[confirm-activation] Email bienvenida falló (activación OK igual):', mailErr.message)
   }
 
-  logAudit(db, { company_id: companyId, user_id: userId, action: 'account_activated', entity: 'profiles', entity_id: userId, metadata: { email } })
+  logAudit(db, { company_id: companyId, user_id: userId, action: 'account_activated', entity: 'profiles', entity_id: userId })
 
   return { ok: true }
 }

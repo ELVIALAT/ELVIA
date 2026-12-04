@@ -3,6 +3,7 @@ import { Briefcase, Buildings, Check, CheckCircle, CheckSquareOffset, CircleNotc
 import KpiCard from '../shared/KpiCard'
 import SectionHeading from '../shared/SectionHeading'
 import Badge from '../shared/Badge'
+import ContractEditor from '../../../features/contracts/ContractEditor'
 import AdminSkeleton from '../shared/AdminSkeleton'
 import { toast } from 'react-hot-toast'
 
@@ -577,6 +578,7 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
 // ─── B2BTab ───────────────────────────────────────────────────────────────────
 
 const B2BTab = ({ db, API_URL }) => {
+  const [editing, setEditing] = useState(null)
   const [companies, setCompanies]     = useState([])
   const [loading, setLoading]         = useState(true)
   const [fetchError, setFetchError]   = useState('')
@@ -649,6 +651,9 @@ const B2BTab = ({ db, API_URL }) => {
         <KpiCard label="Pipeline Total"    value={companies.length}  sub="ENTIDADES REGISTRADAS" icon={Briefcase}         color="green" />
       </div>
 
+      <a href="/admin/kam" className="inline-block text-indigo-300 underline">Mis cuentas KAM</a>
+      {editing && <ContractEditor key={editing.id} company={editing} db={db} base={API_URL} close={() => setEditing(null)} />}
+
       <div className="bg-[#111827] rounded-[2.5rem] border border-slate-800 shadow-2xl overflow-hidden relative">
         {loading && (
           <div className="absolute inset-0 bg-slate-950/20 backdrop-blur-[1px] z-10 flex items-center justify-center">
@@ -713,6 +718,7 @@ const B2BTab = ({ db, API_URL }) => {
                     </p>
                   </td>
                   <td className="px-10 py-6">
+                    <button className="mr-3 text-sm text-indigo-300 underline" onClick={() => setEditing(c)}>Contrato</button>
                     <button
                       onClick={() => handleToggleActive(c.id, c.is_active)}
                       className={`text-[9px] font-black uppercase tracking-widest px-4 py-2 rounded-xl border transition-all ${

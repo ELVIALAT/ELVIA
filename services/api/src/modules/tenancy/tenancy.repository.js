@@ -70,7 +70,7 @@ async function getActiveCompanyById(db, companyId) {
 async function getCompanyGatesBySlug(db, slug) {
   const { data, error } = await db
     .from('companies')
-    .select('id, is_active, allowed_email_domain, require_invite, require_allowlist, name')
+    .select('id, is_active, allowed_email_domain, require_invite, require_allowlist, name,company_contracts(company_id)')
     .eq('slug', slug)
     .eq('is_active', true)
     .single()
@@ -256,7 +256,7 @@ async function getAllowlistByEmail(db, companyId, email, fields = 'id, status') 
   const tq = tenantQuery(db, companyId)
   const { data } = await tq('company_allowlist')
     .select(fields)
-    .ilike('email', email)
+    .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
     .maybeSingle()
   return data || null
 }

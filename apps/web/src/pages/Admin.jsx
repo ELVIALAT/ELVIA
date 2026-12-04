@@ -16,6 +16,7 @@ import CodesTab from '../components/admin/tabs/CodesTab'
 import SystemTab from '../components/admin/tabs/SystemTab'
 import MarketingTab from '../components/admin/tabs/MarketingTab'
 import KnowledgeTab from '../components/admin/tabs/KnowledgeTab'
+import KamAccounts from '../features/contracts/KamAccounts'
 import B2BTab from '../components/admin/tabs/B2BTab'
 import AuditTab from '../components/admin/tabs/AuditTab'
 import CohortTab from '../components/admin/tabs/CohortTab'
@@ -61,9 +62,9 @@ const AdminLogin = ({ onLogin }) => {
       setLoading(false)
       return
     }
-    if (!adminUser || adminUser.role !== 'super_admin' || !adminUser.is_active) {
+    if (!adminUser || !['super_admin', 'support'].includes(adminUser.role) || !adminUser.is_active) {
       await db.auth.signOut()
-      setError('Acceso denegado: No tienes privilegios de Super Admin.')
+      setError('Acceso denegado: Se requiere una cuenta interna habilitada.')
       setLoading(false)
       return
     }
@@ -136,7 +137,7 @@ const AdminLogin = ({ onLogin }) => {
               <div className="flex items-center gap-3 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl p-4">
                 <ShieldCheck size={20} className="text-indigo-400 shrink-0" weight="duotone" />
                 <p className="text-[11px] text-indigo-200 font-semibold leading-snug">
-                  Ingresa el código de 6 dígitos de tu app autenticadora para completar el acceso Super Admin.
+                  Ingresa el código de 6 dígitos de tu app autenticadora para acceder al panel.
                 </p>
               </div>
               <div className="space-y-2">
@@ -359,7 +360,7 @@ function Dashboard({ adminUser, onLogout }) {
 
 // ─── MAIN ENTRY POINT ────────────────────────────────────────────────────────
 
-export default function Admin() {
+export default function Admin({ kamOnly = false }) {
   const [adminUser, setAdminUser] = useState(null)
   const [checking, setChecking]   = useState(true)
 
@@ -368,8 +369,8 @@ export default function Admin() {
       const { data: { session } } = await db.auth.getSession()
       if (session?.user) {
         const { data } = await db.from('administrators').select('role, is_active').eq('id', session.user.id).single()
-        if (data?.role === 'super_admin' && data?.is_active) {
-          setAdminUser(session.user)
+        if (data?.is_active && ['super_admin', 'support'].includes(data.role)) {
+          setAdminUser({ ...session.user, ...data })
         } else {
           await db.auth.signOut()
         }
@@ -394,6 +395,7 @@ export default function Admin() {
   }
 
   if (!adminUser) return <AdminLogin onLogin={setAdminUser} />
+  if (kamOnly || adminUser.role === 'support') return <KamAccounts db={db} logout={handleLogout} />
   
   return <Dashboard adminUser={adminUser} onLogout={handleLogout} />
 }

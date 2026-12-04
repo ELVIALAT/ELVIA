@@ -14,7 +14,7 @@ const requireRole = require('../../middleware/requireAdmin')
 const requireTenantContext = require('../../middleware/requireTenantContext')
 const requireMFA = require('../../middleware/requireMFA')
 const { validate } = require('../../middleware/validate')
-const { companyRegistration, allowlistBulk } = require('./tenancy.schemas')
+const { companyRegistration } = require('./tenancy.schemas')
 const ctrl = require('./tenancy.controller')
 
 const router = express.Router()
@@ -40,30 +40,8 @@ router.post('/registration/:slug', registrationLimiter, validate(companyRegistra
 router.get('/my-tenant', auth, ctrl.myTenant)
 router.post('/confirm-activation', auth, ctrl.confirmActivation)
 
-// ── HR: usuarios ──
-router.get('/users', ...hr, ctrl.listUsers)
-router.post('/users', ...hr, ctrl.createUser)
-router.patch('/users/:id', ...hr, ctrl.updateUser)
-router.delete('/users/:id', ...hr, ctrl.deleteUser)
-
-// ── HR: invitaciones ──
-router.get('/invitations', ...hr, ctrl.listInvitations)
-router.post('/invitations', ...hr, ctrl.createInvitation)
-router.delete('/invitations/:id', ...hr, ctrl.deleteInvitation)
-
-// ── HR: perfil de empresa ──
-router.get('/profile', ...hr, ctrl.getProfile)
-router.patch('/profile', ...hr, ctrl.updateProfile)
-
-// ── HR: dashboard / costos ──
-router.get('/dashboard', ...hr, ctrl.dashboard)
-router.get('/costs', ...hr, ctrl.costs)
-router.post('/costs/export', ...hr, ctrl.exportCosts)
-
-// ── HR: allowlist ──
-router.get('/allowlist', ...hr, ctrl.getAllowlist)
-router.post('/allowlist/bulk', ...hr, validate(allowlistBulk), ctrl.bulkAllowlist)
-router.patch('/allowlist/:id', ...hr, ctrl.patchAllowlist)
-router.delete('/allowlist/:id', ...hr, ctrl.deleteAllowlist)
+// Los clientes anteriores reciben una denegación explícita al usar el portal retirado.
+router.use(['/users', '/invitations', '/profile', '/dashboard', '/costs', '/allowlist'],
+  ...hr, require('./requireKam'))
 
 module.exports = router

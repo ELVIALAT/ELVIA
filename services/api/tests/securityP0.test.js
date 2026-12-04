@@ -210,7 +210,7 @@ describe('P0-3: routes/email.js — origen estricto, anti-enumeración y auth en
     expect(mockResendSend).not.toHaveBeenCalled();
   });
 
-  test('POST /api/email/invitacion rechaza inviteUrl fuera de whitelist aunque sea company_admin', async () => {
+  test('POST /api/email/invitacion impide a HR enviar enlaces de terceros', async () => {
     const res = await request(emailApp)
       .post('/api/email/invitacion')
       .send({
@@ -219,11 +219,11 @@ describe('P0-3: routes/email.js — origen estricto, anti-enumeración y auth en
         inviteUrl: 'https://phishing.example.com/steal',
       });
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(403);
     expect(mockResendSend).not.toHaveBeenCalled();
   });
 
-  test('POST /api/email/invitacion ignora companyName falsificado y usa el nombre real del tenant', async () => {
+  test('POST /api/email/invitacion impide a HR enviar incluso un enlace válido de ELVIA', async () => {
     const res = await request(emailApp)
       .post('/api/email/invitacion')
       .send({
@@ -232,13 +232,9 @@ describe('P0-3: routes/email.js — origen estricto, anti-enumeración y auth en
         inviteUrl: 'https://www.elvia.lat/activar?token=ok123',
       });
 
-    expect(res.status).toBe(200);
-    expect(mockResendSend).toHaveBeenCalledTimes(1);
-    const sent = mockResendSend.mock.calls[0][0];
-    expect(sent.subject).toContain('Empresa Real Tenant');
-    expect(sent.subject).not.toContain('Banco Falso Phishing');
-    expect(sent.html).toContain('Empresa Real Tenant');
-    expect(sent.html).not.toContain('Banco Falso Phishing');
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('KAM_MANAGED');
+    expect(mockResendSend).not.toHaveBeenCalled();
   });
 });
 
