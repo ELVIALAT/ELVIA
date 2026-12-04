@@ -10,7 +10,7 @@ const hrAdminItem = z.object({
   nombre: nombre,
   apellido: z.string().trim().max(100).optional().default(''),
   email: email,
-})
+}).strict()
 
 // ── POST /admin/tenants (crear empresa + 1..N gestores HR) ──
 const adminCreateTenant = z.object({

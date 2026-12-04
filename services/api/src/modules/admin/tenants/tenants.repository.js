@@ -24,7 +24,7 @@ async function listCompanies() {
 async function getCompanyById(companyId) {
   const { data, error } = await supabaseAdmin
     .from('companies')
-    .select('id, name, slug, sector, plan, logo_url, primary_color, program_badge_text, hero_title, require_mfa')
+    .select('id, name, slug, sector, plan, is_active, logo_url, primary_color, program_badge_text, hero_title, require_mfa')
     .eq('id', companyId)
     .maybeSingle()
   if (error) throw error

@@ -24,6 +24,34 @@ async function read(query) {
   if (error) throw new Error('No se pudo consultar el seguimiento')
   return data
 }
+async function readAllPages(makeQuery, pageSize = 1000) {
+  const all = []
+  for (let offset = 0; offset < 50000; offset += pageSize) {
+    const page = await read(makeQuery(offset, offset + pageSize - 1))
+    if (!Array.isArray(page) || page.length === 0) break
+    all.push(...page)
+    if (page.length < pageSize) break
+  }
+  return all
+}
+function normalizeAssistantHistory(rawHistory) {
+  const clean = []
+  for (const item of (rawHistory || [])) {
+    const content = String(item?.content || '').trim()
+    if (!content) continue
+    const msgRole = item.role === 'assistant' ? 'assistant' : 'user'
+    if (clean.length === 0 && msgRole !== 'user') continue
+    if (clean.length > 0 && clean[clean.length - 1].role === msgRole) {
+      clean[clean.length - 1] = { role: msgRole, content }
+      continue
+    }
+    clean.push({ role: msgRole, content })
+  }
+  if (clean.length > 0 && clean[clean.length - 1].role === 'user') {
+    clean.pop()
+  }
+  return clean
+}
 function run(fn) {
   return async (req, res, next) => {
     try {
@@ -70,8 +98,8 @@ async function report(db, req) {
     ...['autoconocimiento','cv','linkedin'].map(k=>count(countAll('company_module_progress').eq(k,100))),
     count(countAll('company_module_progress')),
     count(countAll('company_allowlist').gte('activated_at',start).lt('activated_at',end.toISOString())),
-    read(tq('company_allowlist').select('area,status,activated_at,activated_user_id').neq('status','revoked').range(0,999)),
-    read(tq('company_module_progress').select('user_id,autoconocimiento,cv,linkedin').range(0,999)),
+    readAllPages((from, to) => tq('company_allowlist').select('area,status,activated_at,activated_user_id').neq('status','revoked').order('id').range(from, to)),
+    readAllPages((from, to) => tq('company_module_progress').select('user_id,autoconocimiento,cv,linkedin').order('user_id').range(from, to)),
     req.user?.id
       ? read(tq('company_feedback').select('score,created_at').eq('user_id', req.user.id).eq('period', currentPeriod).maybeSingle())
       : Promise.resolve(null),
@@ -166,7 +194,8 @@ router.post('/hr/tickets',...hr,validate(z.object({id:z.string().uuid(),subject:
   } catch { return ticket }
   return read(tq('company_support_tickets').update({notified_at:new Date().toISOString()}).eq('id',id).select(ticketFields).single())
 }))
-router.patch('/kam/:companyId/tickets/:id',...kam,validate(z.object({status:z.enum(['working','resolved'])})),run(async(db,req)=>{
+router.patch('/kam/:companyId/tickets/:id',...kam,validate(z.object({status:z.enum(['working','resolved'])}).strict()),run(async(db,req)=>{
+  if (!z.string().uuid().safeParse(req.params.id).success) throw fail(400, 'Identificador inválido')
   const tq=tenantQuery(db,req.companyId)
   const ticket=await read(tq('company_support_tickets').select(ticketFields).eq('id',req.params.id).maybeSingle())
   if(!ticket) throw fail(404,'Consulta no encontrada')
@@ -217,7 +246,7 @@ const assistantSchema = z.object({
 router.post('/hr/assistant',...hr,chatLimit,validate(assistantSchema),dailyCap,run(async(db,req)=>{
   const data=await report(db,req)
   const guide='ELVIA acompaña la transición laboral de tus colaboradores con Autoconocimiento, CV Harvard ATS, LinkedIn® Pro, Simulador de Entrevistas y Gerente de Búsqueda. Super Admin configura cupos, envía invitaciones y reasigna invitaciones vencidas (tras los días calendario de activación). La vigencia de uso corre desde que la persona activa su cuenta. En este portal RR. HH. consulta Resumen, Licencias, Uso y adopción (con desglose por área y reporte descargable), Satisfacción, Empleabilidad y Soporte.'
-  const prior = (req.body.history || []).map(m => ({ role: m.role, content: m.content }))
+  const prior = normalizeAssistantHistory(req.body.history)
   const reply=await complete({task:TASKS.HR_ASSISTANT,tenant:req.companyId,maxTokens:400,
     system:'Eres ELVIA, asesora ejecutiva para líderes de Recursos Humanos. Habla en español cercano, profesional, directo y natural, como en una conversación fluida de chat. REGLAS DE FORMATO: Nunca uses encabezados Markdown (#, ##), nunca uses líneas divisoras (---) y nunca agregues pies robóticos como "Fuente: ... | Período: ...". Responde en 1 o 2 párrafos cortos (y viñetas simples con "- " solo si listas cifras). Usa únicamente los indicadores reales de la empresa y la guía del programa; nunca inventes cifras ni afirmes haber ejecutado acciones en el sistema. NO menciones tickets ni soporte a menos que la persona pida explícitamente ayuda humana, cambios de contrato o algo que no esté en los indicadores. Guía: '+guide+' Indicadores actuales: '+JSON.stringify(data),
     messages:[...prior,{role:'user',content:req.body.question}]})

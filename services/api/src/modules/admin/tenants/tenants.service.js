@@ -191,6 +191,9 @@ async function listCompanyHrAdmins(companyId) {
 async function addCompanyHrAdmin(companyId, body, actorUserId) {
   const company = await repo.getCompanyById(companyId)
   if (!company) throw new DomainError(404, 'COMPANY_NOT_FOUND', 'Empresa no encontrada')
+  if (company.is_active === false) {
+    throw new DomainError(409, 'COMPANY_INACTIVE', 'No se pueden agregar responsables a una empresa suspendida')
+  }
   const created = await provisionHrAdminForCompany(company, body)
   await logAudit(supabaseAdmin, {
     company_id: companyId,

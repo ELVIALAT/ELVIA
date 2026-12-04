@@ -91,6 +91,9 @@ export default function LoginHR() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY
+  const isLiveProdHost = typeof window !== 'undefined' && /(^|\.)elvia\.lat$/i.test(window.location.hostname)
+  const effectiveSiteKey = turnstileSiteKey || (isLiveProdHost ? '' : '1x00000000000000000000AA')
+  const requireCaptcha = isLiveProdHost || Boolean(turnstileSiteKey)
   const [turnstileToken, setTurnstileToken] = useState(null)
   const turnstileRef = useRef(null)
 
@@ -575,19 +578,23 @@ export default function LoginHR() {
                   {error && <Alert>{error}</Alert>}
 
                   <div className="flex justify-center">
-                    <Turnstile
-                      ref={turnstileRef}
-                      siteKey={turnstileSiteKey || '1x00000000000000000000AA'}
-                      onSuccess={(token) => setTurnstileToken(token)}
-                      onExpire={() => setTurnstileToken(null)}
-                      onError={() => {
-                        turnstileRef.current?.reset?.()
-                        setTurnstileToken(null)
-                      }}
-                    />
+                    {effectiveSiteKey ? (
+                      <Turnstile
+                        ref={turnstileRef}
+                        siteKey={effectiveSiteKey}
+                        onSuccess={(token) => setTurnstileToken(token)}
+                        onExpire={() => setTurnstileToken(null)}
+                        onError={() => {
+                          turnstileRef.current?.reset?.()
+                          setTurnstileToken(null)
+                        }}
+                      />
+                    ) : (
+                      <Alert tone="warn">Verificación de seguridad pendiente de configuración en este entorno.</Alert>
+                    )}
                   </div>
 
-                  <button type="submit" disabled={loading || !email || !password || (Boolean(turnstileSiteKey) && !turnstileToken)}
+                  <button type="submit" disabled={loading || !email || !password || (requireCaptcha && !turnstileToken)}
                     className={primaryBtn} style={{ background: primary, boxShadow: `0 10px 24px -10px ${primary}99` }}>
                     {loading ? Spinner('Validando acceso...') : <>Acceder al {L.adminPanelTitle} <ArrowRight size={14} weight="bold" /></>}
                   </button>

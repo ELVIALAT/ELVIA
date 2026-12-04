@@ -140,3 +140,41 @@ test('/hr/assistant acepta historial conversacional y usa prompt limpio sin enca
   expect(complete.mock.calls[0][0].messages).toHaveLength(3)
   expect(complete.mock.calls[0][0].system).toContain('Nunca uses encabezados Markdown')
 })
+
+test('/hr/assistant normaliza historial mal ordenado (assistant inicial y user duplicado) antes de llamar a Claude', async () => {
+  getClient.mockReturnValue(mockDb([
+    { data: [], error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { data: [], error: null },
+    { data: [], error: null },
+    { data: null, error: null },
+  ]))
+  complete.mockResolvedValueOnce('Respuesta normalizada.')
+
+  await request(app)
+    .post('/program/hr/assistant')
+    .set('x-test-role', 'company_admin')
+    .send({
+      question: 'Pregunta actual',
+      history: [
+        { role: 'assistant', content: 'Mensaje huérfano inicial' },
+        { role: 'user', content: 'Intento 1' },
+        { role: 'user', content: 'Intento 2 tras error' },
+        { role: 'assistant', content: 'Respuesta previa válida' },
+        { role: 'user', content: 'Usuario suelto al final' },
+      ],
+    })
+    .expect(200)
+
+  expect(complete.mock.calls[0][0].messages).toEqual([
+    { role: 'user', content: 'Intento 2 tras error' },
+    { role: 'assistant', content: 'Respuesta previa válida' },
+    { role: 'user', content: 'Pregunta actual' },
+  ])
+})
