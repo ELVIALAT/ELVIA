@@ -5,10 +5,13 @@
 
 import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { ArrowRight, Books, Briefcase, ChartBar, ChatsCircle, FileText, Files, HeartStraight, Kanban, Lightning, LinkedinLogo, Lock, MagnifyingGlass, Quotes, ShieldCheck, Star, Target, UserCircle, WarningCircle } from '@phosphor-icons/react'
 import { useTenant, DEFAULT_TENANT } from '../context/TenantContext'
+import LanguageSwitch from '../components/common/LanguageSwitch'
 
 export default function LandingEmpresa() {
+  const { t } = useTranslation('navigation')
   const { slug } = useParams()
   const navigate = useNavigate()
   const { tenant, loading, isUniversity, isCorporate, showTenantLogo, showElviaLogo, elviaProminent, showProgramBadge, programBadgeText } = useTenant()
@@ -19,10 +22,10 @@ export default function LandingEmpresa() {
 
   useEffect(() => {
     if (tenantResuelto && tenant?.name) {
-      document.title = `${tenant.name} × ELVIA — Programa de transición profesional`
+      document.title = t('landing.pageTitle', { name: tenant.name })
     }
     return () => { document.title = 'ELVIA' }
-  }, [tenantResuelto, tenant])
+  }, [tenantResuelto, tenant, t])
 
   // ── Estados de carga ────────────────────────────────────────────────────
   if (loading) {
@@ -38,16 +41,17 @@ export default function LandingEmpresa() {
       <div className="min-h-screen flex items-center justify-center bg-white px-6">
         <div className="max-w-md text-center">
           <WarningCircle size={56} weight="duotone" className="text-amber-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Programa no disponible</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('landing.notFound.title')}</h1>
           <p className="text-sm text-gray-500 mb-6">
-            No encontramos un programa activo con el identificador <code className="px-2 py-0.5 bg-gray-100 rounded">{slug}</code>.
-            Verifica el enlace que te compartieron o contacta a tu área de Recursos Humanos.
+            {t('landing.notFound.descBefore')}
+            <code className="px-2 py-0.5 bg-gray-100 rounded">{slug}</code>
+            {t('landing.notFound.descAfter')}
           </p>
           <button
             onClick={() => navigate('/')}
             className="px-5 py-2.5 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-800"
           >
-            Ir al inicio
+            {t('landing.notFound.cta')}
           </button>
         </div>
       </div>
@@ -58,21 +62,21 @@ export default function LandingEmpresa() {
   const primary   = tenant.primary_color   || DEFAULT_TENANT.primary_color
   const secondary = tenant.secondary_color || DEFAULT_TENANT.secondary_color
   const accent    = tenant.accent_color    || DEFAULT_TENANT.accent_color
-  const heroTitle = tenant.hero_title    || 'Tu próximo capítulo profesional'
-  const heroSub   = tenant.hero_subtitle || `Programa de transición y desarrollo de carrera para colaboradores de ${tenant.name}, operado por ELVIA.`
+  const heroTitle = tenant.hero_title    || t('landing.defaults.heroTitle')
+  const heroSub   = tenant.hero_subtitle || t('landing.defaults.heroSubtitle', { name: tenant.name })
   const sectorPath = isUniversity ? 'universidades' : 'empresas'
 
   // ── Features dinámicas según el tenant ──────────────────────────────────
   const allFeatures = [
-    { key: 'cv_optimizer', icon: FileText,        title: 'CV de clase mundial',  desc: 'Plantillas Harvard y optimización ATS asistida por IA.' },
-    { key: 'cv_match',     icon: Target,          title: 'CV vs Vacante',        desc: 'Match instantáneo con score por dimensión y keywords clave.' },
-    { key: 'jobs',         icon: Briefcase,       title: 'Vacantes compatibles', desc: 'Buscador integrado con miles de empleos relevantes.' },
-    { key: 'pipeline',     icon: Kanban,          title: 'Pipeline de búsqueda', desc: 'Organiza postulaciones, etapas, contactos y seguimientos.' },
-    { key: 'interview',    icon: ChatsCircle,     title: 'Simulador de entrevista', desc: 'Practica con preguntas reales y obtén feedback IA.' },
-    { key: 'linkedin',     icon: LinkedinLogo,    title: 'LinkedIn® Pro',        desc: 'Análisis y mejoras concretas para tu perfil profesional.' },
-    { key: 'library',      icon: Books,           title: 'Biblioteca',           desc: 'Guías, tips y cartas de presentación listas para usar.' },
-    { key: 'wellbeing',    icon: HeartStraight,   title: 'Bienestar',            desc: 'Acompañamiento emocional durante la transición.' },
-    { key: 'metrics',      icon: ChartBar,        title: 'Mis Métricas',         desc: 'Visualiza tu progreso, conversión y tendencias semanales.' },
+    { key: 'cv_optimizer', icon: FileText,        title: t('landing.featuresSection.items.cv_optimizer.title'), desc: t('landing.featuresSection.items.cv_optimizer.desc') },
+    { key: 'cv_match',     icon: Target,          title: t('landing.featuresSection.items.cv_match.title'),     desc: t('landing.featuresSection.items.cv_match.desc') },
+    { key: 'jobs',         icon: Briefcase,       title: t('landing.featuresSection.items.jobs.title'),         desc: t('landing.featuresSection.items.jobs.desc') },
+    { key: 'pipeline',     icon: Kanban,          title: t('landing.featuresSection.items.pipeline.title'),     desc: t('landing.featuresSection.items.pipeline.desc') },
+    { key: 'interview',    icon: ChatsCircle,     title: t('landing.featuresSection.items.interview.title'),    desc: t('landing.featuresSection.items.interview.desc') },
+    { key: 'linkedin',     icon: LinkedinLogo,    title: t('landing.featuresSection.items.linkedin.title'),     desc: t('landing.featuresSection.items.linkedin.desc') },
+    { key: 'library',      icon: Books,           title: t('landing.featuresSection.items.library.title'),      desc: t('landing.featuresSection.items.library.desc') },
+    { key: 'wellbeing',    icon: HeartStraight,   title: t('landing.featuresSection.items.wellbeing.title'),    desc: t('landing.featuresSection.items.wellbeing.desc') },
+    { key: 'metrics',      icon: ChartBar,        title: t('landing.featuresSection.items.metrics.title'),      desc: t('landing.featuresSection.items.metrics.desc') },
   ]
   const enabled = tenant.enabled_features || {}
   const features = allFeatures.filter(f => enabled[f.key] !== false)
@@ -100,7 +104,7 @@ export default function LandingEmpresa() {
                   <>
                     <div className="h-6 w-px bg-gray-200" />
                     <div className="flex items-center gap-1.5 text-xs text-gray-400 font-medium">
-                      <span>operado por</span>
+                      <span>{t('landing.header.operatedBy')}</span>
                       <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA"
                         className="h-4 md:h-5 object-contain opacity-80" />
                     </div>
@@ -111,26 +115,27 @@ export default function LandingEmpresa() {
           </div>
 
           <div className="flex items-center gap-3">
+            <LanguageSwitch variant="light" />
             <button
               onClick={() => navigate(`/${sectorPath}/${slug}/hr`)}
               className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-900 px-3 py-2"
-              title="Acceso para gestores del programa"
+              title={t('landing.header.hrTitle')}
             >
               <ShieldCheck size={14} weight="duotone" />
-              Acceso HR
+              {t('landing.header.hrAccess')}
             </button>
             <button
               onClick={() => navigate(`/${sectorPath}/${slug}/login`)}
               className="hidden sm:inline-flex text-sm font-semibold text-gray-700 hover:text-gray-900 px-4 py-2"
             >
-              Iniciar sesión
+              {t('landing.header.signIn')}
             </button>
             <button
               onClick={() => navigate(`/${sectorPath}/${slug}/activar`)}
               className="text-sm font-semibold text-white px-5 py-2.5 rounded-xl shadow-sm hover:opacity-90 transition-opacity"
               style={{ background: primary }}
             >
-              Activar mi cuenta
+              {t('landing.header.activate')}
             </button>
           </div>
         </div>
@@ -162,7 +167,7 @@ export default function LandingEmpresa() {
                 className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-slate-200/80 bg-slate-50/80 backdrop-blur-sm text-[11px] font-bold uppercase tracking-wider mb-6 shadow-sm"
               >
                 <span className="w-2.5 h-2.5 rounded-full animate-pulse" style={{ background: primary }} />
-                <span className="text-slate-600 font-semibold">Programa exclusivo · {tenant.name}</span>
+                <span className="text-slate-600 font-semibold">{t('landing.hero.exclusiveBadge', { name: tenant.name })}</span>
               </div>
 
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-black leading-[1.05] tracking-tight text-slate-900 mb-6">
@@ -179,14 +184,14 @@ export default function LandingEmpresa() {
                   className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl text-white font-bold text-sm shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5"
                   style={{ background: primary, boxShadow: `0 8px 30px -6px ${primary}60` }}
                 >
-                  Activar mi cuenta
+                  {t('landing.hero.activate')}
                   <ArrowRight size={16} weight="bold" />
                 </button>
                 <button
                   onClick={() => navigate(`/${sectorPath}/${slug}/login`)}
                   className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl bg-white border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 hover:border-slate-300 transition-all active:scale-95"
                 >
-                  Ya tengo cuenta
+                  {t('landing.hero.hasAccount')}
                 </button>
               </div>
 
@@ -194,7 +199,8 @@ export default function LandingEmpresa() {
               <div className="mt-8 inline-flex items-start gap-2.5 text-xs text-slate-500 max-w-xl">
                 <ShieldCheck size={18} className="text-emerald-500 shrink-0 mt-0.5" weight="duotone" />
                 <span>
-                  <strong className="text-slate-700 font-bold">Tu información es confidencial.</strong> {tenant.name} solo recibe métricas agregadas y anónimas del programa.
+                  <strong className="text-slate-700 font-bold">{t('landing.hero.confidentialBold')}</strong>{' '}
+                  {t('landing.hero.confidentialRest', { name: tenant.name })}
                 </span>
               </div>
 
@@ -211,9 +217,9 @@ export default function LandingEmpresa() {
                     {[...Array(5)].map((_, i) => (
                       <Star key={i} size={14} weight="fill" className="text-amber-400" />
                     ))}
-                    <span className="text-xs font-extrabold text-slate-800 ml-1">+100 registrados</span>
+                    <span className="text-xs font-extrabold text-slate-800 ml-1">{t('landing.hero.enrolledCount')}</span>
                   </div>
-                  <span className="text-[11px] text-slate-400 font-medium">Colaboradores de {tenant.name} en transición activa</span>
+                  <span className="text-[11px] text-slate-400 font-medium">{t('landing.hero.enrolledSub', { name: tenant.name })}</span>
                 </div>
               </div>
             </div>
@@ -231,24 +237,24 @@ export default function LandingEmpresa() {
                 {/* Card Header */}
                 <div className="relative mb-6">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 border border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">
-                    MÉTODO ELVIA
+                    {t('landing.methodCard.badge')}
                   </div>
-                  <h2 className="text-2xl font-black text-slate-900 leading-tight">Gestor de Carrera</h2>
-                  <p className="text-xs text-slate-400 font-semibold tracking-wide uppercase mt-0.5">De tu transición profesional</p>
+                  <h2 className="text-2xl font-black text-slate-900 leading-tight">{t('landing.methodCard.title')}</h2>
+                  <p className="text-xs text-slate-400 font-semibold tracking-wide uppercase mt-0.5">{t('landing.methodCard.subtitle')}</p>
                   <p className="text-xs text-slate-500 mt-3 leading-relaxed">
-                    Un Gestor de Carrera es quien <strong className="text-slate-800 font-bold">planifica, ejecuta y controla</strong> su transición laboral. Aplicado a tu carrera, <strong className="text-slate-800 font-bold">TÚ lideras el proceso</strong>.
+                    {t('landing.methodCard.descStart')}<strong className="text-slate-800 font-bold">{t('landing.methodCard.descBold1')}</strong>{t('landing.methodCard.descMid')}<strong className="text-slate-800 font-bold">{t('landing.methodCard.descBold2')}</strong>{t('landing.methodCard.descEnd')}
                   </p>
                 </div>
 
                 {/* 6-Capabilities Grid */}
                 <div className="grid grid-cols-2 gap-3 mb-6 relative">
                   {[
-                    { title: 'Autodescubrimiento', desc: 'Conoce quién eres', icon: MagnifyingGlass },
-                    { title: 'Fortalezas', desc: 'Sabe en qué eres bueno', icon: ShieldCheck },
-                    { title: 'Oferta de valor', desc: 'Descubre tu propuesta', icon: Target },
-                    { title: 'Herramientas', desc: 'Recursos optimizados', icon: Lightning },
-                    { title: 'Seguimiento', desc: 'Control y visibilidad', icon: ChartBar },
-                    { title: 'Tranquilidad', desc: 'Te guía en el proceso', icon: HeartStraight },
+                    { title: t('landing.methodCard.capabilities.selfDiscoveryTitle'), desc: t('landing.methodCard.capabilities.selfDiscoveryDesc'), icon: MagnifyingGlass },
+                    { title: t('landing.methodCard.capabilities.strengthsTitle'),     desc: t('landing.methodCard.capabilities.strengthsDesc'),     icon: ShieldCheck },
+                    { title: t('landing.methodCard.capabilities.valuePropTitle'),     desc: t('landing.methodCard.capabilities.valuePropDesc'),     icon: Target },
+                    { title: t('landing.methodCard.capabilities.toolsTitle'),         desc: t('landing.methodCard.capabilities.toolsDesc'),         icon: Lightning },
+                    { title: t('landing.methodCard.capabilities.trackingTitle'),      desc: t('landing.methodCard.capabilities.trackingDesc'),      icon: ChartBar },
+                    { title: t('landing.methodCard.capabilities.peaceTitle'),         desc: t('landing.methodCard.capabilities.peaceDesc'),         icon: HeartStraight },
                   ].map((c, i) => {
                     const Icon = c.icon
                     return (
@@ -269,7 +275,7 @@ export default function LandingEmpresa() {
                   className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl text-white font-bold text-sm shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5 active:scale-95 shrink-0"
                   style={{ background: primary, boxShadow: `0 8px 24px -6px ${primary}60` }}
                 >
-                  Activar mi cuenta
+                  {t('landing.methodCard.cta')}
                   <ArrowRight size={14} weight="bold" />
                 </button>
               </div>
@@ -289,7 +295,7 @@ export default function LandingEmpresa() {
               {tenant.welcome_message}
             </p>
             <div className="mt-6 text-xs font-bold uppercase tracking-widest text-gray-400">
-              {isCorporate ? 'Mensaje del área de Personas' : isUniversity ? 'Mensaje de Empleabilidad' : 'Mensaje del programa'} · {tenant.name}
+              {isCorporate ? t('landing.welcomeMessage.corporate') : isUniversity ? t('landing.welcomeMessage.university') : t('landing.welcomeMessage.default')} · {tenant.name}
             </div>
           </div>
         </section>
@@ -305,13 +311,13 @@ export default function LandingEmpresa() {
               className="inline-block text-[10px] font-bold uppercase tracking-widest mb-3"
               style={{ color: primary }}
             >
-              Tu kit completo de transición
+              {t('landing.featuresSection.eyebrow')}
             </div>
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 leading-tight mb-3">
-              {features.length} herramientas, un solo programa.
+              {t('landing.featuresSection.heading', { count: features.length })}
             </h2>
             <p className="text-base text-gray-500 leading-relaxed">
-              Desde tu primer CV hasta firmar tu próxima oferta, todo el camino acompañado por mentores humanos e inteligencia artificial.
+              {t('landing.featuresSection.subheading')}
             </p>
           </div>
 
@@ -342,17 +348,17 @@ export default function LandingEmpresa() {
         <div className="max-w-5xl mx-auto px-6 lg:px-10 py-20">
           <div className="text-center mb-12">
             <ShieldCheck size={40} weight="duotone" className="mx-auto mb-4 text-emerald-500" />
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">Tu información, tu decisión</h2>
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">{t('landing.confidentiality.title')}</h2>
             <p className="text-base text-gray-500 max-w-2xl mx-auto leading-relaxed">
-              Diseñado con compliance enterprise. {tenant.name} financia tu programa, pero nunca accede a tu CV, conversaciones, ni postulaciones individuales.
+              {t('landing.confidentiality.subtitle', { name: tenant.name })}
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-5">
             {[
-              { icon: Lock,    title: 'Confidencialidad total',     desc: 'Tu CV, conversaciones y postulaciones jamás se comparten individualmente con la empresa.' },
-              { icon: Files,   title: 'Métricas agregadas únicamente', desc: 'Solo reportes anónimos a nivel cohorte: % completitud, NPS, herramientas más usadas.' },
-              { icon: UserCircle, title: 'Tus datos te pertenecen',   desc: 'Puedes exportar o eliminar tu información cuando quieras, sin pedir permiso.' },
+              { icon: Lock,       title: t('landing.confidentiality.pillars.totalTitle'),      desc: t('landing.confidentiality.pillars.totalDesc') },
+              { icon: Files,      title: t('landing.confidentiality.pillars.aggregatedTitle'), desc: t('landing.confidentiality.pillars.aggregatedDesc') },
+              { icon: UserCircle, title: t('landing.confidentiality.pillars.ownershipTitle'),  desc: t('landing.confidentiality.pillars.ownershipDesc') },
             ].map((p, i) => (
               <div key={i} className="bg-white p-6 rounded-2xl border border-gray-100">
                 <p.icon size={22} weight="duotone" className="text-gray-700 mb-3" />
@@ -370,17 +376,17 @@ export default function LandingEmpresa() {
       <section className="py-20 md:py-28">
         <div className="max-w-3xl mx-auto px-6 text-center">
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 leading-tight mb-4">
-            Tu próximo paso empieza hoy.
+            {t('landing.finalCta.title')}
           </h2>
           <p className="text-base text-gray-500 mb-8">
-            Activa tu cuenta del programa {tenant.name} × ELVIA y empieza a construir tu próxima oportunidad profesional.
+            {t('landing.finalCta.subtitle', { name: tenant.name })}
           </p>
           <button
             onClick={() => navigate(`/${sectorPath}/${slug}/activar`)}
             className="inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl text-white font-semibold text-sm shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5"
             style={{ background: primary, boxShadow: `0 10px 30px -10px ${primary}80` }}
           >
-            Activar mi cuenta
+            {t('landing.finalCta.button')}
             <ArrowRight size={16} weight="bold" />
           </button>
         </div>
@@ -393,11 +399,11 @@ export default function LandingEmpresa() {
         <div className="max-w-7xl mx-auto px-6 lg:px-10 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3 text-xs text-gray-400">
             {showProgramBadge && programBadgeText && <><span>{programBadgeText}</span><span>·</span></>}
-            <span>operado por ELVIA</span>
+            <span>{t('landing.footer.operatedBy')}</span>
           </div>
           <div className="flex items-center gap-5 text-xs text-gray-400">
-            <a href="/privacidad" className="hover:text-gray-600">Privacidad</a>
-            <a href="/cookies" className="hover:text-gray-600">Cookies</a>
+            <a href="/privacidad" className="hover:text-gray-600">{t('landing.footer.privacy')}</a>
+            <a href="/cookies" className="hover:text-gray-600">{t('landing.footer.cookies')}</a>
             <a href={`mailto:${tenant.support_email || 'soporte@elvia.lat'}`} className="hover:text-gray-600">
               {tenant.support_email || 'soporte@elvia.lat'}
             </a>

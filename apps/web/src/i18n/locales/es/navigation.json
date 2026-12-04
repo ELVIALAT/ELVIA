@@ -1,0 +1,209 @@
+{
+  "sidebar": {
+    "closeMenu": "Cerrar menú",
+    "mainNavAria": "Navegación principal",
+    "onboardingBanner": {
+      "title": "Configurando tu perfil",
+      "desc": "Completa tu Proyecto Laboral para desbloquear todas las funciones"
+    },
+    "featureLockedBanner": {
+      "title": "Desbloquea las herramientas",
+      "desc": "Completa tu Autoconocimiento al 100% para habilitar toda la suite."
+    },
+    "featureLockedTooltip": "Completa el Gerente de Búsqueda al 100% para desbloquear esta función",
+    "selfDiscovery": {
+      "title": "Autoconocimiento",
+      "startBadge": "Inicio",
+      "stepSubtitle": "Paso 1 · Tu punto de partida",
+      "tooltipTitle": "Tu punto de partida en ELVIA",
+      "tooltipDesc": "Todo inicia aquí: define tu propósito, fortalezas, finanzas personales y plan semanal. Al completarlo al 100% desbloqueas toda tu metodología."
+    },
+    "shortcuts": {
+      "dashboard": "Dashboard",
+      "wellbeing": "Bienestar",
+      "finances": "Finanzas Personales",
+      "financesTooltip": "Completa Finanzas Personales dentro de Autoconocimiento para activar tu control mensual",
+      "entrepreneurship": "Emprendimiento",
+      "newBadge": "Nuevo"
+    },
+    "groups": {
+      "preparacion": {
+        "label": "Preparación & IA",
+        "items": {
+          "linkedinPro": "LinkedIn® Pro",
+          "cvVsJob": "CV vs Vacante",
+          "interviewPrep": "Prepara tu Entrevista",
+          "myDocuments": "Mis documentos"
+        }
+      },
+      "busqueda": {
+        "label": "Búsqueda & Seguimiento",
+        "items": {
+          "searchJobs": "Buscar Vacantes",
+          "myJobs": "Mis Vacantes",
+          "pipeline": "Pipeline",
+          "myMetrics": "Mis Métricas"
+        }
+      },
+      "acompanamiento": {
+        "label": "Acompañamiento & Ayuda",
+        "items": {
+          "expertMentor": "Mentor Experto",
+          "library": "Biblioteca",
+          "userGuide": "Manual de uso"
+        }
+      }
+    },
+    "adminPanel": "Admin Panel",
+    "signIn": "Iniciar sesión"
+  },
+  "onboarding": {
+    "statusLabel": "Onboarding",
+    "badge": "Tu punto de partida",
+    "headlineLine1": "Este es el inicio de tu proceso",
+    "headlineLine2Prefix": "de",
+    "headlineHighlight": "autodescubrimiento profesional",
+    "p1Start": "El tiempo que te tomes ",
+    "p1Bold1": "no importa",
+    "p1Mid": " — lo que importa es conocerte. Por muy trivial que parezca una pregunta, todo nos sirve para sacar el mayor potencial de ELVIA y acompañarte durante todo el proceso. Sean 5, 15 o 45 minutos, lo que realmente importa es que el tiempo que le dediques ",
+    "p1Bold2": "sea el de mayor valor posible",
+    "p1End": ".",
+    "p2Start": "Este momento es ",
+    "p2Bold": "único, y es tuyo",
+    "p2End": ". Es el momento de entender para lo que eres increíble, lo que no, y enfocarte en lo que realmente quieres para tu próxima etapa laboral, profesional y personal.",
+    "p3": "En caso de que lo inicies y debas interrumpir, no te preocupes — quedará guardado en tu sección de Gerente de Búsqueda.",
+    "recsTitle": "Te recomendamos estar con…",
+    "recs": {
+      "quietPlace": "Un lugar tranquilo y sin interrupciones",
+      "relaxingMusic": "Música relajante de fondo",
+      "workHistory": "Tu información laboral disponible",
+      "readyMindset": "Toda la actitud de quien está listo para el cambio"
+    },
+    "cta": "Comenzar mi proceso",
+    "autoSaved": "Guardado automáticamente — puedes retomar donde lo dejaste en cualquier momento"
+  },
+  "landing": {
+    "pageTitle": "{{name}} × ELVIA — Programa de transición profesional",
+    "notFound": {
+      "title": "Programa no disponible",
+      "descBefore": "No encontramos un programa activo con el identificador ",
+      "descAfter": ". Verifica el enlace que te compartieron o contacta a tu área de Recursos Humanos.",
+      "cta": "Ir al inicio"
+    },
+    "defaults": {
+      "heroTitle": "Tu próximo capítulo profesional",
+      "heroSubtitle": "Programa de transición y desarrollo de carrera para colaboradores de {{name}}, operado por ELVIA."
+    },
+    "header": {
+      "operatedBy": "operado por",
+      "hrTitle": "Acceso para gestores del programa",
+      "hrAccess": "Acceso HR",
+      "signIn": "Iniciar sesión",
+      "activate": "Activar mi cuenta"
+    },
+    "hero": {
+      "exclusiveBadge": "Programa exclusivo · {{name}}",
+      "activate": "Activar mi cuenta",
+      "hasAccount": "Ya tengo cuenta",
+      "confidentialBold": "Tu información es confidencial.",
+      "confidentialRest": "{{name}} solo recibe métricas agregadas y anónimas del programa.",
+      "enrolledCount": "+100 registrados",
+      "enrolledSub": "Colaboradores de {{name}} en transición activa"
+    },
+    "methodCard": {
+      "badge": "MÉTODO ELVIA",
+      "title": "Gestor de Carrera",
+      "subtitle": "De tu transición profesional",
+      "descStart": "Un Gestor de Carrera es quien ",
+      "descBold1": "planifica, ejecuta y controla",
+      "descMid": " su transición laboral. Aplicado a tu carrera, ",
+      "descBold2": "TÚ lideras el proceso",
+      "descEnd": ".",
+      "capabilities": {
+        "selfDiscoveryTitle": "Autodescubrimiento",
+        "selfDiscoveryDesc": "Conoce quién eres",
+        "strengthsTitle": "Fortalezas",
+        "strengthsDesc": "Sabe en qué eres bueno",
+        "valuePropTitle": "Oferta de valor",
+        "valuePropDesc": "Descubre tu propuesta",
+        "toolsTitle": "Herramientas",
+        "toolsDesc": "Recursos optimizados",
+        "trackingTitle": "Seguimiento",
+        "trackingDesc": "Control y visibilidad",
+        "peaceTitle": "Tranquilidad",
+        "peaceDesc": "Te guía en el proceso"
+      },
+      "cta": "Activar mi cuenta"
+    },
+    "welcomeMessage": {
+      "corporate": "Mensaje del área de Personas",
+      "university": "Mensaje de Empleabilidad",
+      "default": "Mensaje del programa"
+    },
+    "featuresSection": {
+      "eyebrow": "Tu kit completo de transición",
+      "heading": "{{count}} herramientas, un solo programa.",
+      "subheading": "Desde tu primer CV hasta firmar tu próxima oferta, todo el camino acompañado por mentores humanos e inteligencia artificial.",
+      "items": {
+        "cv_optimizer": {
+          "title": "CV de clase mundial",
+          "desc": "Plantillas Harvard y optimización ATS asistida por IA."
+        },
+        "cv_match": {
+          "title": "CV vs Vacante",
+          "desc": "Match instantáneo con score por dimensión y keywords clave."
+        },
+        "jobs": {
+          "title": "Vacantes compatibles",
+          "desc": "Buscador integrado con miles de empleos relevantes."
+        },
+        "pipeline": {
+          "title": "Pipeline de búsqueda",
+          "desc": "Organiza postulaciones, etapas, contactos y seguimientos."
+        },
+        "interview": {
+          "title": "Simulador de entrevista",
+          "desc": "Practica con preguntas reales y obtén feedback IA."
+        },
+        "linkedin": {
+          "title": "LinkedIn® Pro",
+          "desc": "Análisis y mejoras concretas para tu perfil profesional."
+        },
+        "library": {
+          "title": "Biblioteca",
+          "desc": "Guías, tips y cartas de presentación listas para usar."
+        },
+        "wellbeing": {
+          "title": "Bienestar",
+          "desc": "Acompañamiento emocional durante la transición."
+        },
+        "metrics": {
+          "title": "Mis Métricas",
+          "desc": "Visualiza tu progreso, conversión y tendencias semanales."
+        }
+      }
+    },
+    "confidentiality": {
+      "title": "Tu información, tu decisión",
+      "subtitle": "Diseñado con compliance enterprise. {{name}} financia tu programa, pero nunca accede a tu CV, conversaciones, ni postulaciones individuales.",
+      "pillars": {
+        "totalTitle": "Confidencialidad total",
+        "totalDesc": "Tu CV, conversaciones y postulaciones jamás se comparten individualmente con la empresa.",
+        "aggregatedTitle": "Métricas agregadas únicamente",
+        "aggregatedDesc": "Solo reportes anónimos a nivel cohorte: % completitud, NPS, herramientas más usadas.",
+        "ownershipTitle": "Tus datos te pertenecen",
+        "ownershipDesc": "Puedes exportar o eliminar tu información cuando quieras, sin pedir permiso."
+      }
+    },
+    "finalCta": {
+      "title": "Tu próximo paso empieza hoy.",
+      "subtitle": "Activa tu cuenta del programa {{name}} × ELVIA y empieza a construir tu próxima oportunidad profesional.",
+      "button": "Activar mi cuenta"
+    },
+    "footer": {
+      "operatedBy": "operado por ELVIA",
+      "privacy": "Privacidad",
+      "cookies": "Cookies"
+    }
+  }
+}

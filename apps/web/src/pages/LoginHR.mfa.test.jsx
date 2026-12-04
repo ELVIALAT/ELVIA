@@ -2,6 +2,7 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import i18n from '../i18n'
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -51,7 +52,10 @@ const renderPage = () => render(
   </MemoryRouter>,
 )
 
-afterEach(() => cleanup())
+afterEach(async () => {
+  cleanup()
+  await i18n.changeLanguage('es')
+})
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -118,5 +122,19 @@ describe('LoginHR — 2FA con correo o app autenticadora', () => {
     mocks.getEmailMfaStatus.mockResolvedValue({ enabled: true, verified: true })
     renderPage()
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/empresa-admin', { replace: true }))
+  })
+
+  test('cambia el idioma a EN con LanguageSwitch y actualiza textos de acceso y 2FA', async () => {
+    mocks.getEmailMfaStatus.mockResolvedValue({ enabled: true, verified: false })
+    renderPage()
+    expect(await screen.findByText('Recibir un código por correo')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+
+    expect(await screen.findByText('Receive a code by email')).toBeTruthy()
+    expect(screen.getByText('Authenticator app')).toBeTruthy()
+    expect(screen.getByText('HR Panel')).toBeTruthy()
+    expect(screen.getByText('I am a participant →')).toBeTruthy()
+    expect(screen.getByText('Program operations')).toBeTruthy()
   })
 })

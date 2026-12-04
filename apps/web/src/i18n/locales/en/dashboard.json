@@ -1,0 +1,106 @@
+{
+  "header": {
+    "defaultName": "Executive",
+    "defaultInitials": "EX",
+    "greetingMorning": "Good morning",
+    "greetingAfternoon": "Good afternoon",
+    "greetingEvening": "Good evening",
+    "ecosystemPrefix": "Career Ecosystem · {{plan}}",
+    "corporatePlan": "{{name}} Corporate",
+    "proPlan": "ELVIA Pro",
+    "notificationsTitle": "Executive Suggestions",
+    "notificationsBadge": "Focus"
+  },
+  "notifications": {
+    "incompleteTitle": "Self-Discovery incomplete",
+    "incompleteDesc": "Complete your strategic pillars to enable all downloads.",
+    "createCvTitle": "Create your Initial CV",
+    "createCvDesc": "Build your CV to the premium Harvard standard, guided step by step by ELVIA.",
+    "b2bTitle": "Corporate ecosystem",
+    "b2bDesc": "Your {{company}} account is validated with executive access."
+  },
+  "selfDiscovery": {
+    "eyebrow": "Strategic Status",
+    "title": "Self-Discovery Status",
+    "subtitle": "This module consolidates your goal clarity and your unique value proposition in the market.",
+    "ctaStart": "Start",
+    "ctaEdit": "Edit Pillars",
+    "progressLabel": "Self-Discovery Progress",
+    "progressComplete": "🎉 Self-Discovery complete — You have structured your value proposition and are ready to apply with an executive strategy.",
+    "progressHigh": "Great progress on self-discovery. Review your pillars to unlock your infographic.",
+    "progressMid": "Good progress. Define your schedule blocks and skills to move forward.",
+    "progressLow": "Define your skills and aspirations to structure your strategic profile.",
+    "pillars": {
+      "profile": "My Profile",
+      "skills": "Competencies",
+      "valueProp": "My Value Proposition",
+      "schedule": "Weekly Schedule",
+      "expenses": "Expenses",
+      "cvOptimizer": "CV Optimizer"
+    }
+  },
+  "performance": {
+    "eyebrow": "Career Performance",
+    "title": "Average Match History",
+    "subtitle": "Your CV compatibility against your target market.",
+    "targetLabel": "Target 85%",
+    "simulatedLabel": "Simulated",
+    "avgMatchLabel": "Average Match",
+    "noAnalysis": "No analyses yet",
+    "footerLabel": "Compatibility frequency",
+    "measureMatchArrow": "Measure Match →",
+    "vsLastWeek": "vs {{pct}}% prev. week",
+    "firstAnalyses": "First analyses"
+  },
+  "activity": {
+    "open": "Open",
+    "cvsGenerated": "CVs Generated",
+    "noneGenerated": "None yet",
+    "harvardStandard": "Harvard standard",
+    "createCv": "Create my CV",
+    "cvsVsJob": "CVs vs Job",
+    "notMeasured": "Not measured",
+    "jobMatches": "job matches",
+    "measureMatch": "Measure Match"
+  },
+  "wellbeing": {
+    "eyebrow": "Emotional Support",
+    "title": "Job Search Wellbeing",
+    "subtitle": "Monitoring your mental health directly strengthens your confidence in interviews.",
+    "viewAll": "View Wellbeing",
+    "dailyMoodTitle": "Daily Mood",
+    "dailyCheckIn": "Daily check-in",
+    "today": "Today",
+    "moodTitle": "Mood: {{mood}}",
+    "noEntry": "No entry",
+    "weeklyRadarTitle": "Weekly Wellbeing Radar",
+    "rateWeek": "Rate my week",
+    "noRadarThisWeek": "You haven't logged your emotional radar for this week yet.",
+    "startWeeklyEval": "Start Weekly Check-in",
+    "footerTip": "💡 Keeping your emotional health balanced is proven to reduce interview anxiety.",
+    "emotions": {
+      "confiado": "Confident",
+      "motivado": "Motivated",
+      "tranquilo": "Calm",
+      "cansado": "Tired",
+      "ansioso": "Anxious",
+      "frustrado": "Frustrated",
+      "triste": "Sad"
+    },
+    "radarAxes": {
+      "energia": "Energy",
+      "confianza": "Confidence",
+      "enfoque": "Focus",
+      "ansiedad": "Anxiety",
+      "resiliencia": "Resilience"
+    }
+  },
+  "pipeline": {
+    "title": "Application Status",
+    "openFull": "Open Full Pipeline",
+    "active": "Active Applications",
+    "interviews": "In Interviews",
+    "offers": "Offers Received",
+    "closed": "Dismissed / Closed"
+  }
+}

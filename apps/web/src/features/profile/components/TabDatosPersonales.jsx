@@ -12,6 +12,8 @@ export default function TabDatosPersonales({
 }) {
   const { t } = useTranslation(['profile', 'common'])
   const { locale, setLocale, canUserOverride, tenantDefaultLocale, savingLocale } = useLocale()
+  const countriesDict = t('profile:catalogs.countries', { returnObjects: true, defaultValue: {} })
+  const countryLabel = (c) => (countriesDict && typeof countriesDict === 'object' && countriesDict[c]) || c
 
   const handleLanguageChange = async (e) => {
     const next = e.target.value
@@ -24,43 +26,43 @@ export default function TabDatosPersonales({
         <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-5">
           <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-2">
             <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
-              Datos Personales
+              {t('profile:personal.title')}
               <HelpBadge id="perfil.personal" />
             </h2>
           </div>
 
           {/* Nombre y apellidos */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-3">Nombre completo</h3>
+            <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('profile:personal.fullName')}</h3>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { key:'nombre1',   label:'Nombre 1 *',   placeholder:'Ana',       locked: bloqueado },
-                { key:'nombre2',   label:'Nombre 2',     placeholder:'María' },
-                { key:'apellido1', label:'Apellido 1 *', placeholder:'González',  locked: bloqueado },
-                { key:'apellido2', label:'Apellido 2',   placeholder:'Martínez' },
+                { key:'nombre1',   label: t('profile:personal.fields.nombre1'),   placeholder: t('profile:personal.placeholders.nombre1'),   locked: bloqueado },
+                { key:'nombre2',   label: t('profile:personal.fields.nombre2'),   placeholder: t('profile:personal.placeholders.nombre2') },
+                { key:'apellido1', label: t('profile:personal.fields.apellido1'), placeholder: t('profile:personal.placeholders.apellido1'), locked: bloqueado },
+                { key:'apellido2', label: t('profile:personal.fields.apellido2'), placeholder: t('profile:personal.placeholders.apellido2') },
               ].map(({ key, label, placeholder, locked }) => (
                 <div key={key}>
                   <label className="block text-xs text-gray-500 mb-1">{label}</label>
                   <input type="text" value={form[key]} onChange={set(key)} disabled={locked} placeholder={placeholder}
                     className={`w-full border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary ${locked ? 'bg-gray-50 text-gray-400 cursor-not-allowed border-gray-200' : 'border-gray-300'}`} />
-                  {locked && <p className="text-xs text-gray-400 mt-0.5">🔒 No modificable</p>}
+                  {locked && <p className="text-xs text-gray-400 mt-0.5">{t('profile:personal.lockedBadge')}</p>}
                 </div>
               ))}
             </div>
             {bloqueado && (
               <p className="text-xs text-amber-600 mt-2 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
-                Nombre y apellido principal no se pueden modificar — son la llave de validación de tu CV.
+                {t('profile:personal.lockedNotice')}
               </p>
             )}
           </div>
 
           {/* Teléfonos */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-3">Teléfonos</h3>
+            <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('profile:personal.phones')}</h3>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { indKey:'indicativo1', telKey:'telefono1', label:'Teléfono 1' },
-                { indKey:'indicativo2', telKey:'telefono2', label:'Teléfono 2' },
+                { indKey:'indicativo1', telKey:'telefono1', label: t('profile:personal.phone1') },
+                { indKey:'indicativo2', telKey:'telefono2', label: t('profile:personal.phone2') },
               ].map(({ indKey, telKey, label }) => (
                 <div key={telKey}>
                   <label className="block text-xs text-gray-500 mb-1">{label}</label>
@@ -69,7 +71,7 @@ export default function TabDatosPersonales({
                       className="border border-gray-300 rounded-lg px-1.5 py-2.5 text-xs bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary shrink-0 w-24">
                       {INDICATIVOS.map(i => <option key={i.code} value={i.ind}>{i.code} {i.ind}</option>)}
                     </select>
-                    <input type="tel" value={form[telKey]} onChange={set(telKey)} placeholder="55 1234 5678"
+                    <input type="tel" value={form[telKey]} onChange={set(telKey)} placeholder={t('profile:personal.phonePlaceholder')}
                       className="flex-1 border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
                   </div>
                 </div>
@@ -79,16 +81,16 @@ export default function TabDatosPersonales({
 
           {/* Emails */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-3">Correos electrónicos</h3>
+            <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('profile:personal.emails')}</h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Email principal</label>
+                <label className="block text-xs text-gray-500 mb-1">{t('profile:personal.primaryEmail')}</label>
                 <input type="email" value={user?.email || ''} disabled
                   className="w-full border border-gray-200 bg-gray-50 text-gray-400 rounded-lg px-3 py-2.5 text-sm cursor-not-allowed" />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Email secundario</label>
-                <input type="email" value={form.email_secundario} onChange={set('email_secundario')} placeholder="otro@email.com"
+                <label className="block text-xs text-gray-500 mb-1">{t('profile:personal.secondaryEmail')}</label>
+                <input type="email" value={form.email_secundario} onChange={set('email_secundario')} placeholder={t('profile:personal.secondaryEmailPlaceholder')}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
               </div>
             </div>
@@ -96,33 +98,33 @@ export default function TabDatosPersonales({
 
           {/* Ubicación */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-700 mb-3">Ubicación</h3>
+            <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('profile:personal.location')}</h3>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs text-gray-500 mb-1">País</label>
+                <label className="block text-xs text-gray-500 mb-1">{t('profile:personal.country')}</label>
                 <select value={form.pais} onChange={handlePaisChange}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
-                  <option value="">Selecciona</option>
-                  {PAISES_LATAM.map(p => <option key={p} value={p}>{p}</option>)}
+                  <option value="">{t('profile:personal.select')}</option>
+                  {PAISES_LATAM.map(p => <option key={p} value={p}>{countryLabel(p)}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Ciudad</label>
-                <input type="text" value={form.ciudad} onChange={set('ciudad')} placeholder="Ciudad de México"
+                <label className="block text-xs text-gray-500 mb-1">{t('profile:personal.city')}</label>
+                <input type="text" value={form.ciudad} onChange={set('ciudad')} placeholder={t('profile:personal.cityPlaceholder')}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Edad</label>
-                <input type="number" value={form.edad} onChange={set('edad')} placeholder="35" min="16" max="80"
+                <label className="block text-xs text-gray-500 mb-1">{t('profile:personal.age')}</label>
+                <input type="number" value={form.edad} onChange={set('edad')} placeholder={t('profile:personal.agePlaceholder')} min="16" max="80"
                   className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
               </div>
             </div>
             <div className="mt-3">
-              <label className="block text-xs text-gray-500 mb-1.5">Ciudades de búsqueda <span className="text-gray-400">(hasta 5)</span></label>
+              <label className="block text-xs text-gray-500 mb-1.5">{t('profile:personal.searchCities')} <span className="text-gray-400">{t('profile:personal.upTo5')}</span></label>
               <div className="flex gap-2">
                 <input type="text" value={ciudadInput} onChange={e => setCiudadInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), agregarCiudad())}
-                  placeholder="Guadalajara, Monterrey..."
+                  placeholder={t('profile:personal.searchCitiesPlaceholder')}
                   disabled={form.ciudades_busqueda.length >= 5}
                   className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:bg-gray-50" />
                 <button onClick={agregarCiudad} disabled={!ciudadInput.trim() || form.ciudades_busqueda.length >= 5}

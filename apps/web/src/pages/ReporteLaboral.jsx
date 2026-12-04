@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import { supabase } from '../services/authService'
 import { generarPdf } from '../utils/pdf'
 import { parseMonto, formatearMonto } from '../features/career-project/utils'
@@ -96,6 +97,7 @@ function SecTitle({ children, color = C.blue }) {
 }
 
 export default function ReporteLaboral() {
+  const { t, i18n } = useTranslation('career')
   const { id }    = useParams()
   const navigate  = useNavigate()
   const [data,    setData]        = useState(null)
@@ -103,6 +105,16 @@ export default function ReporteLaboral() {
   const [error,   setError]       = useState('')
   const [descargando, setDescargando] = useState(false)
   const reporteRef = useRef(null)
+
+  const skillItemMap = t('skills.items', { returnObjects: true, defaultValue: {} })
+  const cultureMap = t('offer.cultureOptions', { returnObjects: true, defaultValue: {} })
+  const eduMap = t('catalogs.educationLevels', { returnObjects: true, defaultValue: {} })
+  const langMap = t('catalogs.languages', { returnObjects: true, defaultValue: {} })
+  const cefrMap = t('catalogs.cefr', { returnObjects: true, defaultValue: {} })
+  const expMap = t('catalogs.experienceRanges', { returnObjects: true, defaultValue: {} })
+  const countriesMap = t('catalogs.countries', { returnObjects: true, defaultValue: {} })
+  const dayShortsMap = t('report.dayShorts', { returnObjects: true, defaultValue: {} })
+  const tr = (dict, k) => (dict && typeof dict === 'object' && dict[k]) || k
 
   useEffect(() => { cargarTodo() }, [id])
 
@@ -113,7 +125,7 @@ export default function ReporteLaboral() {
         .select('contenido, metadata')
         .eq('id', id)
         .single()
-      if (cvError || !row) throw new Error('No se encontró el reporte')
+      if (cvError || !row) throw new Error(t('report.notFound', 'No se encontró el reporte'))
       setData(JSON.parse(row.contenido))
     } catch (err) {
       setError(err.message)
@@ -125,9 +137,10 @@ export default function ReporteLaboral() {
   const handleDescargar = () => {
     if (!reporteRef.current || descargando) return
     setDescargando(true)
-    const nombre = (data?.nombreCandidato || 'Ejecutivo').replace(/\s+/g, '_')
+    const nombre = (data?.nombreCandidato || t('report.defaultName', 'Ejecutivo')).replace(/\s+/g, '_')
+    const prefix = t('report.pdfFilenamePrefix', 'Autoconocimiento')
     generarPdf(reporteRef.current, {
-      filename: `Autoconocimiento_${nombre}.pdf`,
+      filename: `${prefix}_${nombre}.pdf`,
       margin: 0,
       quality: 0.97,
       format: 'a4',
@@ -141,7 +154,7 @@ export default function ReporteLaboral() {
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: C.bg, fontFamily: FONT }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ width: 40, height: 40, borderRadius: '50%', border: `3px solid ${C.hairline}`, borderTopColor: C.blue, animation: 'spin 1s linear infinite', margin: '0 auto 12px' }} />
-        <p style={{ color: C.muted, fontSize: 13 }}>Cargando infografía…</p>
+        <p style={{ color: C.muted, fontSize: 13 }}>{t('report.loading', 'Cargando infografía…')}</p>
       </div>
     </div>
   )
@@ -160,15 +173,15 @@ export default function ReporteLaboral() {
   const recursos     = jsp.recursos         || {}
   const semana       = jsp.semana           || {}
 
-  const nombre       = data?.nombreCandidato || `${perfil.nombre1 || ''} ${perfil.apellido1 || ''}`.trim() || 'Ejecutivo'
+  const nombre       = data?.nombreCandidato || `${perfil.nombre1 || ''} ${perfil.apellido1 || ''}`.trim() || t('report.defaultName', 'Ejecutivo')
   const cargoFallback = [
     Array.isArray(perfil.niveles_cargo) ? perfil.niveles_cargo[0] : '',
     Array.isArray(perfil.areas) ? perfil.areas[0] : '',
   ].filter(Boolean).join(' · ')
-  const cargo        = String(perfil.cargo_objetivo || perfil.nombre_cargo || cargoFallback || data?.cargo || 'Profesional').trim()
+  const cargo        = String(perfil.cargo_objetivo || perfil.nombre_cargo || cargoFallback || data?.cargo || t('report.defaultRole', 'Profesional')).trim()
   const ciudad       = perfil.ciudad         || data?.ciudad   || ''
   const pais         = perfil.pais           || data?.pais     || ''
-  const ubicacion    = [ciudad, pais].filter(Boolean).join(', ')
+  const ubicacion    = [ciudad, pais ? tr(countriesMap, pais) : ''].filter(Boolean).join(', ')
 
   const hardSkills   = Array.isArray(auto.hard_skills) ? auto.hard_skills.filter(Boolean) : []
   const softSkills   = Array.isArray(auto.soft_skills) ? auto.soft_skills.filter(Boolean) : []
@@ -196,8 +209,9 @@ export default function ReporteLaboral() {
   const rawRecursos     = Array.isArray(recursos) ? recursos : (Array.isArray(recursos.recursos) ? recursos.recursos : [])
   const recursosActivos = rawRecursos.filter(r => !r.b2cOnly && r.tengo).slice(0, 8)
 
-  const expAnios     = String(perfil.anios_experiencia || perfil.experiencia_anios || data?.anios_experiencia || data?.experiencia_anios || '').trim()
-  const expUnit      = expAnios && !/año/i.test(expAnios) ? 'años' : ''
+  const expAniosRaw  = String(perfil.anios_experiencia || perfil.experiencia_anios || data?.anios_experiencia || data?.experiencia_anios || '').trim()
+  const expAnios     = expAniosRaw ? tr(expMap, expAniosRaw) : ''
+  const expUnit      = expAniosRaw && !/año|year/i.test(expAniosRaw) ? t('report.yearsUnit', 'años') : ''
 
   // Priorizar expectativa salarial mensual; fallback a salario_esperado / salario_monto
   const salarioRaw   = String(perfil.salario_esperado || data?.salario_esperado || '').trim()
@@ -216,7 +230,8 @@ export default function ReporteLaboral() {
     return (parts[0]?.[0] || 'E').toUpperCase()
   })()
 
-  const fecha = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' })
+  const dateLocale = i18n.language === 'en' ? 'en-US' : 'es-CO'
+  const fecha = new Date().toLocaleDateString(dateLocale, { day: '2-digit', month: 'long', year: 'numeric' })
 
   // ── Render ───────────────────────────────────────────────────────────────────
   return (
@@ -232,7 +247,7 @@ export default function ReporteLaboral() {
           onClick={() => navigate(-1)}
           style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.white, border: `1px solid ${C.hairline}`, borderRadius: 10, padding: '9px 18px', fontSize: 13, fontWeight: 600, color: C.muted, cursor: 'pointer', fontFamily: FONT }}
         >
-          <ArrowLeft size={15} weight="bold" /> Volver
+          <ArrowLeft size={15} weight="bold" /> {t('report.back', 'Volver')}
         </button>
         <button
           onClick={handleDescargar}
@@ -240,7 +255,7 @@ export default function ReporteLaboral() {
           style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.navy, color: C.white, border: 'none', borderRadius: 10, padding: '10px 24px', fontSize: 13, fontWeight: 700, cursor: descargando ? 'not-allowed' : 'pointer', opacity: descargando ? 0.6 : 1, fontFamily: FONT }}
         >
           <DownloadSimple size={17} weight="bold" />
-          {descargando ? 'Generando…' : 'Descargar PDF'}
+          {descargando ? t('report.generating', 'Generando…') : t('report.downloadPdf', 'Descargar PDF')}
         </button>
       </div>
 
@@ -281,7 +296,7 @@ export default function ReporteLaboral() {
             {/* Nombre y cargo */}
             <div>
               <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.22em', textTransform: 'uppercase', color: C.blue, marginBottom: 4 }}>
-                Resumen de Autoconocimiento
+                {t('report.headerEyebrow', 'Resumen de Autoconocimiento')}
               </div>
               <div style={{ fontSize: 26, fontWeight: 800, color: C.slate, letterSpacing: '-0.02em', lineHeight: 1.1, marginBottom: 4 }}>
                 {nombre}
@@ -309,7 +324,7 @@ export default function ReporteLaboral() {
             <div style={{ background: C.indigoSoft, borderBottom: `1px solid ${C.hairline}`, padding: '16px 36px', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
               <div style={{ fontSize: 42, fontWeight: 900, color: C.indigo, lineHeight: 0.8, marginTop: 2, flexShrink: 0 }}>&ldquo;</div>
               <div>
-                <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.2em', textTransform: 'uppercase', color: C.indigo, marginBottom: 5 }}>Mi oferta de valor</div>
+                <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.2em', textTransform: 'uppercase', color: C.indigo, marginBottom: 5 }}>{t('report.valuePropEyebrow', 'Mi oferta de valor')}</div>
                 <p style={{ fontSize: 13, lineHeight: 1.55, color: C.slate2, margin: 0, fontWeight: 500 }}>{ofertaValor}</p>
               </div>
             </div>
@@ -319,10 +334,10 @@ export default function ReporteLaboral() {
           {(expAnios || expectativaFmt || equipoPersonas || hardSkills.length > 0) && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', background: C.bg, borderBottom: `1px solid ${C.hairline}` }}>
               {[
-                { v: expAnios || '—', unit: expUnit, label: 'Experiencia', color: C.navy },
-                { v: expectativaFmt || '—', unit: expectativaFmt ? moneda : '', label: 'Expectativa salarial/mes', color: C.amber },
-                { v: equipoPersonas ? `+${equipoPersonas}` : hardSkills.length > 0 ? hardSkills.length : '—', unit: '', label: equipoPersonas ? 'Personas lideradas' : 'Hard Skills', color: C.emerald },
-                { v: empresas.length > 0 ? empresas.length : softSkills.length > 0 ? softSkills.length : '—', unit: '', label: empresas.length > 0 ? 'Empresas objetivo' : 'Power Skills', color: C.indigo },
+                { v: expAnios || '—', unit: expUnit, label: t('report.stats.experience', 'Experiencia'), color: C.navy },
+                { v: expectativaFmt || '—', unit: expectativaFmt ? moneda : '', label: t('report.stats.salaryExpectation', 'Expectativa salarial/mes'), color: C.amber },
+                { v: equipoPersonas ? `+${equipoPersonas}` : hardSkills.length > 0 ? hardSkills.length : '—', unit: '', label: equipoPersonas ? t('report.stats.peopleLed', 'Personas lideradas') : t('report.stats.hardSkills', 'Hard Skills'), color: C.emerald },
+                { v: empresas.length > 0 ? empresas.length : softSkills.length > 0 ? softSkills.length : '—', unit: '', label: empresas.length > 0 ? t('report.stats.targetCompanies', 'Empresas objetivo') : t('report.stats.powerSkills', 'Power Skills'), color: C.indigo },
               ].map((s, i) => (
                 <div key={i} style={{ padding: '12px 16px', borderRight: i < 3 ? `1px solid ${C.hairline}` : 'none' }}>
                   <div style={{ fontSize: String(s.v).length > 8 ? 20 : 24, fontWeight: 800, color: s.color, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
@@ -344,15 +359,15 @@ export default function ReporteLaboral() {
               {/* IKIGAI */}
               {(ikigaiData.ikigai_amas || ikigaiData.ikigai_bueno || ikigaiData.ikigai_necesita || ikigaiData.ikigai_pagar) && (
                 <div style={{ marginBottom: 20 }}>
-                  <SecTitle color={C.navy}>Propósito · Ikigai</SecTitle>
+                  <SecTitle color={C.navy}>{t('report.ikigaiSection', 'Propósito · Ikigai')}</SecTitle>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                     {IKIGAI_CONFIG.map((q) => (
                       <div key={q.key} style={{ background: q.bg, borderRadius: 8, padding: '10px 12px', borderLeft: `3px solid ${q.color}` }}>
                         <div style={{ fontSize: 10, fontWeight: 700, color: q.color, marginBottom: 3 }}>
-                          {q.icon} {q.label}
+                          {q.icon} {t(`report.ikigaiLabels.${q.key}`, q.label)}
                         </div>
                         <p style={{ fontSize: 11, color: C.slate2, margin: 0, lineHeight: 1.45 }}>
-                          {ikigaiData[q.key] || <span style={{ color: C.muted2, fontStyle: 'italic' }}>Sin completar</span>}
+                          {ikigaiData[q.key] || <span style={{ color: C.muted2, fontStyle: 'italic' }}>{t('report.ikigaiIncomplete', 'Sin completar')}</span>}
                         </p>
                       </div>
                     ))}
@@ -363,7 +378,7 @@ export default function ReporteLaboral() {
               {/* HARD SKILLS */}
               {hardSkills.length > 0 && (
                 <div style={{ marginBottom: 18 }}>
-                  <SecTitle color={C.blue}>Hard Skills</SecTitle>
+                  <SecTitle color={C.blue}>{t('report.hardSkillsSection', 'Hard Skills')}</SecTitle>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                     {hardSkills.map((s, i) => (
                       <span key={i} style={{
@@ -372,7 +387,7 @@ export default function ReporteLaboral() {
                         padding: '3px 10px', borderRadius: 20,
                         fontSize: 11, fontWeight: 600, lineHeight: 1.4,
                       }}>
-                        {s}
+                        {tr(skillItemMap, s)}
                       </span>
                     ))}
                   </div>
@@ -382,7 +397,7 @@ export default function ReporteLaboral() {
               {/* POWER SKILLS */}
               {softSkills.length > 0 && (
                 <div style={{ marginBottom: 18 }}>
-                  <SecTitle color={C.indigo}>Power Skills</SecTitle>
+                  <SecTitle color={C.indigo}>{t('report.powerSkillsSection', 'Power Skills')}</SecTitle>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                     {softSkills.map((s, i) => (
                       <span key={i} style={{
@@ -391,7 +406,7 @@ export default function ReporteLaboral() {
                         padding: '3px 10px', borderRadius: 20,
                         fontSize: 11, fontWeight: 600, lineHeight: 1.4,
                       }}>
-                        {s}
+                        {tr(skillItemMap, s)}
                       </span>
                     ))}
                   </div>
@@ -401,7 +416,7 @@ export default function ReporteLaboral() {
               {/* CULTURA */}
               {cultura.length > 0 && (
                 <div>
-                  <SecTitle color={C.emerald}>Cultura que busco</SecTitle>
+                  <SecTitle color={C.emerald}>{t('report.cultureSection', 'Cultura que busco')}</SecTitle>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                     {cultura.map((c, i) => {
                       const tc = CULTURA_COLORS[i % CULTURA_COLORS.length]
@@ -411,7 +426,7 @@ export default function ReporteLaboral() {
                           padding: '3px 10px', borderRadius: 20,
                           fontSize: 11, fontWeight: 600,
                         }}>
-                          # {c}
+                          # {tr(cultureMap, c)}
                         </span>
                       )
                     })}
@@ -426,7 +441,7 @@ export default function ReporteLaboral() {
               {/* EMPRESAS OBJETIVO */}
               {empresas.length > 0 && (
                 <div>
-                  <SecTitle color={C.navy}>Empresas objetivo</SecTitle>
+                  <SecTitle color={C.navy}>{t('report.targetCompaniesSection', 'Empresas objetivo')}</SecTitle>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {empresas.map((emp, i) => (
                       <div key={i} style={{
@@ -446,12 +461,12 @@ export default function ReporteLaboral() {
               {/* NIVEL EDUCATIVO */}
               {nivelEducativo && (
                 <div>
-                  <SecTitle color={C.navy}>Nivel educativo</SecTitle>
+                  <SecTitle color={C.navy}>{t('report.educationSection', 'Nivel educativo')}</SecTitle>
                   <div style={{
                     background: C.white, borderRadius: 8, padding: '8px 10px',
                     border: `1px solid ${C.hairline}`, fontSize: 12, fontWeight: 700, color: C.slate,
                   }}>
-                    {nivelEducativo}
+                    {tr(eduMap, nivelEducativo)}
                   </div>
                 </div>
               )}
@@ -459,7 +474,7 @@ export default function ReporteLaboral() {
               {/* IDIOMAS */}
               {idiomas.length > 0 && (
                 <div>
-                  <SecTitle color={C.navy}>Idiomas</SecTitle>
+                  <SecTitle color={C.navy}>{t('report.languagesSection', 'Idiomas')}</SecTitle>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {idiomas.map((idObj, i) => (
                       <div key={i} style={{
@@ -467,12 +482,12 @@ export default function ReporteLaboral() {
                         background: C.white, borderRadius: 8, padding: '6px 10px',
                         border: `1px solid ${C.hairline}`, fontSize: 11, color: C.slate,
                       }}>
-                        <span style={{ fontWeight: 600 }}>{idObj.idioma}</span>
+                        <span style={{ fontWeight: 600 }}>{tr(langMap, idObj.idioma)}</span>
                         {idObj.nivel && (
                           <span style={{
                             fontSize: 9, fontWeight: 800, color: C.indigo,
                             background: C.indigoSoft, padding: '2px 6px', borderRadius: 10,
-                          }}>{idObj.nivel}</span>
+                          }}>{tr(cefrMap, idObj.nivel)}</span>
                         )}
                       </div>
                     ))}
@@ -483,23 +498,26 @@ export default function ReporteLaboral() {
               {/* RITMO SEMANAL */}
               {totalBloques > 0 && (
                 <div>
-                  <SecTitle color={C.navy}>Ritmo semanal</SecTitle>
+                  <SecTitle color={C.navy}>{t('report.weeklyRhythmSection', 'Ritmo semanal')}</SecTitle>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3, marginBottom: 6 }}>
-                    {ritmoSemanal.map((day, di) => (
+                    {ritmoSemanal.map((day, di) => {
+                      const shortDisp = tr(dayShortsMap, day.short)
+                      return (
                       <div key={di} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <div style={{ textAlign: 'center', fontSize: 8, fontWeight: 700, color: C.muted2, letterSpacing: '0.05em', marginBottom: 1 }}>{day.short}</div>
-                        <div title={`${day.short} Mañana`} style={{ height: 16, borderRadius: 3, background: day.am ? C.blue : C.hairline }} />
-                        <div title={`${day.short} Tarde/Noche`} style={{ height: 16, borderRadius: 3, background: day.pm ? C.navy : C.hairline }} />
+                        <div style={{ textAlign: 'center', fontSize: 8, fontWeight: 700, color: C.muted2, letterSpacing: '0.05em', marginBottom: 1 }}>{shortDisp}</div>
+                        <div title={t('report.morningTitle', { day: shortDisp, defaultValue: `${shortDisp} Mañana` })} style={{ height: 16, borderRadius: 3, background: day.am ? C.blue : C.hairline }} />
+                        <div title={t('report.afternoonTitle', { day: shortDisp, defaultValue: `${shortDisp} Tarde/Noche` })} style={{ height: 16, borderRadius: 3, background: day.pm ? C.navy : C.hairline }} />
                       </div>
-                    ))}
+                      )
+                    })}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: C.muted2, marginBottom: 4 }}>
-                    <span>■ Mañana</span>
-                    <span>■ Tarde/Noche</span>
+                    <span>{t('report.morningLegend', '■ Mañana')}</span>
+                    <span>{t('report.afternoonLegend', '■ Tarde/Noche')}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: C.muted }}>
-                    <span><b style={{ color: C.slate, fontSize: 13 }}>{totalBloques}</b> bloques</span>
-                    <span><b style={{ color: C.slate, fontSize: 13 }}>{totalBloques * 2}h</b> / sem</span>
+                    <span><b style={{ color: C.slate, fontSize: 13 }}>{totalBloques}</b> {t('report.blocksLabel', 'bloques')}</span>
+                    <span><b style={{ color: C.slate, fontSize: 13 }}>{totalBloques * 2}h</b> {t('report.perWeekLabel', '/ sem')}</span>
                   </div>
                 </div>
               )}
@@ -507,7 +525,7 @@ export default function ReporteLaboral() {
               {/* RECURSOS ACTIVOS */}
               {recursosActivos.length > 0 && (
                 <div>
-                  <SecTitle color={C.navy}>Recursos activos</SecTitle>
+                  <SecTitle color={C.navy}>{t('report.activeResourcesSection', 'Recursos activos')}</SecTitle>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     {recursosActivos.map((r, i) => (
                       <div key={i} style={{
@@ -533,7 +551,11 @@ export default function ReporteLaboral() {
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           }}>
             <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', fontWeight: 500 }}>
-              Generado por <span style={{ color: C.blue, fontWeight: 700 }}>ELVIA®</span> · Ecosistema de Carrera
+              <Trans
+                i18nKey="career:report.footer"
+                defaults="Generado por <b>ELVIA</b> · Ecosistema de Carrera"
+                components={{ b: <span style={{ color: C.blue, fontWeight: 700 }} /> }}
+              />
             </div>
             <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)' }}>
               {fecha}

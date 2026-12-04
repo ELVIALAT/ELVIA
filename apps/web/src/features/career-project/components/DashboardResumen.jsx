@@ -1,11 +1,13 @@
 // features/career-project/components/DashboardResumen.jsx
 // Extraído verbatim desde pages/ProyectoLaboral.jsx (Fase 3, paso 3).
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { CalendarCheck, FileText, ArrowRight, FileMagnifyingGlass, Target, ChartLine, Briefcase, Lock, CheckFat, X } from '@phosphor-icons/react'
 import { calcularPorPilar } from '../../../utils/progresoLaboral'
 import { PILARES, COLORES, RECURSOS_DEFAULT } from '../constants'
 
 export default function DashboardResumen({ data, pct, onSelect, perfil, activePilar }) {
+  const { t } = useTranslation('career')
   const porPilar = calcularPorPilar(data, perfil)
   const bloques = (data&&data.semana&&data.semana.bloques) ? data.semana.bloques : {}
   const horas = Object.values(bloques).filter(Boolean).length * 2
@@ -14,17 +16,24 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
   const auto = (data&&data.autoconocimiento) ? data.autoconocimiento : {}
   const cvGenerado = data && data.optimizer && data.optimizer.cv_generado
 
-  const CORE_IDS = ['perfil','autoconocimiento','recursos','semana','oferta','documentos']
   const isUnlocked = pct >= 100
 
-  const statusLabel = pct===100?'Estratega Completo':pct>=80?'Muy avanzado':pct>=50?'En progreso':pct>0?'Iniciado':'Sin inicio'
+  const statusLabel = pct===100
+    ? t('dashboard.status.complete', 'Estratega Completo')
+    : pct>=80
+      ? t('dashboard.status.veryAdvanced', 'Muy avanzado')
+      : pct>=50
+        ? t('dashboard.status.inProgress', 'En progreso')
+        : pct>0
+          ? t('dashboard.status.started', 'Iniciado')
+          : t('dashboard.status.notStarted', 'Sin inicio')
   const statusColor = pct===100?'text-emerald-600 bg-emerald-50 border-emerald-200':pct>=50?'text-amber-600 bg-amber-50 border-amber-200':'text-violet-600 bg-violet-50 border-violet-200'
 
   const kpis = [
-    { label:'Horas / sem',   value: horas>0?horas+'h':'—',                              icon:CalendarCheck, color:'text-teal-500',  bg:'bg-teal-50'   },
-    { label:'CV Inicial',    value: cvGenerado ? '✓ Generado' : 'Pendiente',            icon:FileMagnifyingGlass, color:'text-amber-500', bg:'bg-amber-50'  },
-    { label:'Costo mensual', value: costoTotal>0?'$'+costoTotal.toLocaleString():'—',   icon:Briefcase,     color:'text-blue-500',  bg:'bg-blue-50'   },
-    { label:'Industrias',    value: Array.isArray(auto.industrias)&&auto.industrias.length>0?auto.industrias[0]:'—', icon:Target, color:'text-violet-500', bg:'bg-violet-50', small:true },
+    { key:'hours',      label: t('dashboard.kpis.hoursPerWeek', 'Horas / sem'),   value: horas>0?horas+'h':'—',                              icon:CalendarCheck, color:'text-teal-500',  bg:'bg-teal-50'   },
+    { key:'cv',         label: t('dashboard.kpis.initialCv', 'CV Inicial'),       value: cvGenerado ? t('dashboard.kpis.cvGenerated', '✓ Generado') : t('dashboard.kpis.cvPending', 'Pendiente'), icon:FileMagnifyingGlass, color:'text-amber-500', bg:'bg-amber-50'  },
+    { key:'cost',       label: t('dashboard.kpis.monthlyCost', 'Costo mensual'),  value: costoTotal>0?'$'+costoTotal.toLocaleString():'—',   icon:Briefcase,     color:'text-blue-500',  bg:'bg-blue-50'   },
+    { key:'industries', label: t('dashboard.kpis.industries', 'Industrias'),      value: Array.isArray(auto.industrias)&&auto.industrias.length>0?auto.industrias[0]:'—', icon:Target, color:'text-violet-500', bg:'bg-violet-50', small:true },
   ]
 
   return (
@@ -37,8 +46,8 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
             <ChartLine size={16} weight="duotone" className="text-violet-600" />
           </div>
           <div>
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">Mi Proyecto Laboral</p>
-            <p className="text-sm font-bold text-slate-800 leading-tight">Resumen de avance</p>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">{t('dashboard.eyebrow', 'Mi Proyecto Laboral')}</p>
+            <p className="text-sm font-bold text-slate-800 leading-tight">{t('dashboard.title', 'Resumen de avance')}</p>
           </div>
         </div>
         <span className={'text-[11px] font-bold px-3 py-1 rounded-full border ' + statusColor}>{statusLabel}</span>
@@ -60,7 +69,7 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-base font-black text-slate-800 leading-none">{pct}%</span>
-              <span className="text-[8px] font-semibold text-slate-400 uppercase tracking-wide">total</span>
+              <span className="text-[8px] font-semibold text-slate-400 uppercase tracking-wide">{t('dashboard.total', 'total')}</span>
             </div>
           </div>
 
@@ -72,7 +81,7 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
             {kpis.map(function(k){
               const Icon = k.icon
               return (
-                <div key={k.label} className="flex items-center gap-2.5 min-w-0">
+                <div key={k.key} className="flex items-center gap-2.5 min-w-0">
                   <div className={'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ' + k.bg}>
                     <Icon size={14} weight="duotone" className={k.color}/>
                   </div>
@@ -90,13 +99,13 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
         {isUnlocked && (
           <div className="mt-4 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
             <CheckFat size={16} weight="fill" className="text-emerald-600 shrink-0"/>
-            <p className="text-xs font-bold text-emerald-700">Perfil al 100% — tu CV tendrá la máxima calidad. Genera tu CV Inicial cuando estés listo.</p>
+            <p className="text-xs font-bold text-emerald-700">{t('dashboard.qualityComplete', 'Perfil al 100% — tu CV tendrá la máxima calidad. Genera tu CV Inicial cuando estés listo.')}</p>
           </div>
         )}
         {!isUnlocked && (
           <div className="mt-4">
             <div className="flex justify-between items-center mb-1.5">
-              <p className="text-[10px] font-semibold text-slate-400">Calidad de tu perfil para el CV — tómate tu tiempo</p>
+              <p className="text-[10px] font-semibold text-slate-400">{t('dashboard.qualityHint', 'Calidad de tu perfil para el CV — tómate tu tiempo')}</p>
               <p className="text-[10px] font-bold text-violet-600">{pct}%</p>
             </div>
             <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -109,24 +118,26 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
 
       {/* ── Pilares grid 3x2 ── */}
       <div className="px-6 py-5">
-        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-4">6 Pilares del proyecto</p>
+        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-4">{t('dashboard.pillarsTitle', '6 Pilares del proyecto')}</p>
         <div className="grid grid-cols-3 gap-3">
           {PILARES.map(function(p) {
             const pp = porPilar[p.id] || 0
             const c  = COLORES[p.color]
             const Icon = p.icon
             const isActive = activePilar === p.id
+            const pLabel = t(`pillars.${p.id}.label`, p.label)
 
             const pilarIndex = PILARES.findIndex(function(pl){ return pl.id === p.id })
             const prevPilar  = pilarIndex > 0 ? PILARES[pilarIndex - 1] : null
+            const prevLabel  = prevPilar ? t(`pillars.${prevPilar.id}.label`, prevPilar.label) : ''
             const prevPct    = prevPilar ? (porPilar[prevPilar.id] || 0) : 100
             const isLocked   = pilarIndex > 0 && prevPct < 100 && pp === 0
 
             const tooltipMsg = isLocked
-              ? ('Completa ' + prevPilar.label + ' primero (' + prevPct + '% completado)')
+              ? t('dashboard.tooltipLocked', { label: prevLabel, pct: prevPct, defaultValue: `Completa ${prevLabel} primero (${prevPct}% completado)` })
               : p.id==='documentos'
-                ? (pp===100 ? '¡CV Inicial generado!' : 'Genera tu CV cuando estés listo — cuanto más completo tu perfil, mejor resultado')
-                : (pp===100 ? '¡Sección completa!' : 'Te falta '+(100-pp)+'% para terminar')
+                ? (pp===100 ? t('dashboard.tooltipDocsDone', '¡CV Inicial generado!') : t('dashboard.tooltipDocsPending', 'Genera tu CV cuando estés listo — cuanto más completo tu perfil, mejor resultado'))
+                : (pp===100 ? t('dashboard.tooltipPilarDone', '¡Sección completa!') : t('dashboard.tooltipPilarPending', { pct: 100 - pp, defaultValue: `Te falta ${100 - pp}% para terminar` }))
 
             return (
               <button key={p.id} onClick={function(){ if(!isLocked) onSelect(p.id) }}
@@ -148,7 +159,7 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
                 {/* Badge ★ Oferta de Valor */}
                 {p.id==='oferta' && !isLocked && (
                   <div className="absolute -top-2 left-1/2 -translate-x-1/2 z-10">
-                    <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-sm whitespace-nowrap">★ Clave para tu CV</span>
+                    <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-sm whitespace-nowrap">{t('dashboard.keyForCvBadge', '★ Clave para tu CV')}</span>
                   </div>
                 )}
 
@@ -167,7 +178,7 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
 
                 {/* Label */}
                 <p className={'text-[11px] font-bold leading-tight ' + (isLocked ? 'text-slate-400' : 'text-slate-700')} style={{wordBreak:'break-word'}}>
-                  {p.label}
+                  {pLabel}
                 </p>
 
                 {/* Barra de progreso */}
@@ -189,19 +200,19 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
             >
               <div className="flex items-center gap-2.5">
                 <FileText size={16} weight="duotone" className="shrink-0"/>
-                <span className="text-xs font-black tracking-wide">Mis Documentos</span>
-                <span className="text-[10px] font-medium opacity-80 hidden sm:inline">· Tu CV Inicial y materiales de candidatura</span>
+                <span className="text-xs font-black tracking-wide">{t('dashboard.myDocs', 'Mis Documentos')}</span>
+                <span className="text-[10px] font-medium opacity-80 hidden sm:inline">{t('dashboard.myDocsUnlockedSub', '· Tu CV Inicial y materiales de candidatura')}</span>
               </div>
               <ArrowRight size={14} className="group-hover/docs:translate-x-1 transition-transform shrink-0"/>
             </Link>
           ) : (
             <div className="flex items-center justify-between w-full px-5 py-3 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-200"
-              title="Completa tu perfil al 100% para acceder a Mis Documentos"
+              title={t('dashboard.myDocsLockedTitle', 'Completa tu perfil al 100% para acceder a Mis Documentos')}
             >
               <div className="flex items-center gap-2.5">
                 <FileText size={16} className="text-slate-300 shrink-0"/>
-                <span className="text-xs font-bold text-slate-400 tracking-wide">Mis Documentos</span>
-                <span className="text-[10px] text-slate-300 hidden sm:inline">· Disponible cuando tu perfil esté al 100%</span>
+                <span className="text-xs font-bold text-slate-400 tracking-wide">{t('dashboard.myDocs', 'Mis Documentos')}</span>
+                <span className="text-[10px] text-slate-300 hidden sm:inline">{t('dashboard.myDocsLockedSub', '· Disponible cuando tu perfil esté al 100%')}</span>
               </div>
               <span className="text-[10px] font-black text-slate-400 bg-slate-200 px-2 py-0.5 rounded-full shrink-0">{pct}%</span>
             </div>

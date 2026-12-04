@@ -183,6 +183,7 @@ async function provisionHrAdminForCompany(company, hrItem) {
       companyLogoUrl: company.logo_url || null,
       primaryColor: company.primary_color,
       requireMfa: Boolean(company.require_mfa),
+      locale: company.default_locale || 'es',
     })
   } catch (e) {
     emailSent = false

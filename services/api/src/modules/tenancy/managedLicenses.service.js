@@ -43,7 +43,7 @@ function parseToken(token, key) {
   return { companyId, id, generation }
 }
 async function companyForMail(db, companyId) {
-  const company = await checked(db.from('companies').select('name,slug,sector,logo_url,primary_color').eq('id', companyId).eq('is_active', true).maybeSingle())
+  const company = await checked(db.from('companies').select('name,slug,sector,logo_url,primary_color,default_locale').eq('id', companyId).eq('is_active', true).maybeSingle())
   if (!company) throw failure(404, 'Empresa no disponible.')
   return company
 }
@@ -68,6 +68,7 @@ async function mail(company, row, reminder = null) {
     activationDays: row.activation_days || 10,
     reminderDays: reminder,
     activateUrl: url.href,
+    locale: company.default_locale || 'es',
   })
   const response = await resend.emails.send({
     from: FROM_EMAIL,
@@ -177,7 +178,7 @@ async function activate(db,token,userId,preferredLocale) {
 async function remind(db) {
   let sent=0, errors=0, companyCursor
   for (;;) {
-    let contracts = db.from('company_contracts').select('company_id,companies!inner(name,slug,sector,logo_url,primary_color,is_active)')
+    let contracts = db.from('company_contracts').select('company_id,companies!inner(name,slug,sector,logo_url,primary_color,default_locale,is_active)')
       .eq('companies.is_active',true).order('company_id').range(0,99)
     if (companyCursor) contracts=contracts.gt('company_id',companyCursor)
     const page = await checked(contracts)

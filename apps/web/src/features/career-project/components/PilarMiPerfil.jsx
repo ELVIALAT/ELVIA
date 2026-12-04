@@ -2,6 +2,7 @@
 // Extraído verbatim desde pages/ProyectoLaboral.jsx (Fase 3, paso 4).
 // OJO: contiene sessionStorage (estado entre tabs) — preservado tal cual, NO tocar shapes.
 import { useState, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
 import { Link } from 'react-router-dom'
 import { extractarPerfilCV, descargarCV } from '../../../services/cvService'
@@ -19,6 +20,9 @@ import PanelCompensacion from './PanelCompensacion'
 import PanelPerfilador from './PanelPerfilador'
 
 export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfil, onSaveComp, saving, isPaidPlan, data, userId, pct }) {
+  const { t } = useTranslation('career')
+  const countriesDict = t('catalogs.countries', { returnObjects: true, defaultValue: {} })
+  const tr = (dict, k) => (dict && typeof dict === 'object' && dict[k]) || k
   const d = extraData || {}
   const dRef = useRef(d)
   useEffect(() => { dRef.current = d }, [d])
@@ -64,7 +68,7 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
     }
 
     if (!cvId) {
-      toast.error('No se encontró el ID del CV original para descargar. Intenta recargar la página.')
+      toast.error(t('profilePillar.cv.notFound', 'No se encontró el ID del CV original para descargar. Intenta recargar la página.'))
       return
     }
 
@@ -72,7 +76,7 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
     try {
       await descargarCV(cvId, formato)
     } catch (err) {
-      toast.error('Error al descargar el CV')
+      toast.error(t('profilePillar.cv.downloadError', 'Error al descargar el CV'))
     } finally {
       setDescargandoOriginal(null)
     }
@@ -220,7 +224,11 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
   const toggleArea=(a)=>{const arr=Array.isArray(d.areas)?d.areas:[];up('areas',arr.includes(a)?arr.filter(x=>x!==a):[...arr,a])}
   const toggleInd=(ind)=>{const arr=Array.isArray(d.industrias_deseadas)?d.industrias_deseadas:[];up('industrias_deseadas',arr.includes(ind)?arr.filter(x=>x!==ind):[...arr,ind])}
   const toggleNC=(n)=>{const arr=Array.isArray(d.niveles_cargo)?d.niveles_cargo:[];up('niveles_cargo',arr.includes(n)?arr.filter(x=>x!==n):[...arr,n])}
-  const TABS=[{id:'datos',label:'Datos Personales'},{id:'comp',label:'Compensación'},{id:'asp',label:'Perfilador'}]
+  const TABS=[
+    {id:'datos',label: t('profilePillar.subTabs.datos', 'Datos Personales')},
+    {id:'comp', label: t('profilePillar.subTabs.comp', 'Compensación')},
+    {id:'asp',  label: t('profilePillar.subTabs.asp', 'Perfilador')},
+  ]
   const iBtn=(sel,txt,fn)=><button key={txt} onClick={fn} className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${sel?'bg-indigo-600 text-white border-indigo-600':'border-slate-300 text-slate-600 hover:border-indigo-400'}`}>{txt}</button>
 
   // Normalizar string para comparación (lowercase, sin espacios/acentos)
@@ -261,13 +269,13 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
       setCvFileName('')
       const msg = err?.message || ''
       if (msg.includes('401') || msg.includes('403')) {
-        setCvErr('Sesión expirada. Recarga la página e intenta de nuevo.')
+        setCvErr(t('profilePillar.cv.errSession', 'Sesión expirada. Recarga la página e intenta de nuevo.'))
       } else if (msg.includes('413')) {
-        setCvErr('El archivo es muy grande. Máximo 5MB.')
+        setCvErr(t('profilePillar.cv.errTooLarge', 'El archivo es muy grande. Máximo 5MB.'))
       } else if (msg.includes('Formato')) {
-        setCvErr('Formato no soportado. Sube un PDF o Word (.docx).')
+        setCvErr(t('profilePillar.cv.errFormat', 'Formato no soportado. Sube un PDF o Word (.docx).'))
       } else {
-        setCvErr('No pudimos procesar el CV. Intenta de nuevo.')
+        setCvErr(t('profilePillar.cv.errGeneric', 'No pudimos procesar el CV. Intenta de nuevo.'))
       }
     } finally {
       setCvUploading(false)
@@ -434,25 +442,25 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
         )}
       </div>}
       <div className="flex gap-2 border-b border-slate-200">
-        {TABS.map(t=>(
-          <button key={t.id} onClick={()=>setSubTab(t.id)}
-            className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-colors cursor-pointer -mb-px ${subTab===t.id?'border-indigo-600 text-indigo-700':'border-transparent text-slate-500 hover:text-slate-700'}`}>
-            {t.label}
+        {TABS.map(tabItem=>(
+          <button key={tabItem.id} onClick={()=>setSubTab(tabItem.id)}
+            className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-colors cursor-pointer -mb-px ${subTab===tabItem.id?'border-indigo-600 text-indigo-700':'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            {tabItem.label}
           </button>
         ))}
       </div>
       {subTab==='datos'&&(
         <div className="space-y-5">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-2">
-            <h3 className="text-sm font-black text-slate-800">Datos Personales del Proyecto</h3>
+            <h3 className="text-sm font-black text-slate-800">{t('profilePillar.datos.title', 'Datos Personales del Proyecto')}</h3>
             <HelpBadge id="proyecto.datos" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { k: 'nombre1',   label: 'Primer nombre *',   isReadOnly: Boolean(perfil?.nombre1),   placeholder: 'Requerido' },
-              { k: 'nombre2',   label: 'Segundo nombre',     isReadOnly: false,                      placeholder: 'Opcional' },
-              { k: 'apellido1', label: 'Primer apellido *', isReadOnly: Boolean(perfil?.apellido1), placeholder: 'Requerido' },
-              { k: 'apellido2', label: 'Segundo apellido',   isReadOnly: false,                      placeholder: 'Opcional' }
+              { k: 'nombre1',   label: t('profilePillar.datos.fields.nombre1', 'Primer nombre *'),     isReadOnly: Boolean(perfil?.nombre1),   placeholder: t('profilePillar.datos.required', 'Requerido') },
+              { k: 'nombre2',   label: t('profilePillar.datos.fields.nombre2', 'Segundo nombre'),      isReadOnly: false,                      placeholder: t('profilePillar.datos.optional', 'Opcional') },
+              { k: 'apellido1', label: t('profilePillar.datos.fields.apellido1', 'Primer apellido *'), isReadOnly: Boolean(perfil?.apellido1), placeholder: t('profilePillar.datos.required', 'Requerido') },
+              { k: 'apellido2', label: t('profilePillar.datos.fields.apellido2', 'Segundo apellido'),  isReadOnly: false,                      placeholder: t('profilePillar.datos.optional', 'Opcional') }
             ].map(({ k, label, isReadOnly, placeholder }) => (
               <div key={k}>
                 <label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">{label}</label>
@@ -460,7 +468,7 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
                   <input 
                     value={perfil?.[k] || ''} 
                     readOnly 
-                    title="Este campo no se puede modificar"
+                    title={t('profilePillar.datos.readOnlyTitle', 'Este campo no se puede modificar')}
                     className="w-full border border-slate-200 bg-slate-50 rounded-xl px-3 py-2.5 text-sm text-slate-500 cursor-not-allowed focus:outline-none"
                   />
                 ) : (
@@ -475,29 +483,29 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
             ))}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">País *</label>
+            <div><label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">{t('profilePillar.datos.country', 'País *')}</label>
               <select value={lp.pais} onChange={e=>{const p=e.target.value;setLP(f=>({...f,pais:p,indicativo1:indicativoPorPais(p),moneda:detectarMoneda(p),pais_prestaciones:(!f.pais_prestaciones||f.pais_prestaciones===f.pais)?p:f.pais_prestaciones}))}}
                 className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/40">
-                <option value="">Selecciona</option>{PAISES_LATAM.map(p=><option key={p} value={p}>{p}</option>)}</select></div>
-            <div><label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">Ciudad actual</label>
-              <input value={lp.ciudad||''} onChange={e=>setLP(f=>({...f,ciudad:e.target.value}))} placeholder="Tu ciudad"
+                <option value="">{t('profilePillar.datos.select', 'Selecciona')}</option>{PAISES_LATAM.map(p=><option key={p} value={p}>{tr(countriesDict, p)}</option>)}</select></div>
+            <div><label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">{t('profilePillar.datos.currentCity', 'Ciudad actual')}</label>
+              <input value={lp.ciudad||''} onChange={e=>setLP(f=>({...f,ciudad:e.target.value}))} placeholder={t('profilePillar.datos.cityPlaceholder', 'Tu ciudad')}
                 className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/40"/></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">Teléfono principal</label>
+            <div><label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">{t('profilePillar.datos.primaryPhone', 'Teléfono principal')}</label>
               <div className="flex gap-1.5">
                 <select value={lp.indicativo1} onChange={e=>setLP(f=>({...f,indicativo1:e.target.value}))}
                   className="border border-slate-300 rounded-xl px-2 py-2.5 text-xs focus:outline-none w-24 shrink-0">
                   {INDICATIVOS.map(i=><option key={i.code} value={i.ind}>{i.code} {i.ind}</option>)}</select>
-                <input type="tel" value={lp.telefono1||''} onChange={e=>setLP(f=>({...f,telefono1:e.target.value}))} placeholder="55 1234 5678"
+                <input type="tel" value={lp.telefono1||''} onChange={e=>setLP(f=>({...f,telefono1:e.target.value}))} placeholder={t('profilePillar.datos.phonePlaceholder', '55 1234 5678')}
                   className="flex-1 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/40"/></div></div>
-            <div><label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">Edad</label>
-              <input type="number" value={lp.edad||''} onChange={e=>setLP(f=>({...f,edad:e.target.value}))} placeholder="Ej: 32" min={18} max={70}
+            <div><label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">{t('profilePillar.datos.age', 'Edad')}</label>
+              <input type="number" value={lp.edad||''} onChange={e=>setLP(f=>({...f,edad:e.target.value}))} placeholder={t('profilePillar.datos.agePlaceholder', 'Ej: 32')} min={18} max={70}
                 className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/40"/></div>
           </div>
           <button onClick={()=>onSavePerfilLocal(lp)} disabled={saving}
             className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm px-6 py-3 rounded-xl transition-colors cursor-pointer disabled:opacity-60">
-            {saving?<SpinnerGap size={16} className="animate-spin"/>:<CheckCircle size={16} weight="fill"/>} Guardar y continuar</button>
+            {saving?<SpinnerGap size={16} className="animate-spin"/>:<CheckCircle size={16} weight="fill"/>} {t('profilePillar.datos.saveAndContinue', 'Guardar y continuar')}</button>
         </div>
       )}
       {subTab==='comp'&&<PanelCompensacion d={d} justSaved={justSaved} lp={lp} onSavePerfilLocal={onSavePerfilLocal} saving={saving} setLP={setLP}/>}

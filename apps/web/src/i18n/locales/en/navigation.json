@@ -1,0 +1,209 @@
+{
+  "sidebar": {
+    "closeMenu": "Close menu",
+    "mainNavAria": "Main navigation",
+    "onboardingBanner": {
+      "title": "Setting up your profile",
+      "desc": "Complete your Career Project to unlock all features"
+    },
+    "featureLockedBanner": {
+      "title": "Unlock your tools",
+      "desc": "Complete Self-Discovery to 100% to enable the full suite."
+    },
+    "featureLockedTooltip": "Complete your Search Manager to 100% to unlock this feature",
+    "selfDiscovery": {
+      "title": "Self-Discovery",
+      "startBadge": "Start",
+      "stepSubtitle": "Step 1 · Your starting point",
+      "tooltipTitle": "Your starting point in ELVIA",
+      "tooltipDesc": "Everything starts here: define your purpose, strengths, personal finances, and weekly plan. Reach 100% to unlock your full methodology."
+    },
+    "shortcuts": {
+      "dashboard": "Dashboard",
+      "wellbeing": "Wellbeing",
+      "finances": "Personal Finances",
+      "financesTooltip": "Complete Personal Finances inside Self-Discovery to activate your monthly tracker",
+      "entrepreneurship": "Entrepreneurship",
+      "newBadge": "New"
+    },
+    "groups": {
+      "preparacion": {
+        "label": "Preparation & AI",
+        "items": {
+          "linkedinPro": "LinkedIn® Pro",
+          "cvVsJob": "CV vs Job",
+          "interviewPrep": "Interview Prep",
+          "myDocuments": "My Documents"
+        }
+      },
+      "busqueda": {
+        "label": "Search & Tracking",
+        "items": {
+          "searchJobs": "Search Jobs",
+          "myJobs": "Saved Jobs",
+          "pipeline": "Pipeline",
+          "myMetrics": "My Metrics"
+        }
+      },
+      "acompanamiento": {
+        "label": "Support & Help",
+        "items": {
+          "expertMentor": "Expert Mentor",
+          "library": "Library",
+          "userGuide": "User Guide"
+        }
+      }
+    },
+    "adminPanel": "Admin Panel",
+    "signIn": "Sign in"
+  },
+  "onboarding": {
+    "statusLabel": "Onboarding",
+    "badge": "Your starting point",
+    "headlineLine1": "This is the beginning of your",
+    "headlineLine2Prefix": "journey of",
+    "headlineHighlight": "professional self-discovery",
+    "p1Start": "How long you take ",
+    "p1Bold1": "doesn't matter",
+    "p1Mid": " — what matters is getting to know you. No matter how trivial a question may seem, everything helps us unlock ELVIA's full potential and support you throughout your journey. Whether it takes 5, 15, or 45 minutes, what truly matters is that the time you dedicate ",
+    "p1Bold2": "is as valuable as possible",
+    "p1End": ".",
+    "p2Start": "This moment is ",
+    "p2Bold": "unique, and it is yours",
+    "p2End": ". It is time to understand what you are great at, what you are not, and focus on what you truly want for your next career, professional, and personal chapter.",
+    "p3": "If you start and need to pause, don't worry — your progress will be saved in your Search Manager section.",
+    "recsTitle": "We recommend having…",
+    "recs": {
+      "quietPlace": "A quiet place without interruptions",
+      "relaxingMusic": "Relaxing background music",
+      "workHistory": "Your work history on hand",
+      "readyMindset": "The mindset of someone ready for change"
+    },
+    "cta": "Start my journey",
+    "autoSaved": "Automatically saved — you can pick up where you left off at any time"
+  },
+  "landing": {
+    "pageTitle": "{{name}} × ELVIA — Career transition program",
+    "notFound": {
+      "title": "Program unavailable",
+      "descBefore": "We couldn't find an active program with the identifier ",
+      "descAfter": ". Please check the link shared with you or contact your Human Resources team.",
+      "cta": "Go to home"
+    },
+    "defaults": {
+      "heroTitle": "Your next career chapter",
+      "heroSubtitle": "Career transition and development program for {{name}} employees, powered by ELVIA."
+    },
+    "header": {
+      "operatedBy": "powered by",
+      "hrTitle": "Access for program managers",
+      "hrAccess": "HR Access",
+      "signIn": "Sign in",
+      "activate": "Activate my account"
+    },
+    "hero": {
+      "exclusiveBadge": "Exclusive program · {{name}}",
+      "activate": "Activate my account",
+      "hasAccount": "I already have an account",
+      "confidentialBold": "Your information is confidential.",
+      "confidentialRest": "{{name}} only receives aggregated and anonymous program metrics.",
+      "enrolledCount": "+100 enrolled",
+      "enrolledSub": "{{name}} employees in active transition"
+    },
+    "methodCard": {
+      "badge": "ELVIA METHOD",
+      "title": "Career Manager",
+      "subtitle": "For your career transition",
+      "descStart": "A Career Manager is someone who ",
+      "descBold1": "plans, executes, and controls",
+      "descMid": " their job transition. Applied to your career, ",
+      "descBold2": "YOU lead the process",
+      "descEnd": ".",
+      "capabilities": {
+        "selfDiscoveryTitle": "Self-Discovery",
+        "selfDiscoveryDesc": "Know who you are",
+        "strengthsTitle": "Strengths",
+        "strengthsDesc": "Know what you excel at",
+        "valuePropTitle": "Value proposition",
+        "valuePropDesc": "Uncover your edge",
+        "toolsTitle": "Tools",
+        "toolsDesc": "Optimized resources",
+        "trackingTitle": "Tracking",
+        "trackingDesc": "Control and visibility",
+        "peaceTitle": "Peace of mind",
+        "peaceDesc": "Guides you step by step"
+      },
+      "cta": "Activate my account"
+    },
+    "welcomeMessage": {
+      "corporate": "Message from the People team",
+      "university": "Message from Employability",
+      "default": "Program message"
+    },
+    "featuresSection": {
+      "eyebrow": "Your complete transition toolkit",
+      "heading": "{{count}} tools, one single program.",
+      "subheading": "From your first CV to signing your next offer, supported all the way by human mentors and artificial intelligence.",
+      "items": {
+        "cv_optimizer": {
+          "title": "World-class CV",
+          "desc": "Harvard templates and AI-assisted ATS optimization."
+        },
+        "cv_match": {
+          "title": "CV vs Job",
+          "desc": "Instant match with dimension scores and key keywords."
+        },
+        "jobs": {
+          "title": "Matching jobs",
+          "desc": "Integrated search engine with thousands of relevant roles."
+        },
+        "pipeline": {
+          "title": "Job search pipeline",
+          "desc": "Organize applications, stages, contacts, and follow-ups."
+        },
+        "interview": {
+          "title": "Interview simulator",
+          "desc": "Practice with real questions and get AI feedback."
+        },
+        "linkedin": {
+          "title": "LinkedIn® Pro",
+          "desc": "Actionable analysis and improvements for your professional profile."
+        },
+        "library": {
+          "title": "Library",
+          "desc": "Ready-to-use guides, tips, and cover letters."
+        },
+        "wellbeing": {
+          "title": "Wellbeing",
+          "desc": "Emotional support throughout your transition."
+        },
+        "metrics": {
+          "title": "My Metrics",
+          "desc": "Track your progress, conversion rates, and weekly trends."
+        }
+      }
+    },
+    "confidentiality": {
+      "title": "Your data, your decision",
+      "subtitle": "Built with enterprise compliance. {{name}} sponsors your program, but never accesses your CV, conversations, or individual applications.",
+      "pillars": {
+        "totalTitle": "Total confidentiality",
+        "totalDesc": "Your CV, conversations, and applications are never shared individually with your company.",
+        "aggregatedTitle": "Aggregated metrics only",
+        "aggregatedDesc": "Only anonymous cohort-level reports: completion %, NPS, and most-used tools.",
+        "ownershipTitle": "You own your data",
+        "ownershipDesc": "You can export or delete your information anytime, without asking permission."
+      }
+    },
+    "finalCta": {
+      "title": "Your next step starts today.",
+      "subtitle": "Activate your {{name}} × ELVIA program account and start building your next career opportunity.",
+      "button": "Activate my account"
+    },
+    "footer": {
+      "operatedBy": "powered by ELVIA",
+      "privacy": "Privacy",
+      "cookies": "Cookies"
+    }
+  }
+}
