@@ -1,225 +1,317 @@
-// Página de inicio de sesión B2B exclusiva para candidatos de un programa corporativo/universitario
-// Ruta: /empresas/:slug/login  y  /universidades/:slug/login
-// Sin opción de registro — las cuentas son creadas por el Admin HR
+// Página de inicio de sesión B2B exclusiva para participantes de un programa corporativo/universitario
+// Ruta: /empresas/:slug/login y /universidades/:slug/login
+// Sin mezcla con Acceso HR ni registro abierto — los accesos de HR están separados en /acceso-empresas y /empresas/:slug/hr.
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../services/authService'
 import { useTenant, DEFAULT_TENANT } from '../context/TenantContext'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
-import { Eye, EyeSlash, Warning, ArrowRight, Info, CheckCircle } from '@phosphor-icons/react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle,
+  Eye,
+  EyeSlash,
+  Info,
+  LockKey,
+  ShieldCheck,
+  Sparkle,
+  Warning,
+  WarningCircle,
+} from '@phosphor-icons/react'
+import ParticipantValuePanel from '../components/auth/ParticipantValuePanel'
+
+const NAVY = '#0B1F36'
 
 export default function LoginEmpresa() {
-  const { slug }     = useParams()
-  const navigate     = useNavigate()
+  const { slug } = useParams()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const justActivated = searchParams.get('activated') === '1'
-  const { tenant, loading: tenantLoading, isUniversity } = useTenant()
-  const { user, loading: authLoading } = useAuth()
-  const { onboardingPendiente, bienvenidaPendiente, featuresDesbloqueadas, isCompanyAdmin, perfilCargado } = useProfile()
+  const { tenant, loading: tenantLoading, isUniversity, showTenantLogo, showElviaLogo, elviaProminent } = useTenant()
+  const { user, loading: authLoading, logout } = useAuth()
+  const {
+    onboardingPendiente,
+    bienvenidaPendiente,
+    featuresDesbloqueadas,
+    isCompanyAdmin,
+    isAdmin,
+    perfilCargado,
+  } = useProfile()
 
-  const [email, setEmail]       = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [verPass, setVerPass]   = useState(false)
-  const [loading, setLoading]   = useState(false)
-  const [error, setError]       = useState('')
+  const [verPass, setVerPass] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const sectorPath = isUniversity ? 'universidades' : 'empresas'
-  const primary    = tenant?.primary_color || DEFAULT_TENANT.primary_color
-  const logo       = tenant?.logo_url || null
+  const primary = tenant?.primary_color || DEFAULT_TENANT.primary_color
+  const orgName = tenant?.name || null
+  const isCorpAdminSession = Boolean(user && perfilCargado && (isCompanyAdmin || isAdmin))
 
-  // Si ya tiene sesión activa, redirigir al destino correcto.
-  // CRÍTICO: esperar perfilCargado antes de evaluar isCompanyAdmin para evitar
-  // flicker cuando el perfil está cargando y role es null transitoriamente.
+  // Redirige automáticamente SOLO a participantes válidos; los administradores corporativos
+  // mantienen separado su portal y reciben aviso si intentan entrar desde aquí.
   useEffect(() => {
-    if (authLoading || tenantLoading) return
-    if (!user) return
-    if (!perfilCargado) return
+    if (authLoading || tenantLoading || !user || !perfilCargado) return
+    if (isCompanyAdmin || isAdmin) return
 
-    if (isCompanyAdmin) {
-      // Si el tenant exige MFA, dirigir al portal HR para completar aal2
-      if (tenant?.require_mfa) {
-        navigate(`/${sectorPath}/${slug}/hr`, { replace: true })
-      } else {
-        navigate('/empresa-admin', { replace: true })
-      }
-    } else if (onboardingPendiente || bienvenidaPendiente) {
+    if (onboardingPendiente || bienvenidaPendiente) {
       navigate('/bienvenida', { replace: true })
     } else if (!featuresDesbloqueadas) {
       navigate('/proyecto-laboral', { replace: true })
     } else {
       navigate('/dashboard', { replace: true })
     }
-  }, [user, authLoading, tenantLoading, perfilCargado, isCompanyAdmin, onboardingPendiente, bienvenidaPendiente, featuresDesbloqueadas, navigate])
+  }, [
+    user,
+    authLoading,
+    tenantLoading,
+    perfilCargado,
+    isCompanyAdmin,
+    isAdmin,
+    onboardingPendiente,
+    bienvenidaPendiente,
+    featuresDesbloqueadas,
+    navigate,
+  ])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    setLoading(true)
 
+    const cleanEmail = email.trim().toLowerCase()
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Por favor, ingresa un correo electrónico válido.')
+      return
+    }
+    if (!password) {
+      setError('Ingresa tu contraseña para continuar.')
+      return
+    }
+
+    setLoading(true)
     const { error: err } = await supabase.auth.signInWithPassword({
-      email:    email.trim().toLowerCase(),
+      email: cleanEmail,
       password,
     })
-
     setLoading(false)
 
     if (err) {
-      if (err.message?.includes('Invalid login credentials')) {
-        setError('Email o contraseña incorrectos. Si es tu primera vez, revisa el email de invitación.')
+      const msg = (err.message || '').toLowerCase()
+      if (msg.includes('invalid login credentials') || msg.includes('invalid')) {
+        setError('Correo o contraseña incorrectos. Si es tu primera vez, activa tu licencia desde el correo de invitación.')
+      } else if (msg.includes('not confirmed')) {
+        setError('Tu cuenta aún no está activada. Abre el enlace personal de invitación en tu correo.')
+      } else if (msg.includes('rate limit') || err.status === 429) {
+        setError('Demasiados intentos. Espera unos minutos antes de volver a intentarlo.')
       } else {
-        setError(err.message || 'Error al iniciar sesión. Intenta de nuevo.')
+        setError('No pudimos iniciar sesión. Verifica tus datos e intenta de nuevo.')
       }
     }
-    // El useEffect de arriba maneja la redirección tras login exitoso
   }
 
   if (tenantLoading || authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="w-8 h-8 border-2 border-gray-200 border-t-gray-600 rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F5F8FC]">
+        <div className="w-8 h-8 border-2 border-slate-200 border-t-slate-700 rounded-full animate-spin" />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
-      {/* Header */}
-      <header className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-        <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate(`/${sectorPath}/${slug}`)}>
-          {logo && (
-            <img src={logo} alt={tenant?.name || ''} className="h-10 object-contain max-w-[160px]" />
-          )}
-          {logo && <div className="h-5 w-px bg-gray-200" />}
-          <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-7 object-contain opacity-75" />
+    <div className="min-h-screen bg-[#F5F8FC] text-slate-900 flex flex-col">
+      {/* Header exclusivo para participantes (sin Acceso HR) */}
+      <header className="bg-white border-b border-slate-200/80">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+          <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-3.5">
+            {elviaProminent ? (
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
+            ) : (
+              <>
+                {showTenantLogo && (
+                  <img src={tenant.logo_url} alt={tenant?.name || 'ELVIA'} className="h-10 object-contain max-w-[160px]" />
+                )}
+                {showElviaLogo && (
+                  <>
+                    {showTenantLogo && <div className="h-5 w-px bg-slate-200" />}
+                    <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-6 object-contain" />
+                  </>
+                )}
+              </>
+            )}
+          </Link>
+          <Link
+            to={`/${sectorPath}/${slug}`}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36] transition-colors"
+          >
+            <ArrowLeft size={14} weight="bold" />
+            <span>Volver al programa</span>
+          </Link>
         </div>
-        <button
-          onClick={() => navigate(`/${sectorPath}/${slug}/hr`)}
-          className="text-xs font-semibold text-gray-400 hover:text-gray-600 transition-colors"
-        >
-          Acceso HR
-        </button>
       </header>
 
-      {/* Contenido */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
-          {/* Branding */}
-          <div className="text-center mb-8">
-            <h1 className="text-2xl font-black text-gray-900 mb-1">Bienvenido de vuelta</h1>
-            <p className="text-sm text-gray-500">
-              {tenant?.name
-                ? `Programa ${tenant.name}`
-                : 'Ingresa con tu cuenta ELVIA®'}
-            </p>
-          </div>
-
-          {justActivated && (
-            <div
-              className="mb-5 flex items-start gap-2.5 p-3.5 rounded-xl border"
-              style={{
-                backgroundColor: `color-mix(in srgb, ${primary} 8%, white)`,
-                borderColor:     `color-mix(in srgb, ${primary} 25%, transparent)`,
-              }}
-            >
-              <CheckCircle size={20} weight="fill" style={{ color: primary }} className="shrink-0 mt-0.5" />
-              <p className="text-sm font-medium text-gray-700">
-                Tu cuenta quedó activada. Ingresa con tu correo y la contraseña que acabas de crear.
-              </p>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email */}
-            <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">
-                Correo electrónico
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                placeholder="tu@correo.com"
-                className="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:border-transparent transition-all"
-                style={{ '--tw-ring-color': primary }}
-              />
-            </div>
-
-            {/* Contraseña */}
-            <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">
-                Contraseña
-              </label>
-              <div className="relative">
-                <input
-                  type={verPass ? 'text' : 'password'}
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
-                  placeholder="Tu contraseña"
-                  className="w-full px-4 py-3 pr-11 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:border-transparent transition-all"
-                  style={{ '--tw-ring-color': primary }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setVerPass(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  tabIndex={-1}
-                >
-                  {verPass ? <EyeSlash size={18} /> : <Eye size={18} />}
-                </button>
+      <main className="flex-1 flex items-center py-8 sm:py-12 px-5 sm:px-8">
+        <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Tarjeta izquierda: login de participantes o aviso de separación de portales */}
+          <section className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 shadow-[0_20px_50px_-24px_rgba(11,31,54,0.22)] p-7 sm:p-8 space-y-5">
+            {isCorpAdminSession ? (
+              <div className="space-y-4">
+                <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                  <ShieldCheck size={14} weight="duotone" />
+                  <span>Portales separados</span>
+                </div>
+                <h1 className="text-2xl font-extrabold text-[#0B1F36]">
+                  Acceso exclusivo para participantes
+                </h1>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Tu sesión (<strong>{user?.email}</strong>) corresponde a una cuenta de administración del programa. Para gestionar la cuenta de la organización, ingresa desde el{' '}
+                  <strong>Portal de Clientes</strong>.
+                </p>
+                <div className="space-y-2.5 pt-2">
+                  <Link
+                    to="/acceso-empresas"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white transition hover:opacity-95"
+                    style={{ backgroundColor: NAVY }}
+                  >
+                    <span>Ir al Portal de Clientes</span>
+                    <ArrowRight size={15} weight="bold" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => logout()}
+                    className="w-full rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Cerrar sesión y entrar como participante
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-teal-800 mb-3">
+                    <Sparkle size={13} weight="duotone" />
+                    <span>{orgName ? `Programa ${orgName}` : 'Acceso de participantes'}</span>
+                  </div>
+                  <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#0B1F36] tracking-tight">
+                    Bienvenido de vuelta
+                  </h1>
+                  <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                    Retoma tu estrategia, tu CV y tus entrevistas desde tu espacio personal en ELVIA.
+                  </p>
+                </div>
 
-            {error && (
-              <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-100 text-red-700 text-sm">
-                <Warning size={16} className="shrink-0 mt-0.5" />
-                {error}
-              </div>
+                {justActivated && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-900">
+                    <CheckCircle size={18} weight="fill" className="text-emerald-600 shrink-0 mt-0.5" />
+                    <span>
+                      Tu licencia quedó activada. Inicia sesión con tu correo y la contraseña que acabas de configurar.
+                    </span>
+                  </div>
+                )}
+
+                <form noValidate onSubmit={handleSubmit} className="space-y-4">
+                  <div>
+                    <label htmlFor="participant-email" className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Correo electrónico
+                    </label>
+                    <input
+                      id="participant-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value)
+                        if (error) setError('')
+                      }}
+                      autoComplete="email"
+                      placeholder="tu@correo.com"
+                      className="w-full px-4 py-3 text-sm border border-slate-300 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:border-teal-600"
+                      style={{ '--tw-ring-color': `${primary}33` }}
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="participant-password" className="block text-xs font-bold text-slate-700">
+                        Contraseña
+                      </label>
+                      <Link
+                        to="/auth?forgot=1"
+                        className="text-xs font-semibold text-[#0891B2] hover:underline"
+                      >
+                        ¿Olvidaste tu contraseña?
+                      </Link>
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="participant-password"
+                        type={verPass ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value)
+                          if (error) setError('')
+                        }}
+                        autoComplete="current-password"
+                        placeholder="Tu contraseña"
+                        className="w-full px-4 py-3 pr-11 text-sm border border-slate-300 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:border-teal-600"
+                        style={{ '--tw-ring-color': `${primary}33` }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setVerPass((v) => !v)}
+                        aria-label={verPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {verPass ? <EyeSlash size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {error && (
+                    <div role="alert" className="flex items-start gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                      <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5 text-rose-600" />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full py-3.5 text-sm font-bold text-white rounded-xl shadow-sm hover:opacity-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                    style={{ backgroundColor: NAVY }}
+                  >
+                    {loading ? (
+                      <>
+                        <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <span>Ingresando…</span>
+                      </>
+                    ) : (
+                      <>
+                        <LockKey size={16} weight="duotone" className="text-[#14B8C4]" />
+                        <span>Ingresar a mi espacio</span>
+                        <ArrowRight size={15} weight="bold" />
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5 text-xs text-slate-600">
+                  <Info size={16} className="text-[#0891B2] shrink-0 mt-0.5" />
+                  <p className="leading-relaxed">
+                    ¿Es tu primer ingreso? Abre el botón <strong>Activar mi cuenta en ELVIA</strong> del correo de invitación enviado por tu organización.
+                  </p>
+                </div>
+              </>
             )}
+          </section>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3.5 text-sm font-bold text-white rounded-xl shadow-sm hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              style={{ backgroundColor: primary }}
-            >
-              {loading ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Ingresando…
-                </>
-              ) : (
-                <>Ingresar <ArrowRight size={16} weight="bold" /></>
-              )}
-            </button>
-          </form>
-
-          {/* Nota sin registro */}
-          <div className="mt-6 p-4 rounded-xl bg-blue-50 border border-blue-100 flex items-start gap-2.5">
-            <Info size={16} className="text-blue-400 shrink-0 mt-0.5" />
-            <p className="text-xs text-blue-700 leading-relaxed">
-              Las cuentas son creadas por el área de Recursos Humanos de{' '}
-              <strong>{tenant?.name || 'tu empresa'}</strong>. Si no tienes acceso,
-              contacta a tu coordinador del programa.
-            </p>
-          </div>
-
-          {/* Activar cuenta */}
-          <div className="mt-4 text-center">
-            <button
-              onClick={() => navigate(`/${sectorPath}/${slug}/activar`)}
-              className="text-xs font-semibold hover:underline transition-colors"
-              style={{ color: primary }}
-            >
-              ¿Recibiste un correo de invitación? Activa tu cuenta aquí
-            </button>
+          {/* Panel derecho de valor y engagement */}
+          <div className="lg:col-span-7">
+            <ParticipantValuePanel orgName={orgName} accentColor={primary} />
           </div>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

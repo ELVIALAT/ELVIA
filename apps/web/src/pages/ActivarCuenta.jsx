@@ -48,6 +48,7 @@ function LegacyActivation() {
   const [password, setPassword]       = useState('')
   const [confirmar, setConfirmar]     = useState('')
   const [verPass, setVerPass]         = useState(false)
+  const [verConfirmar, setVerConfirmar] = useState(false)
   const [loading, setLoading]         = useState(false)
   const [error, setError]             = useState('')
   const [passwordSaved, setPasswordSaved] = useState(false)
@@ -132,8 +133,12 @@ function LegacyActivation() {
     e.preventDefault()
     setError('')
 
+    if (!passwordSaved && password.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres.')
+      return
+    }
     if (!passwordSaved && !pwdStrong) {
-      setError('La contraseña no cumple los requisitos mínimos de seguridad.')
+      setError('La contraseña debe incluir mayúscula, número y carácter especial.')
       return
     }
     if (!passwordSaved && password !== confirmar) {
@@ -324,7 +329,7 @@ function LegacyActivation() {
               <p className="text-sm text-gray-400">Verificando enlace de activación…</p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form noValidate onSubmit={handleSubmit} className="space-y-5">
               <fieldset hidden={passwordSaved} disabled={passwordSaved} className="space-y-5">
               {/* Contraseña */}
               <div>
@@ -358,15 +363,25 @@ function LegacyActivation() {
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">
                   Confirmar contraseña
                 </label>
-                <input
-                  type="password"
-                  value={confirmar}
-                  onChange={e => setConfirmar(e.target.value)}
-                  required
-                  placeholder="Repite la contraseña"
-                  className="w-full px-4 py-3 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:border-transparent transition-all"
-                  style={{ '--tw-ring-color': primary }}
-                />
+                <div className="relative">
+                  <input
+                    type={verConfirmar ? 'text' : 'password'}
+                    value={confirmar}
+                    onChange={e => setConfirmar(e.target.value)}
+                    placeholder="Repite la contraseña"
+                    className="w-full px-4 py-3 pr-11 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:border-transparent transition-all"
+                    style={{ '--tw-ring-color': primary }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setVerConfirmar(v => !v)}
+                    aria-label={verConfirmar ? 'Ocultar confirmación' : 'Mostrar confirmación'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    tabIndex={-1}
+                  >
+                    {verConfirmar ? <EyeSlash size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
                 {confirmar && password !== confirmar && (
                   <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
                     <Warning size={12} />Las contraseñas no coinciden

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Sparkle, X, PaperPlaneRight, Robot, User, CornersOut, CornersIn, Briefcase, MagnifyingGlass, Microphone, Star, LinkedinLogo, Notepad, Target, BookOpen, ChatCircle } from '@phosphor-icons/react';
 import { useChat } from '../../hooks/useChat';
+import { shouldShowCandidateChat } from '../../routes/decisions';
 import ReactMarkdown from 'react-markdown';
 
 const TIPS_POR_RUTA = {
@@ -72,15 +73,9 @@ export default function AiChatBot() {
 
   // No renderizar si no hay usuario autenticado (después de todos los hooks)
   if (!user) return null;
-  
-  // No renderizar el bot en las landings co-brandeadas B2B (/empresas/:slug o /universidades/:slug)
-  const path = location.pathname.toLowerCase();
-  const isLandingB2B = /^\/(empresas|universidades)\/[^/]+$/.test(path);
-  if (isLandingB2B) return null;
 
-  // No renderizar el bot de candidato en el Panel HR (es para otro publico).
-  // HR-aware bot se construira en iteracion posterior con contexto de cohort.
-  if (path.startsWith('/empresa-admin')) return null;
+  // No renderizar en activación, login, landings B2B ni consolas administrativas
+  if (!shouldShowCandidateChat(location.pathname)) return null;
 
   return (
     <>

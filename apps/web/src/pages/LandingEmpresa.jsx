@@ -19,9 +19,9 @@ export default function LandingEmpresa() {
 
   useEffect(() => {
     if (tenantResuelto && tenant?.name) {
-      document.title = `${tenant.name} × ELVIA® — Programa de transición profesional`
+      document.title = `${tenant.name} × ELVIA — Programa de transición profesional`
     }
-    return () => { document.title = 'ELVIA®' }
+    return () => { document.title = 'ELVIA' }
   }, [tenantResuelto, tenant])
 
   // ── Estados de carga ────────────────────────────────────────────────────
@@ -59,7 +59,7 @@ export default function LandingEmpresa() {
   const secondary = tenant.secondary_color || DEFAULT_TENANT.secondary_color
   const accent    = tenant.accent_color    || DEFAULT_TENANT.accent_color
   const heroTitle = tenant.hero_title    || 'Tu próximo capítulo profesional'
-  const heroSub   = tenant.hero_subtitle || `Programa de transición y desarrollo de carrera para colaboradores de ${tenant.name}, operado por ELVIA®.`
+  const heroSub   = tenant.hero_subtitle || `Programa de transición y desarrollo de carrera para colaboradores de ${tenant.name}, operado por ELVIA.`
   const sectorPath = isUniversity ? 'universidades' : 'empresas'
 
   // ── Features dinámicas según el tenant ──────────────────────────────────
@@ -231,7 +231,7 @@ export default function LandingEmpresa() {
                 {/* Card Header */}
                 <div className="relative mb-6">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 border border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">
-                    MÉTODO ELVIA®
+                    MÉTODO ELVIA
                   </div>
                   <h2 className="text-2xl font-black text-slate-900 leading-tight">Gestor de Carrera</h2>
                   <p className="text-xs text-slate-400 font-semibold tracking-wide uppercase mt-0.5">De tu transición profesional</p>
@@ -393,7 +393,7 @@ export default function LandingEmpresa() {
         <div className="max-w-7xl mx-auto px-6 lg:px-10 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3 text-xs text-gray-400">
             {showProgramBadge && programBadgeText && <><span>{programBadgeText}</span><span>·</span></>}
-            <span>operado por ELVIA®</span>
+            <span>operado por ELVIA</span>
           </div>
           <div className="flex items-center gap-5 text-xs text-gray-400">
             <a href="/privacidad" className="hover:text-gray-600">Privacidad</a>

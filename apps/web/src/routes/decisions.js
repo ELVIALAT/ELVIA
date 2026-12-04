@@ -26,18 +26,45 @@ export function classifyLayout(pathname) {
   return APP_PATHS.has(pathname.toLowerCase()) ? 'app' : 'full'
 }
 
+const NON_CHAT_PREFIXES = [
+  '/admin',
+  '/empresa-admin',
+  '/empresas',
+  '/universidades',
+  '/auth',
+  '/acceso-empresas',
+  '/reset-password',
+  '/privacidad',
+  '/cookies',
+  '/muy-pronto',
+]
+
+/**
+ * El chatbot flotante del candidato solo debe mostrarse en rutas privadas de trabajo,
+ * nunca en pantallas públicas, login, activación de licencia ni consolas administrativas.
+ */
+export function shouldShowCandidateChat(pathname = '/') {
+  const path = String(pathname || '/').toLowerCase()
+  if (path === '/') return false
+  return !NON_CHAT_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix + '/'))
+}
+
 /**
  * PublicRoute: páginas solo para usuarios NO autenticados (raíz, /auth).
  * @returns {{type:'wait'|'render'|'redirect', to?:string}}
  */
 export function evaluatePublicRoute({
   loading, perfilCargado, isRecoveryMode, hasAccessTokenHash,
-  user, isCompanyAdmin, onboardingPendiente, featuresDesbloqueadas,
+  user, isCompanyAdmin, isAdmin = false, onboardingPendiente, featuresDesbloqueadas,
+  pathname = '/',
 }) {
   if (loading || !perfilCargado) return WAIT
   if (isRecoveryMode || hasAccessTokenHash) return RENDER
   if (user) {
+    const isAuthPage = String(pathname).toLowerCase() === '/auth'
+    if (isAuthPage && (isCompanyAdmin || isAdmin)) return RENDER
     if (isCompanyAdmin) return redirect('/empresa-admin')
+    if (isAdmin) return redirect('/admin')
     // Onboarding inicial superado pero sin features → al Gerente de Búsqueda.
     if (!onboardingPendiente && !featuresDesbloqueadas) return redirect('/proyecto-laboral')
     return redirect('/dashboard')

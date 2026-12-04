@@ -14,6 +14,7 @@ import {
   evaluatePublicRoute,
   evaluateOnboarding,
   evaluateBienvenida,
+  shouldShowCandidateChat,
 } from './routes/decisions'
 
 // ResetPassword se importa también aquí (además del registry) para el bloqueo nuclear
@@ -46,14 +47,15 @@ function useRecoveryMode() {
 
 function PublicRoute({ children }) {
   const { user, loading } = useAuth()
-  const { onboardingPendiente, featuresDesbloqueadas, perfilCargado, isCompanyAdmin } = useProfile()
+  const { onboardingPendiente, featuresDesbloqueadas, perfilCargado, isCompanyAdmin, isAdmin } = useProfile()
   const location = useLocation()
   const isRecoveryMode = useRecoveryMode()
 
   return applyDecision(evaluatePublicRoute({
     loading, perfilCargado, isRecoveryMode,
     hasAccessTokenHash: location.hash.includes('access_token'),
-    user, isCompanyAdmin, onboardingPendiente, featuresDesbloqueadas,
+    user, isCompanyAdmin, isAdmin, onboardingPendiente, featuresDesbloqueadas,
+    pathname: location.pathname,
   }), children)
 }
 
@@ -114,16 +116,14 @@ function AppLayout({ children }) {
   )
 }
 
-// Layout limpio para Landing, Auth y Onboarding (sin chatbot de candidato en consolas Admin/HR)
+// Layout limpio para Landing, Auth, Activación y Consola HR (sin chatbot en flujos previos al ingreso ni administración)
 function FullLayout({ children }) {
   const { user } = useAuth()
   const location = useLocation()
-  const path = location.pathname.toLowerCase()
-  const esConsolaAdmin = path.startsWith('/admin') || path.startsWith('/empresa-admin')
   return (
     <div className="min-h-screen flex flex-col bg-surface">
       {children}
-      {user && !esConsolaAdmin && <AiChatBot />}
+      {user && shouldShowCandidateChat(location.pathname) && <AiChatBot />}
     </div>
   )
 }

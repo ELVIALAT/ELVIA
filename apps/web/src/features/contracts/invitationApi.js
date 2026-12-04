@@ -8,7 +8,12 @@ async function request(path, body, accessToken) {
     body: JSON.stringify(body),
   })
   const result = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(typeof result?.error === 'string' ? result.error : 'No se pudo completar el alta. Vuelve a intentarlo.')
+  if (!response.ok) {
+    const rawMsg = typeof result?.mensaje === 'string'
+      ? result.mensaje.replace(/^[a-zA-Z_]+:\s*/, '')
+      : (typeof result?.error === 'string' && !/^[A-Z0-9_]+$/.test(result.error) ? result.error : '')
+    throw new Error(rawMsg || 'No se pudo completar el alta. Vuelve a intentarlo.')
+  }
   return result
 }
 
