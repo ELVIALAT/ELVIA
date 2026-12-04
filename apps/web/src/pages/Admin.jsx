@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { ArrowRight, CircleNotch, Cpu, Envelope, Lock, ShieldCheck, Warning } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { toast } from 'react-hot-toast'
 
 // Layout & Components
 import AdminLayout from '../components/admin/layout/AdminLayout'
@@ -236,6 +237,8 @@ function Dashboard({ adminUser, onLogout }) {
   const [tab, setTab]         = useState('overview')
   const [users, setUsers]     = useState([])
   const [loading, setLoading] = useState(true)
+  const [refreshSeed, setRefreshSeed] = useState(0)
+  const [initialLoaded, setInitialLoaded] = useState(false)
 
   // Theme support
   const [theme, setTheme] = useState(() => {
@@ -285,9 +288,16 @@ function Dashboard({ adminUser, onLogout }) {
     }
     
     setLoading(false)
+    setInitialLoaded(true)
   }, [])
 
   useEffect(() => { fetchData() }, [fetchData])
+
+  const handleManualRefresh = async () => {
+    setRefreshSeed(s => s + 1)
+    await fetchData()
+    toast.success('Panel actualizado')
+  }
 
   const statsB2C = {
     totalUsers:    users.length,
@@ -299,7 +309,7 @@ function Dashboard({ adminUser, onLogout }) {
   }
 
   const renderActiveTab = () => {
-    if (loading && tab !== 'users') {
+    if (loading && !initialLoaded && tab !== 'users') {
         return (
             <div className="h-full flex flex-col items-center justify-center py-32 opacity-50 transition-opacity">
                 <Cpu size={48} className="text-indigo-500 animate-pulse mb-6" weight="duotone" />
@@ -332,7 +342,7 @@ function Dashboard({ adminUser, onLogout }) {
     <AdminLayout 
       adminUser={adminUser} 
       currentTab={tab}
-      onRefresh={fetchData}
+      onRefresh={handleManualRefresh}
       loading={loading}
       theme={theme}
       toggleTheme={toggleTheme}
@@ -342,7 +352,7 @@ function Dashboard({ adminUser, onLogout }) {
       <div className="flex-1 overflow-x-hidden">
         <AnimatePresence mode="wait">
           <motion.div
-            key={tab}
+            key={`${tab}-${refreshSeed}`}
             initial={{ opacity: 0, y: 10, filter: 'blur(4px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}

@@ -293,7 +293,7 @@ export default function PilarOfertaDeValor({ data, onChange, onSave, justSaved, 
                   </div>
 
                   <p className="text-center text-xs text-slate-400 pb-2">
-                    Metodología basada en el concepto IKIGAI japonés adaptada para la búsqueda laboral estratégica por ELVIA®
+                    Metodología basada en el concepto IKIGAI japonés adaptada para la búsqueda laboral estratégica por ELVIA
                   </p>
                 </div>
 

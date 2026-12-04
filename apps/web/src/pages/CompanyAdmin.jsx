@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { toast } from 'react-hot-toast'
 import {
   ArrowClockwise,
   ArrowRight,
@@ -255,17 +256,26 @@ export default function CompanyAdmin() {
   const [section, setSection] = useState('resumen')
   const [revision, setRevision] = useState(0)
   const [reportData, setReportData] = useState(null)
-  const { data, loading, error } = useContractQuery('hr', session?.access_token, revision)
+  const [reportLoading, setReportLoading] = useState(false)
+  const { data, loading, error, refreshing: hrRefreshing } = useContractQuery('hr', session?.access_token, revision)
   const { data: admins } = useContractQuery('hr/admins', session?.access_token, revision)
+  const refreshing = hrRefreshing || reportLoading
 
   useEffect(() => {
     if (!session?.access_token) return
     let live = true
+    setReportLoading(true)
     programRequest(session.access_token, 'hr/report')
       .then((res) => { if (live) setReportData(res) })
       .catch(() => {})
+      .finally(() => { if (live) setReportLoading(false) })
     return () => { live = false }
   }, [session?.access_token, revision])
+
+  const handleRefresh = () => {
+    setRevision((r) => r + 1)
+    toast.success('Información actualizada')
+  }
 
   const sector = tenant?.sector === 'university' ? 'universidades' : 'empresas'
   const login = tenant?.slug ? `/${sector}/${tenant.slug}/hr` : '/auth'
@@ -354,11 +364,12 @@ export default function CompanyAdmin() {
             </div>
             <button
               type="button"
-              onClick={() => setRevision((r) => r + 1)}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
             >
-              <ArrowClockwise className="h-4 w-4 text-teal-700" />
-              <span>Actualizar</span>
+              <ArrowClockwise className={`h-4 w-4 text-teal-700 ${refreshing ? 'animate-spin' : ''}`} />
+              <span>{refreshing ? 'Actualizando…' : 'Actualizar'}</span>
             </button>
             <button
               type="button"
@@ -374,7 +385,7 @@ export default function CompanyAdmin() {
             <p>{error.message}</p>
             {error.code === 'MFA_REQUIRED' && <Link className="underline" to={login}>Completar verificación</Link>}
           </div>
-        ) : data && section === 'licencias' ? <Licenses token={session?.access_token} revision={revision} /> : data && section !== 'resumen' ? <Report section={section} token={session?.access_token} companyName={tenant?.name || 'ELVIA'} /> : data ? (
+        ) : data && section === 'licencias' ? <Licenses token={session?.access_token} revision={revision} /> : data && section !== 'resumen' ? <Report section={section} token={session?.access_token} companyName={tenant?.name || 'ELVIA'} externalRevision={revision} /> : data ? (
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-xl font-semibold text-slate-900">Resumen</h2>

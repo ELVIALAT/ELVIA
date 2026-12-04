@@ -1,4 +1,5 @@
 // Generador de CV desde cero — formulario estructurado → Claude → Harvard
+const { NEUTRAL_SPANISH_RULE, sanitizeVoseo } = require('../../platform/ai/shared/spanishNeutral')
 
 const generarCV = async (req, res, next) => {
   try {
@@ -159,7 +160,7 @@ Responde EXACTAMENTE con estos delimitadores XML (sin texto fuera de ellos):
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 8000,
       temperature: 0.2,
-      system: SISTEMA_CV,
+      system: language === 'es' ? (SISTEMA_CV + NEUTRAL_SPANISH_RULE) : SISTEMA_CV,
       messages: [{ role: 'user', content: userPrompt }],
     })
 
@@ -168,7 +169,7 @@ Responde EXACTAMENTE con estos delimitadores XML (sin texto fuera de ellos):
       console.warn('[generarCV] Respuesta sin delimitadores <CV>. Reintentando una vez...')
       response = await callClaude()
     }
-    const text = response.content[0].text
+    const text = language === 'es' ? sanitizeVoseo(response.content[0].text) : response.content[0].text
 
     // Parsear respuesta con delimitadores XML
     const cvMatch  = text.match(/<CV>([\s\S]*?)<\/CV>/)

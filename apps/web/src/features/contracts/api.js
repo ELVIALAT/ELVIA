@@ -5,6 +5,7 @@ export async function contractRequest(path, token, { signal, body, base = API, m
   const response = await fetch(`${base}/api/contracts/${path}`, {
     method,
     signal,
+    cache: 'no-store',
     headers: { Authorization: `Bearer ${token}`, ...(body && { 'Content-Type': 'application/json' }) },
     body: body && JSON.stringify(body),
   })

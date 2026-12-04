@@ -656,6 +656,11 @@ const B2BTab = ({ db, API_URL }) => {
   }, [db, API_URL])
   useEffect(() => { fetchCompanies() }, [fetchCompanies])
 
+  const handleManualRefresh = async () => {
+    await fetchCompanies()
+    toast.success('Cartera actualizada')
+  }
+
   const handleToggleActive = async company => {
     try {
       const { data: { session } } = await db.auth.getSession()
@@ -682,7 +687,7 @@ const B2BTab = ({ db, API_URL }) => {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={fetchCompanies}
+            onClick={handleManualRefresh}
             disabled={loading}
             className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
           >

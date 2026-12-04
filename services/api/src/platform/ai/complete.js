@@ -3,6 +3,7 @@
 const { resolve } = require('./policy');
 const { recordCost } = require('./cost/ledger');
 const { getAiContext } = require('./context');
+const { appendNeutralSpanishSystem, sanitizeVoseo } = require('./shared/spanishNeutral');
 
 const PROVIDERS = {
   claude: require('./providers/claude'),
@@ -15,7 +16,8 @@ async function complete({ task, system, messages, maxTokens, temperature, cacheS
   if (!impl) throw new Error(`[ai] provider desconocido: ${provider}`);
 
   const t0 = Date.now();
-  const { text, usage } = await impl.call({ model, system, messages, maxTokens, temperature, cacheSystem });
+  const effectiveSystem = appendNeutralSpanishSystem(system);
+  const { text, usage } = await impl.call({ model, system: effectiveSystem, messages, maxTokens, temperature, cacheSystem });
 
   // Atribución de costo: tenant explícito gana; si no, el del request (AsyncLocalStorage).
   const aiCtx = getAiContext();
@@ -24,7 +26,7 @@ async function complete({ task, system, messages, maxTokens, temperature, cacheS
   if (process.env.AI_LOG_TIMING === '1') {
     console.log(`[ai] ${task} via ${provider}/${model} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   }
-  return text;
+  return sanitizeVoseo(text);
 }
 
 // ¿El provider que atendería esta task está configurado (API key presente)?

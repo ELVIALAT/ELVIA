@@ -11,6 +11,7 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
   const [savingHr, setSavingHr] = useState(false)
   const [togglingMfa, setTogglingMfa] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [childSeed, setChildSeed] = useState(0)
   const [busyAdminId, setBusyAdminId] = useState(null)
   const [confirmDeleteAdmin, setConfirmDeleteAdmin] = useState(null)
   const [deletingAdmin, setDeletingAdmin] = useState(false)
@@ -98,7 +99,9 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
   async function handleRefresh() {
     setRefreshing(true)
     try {
+      setChildSeed(s => s + 1)
       await Promise.all([onChange(), fetchHrAdmins()])
+      toast.success('Ficha de empresa actualizada')
     } finally {
       setRefreshing(false)
     }
@@ -364,10 +367,10 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
         )}
       </section>
 
-      <ContractEditor company={company} db={db} base={base} onSaved={onChange} />
+      <ContractEditor key={`contract-${childSeed}`} company={company} db={db} base={base} onSaved={onChange} />
 
       {company.has_contract ? (
-        <ParticipantOperations company={company} db={db} base={base} onChange={onChange} />
+        <ParticipantOperations key={`ops-${childSeed}`} company={company} db={db} base={base} onChange={onChange} />
       ) : (
         <p className="rounded-xl border border-amber-700/60 bg-amber-950/40 p-4 text-sm text-amber-200">
           Guarda primero el contrato de {company.name} para habilitar la carga de participantes y el envío de invitaciones.

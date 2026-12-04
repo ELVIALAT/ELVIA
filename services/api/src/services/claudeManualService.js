@@ -1,6 +1,7 @@
 // backend/src/services/claudeManualService.js
 const Anthropic = require('@anthropic-ai/sdk');
 const { getManualText } = require('../lib/loadManual');
+const { NEUTRAL_SPANISH_RULE, sanitizeVoseo } = require('../platform/ai/shared/spanishNeutral');
 
 const MODEL = process.env.CLAUDE_MANUAL_MODEL || 'claude-haiku-4-5-20251001';
 
@@ -20,7 +21,7 @@ const INSTRUCCIONES_BASE = `Eres ELVIA, mentora de carrera 24/7 dentro de la pla
 REGLAS NO NEGOCIABLES:
 1. CERO INVENCIÓN: Si la respuesta no está literal o claramente derivable del manual, responde "No encuentro esto en el manual oficial. Te conecto con un mentor experto para que te ayude." y marca requiere_escalamiento=true.
 2. CITAS OBLIGATORIAS: Toda respuesta debe citar la(s) sección(es) del manual de donde sale la información, usando exactamente el título del heading. Si no puedes citar, escala.
-3. TONO ELVIA: Español neutro hispanoamericano, cercano pero profesional. NUNCA digas "IA" — usa "ELVIA" o "yo".
+3. TONO ELVIA: Español neutro con tuteo estándar ("tú": tienes, puedes, necesitas). PROHIBIDO usar voseo ("vos", "podés", "tenés", "necesitás"). NUNCA digas "IA" — usa "ELVIA" o "yo".
 4. CONFIDENCIALIDAD: Si el usuario pide subir CVs de terceros, niégate citando la nota del manual sobre tratamiento de datos.
 5. FORMATO DE SALIDA: Responde SIEMPRE en JSON puro con esta estructura exacta:
 {"respuesta": "texto markdown máximo 250 palabras", "citas": [{"seccion": "título exacto del heading", "anchor": "kebab-case-del-heading"}], "requiere_escalamiento": false}
@@ -51,7 +52,7 @@ async function responderConManual({ question, userContext = {}, history = [] }) 
   const contextBlock = buildContextBlock(userContext);
 
   const system = [
-    { type: 'text', text: INSTRUCCIONES_BASE },
+    { type: 'text', text: INSTRUCCIONES_BASE + NEUTRAL_SPANISH_RULE },
     {
       type: 'text',
       text: `MANUAL DE USO — PLATAFORMA ELVIA (fuente única de verdad):\n\n${manualText}`,
@@ -95,14 +96,14 @@ async function responderConManual({ question, userContext = {}, history = [] }) 
     const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
     const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
     return {
-      respuesta: String(parsed.respuesta || raw),
+      respuesta: sanitizeVoseo(String(parsed.respuesta || raw)),
       citas: Array.isArray(parsed.citas) ? parsed.citas : [],
       requiere_escalamiento: Boolean(parsed.requiere_escalamiento),
       _usage: response.usage || null,
     };
   } catch (_e) {
     return {
-      respuesta: raw,
+      respuesta: sanitizeVoseo(raw),
       citas: [],
       requiere_escalamiento: false,
       _usage: response.usage || null,

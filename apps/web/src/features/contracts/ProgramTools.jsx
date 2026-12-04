@@ -482,11 +482,11 @@ export function ProgramAssistant({ token, onOpenSupport }) {
   )
 }
 
-function Tickets({ token, scope }) {
+function Tickets({ token, scope, externalRevision = 0 }) {
   const [revision, refresh] = useState(0)
   const [offset, setOffset] = useState(0)
   const [error, setError] = useState('')
-  const { data, error: loadError } = useLoad(token, scope + '/tickets?offset=' + offset, revision)
+  const { data, error: loadError } = useLoad(token, scope + '/tickets?offset=' + offset, revision + externalRevision * 1000)
 
   async function update(id, status) {
     try {
@@ -559,7 +559,7 @@ function SatisfactionCard({ title, entry }) {
   )
 }
 
-export function Report({ token, section, scope = 'hr', companyName = 'ELVIA' }) {
+export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', externalRevision = 0 }) {
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7))
   const [revision, refresh] = useState(0)
   const [selectedArea, setSelectedArea] = useState('all')
@@ -568,8 +568,8 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA' }) 
   const [hrSnoozed, setHrSnoozed] = useState(() => isSnoozed(HR_FEEDBACK_SNOOZE_KEY))
   const reportRef = useRef(null)
 
-  const { data, error } = useLoad(token, scope + '/report?period=' + month, revision)
-  if (section === 'soporte') return <Tickets token={token} scope={scope} />
+  const { data, error } = useLoad(token, scope + '/report?period=' + month, revision + externalRevision * 1000)
+  if (section === 'soporte') return <Tickets token={token} scope={scope} externalRevision={externalRevision} />
 
   const all = section === 'informe'
   const showAdoption = all || section === 'adopcion'
