@@ -5,29 +5,20 @@ import {
   ShieldCheck,
   Sparkle,
 } from '@phosphor-icons/react'
+import { Trans, useTranslation } from 'react-i18next'
 
 const NAVY = '#0B1F36'
 const CYAN = '#14B8C4'
 
 const PILLARS = [
-  {
-    icon: Compass,
-    title: 'Autoconocimiento y Estrategia',
-    desc: 'Clarifica tu propósito, fortalezas clave y oferta de valor antes de salir al mercado.',
-  },
-  {
-    icon: FileText,
-    title: 'CV Harvard ATS + LinkedIn® Pro',
-    desc: 'Proyecta tu trayectoria con formatos optimizados e inteligencia artificial aplicada.',
-  },
-  {
-    icon: ChatsCircle,
-    title: 'Entrevistas y Seguimiento 24/7',
-    desc: 'Practica con preguntas reales y organiza cada proceso en un tablero claro.',
-  },
+  { key: 'strategy', icon: Compass },
+  { key: 'documents', icon: FileText },
+  { key: 'interviews', icon: ChatsCircle },
 ]
 
 export default function ParticipantValuePanel({ orgName = null, accentColor = CYAN }) {
+  const { t } = useTranslation('auth')
+
   return (
     <aside
       className="relative overflow-hidden rounded-3xl p-7 sm:p-10 text-white shadow-xl"
@@ -47,7 +38,7 @@ export default function ParticipantValuePanel({ orgName = null, accentColor = CY
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#5eead4]">
             <Sparkle size={13} weight="duotone" />
-            <span>Metodología ELVIA · 24/7</span>
+            <span>{t('panel.eyebrow')}</span>
           </div>
 
           <h2
@@ -55,21 +46,23 @@ export default function ParticipantValuePanel({ orgName = null, accentColor = CY
             style={{ color: '#ffffff' }}
           >
             {orgName
-              ? `Tu espacio confidencial en ${orgName} para dar el siguiente paso con claridad`
-              : 'Tu próximo capítulo profesional empieza con claridad, no con improvisación'}
+              ? t('panel.orgTitle', { org: orgName })
+              : t('panel.genericTitle')}
           </h2>
 
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-            Centraliza tu estrategia laboral, documentos y preparación en un entorno privado diseñado para ayudarte a destacar en cada oportunidad.
+            {t('panel.subtitle')}
           </p>
         </div>
 
         <div className="space-y-3">
           {PILLARS.map((item) => {
             const Icon = item.icon
+            const title = t(`panel.pillars.${item.key}.title`)
+            const desc = t(`panel.pillars.${item.key}.desc`)
             return (
               <div
-                key={item.title}
+                key={item.key}
                 className="flex items-start gap-3.5 rounded-2xl border border-white/12 bg-white/[0.06] p-4"
               >
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#14B8C4]/20 border border-[#14B8C4]/35 text-[#5eead4] shrink-0">
@@ -77,9 +70,9 @@ export default function ParticipantValuePanel({ orgName = null, accentColor = CY
                 </span>
                 <div>
                   <h3 className="text-sm font-bold text-white" style={{ color: '#ffffff' }}>
-                    {item.title}
+                    {title}
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-300 leading-relaxed">{item.desc}</p>
+                  <p className="mt-0.5 text-xs text-slate-300 leading-relaxed">{desc}</p>
                 </div>
               </div>
             )
@@ -89,7 +82,10 @@ export default function ParticipantValuePanel({ orgName = null, accentColor = CY
         <div className="border-t border-white/15 pt-4 flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed">
           <ShieldCheck size={17} weight="duotone" className="text-[#5eead4] shrink-0 mt-0.5" />
           <span>
-            <strong className="text-white">Privacidad garantizada:</strong> tu CV, simulaciones y postulaciones son estrictamente tuyos y nunca se comparten de forma individual.
+            <Trans
+              i18nKey="auth:panel.privacy"
+              components={{ b: <strong className="text-white" /> }}
+            />
           </span>
         </div>
       </div>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test, vi, afterEach, beforeEach } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const authState = { user: null, loading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(), isRecovering: false }
@@ -31,9 +31,11 @@ vi.mock('../context/TenantContext', () => ({
 
 import LoginEmpresa from './LoginEmpresa'
 import Auth from './Auth'
+import i18n from '../i18n'
 
 afterEach(() => {
   cleanup()
+  i18n.changeLanguage('es')
 })
 
 beforeEach(() => {
@@ -96,5 +98,21 @@ describe('Separación entre Login de Usuarios y Portal HR / Empresas', () => {
     )
     expect(screen.getByText(/Acceso exclusivo para participantes/i)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Ir al Portal de Clientes/i })).toBeTruthy()
+  })
+
+  test('cambia login de participantes y panel de valor entre ES y EN sin mencionar ELVIA®', () => {
+    render(
+      <MemoryRouter initialEntries={['/empresas/apaz-ts/login']}>
+        <Routes>
+          <Route path="/empresas/:slug/login" element={<LoginEmpresa />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(screen.getByText(/Welcome back/i)).toBeTruthy()
+    expect(screen.getByText(/Self-Discovery & Strategy/i)).toBeTruthy()
+    expect(document.body.textContent).not.toContain('ELVIA®')
+
+    fireEvent.click(screen.getByRole('button', { name: 'ES' }))
   })
 })

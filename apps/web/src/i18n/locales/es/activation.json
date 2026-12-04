@@ -1,0 +1,76 @@
+{
+  "badge": {
+    "program": "Programa {{org}}",
+    "welcome": "Bienvenida a ELVIA"
+  },
+  "defaultOrgName": "tu organización",
+  "title": "Activa tu licencia personal",
+  "subtitle": "<b>{{org}}</b> puso a tu disposición el acompañamiento integral de <b>ELVIA</b> sin costo para ti. Crea tu contraseña para comenzar.",
+  "form": {
+    "passwordLabel": "Contraseña",
+    "passwordPlaceholder": "Mínimo 8 caracteres",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "lengthOk": "Cumple el mínimo de 8 caracteres",
+    "lengthProgress": "Debe tener al menos 8 caracteres (llevas {{count}} de 8)",
+    "lengthHint": "Mínimo 8 caracteres. Si ya tienes cuenta en ELVIA, usa tu clave actual.",
+    "confirmLabel": "Confirmar contraseña",
+    "confirmPlaceholder": "Repite tu contraseña",
+    "showConfirm": "Mostrar confirmación",
+    "hideConfirm": "Ocultar confirmación",
+    "passwordsMatch": "Las contraseñas coinciden",
+    "passwordsMismatch": "Las contraseñas no coinciden",
+    "privacyPrefix": "Acepto el",
+    "privacyLink": "aviso de privacidad",
+    "privacySuffix": "y confidencialidad de ELVIA.",
+    "submit": "Activar mi cuenta y comenzar",
+    "submitting": "Activando tu licencia…",
+    "alreadyActivatedPrompt": "¿Ya activaste antes tu licencia?",
+    "signInHere": "Inicia sesión aquí",
+    "defaultError": "No se pudo activar tu licencia."
+  },
+  "errors": {
+    "minLength": "La contraseña debe tener al menos 8 caracteres.",
+    "maxLength": "La contraseña no puede superar los 128 caracteres.",
+    "mismatch": "Las contraseñas no coinciden. Verifica ambos campos.",
+    "privacyRequired": "Debes aceptar el aviso de privacidad para continuar."
+  },
+  "success": {
+    "title": "¡Licencia activada con éxito!",
+    "body": "Tu acceso en <b>ELVIA</b> ya está listo. Al ingresar comenzarás por el módulo de <b>Autoconocimiento</b> para personalizar tu proyecto laboral y desbloquear toda tu suite.",
+    "cta": "Iniciar sesión y comenzar"
+  },
+  "panel": {
+    "eyebrow": "Lo que encontrarás al ingresar",
+    "title": "Tu siguiente etapa profesional merece estrategia, claridad y acompañamiento 24/7",
+    "subtitle": "En menos de un minuto tendrás acceso a tu espacio privado en ELVIA. Empezarás por tu <b>Autoconocimiento</b> para alinear cada herramienta con tu perfil real.",
+    "messageFrom": "Mensaje de {{org}}",
+    "privacyGuarantee": "<b>Confidencialidad por diseño:</b> {{org}} únicamente recibe estadísticas globales anónimas del programa, nunca tu CV ni tus postulaciones."
+  },
+  "modules": {
+    "autoconocimiento": {
+      "title": "Autoconocimiento y Ruta",
+      "desc": "Define tu propósito, fortalezas clave y oferta de valor desde el primer día."
+    },
+    "cv_optimizer": {
+      "title": "CV Ejecutivo Harvard ATS",
+      "desc": "Construye y optimiza tu CV con IA siguiendo el estándar internacional."
+    },
+    "linkedin": {
+      "title": "LinkedIn® Pro",
+      "desc": "Diagnóstico estratégico para multiplicar tu visibilidad ante reclutadores."
+    },
+    "interview": {
+      "title": "Simulador de Entrevistas 24/7",
+      "desc": "Practica preguntas reales con retroalimentación accionable en tiempo real."
+    },
+    "cv_match": {
+      "title": "CV vs Vacante y Empleos",
+      "desc": "Mide tu nivel de ajuste antes de postular y prioriza las mejores oportunidades."
+    },
+    "pipeline": {
+      "title": "Pipeline y Métricas",
+      "desc": "Organiza postulaciones, entrevistas y avances en un tablero claro."
+    }
+  }
+}

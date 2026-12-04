@@ -17,10 +17,13 @@ async function request(path, body, accessToken) {
   return result
 }
 
-export async function redeemInvitation(token, password) {
+export async function redeemInvitation(token, password, preferredLocale) {
   const {email} = await request('prepare', {token, password})
   const {data,error} = await supabase.auth.signInWithPassword({email,password})
   if (error || !data.session) throw new Error('Revisa la contraseña de tu cuenta ELVIA. Si ya tienes cuenta, utiliza tu contraseña actual.')
-  await request('activate', {token}, data.session.access_token)
+  const activateBody = preferredLocale === 'es' || preferredLocale === 'en'
+    ? { token, preferredLocale }
+    : { token }
+  await request('activate', activateBody, data.session.access_token)
   await supabase.auth.signOut({ scope: 'local' })
 }

@@ -1,12 +1,25 @@
 // features/profile/components/TabDatosPersonales.jsx
 // Tab "Datos personales" del Perfil. Extraído verbatim de pages/Perfil.jsx (Fase 3 refinamiento).
+import { useTranslation } from 'react-i18next'
+import { toast } from 'react-hot-toast'
 import { INDICATIVOS, PAISES_LATAM } from '../constants'
+import { useLocale } from '../../../context/LocaleStore'
 import HelpBadge from '../../../components/common/HelpBadge'
 
 export default function TabDatosPersonales({
   form, set, setForm, user, bloqueado, handlePaisChange,
   ciudadInput, setCiudadInput, agregarCiudad, quitarCiudad,
 }) {
+  const { t } = useTranslation(['profile', 'common'])
+  const { locale, setLocale, canUserOverride, tenantDefaultLocale, savingLocale } = useLocale()
+
+  const handleLanguageChange = async (e) => {
+    const next = e.target.value
+    const res = await setLocale(next)
+    if (res?.ok) {
+      toast.success(t('common:language.updated'))
+    }
+  }
   return (
         <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-5">
           <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-2">
@@ -124,6 +137,35 @@ export default function TabDatosPersonales({
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Idioma de la plataforma */}
+          <div className="border-t border-gray-100 pt-5">
+            <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('profile:language.sectionTitle')}</h3>
+            <div className="max-w-sm">
+              <label htmlFor="profile-language-select" className="block text-xs text-gray-500 mb-1">
+                {t('profile:language.label')}
+              </label>
+              <select
+                id="profile-language-select"
+                value={locale}
+                disabled={!canUserOverride || savingLocale}
+                onChange={handleLanguageChange}
+                className={`w-full border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary ${
+                  !canUserOverride ? 'bg-gray-50 text-gray-500 cursor-not-allowed border-gray-200' : 'border-gray-300 bg-white'
+                }`}
+              >
+                <option value="es">{t('profile:language.es')}</option>
+                <option value="en">{t('profile:language.en')}</option>
+              </select>
+              <p className="text-xs text-gray-500 mt-1.5">
+                {canUserOverride
+                  ? t('profile:language.helpText')
+                  : t('profile:language.lockedNotice', {
+                      lang: tenantDefaultLocale === 'en' ? t('profile:language.en') : t('profile:language.es'),
+                    })}
+              </p>
             </div>
           </div>
         </div>

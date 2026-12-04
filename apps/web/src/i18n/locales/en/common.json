@@ -1,0 +1,23 @@
+{
+  "language": {
+    "es": "ES",
+    "en": "EN",
+    "spanish": "Español",
+    "english": "English",
+    "ariaLabel": "Switch platform language",
+    "updated": "Language updated"
+  },
+  "nav": {
+    "signOut": "Sign out",
+    "signIn": "Sign in",
+    "openMenu": "Open menu",
+    "profileTitle": "My Profile & Program",
+    "profileAria": "Go to My Profile",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…"
+  },
+  "brand": {
+    "operatedBy": "powered by",
+    "confidentialSpace": "100% confidential space"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "tenantLocale": {
+    "title": "Idioma del programa",
+    "defaultLabel": "Idioma predeterminado del portal",
+    "defaultHint": "Define el idioma inicial para el portal, correos de activación y login de participantes.",
+    "allowOverrideLabel": "Permitir que cada participante elija su idioma",
+    "allowOverrideHint": "Si lo desactivas, todo el tenant usará únicamente el idioma predeterminado.",
+    "esOption": "Español (ES)",
+    "enOption": "Inglés (EN)",
+    "save": "Guardar idioma",
+    "saving": "Guardando…",
+    "saved": "Configuración de idioma actualizada",
+    "saveError": "No se pudo actualizar la configuración de idioma",
+    "overrideEnabled": "Cambio por usuario: Habilitado",
+    "overrideLocked": "Cambio por usuario: Bloqueado"
+  }
+}

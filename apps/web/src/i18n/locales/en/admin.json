@@ -1,0 +1,17 @@
+{
+  "tenantLocale": {
+    "title": "Program language",
+    "defaultLabel": "Default portal language",
+    "defaultHint": "Sets the initial language for the tenant portal, activation links, and participant login.",
+    "allowOverrideLabel": "Allow participants to choose their own language",
+    "allowOverrideHint": "When disabled, the entire tenant stays locked to the default language.",
+    "esOption": "Spanish (ES)",
+    "enOption": "English (EN)",
+    "save": "Save language",
+    "saving": "Saving…",
+    "saved": "Language settings updated",
+    "saveError": "Could not update tenant language settings",
+    "overrideEnabled": "User override: Enabled",
+    "overrideLocked": "User override: Locked"
+  }
+}

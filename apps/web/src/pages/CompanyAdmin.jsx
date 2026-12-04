@@ -17,6 +17,7 @@ import { useTenant } from '../context/TenantContext'
 import { useContractQuery } from '../features/contracts/useContractQuery'
 import { programRequest } from '../features/contracts/programApi'
 import { programSections, ProgramAssistant, Report } from '../features/contracts/ProgramTools'
+import LanguageSwitch from '../components/common/LanguageSwitch'
 
 const formatDate = value => value ? new Date(value).toLocaleDateString('es-MX') : '—'
 
@@ -366,6 +367,7 @@ export default function CompanyAdmin() {
             <h1 className="text-3xl font-bold text-slate-900">Seguimiento del programa</h1>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <LanguageSwitch variant="light" />
             <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1.5 pl-2 pr-4 shadow-sm">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#082c34] text-xs font-semibold text-white">
                 {initials}

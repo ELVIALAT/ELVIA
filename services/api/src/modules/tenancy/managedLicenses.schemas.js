@@ -20,10 +20,15 @@ const prepareSchema = proof.extend({
     .max(128, 'La contraseña no puede superar los 128 caracteres.'),
 }).strict()
 
+const activateSchema = proof.extend({
+  preferredLocale: z.enum(['es', 'en'], { error: 'Idioma no soportado.' }).optional(),
+}).strict()
+
 module.exports = {
   params,
   assignment,
   person,
   proof,
   prepareSchema,
+  activateSchema,
 }

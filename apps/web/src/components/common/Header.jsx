@@ -1,12 +1,15 @@
 // Header superior — glassmorphism, hamburger + usuario + badge de plan
 import React from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../context/AuthContext'
 import { useProfile } from '../../context/ProfileContext'
 import { useTenant } from '../../context/TenantContext'
 import { List, SignOut, Crown } from '@phosphor-icons/react'
+import LanguageSwitch from './LanguageSwitch'
 
 export default function Header({ onMenuToggle }) {
+  const { t } = useTranslation('common')
   const { user, logout } = useAuth()
   const { perfil } = useProfile()
   const { tenant, isB2B, showTenantLogo, showElviaLogo, elviaProminent, showProgramBadge, programBadgeText, tenantResolved } = useTenant()
@@ -41,7 +44,7 @@ export default function Header({ onMenuToggle }) {
         type="button"
         onClick={onMenuToggle}
         className="md:hidden p-2 -ml-1 rounded-xl text-white/90 hover:bg-white/10 transition-colors"
-        aria-label="Abrir menú"
+        aria-label={t('nav.openMenu')}
       >
         <List size={24} weight="bold" />
       </button>
@@ -78,11 +81,13 @@ export default function Header({ onMenuToggle }) {
             </div>
           )}
 
+          <LanguageSwitch variant="dark" />
+
           {/* Avatar + nombre → acceso directo a /perfil */}
           <Link
             to="/perfil"
-            title="Mi Perfil y Programa"
-            aria-label="Ir a Mi Perfil"
+            title={t('nav.profileTitle')}
+            aria-label={t('nav.profileAria')}
             className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-white/10 transition-colors"
           >
             <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
@@ -98,18 +103,19 @@ export default function Header({ onMenuToggle }) {
           <button
             type="button"
             onClick={async () => { await logout(); navigate('/') }}
-            aria-label="Cerrar sesión"
+            aria-label={t('nav.signOut')}
             className="flex items-center gap-1.5 px-2.5 md:px-3 py-1.5 rounded-xl border border-white/20 hover:bg-white/10 text-white/90 hover:text-white transition-all text-xs md:text-sm shrink-0"
           >
             <SignOut size={16} />
-            <span className="hidden sm:inline">Cerrar sesión</span>
+            <span className="hidden sm:inline">{t('nav.signOut')}</span>
           </button>
         </div>
       ) : (
         <div className="hidden md:flex items-center gap-2">
+          <LanguageSwitch variant="dark" />
           <Link to="/auth"
             className="text-sm font-medium text-white/80 hover:text-white transition-colors px-4 py-2 rounded-xl hover:bg-white/10">
-            Iniciar sesión
+            {t('nav.signIn')}
           </Link>
         </div>
       )}

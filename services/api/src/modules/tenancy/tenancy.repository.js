@@ -28,7 +28,8 @@ const COMPANY_PUBLIC_FIELDS = `
   contact_email, support_email,
   allowed_email_domain, require_invite, require_mfa,
   branding_mode, show_program_badge, program_badge_text,
-  show_pricing, enabled_features
+  show_pricing, enabled_features,
+  default_locale, allow_user_locale_override
 `
 
 const COMPANY_MYTENANT_FIELDS = `
@@ -39,7 +40,8 @@ const COMPANY_MYTENANT_FIELDS = `
   contact_email, support_email,
   require_mfa,
   branding_mode, show_program_badge, program_badge_text,
-  show_pricing, enabled_features
+  show_pricing, enabled_features,
+  default_locale, allow_user_locale_override
 `
 
 // Empresa pública por slug (registro/branding). Solo empresas activas.

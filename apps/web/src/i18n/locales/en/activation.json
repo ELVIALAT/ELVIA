@@ -1,0 +1,76 @@
+{
+  "badge": {
+    "program": "{{org}} Program",
+    "welcome": "Welcome to ELVIA"
+  },
+  "defaultOrgName": "your organization",
+  "title": "Activate your personal license",
+  "subtitle": "<b>{{org}}</b> has provided you with full access to <b>ELVIA</b> career transition support at no cost to you. Create your password to get started.",
+  "form": {
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Minimum 8 characters",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "lengthOk": "Meets the 8-character minimum",
+    "lengthProgress": "Must be at least 8 characters ({{count}} of 8)",
+    "lengthHint": "Minimum 8 characters. If you already have an ELVIA account, enter your current password.",
+    "confirmLabel": "Confirm password",
+    "confirmPlaceholder": "Repeat your password",
+    "showConfirm": "Show confirmation",
+    "hideConfirm": "Hide confirmation",
+    "passwordsMatch": "Passwords match",
+    "passwordsMismatch": "Passwords do not match",
+    "privacyPrefix": "I accept ELVIA's",
+    "privacyLink": "privacy notice",
+    "privacySuffix": "and confidentiality terms.",
+    "submit": "Activate my account and start",
+    "submitting": "Activating your license…",
+    "alreadyActivatedPrompt": "Already activated your license?",
+    "signInHere": "Sign in here",
+    "defaultError": "Your license could not be activated."
+  },
+  "errors": {
+    "minLength": "Password must be at least 8 characters.",
+    "maxLength": "Password cannot exceed 128 characters.",
+    "mismatch": "Passwords do not match. Please check both fields.",
+    "privacyRequired": "You must accept the privacy notice to continue."
+  },
+  "success": {
+    "title": "License activated successfully!",
+    "body": "Your <b>ELVIA</b> access is ready. When you sign in, you will start with the <b>Self-Discovery</b> module to personalize your career plan and unlock the full suite.",
+    "cta": "Sign in and get started"
+  },
+  "panel": {
+    "eyebrow": "What awaits you inside",
+    "title": "Your next career chapter deserves strategy, clarity, and 24/7 support",
+    "subtitle": "In less than a minute you will enter your private workspace in ELVIA. You will begin with <b>Self-Discovery</b> to align every tool with your real profile.",
+    "messageFrom": "Message from {{org}}",
+    "privacyGuarantee": "<b>Confidentiality by design:</b> {{org}} only receives anonymous aggregated program metrics—never your resume or job applications."
+  },
+  "modules": {
+    "autoconocimiento": {
+      "title": "Self-Discovery & Roadmap",
+      "desc": "Clarify your purpose, core strengths, and value proposition from day one."
+    },
+    "cv_optimizer": {
+      "title": "Harvard ATS Executive Resume",
+      "desc": "Build and optimize your resume with AI following international ATS standards."
+    },
+    "linkedin": {
+      "title": "LinkedIn® Pro",
+      "desc": "Strategic profile diagnostics to boost your visibility with recruiters."
+    },
+    "interview": {
+      "title": "24/7 Interview Simulator",
+      "desc": "Practice real interview questions with actionable real-time feedback."
+    },
+    "cv_match": {
+      "title": "Resume Match & Jobs",
+      "desc": "Measure job-fit before applying and focus on the strongest opportunities."
+    },
+    "pipeline": {
+      "title": "Pipeline & Metrics",
+      "desc": "Track applications, interviews, and momentum on a clear board."
+    }
+  }
+}

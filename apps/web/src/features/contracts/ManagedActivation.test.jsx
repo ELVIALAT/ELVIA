@@ -35,9 +35,11 @@ vi.mock('../../context/TenantContext', () => ({
 }))
 
 import ManagedActivation from './ManagedActivation'
+import i18n from '../../i18n'
 
 afterEach(() => {
   cleanup()
+  i18n.changeLanguage('es')
 })
 
 describe('ManagedActivation — branding corporativo, módulos y validación de contraseña en español', () => {
@@ -103,7 +105,36 @@ describe('ManagedActivation — branding corporativo, módulos y validación de 
     redeemMock.mockResolvedValueOnce()
     fireEvent.click(submitBtn)
 
-    await waitFor(() => expect(redeemMock).toHaveBeenCalledWith('tok-123', 'ClaveSegura1'))
+    await waitFor(() => expect(redeemMock).toHaveBeenCalledWith('tok-123', 'ClaveSegura1', undefined))
     expect(await screen.findByText(/Licencia activada con éxito/i)).toBeTruthy()
+  })
+
+  test('cambia a inglés con el selector ES|EN y envía preferredLocale=en en activación', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+
+    expect(screen.getByText(/Activate your personal license/i)).toBeTruthy()
+    expect(screen.getByText(/Self-Discovery & Roadmap/i)).toBeTruthy()
+
+    const pwdInput = screen.getByLabelText('Password')
+    const confirmInput = screen.getByLabelText('Confirm password')
+    const submitBtn = screen.getByRole('button', { name: /Activate my account and start/i })
+
+    fireEvent.change(pwdInput, { target: { value: '1234' } })
+    fireEvent.change(confirmInput, { target: { value: '1234' } })
+    fireEvent.click(submitBtn)
+    expect((await screen.findByRole('alert')).textContent).toContain('Password must be at least 8 characters.')
+
+    fireEvent.change(pwdInput, { target: { value: 'ClaveSegura1' } })
+    fireEvent.change(confirmInput, { target: { value: 'ClaveSegura1' } })
+    fireEvent.click(screen.getByRole('checkbox'))
+    redeemMock.mockResolvedValueOnce()
+    fireEvent.click(submitBtn)
+
+    await waitFor(() => expect(redeemMock).toHaveBeenCalledWith('tok-123', 'ClaveSegura1', 'en'))
+    expect(await screen.findByText(/License activated successfully!/i)).toBeTruthy()
+
+    // Restaurar idioma por defecto para los siguientes archivos de test
+    fireEvent.click(screen.getByRole('button', { name: 'ES' }))
   })
 })

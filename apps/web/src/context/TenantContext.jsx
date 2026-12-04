@@ -34,6 +34,8 @@ export const DEFAULT_TENANT = {
   show_program_badge: false,       // B2C default: sin badge
   program_badge_text: null,
   show_pricing: true,
+  default_locale: 'es',
+  allow_user_locale_override: true,
   enabled_features: {
     cv_optimizer: true, cv_match: true, jobs: true, pipeline: true,
     interview: true, linkedin: true, library: true, wellbeing: true, metrics: true,
@@ -49,7 +51,7 @@ const TenantContext = createContext({
 })
 
 // Cache keys
-const CACHE_PREFIX = 'tenant_v1_'
+const CACHE_PREFIX = 'tenant_v2_'
 const CACHE_TTL_MS = 10 * 60 * 1000   // 10 minutos
 const URL_SLUG_REGEX = /^\/(empresas|universidades)\/([^/]+)/
 

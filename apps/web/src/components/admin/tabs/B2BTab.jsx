@@ -41,6 +41,7 @@ const INITIAL_DATA = {
   hero_title: '', welcome_message: '',
   branding_mode: 'cobranded', show_program_badge: true, program_badge_text: '',
   allowed_email_domain: '', require_allowlist: false, require_invite: false, require_mfa: false,
+  default_locale: 'es', allow_user_locale_override: true,
   hr_nombre: '', hr_apellido: '', hr_email: '',
   hr_admins: [{ nombre: '', apellido: '', email: '' }],
 }
@@ -216,18 +217,40 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
           </div>
         </div>
 
-        <div>
-          <label className={labelCls}>País</label>
-          <select value={data.country} onChange={set('country')} className={inputCls}>
-            <option value="MX">México</option>
-            <option value="CO">Colombia</option>
-            <option value="ES">España</option>
-            <option value="AR">Argentina</option>
-            <option value="CL">Chile</option>
-            <option value="PE">Perú</option>
-            <option value="US">Estados Unidos</option>
-          </select>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className={labelCls}>País</label>
+            <select value={data.country} onChange={set('country')} className={inputCls}>
+              <option value="MX">México</option>
+              <option value="CO">Colombia</option>
+              <option value="ES">España</option>
+              <option value="AR">Argentina</option>
+              <option value="CL">Chile</option>
+              <option value="PE">Perú</option>
+              <option value="US">Estados Unidos</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Idioma predeterminado</label>
+            <select value={data.default_locale} onChange={set('default_locale')} className={inputCls}>
+              <option value="es">Español (ES)</option>
+              <option value="en">Inglés (EN)</option>
+            </select>
+          </div>
         </div>
+
+        <label className="flex items-start gap-3 rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={Boolean(data.allow_user_locale_override)}
+            onChange={set('allow_user_locale_override')}
+            className="mt-0.5 h-4 w-4 accent-indigo-500 shrink-0 cursor-pointer"
+          />
+          <span>
+            <span className="block text-xs font-bold text-slate-200">Permitir que cada usuario elija su idioma</span>
+            <span className="block text-[10px] text-slate-500 mt-0.5">Si lo desactivas, todo el portal operará en el idioma predeterminado.</span>
+          </span>
+        </label>
       </div>
     )
 

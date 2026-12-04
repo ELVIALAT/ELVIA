@@ -1,0 +1,20 @@
+{
+  "title": "Mi Perfil",
+  "tabs": {
+    "personal": "Datos personales",
+    "compensacion": "Compensación",
+    "aspiraciones": "Aspiraciones",
+    "plan": "Mi Programa"
+  },
+  "save": "Guardar cambios",
+  "saving": "Guardando...",
+  "saved": "✓ Guardado correctamente",
+  "language": {
+    "sectionTitle": "Idioma de la plataforma",
+    "label": "Idioma preferido",
+    "es": "Español",
+    "en": "English (Inglés)",
+    "lockedNotice": "Tu organización definió el idioma del portal en {{lang}}.",
+    "helpText": "Aplica de inmediato en la plataforma y se conserva en tu cuenta."
+  }
+}

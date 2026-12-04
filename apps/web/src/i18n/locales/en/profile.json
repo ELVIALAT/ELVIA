@@ -1,0 +1,20 @@
+{
+  "title": "My Profile",
+  "tabs": {
+    "personal": "Personal Details",
+    "compensacion": "Compensation",
+    "aspiraciones": "Career Goals",
+    "plan": "My Program"
+  },
+  "save": "Save changes",
+  "saving": "Saving...",
+  "saved": "✓ Saved successfully",
+  "language": {
+    "sectionTitle": "Platform language",
+    "label": "Preferred language",
+    "es": "Español (Spanish)",
+    "en": "English",
+    "lockedNotice": "Your organization locked the portal language to {{lang}}.",
+    "helpText": "Applies immediately across ELVIA and stays saved on your account."
+  }
+}
