@@ -230,13 +230,14 @@ async function getOwnProfile(db, userId, fields = 'company_id, role, cohort') {
     .select(fields)
     .eq('id', userId)
     .maybeSingle()
-  if (error) return null
+  if (error) throw error
   return data || null
 }
 
 // Actualiza el perfil del propio usuario (confirm-activation). Keyed por userId.
-async function updateOwnProfile(db, userId, updateData) {
-  await db.from('profiles').update(updateData).eq('id', userId)
+async function updateOwnProfile(db, companyId, userId, updateData) {
+  const { error } = await tenantQuery(db, companyId)('profiles').update(updateData).eq('id', userId).select('id').single()
+  if (error) throw error
 }
 
 // ── company_allowlist (del tenant) ──
@@ -311,6 +312,13 @@ async function markAllowlistActivated(db, companyId, id, patch) {
   if (error) throw error
 }
 
+async function claimPendingActivation(db, companyId, id, patch) {
+  const { data, error } = await tenantQuery(db, companyId)('company_allowlist').update(patch)
+    .eq('id', id).neq('status', 'revoked').is('activated_at', null).select('id').maybeSingle()
+  if (error) throw error
+  return Boolean(data)
+}
+
 // ── company_invitations (del tenant) ──
 
 async function listInvitations(db, companyId) {
@@ -356,7 +364,8 @@ async function deleteInvitationById(db, companyId, id) {
 // Marca invitaciones del tenant como aceptadas por email (confirm-activation).
 async function markInvitationAccepted(db, companyId, email) {
   const tq = tenantQuery(db, companyId)
-  await tq('company_invitations').update({ status: 'accepted' }).eq('email', email)
+  const { error } = await tq('company_invitations').update({ status: 'accepted' }).eq('email', email).eq('status', 'pending')
+  if (error) throw error
 }
 
 // ── company_plans / mentor_packages (del tenant) ──
@@ -418,6 +427,7 @@ module.exports = {
   updateAllowlistById,
   deleteAllowlistById,
   markAllowlistActivated,
+  claimPendingActivation,
   listInvitations,
   getInvitationByToken,
   getInvitationById,

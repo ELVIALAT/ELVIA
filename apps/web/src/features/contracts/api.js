@@ -16,3 +16,15 @@ export async function contractRequest(path, token, { signal, body, base = API } 
   }
   return data
 }
+
+export async function confirmProgramActivation(token) {
+  if (!token) throw new Error('Abre de nuevo tu enlace de activación.')
+  const response = await fetch(`${API}/api/company/confirm-activation`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}` },
+  })
+  const data = await response.json().catch(() => null)
+  if (!response.ok || !data?.ok) {
+    throw new Error(response.status < 500 && typeof data?.error === 'string'
+      ? data.error : 'No se pudo confirmar la activación. Vuelve a intentarlo.')
+  }
+}

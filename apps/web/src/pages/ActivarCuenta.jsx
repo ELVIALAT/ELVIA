@@ -10,7 +10,7 @@ import { useProfile } from '../context/ProfileContext'
 import { CheckCircle, LockKey, Eye, EyeSlash, Warning, ShieldCheck } from '@phosphor-icons/react'
 import { Turnstile } from '@marsidev/react-turnstile'
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+import { confirmProgramActivation } from '../features/contracts/api'
 
 function PasswordStrength({ checks, score }) {
   const labels = { length: '8+ caracteres', upper: 'Mayúscula', number: 'Número', special: 'Caracter especial' }
@@ -44,6 +44,7 @@ export default function ActivarCuenta() {
   const [verPass, setVerPass]         = useState(false)
   const [loading, setLoading]         = useState(false)
   const [error, setError]             = useState('')
+  const [passwordSaved, setPasswordSaved] = useState(false)
   const [exito, setExito]             = useState(false)
   const [tokenValido, setTokenValido] = useState(false)
   const [tokenExpirado, setTokenExpirado] = useState(false)
@@ -125,38 +126,32 @@ export default function ActivarCuenta() {
     e.preventDefault()
     setError('')
 
-    if (!pwdStrong) {
+    if (!passwordSaved && !pwdStrong) {
       setError('La contraseña no cumple los requisitos mínimos de seguridad.')
       return
     }
-    if (password !== confirmar) {
+    if (!passwordSaved && password !== confirmar) {
       setError('Las contraseñas no coinciden.')
       return
     }
 
     setLoading(true)
-    const { error: err } = await supabase.auth.updateUser({ password })
-
-    if (err) {
-      setLoading(false)
-      setError(err.message || 'Error al configurar la contraseña. El enlace puede haber expirado.')
-      if (turnstileRef.current) turnstileRef.current.reset()
-      setTurnstileToken(null)
-      return
-    }
-
-    // Notificar al backend para marcar la cuenta como activada
-    // (antes de signOut, mientras todavía tenemos el access_token de recovery)
     try {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (session?.access_token) {
-        await fetch(`${API}/api/company/confirm-activation`, {
-          method:  'POST',
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        })
+      if (!passwordSaved) {
+        const { error: passwordError } = await supabase.auth.updateUser({ password })
+        if (passwordError) {
+          turnstileRef.current?.reset()
+          setTurnstileToken(null)
+          throw new Error('No se pudo guardar la contraseña. Revisa el enlace de activación.')
+        }
+        setPasswordSaved(true)
       }
-    } catch (e) {
-      console.warn('[activar] confirm-activation no crítico:', e.message)
+      const { data: { session } } = await supabase.auth.getSession()
+      await confirmProgramActivation(session?.access_token)
+    } catch (err) {
+      setError(err.message || 'No se pudo confirmar la activación. Vuelve a intentarlo.')
+      setLoading(false)
+      return
     }
 
     // Capturar si el usuario activado es company_admin antes de signOut (limpia perfil)
@@ -223,7 +218,7 @@ export default function ActivarCuenta() {
           <Warning size={52} className="text-amber-500 mx-auto mb-4" weight="duotone" />
           <h1 className="text-xl font-bold text-gray-900 mb-2">Enlace expirado</h1>
           <p className="text-sm text-gray-500 mb-6">
-            El enlace de activación tiene una vigencia de 1 hora. Pide a tu área de Recursos Humanos que te reenvíe la invitación.
+            Este enlace de acceso ha vencido. Pide a tu ejecutivo de ELVIA que revise tu invitación.
           </p>
           <button
             onClick={() => navigate(`/${sectorPath}/${slug}`)}
@@ -306,7 +301,7 @@ export default function ActivarCuenta() {
                 Para activar tu cuenta necesitas abrir el <strong>enlace personal de activación</strong> que enviamos a tu correo electrónico.
               </p>
               <p className="text-xs text-gray-500">
-                ¿No lo encuentras? Revisa tu carpeta de spam o solicita a tu equipo de Recursos Humanos que te reenvíe la invitación.
+                ¿No lo encuentras? Revisa tu carpeta de spam o pide a tu ejecutivo de ELVIA que revise la invitación.
               </p>
               <button
                 type="button"
@@ -324,6 +319,7 @@ export default function ActivarCuenta() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
+              <fieldset hidden={passwordSaved} disabled={passwordSaved} className="space-y-5">
               {/* Contraseña */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">
@@ -372,6 +368,7 @@ export default function ActivarCuenta() {
                 )}
               </div>
 
+              </fieldset>
               {error && (
                 <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-100 text-red-700 text-sm">
                   <Warning size={16} className="shrink-0 mt-0.5" />
@@ -379,7 +376,7 @@ export default function ActivarCuenta() {
                 </div>
               )}
 
-              <div className="flex justify-center">
+              {!passwordSaved && <div className="flex justify-center">
                 <Turnstile
                   ref={turnstileRef}
                   siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'}
@@ -391,11 +388,11 @@ export default function ActivarCuenta() {
                     setTurnstileToken(null)
                   }}
                 />
-              </div>
+              </div>}
 
               <button
                 type="submit"
-                disabled={loading || !pwdStrong || password !== confirmar || !turnstileToken}
+                disabled={loading || (!passwordSaved && (!pwdStrong || password !== confirmar || !turnstileToken))}
                 className="w-full py-3.5 text-sm font-bold text-white rounded-xl shadow-sm hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ backgroundColor: primary }}
               >
@@ -404,7 +401,7 @@ export default function ActivarCuenta() {
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     Activando…
                   </span>
-                ) : 'Activar cuenta'}
+                ) : passwordSaved ? 'Confirmar activación' : 'Activar cuenta'}
               </button>
 
               <div className="flex items-center gap-2 text-xs text-gray-400 pt-1">
