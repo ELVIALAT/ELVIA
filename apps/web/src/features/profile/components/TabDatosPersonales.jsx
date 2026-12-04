@@ -3,7 +3,7 @@
 import { useTranslation } from 'react-i18next'
 import { toast } from 'react-hot-toast'
 import { INDICATIVOS, PAISES_LATAM } from '../constants'
-import { useLocale } from '../../../context/LocaleContext'
+import { useLocale } from '../../../context/LocaleStore'
 import HelpBadge from '../../../components/common/HelpBadge'
 
 export default function TabDatosPersonales({

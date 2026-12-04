@@ -105,3 +105,38 @@ test('activate NO sobreescribe preferred_locale si el tenant bloquea override', 
   await activate(db, token, 'user-1', 'en')
   expect(profileUpdate.update).not.toHaveBeenCalled()
 })
+
+test('activate falla cerrado si falla la lectura del tenant o no se envía preferredLocale', async () => {
+  const token = signedToken(companyId, id, generation, key)
+  const profileUpdate = chain({ data: null, error: null })
+  const dbFailRead = {
+    rpc: jest.fn().mockResolvedValue({ data: null, error: null }),
+    from: jest.fn((table) => {
+      if (table === 'companies') return chain({ data: null, error: { code: '500', message: 'db error' } })
+      return profileUpdate
+    }),
+  }
+  await expect(activate(dbFailRead, token, 'user-1', 'en')).resolves.toEqual({ ok: true })
+  expect(profileUpdate.update).not.toHaveBeenCalled()
+
+  const dbNoLocale = {
+    rpc: jest.fn().mockResolvedValue({ data: null, error: null }),
+    from: jest.fn(),
+  }
+  await expect(activate(dbNoLocale, token, 'user-1')).resolves.toEqual({ ok: true })
+  expect(dbNoLocale.from).not.toHaveBeenCalled()
+})
+
+test('activate continúa ok si falla el update opcional de preferred_locale', async () => {
+  const token = signedToken(companyId, id, generation, key)
+  const profileUpdate = chain({ data: null, error: { code: '42501', message: 'rls' } })
+  const db = {
+    rpc: jest.fn().mockResolvedValue({ data: null, error: null }),
+    from: jest.fn((table) => {
+      if (table === 'companies') return chain({ data: { allow_user_locale_override: true }, error: null })
+      return profileUpdate
+    }),
+  }
+  await expect(activate(db, token, 'user-1', 'en')).resolves.toEqual({ ok: true })
+  expect(profileUpdate.update).toHaveBeenCalledWith({ preferred_locale: 'en' })
+})

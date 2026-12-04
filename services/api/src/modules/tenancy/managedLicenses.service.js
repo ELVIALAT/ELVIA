@@ -153,12 +153,22 @@ async function activate(db,token,userId,preferredLocale) {
   await checked(db.rpc('activate_company_license',{p_company:companyId,p_id:id,p_generation:generation,p_user:userId}))
   if ((preferredLocale === 'es' || preferredLocale === 'en') && typeof db.from === 'function') {
     try {
-      const { data: company } = await db.from('companies').select('allow_user_locale_override').eq('id', companyId).maybeSingle()
-      if (company?.allow_user_locale_override !== false) {
-        await db.from('profiles').update({ preferred_locale: preferredLocale }).eq('id', userId)
+      const { data: company, error: companyErr } = await db.from('companies')
+        .select('allow_user_locale_override')
+        .eq('id', companyId)
+        .maybeSingle()
+      if (companyErr) {
+        console.error('[managedLicenses] Locale company check error:', companyErr.code || companyErr.message)
+      } else if (company?.allow_user_locale_override === true) {
+        const { error: updateErr } = await db.from('profiles')
+          .update({ preferred_locale: preferredLocale })
+          .eq('id', userId)
+        if (updateErr) {
+          console.error('[managedLicenses] Locale profile update error:', updateErr.code || updateErr.message)
+        }
       }
-    } catch {
-      // No bloquear la activación si el guardado opcional de idioma falla
+    } catch (err) {
+      console.error('[managedLicenses] Locale update exception:', err.message)
     }
   }
   return {ok:true}

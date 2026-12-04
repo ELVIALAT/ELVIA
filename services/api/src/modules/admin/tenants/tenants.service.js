@@ -291,6 +291,9 @@ async function createTenant(body, actorUserId) {
   if (!ALLOWED_LOCALES.includes(default_locale)) {
     throw new DomainError(400, 'INVALID_DEFAULT_LOCALE', 'default_locale inválido')
   }
+  if (typeof allow_user_locale_override !== 'boolean') {
+    throw new DomainError(400, 'INVALID_LOCALE_OVERRIDE', 'allow_user_locale_override inválido')
+  }
 
   const rawAdmins = Array.isArray(hr_admins) && hr_admins.length > 0
     ? hr_admins
@@ -314,7 +317,6 @@ async function createTenant(body, actorUserId) {
     throw new DomainError(400, 'INVALID_SLUG', 'Slug inválido: solo letras minúsculas, números y guiones (2-60 chars)')
   }
 
-  const normalizedLocale = ALLOWED_LOCALES.includes(default_locale) ? default_locale : 'es'
   const existing = await repo.findCompanyBySlug(slug)
   if (existing) {
     throw new DomainError(409, 'SLUG_CONFLICT', `El slug "${slug}" ya está en uso`)
@@ -337,8 +339,8 @@ async function createTenant(body, actorUserId) {
       program_badge_text: program_badge_text || null,
       allowed_email_domain: allowed_email_domain || null,
       require_allowlist, require_invite, require_mfa: Boolean(require_mfa),
-      default_locale: normalizedLocale,
-      allow_user_locale_override: Boolean(allow_user_locale_override),
+      default_locale,
+      allow_user_locale_override,
       is_active: true, is_template: false,
       created_by: actorUserId,
     }

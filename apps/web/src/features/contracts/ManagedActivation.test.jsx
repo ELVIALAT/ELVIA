@@ -105,7 +105,7 @@ describe('ManagedActivation — branding corporativo, módulos y validación de 
     redeemMock.mockResolvedValueOnce()
     fireEvent.click(submitBtn)
 
-    await waitFor(() => expect(redeemMock).toHaveBeenCalledWith('tok-123', 'ClaveSegura1', 'es'))
+    await waitFor(() => expect(redeemMock).toHaveBeenCalledWith('tok-123', 'ClaveSegura1', undefined))
     expect(await screen.findByText(/Licencia activada con éxito/i)).toBeTruthy()
   })
 

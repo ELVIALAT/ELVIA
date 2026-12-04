@@ -21,7 +21,7 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react'
 import { DEFAULT_TENANT, useTenant } from '../../context/TenantContext'
-import { useLocale } from '../../context/LocaleContext'
+import { useLocale } from '../../context/LocaleStore'
 import LanguageSwitch from '../../components/common/LanguageSwitch'
 import { redeemInvitation } from './invitationApi'
 
@@ -56,7 +56,7 @@ function validateActivationForm({ password, confirmPassword, acceptedPrivacy }, 
 export default function ManagedActivation({ token }) {
   const { slug } = useParams()
   const { t } = useTranslation(['activation', 'common'])
-  const { locale, canUserOverride } = useLocale()
+  const { canUserOverride } = useLocale()
   const {
     tenant,
     isUniversity,
@@ -73,6 +73,7 @@ export default function ManagedActivation({ token }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [activated, setActivated] = useState(false)
+  const [explicitLocale, setExplicitLocale] = useState(null)
 
   const sectorPath = isUniversity ? 'universidades' : 'empresas'
   const loginPath = slug
@@ -96,7 +97,11 @@ export default function ManagedActivation({ token }) {
     setBusy(true)
     setError('')
     try {
-      await redeemInvitation(token, password, canUserOverride ? locale : undefined)
+      await redeemInvitation(
+        token,
+        password,
+        canUserOverride && explicitLocale ? explicitLocale : undefined,
+      )
       setPassword('')
       setConfirmPassword('')
       setActivated(true)
@@ -146,7 +151,7 @@ export default function ManagedActivation({ token }) {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <LanguageSwitch variant="light" />
+            <LanguageSwitch variant="light" onSelect={(next) => setExplicitLocale(next)} />
             <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
               <ShieldCheck size={15} weight="duotone" className="text-emerald-600 shrink-0" />
               <span className="hidden sm:inline">{t('common:brand.confidentialSpace')}</span>

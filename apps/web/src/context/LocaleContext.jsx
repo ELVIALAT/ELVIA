@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import i18n from '../i18n'
 import { useAuth } from './AuthContext'
 import { useProfile } from './ProfileContext'
@@ -6,55 +6,15 @@ import { useTenant } from './TenantContext'
 import { profileApi } from '../features/profile/api'
 import { landingApi } from '../features/landing/api'
 import { detectBrowserLang, STORAGE_KEY } from '../features/landing/useLandingLocale'
+import {
+  SUPPORTED_LOCALES,
+  normalizeLocale,
+  resolveEffectiveLocale,
+  LocaleReactContext,
+  useLocale,
+} from './LocaleStore'
 
-export const SUPPORTED_LOCALES = ['es', 'en']
-
-export function normalizeLocale(val) {
-  return val === 'es' || val === 'en' ? val : null
-}
-
-/**
- * Precedencia híbrida global ELVIA:
- *   1. Si el tenant bloquea override (allowUserOverride === false) -> tenantDefaultLocale
- *   2. Preferencia explícita del usuario en DB (profiles.preferred_locale)
- *   3. Preferencia manual en localStorage (elvia_landing_lang)
- *   4. Idioma predeterminado del tenant (companies.default_locale) cuando hay contexto de tenant
- *   5. Idioma del navegador (respetando US Hispanic: navegador ES > geo US)
- *   6. País de conexión (/api/public/locale)
- *   7. Fallback seguro: 'es'
- */
-export function resolveEffectiveLocale({
-  userPreferredLocale = null,
-  manualLocale = null,
-  tenantDefaultLocale = null,
-  allowUserOverride = true,
-  hasTenantContext = false,
-  browserLang = null,
-  geoDefaultLang = null,
-} = {}) {
-  const tenantLocale = normalizeLocale(tenantDefaultLocale) || 'es'
-  if (hasTenantContext && allowUserOverride === false) {
-    return tenantLocale
-  }
-
-  const userPref = normalizeLocale(userPreferredLocale)
-  if (userPref) return userPref
-
-  const manual = normalizeLocale(manualLocale)
-  if (manual) return manual
-
-  if (hasTenantContext && normalizeLocale(tenantDefaultLocale)) {
-    return tenantLocale
-  }
-
-  if (browserLang === 'es') return 'es'
-
-  const geo = normalizeLocale(geoDefaultLang)
-  if (geo) return geo
-
-  if (browserLang === 'en') return 'en'
-  return 'es'
-}
+export { SUPPORTED_LOCALES, normalizeLocale, resolveEffectiveLocale, useLocale }
 
 function readStoredLocale() {
   try {
@@ -64,8 +24,6 @@ function readStoredLocale() {
     return null
   }
 }
-
-const LocaleContext = createContext(null)
 
 export function LocaleProvider({ children }) {
   const { user } = useAuth()
@@ -81,12 +39,10 @@ export function LocaleProvider({ children }) {
   const tenantDefaultLocale = normalizeLocale(tenant?.default_locale) || 'es'
   const canUserOverride = !hasTenantContext || tenant?.allow_user_locale_override !== false
 
-  // Reset optimistic user locale once user changes or profile refreshes with persisted value
   useEffect(() => {
     setOptimisticUserLocale(null)
   }, [user?.id, perfil?.preferred_locale])
 
-  // Sync manual choices dispatched by standalone useLandingLocale toggles
   useEffect(() => {
     if (typeof window === 'undefined') return undefined
     const onLangChange = (event) => {
@@ -97,7 +53,6 @@ export function LocaleProvider({ children }) {
     return () => window.removeEventListener('elvia-lang-change', onLangChange)
   }, [])
 
-  // Geo lookup only when no tenant, no explicit preference, and browser isn't Spanish
   useEffect(() => {
     let active = true
     if (hasTenantContext) return undefined
@@ -134,7 +89,6 @@ export function LocaleProvider({ children }) {
     geoDefaultLang,
   ])
 
-  // Keep i18next and <html lang> synchronized whenever effective locale changes
   useEffect(() => {
     if (i18n.language !== locale) {
       i18n.changeLanguage(locale)
@@ -191,33 +145,8 @@ export function LocaleProvider({ children }) {
   }), [locale, setLocale, toggleLocale, canUserOverride, tenantDefaultLocale, savingLocale])
 
   return (
-    <LocaleContext.Provider value={value}>
+    <LocaleReactContext.Provider value={value}>
       {children}
-    </LocaleContext.Provider>
+    </LocaleReactContext.Provider>
   )
-}
-
-export function useLocale() {
-  const ctx = useContext(LocaleContext)
-  if (ctx) return ctx
-
-  // Safe standalone fallback so tests rendering components outside <LocaleProvider> still work cleanly
-  const current = normalizeLocale(i18n.language) || 'es'
-  return {
-    locale: current,
-    canUserOverride: true,
-    tenantDefaultLocale: 'es',
-    savingLocale: false,
-    setLocale: async (next) => {
-      const clean = normalizeLocale(next)
-      if (!clean) return { ok: false }
-      await i18n.changeLanguage(clean)
-      return { ok: true }
-    },
-    toggleLocale: async () => {
-      const next = (normalizeLocale(i18n.language) || 'es') === 'es' ? 'en' : 'es'
-      await i18n.changeLanguage(next)
-      return { ok: true }
-    },
-  }
 }

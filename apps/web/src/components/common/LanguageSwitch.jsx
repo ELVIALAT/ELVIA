@@ -1,12 +1,17 @@
 import { Globe } from '@phosphor-icons/react'
 import { useTranslation } from 'react-i18next'
-import { useLocale } from '../../context/LocaleContext'
+import { useLocale } from '../../context/LocaleStore'
 
-export default function LanguageSwitch({ variant = 'light', className = '' }) {
+export default function LanguageSwitch({ variant = 'light', className = '', onSelect }) {
   const { locale, setLocale, canUserOverride, savingLocale } = useLocale()
   const { t } = useTranslation('common')
 
   if (!canUserOverride) return null
+
+  const handleSelect = (next) => {
+    setLocale(next)
+    onSelect?.(next)
+  }
 
   const isDark = variant === 'dark'
   const wrapCls = isDark
@@ -39,7 +44,7 @@ export default function LanguageSwitch({ variant = 'light', className = '' }) {
         type="button"
         disabled={savingLocale}
         aria-pressed={locale === 'es'}
-        onClick={() => setLocale('es')}
+        onClick={() => handleSelect('es')}
         className={btnCls(locale === 'es')}
       >
         {t('language.es')}
@@ -48,7 +53,7 @@ export default function LanguageSwitch({ variant = 'light', className = '' }) {
         type="button"
         disabled={savingLocale}
         aria-pressed={locale === 'en'}
-        onClick={() => setLocale('en')}
+        onClick={() => handleSelect('en')}
         className={btnCls(locale === 'en')}
       >
         {t('language.en')}

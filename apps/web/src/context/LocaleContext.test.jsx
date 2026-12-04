@@ -21,8 +21,8 @@ vi.mock('../features/landing/api', () => ({
 }))
 
 import { LocaleProvider, useLocale, resolveEffectiveLocale } from './LocaleContext'
+import { useLandingLocale, STORAGE_KEY } from '../features/landing/useLandingLocale'
 import LanguageSwitch from '../components/common/LanguageSwitch'
-import { STORAGE_KEY } from '../features/landing/useLandingLocale'
 
 function collectLeafKeys(obj, prefix = '') {
   const keys = []
@@ -50,12 +50,15 @@ function collectLeafValues(obj) {
 }
 
 function Probe() {
-  const { locale, canUserOverride, tenantDefaultLocale } = useLocale()
+  const { locale, canUserOverride, tenantDefaultLocale, setLocale } = useLocale()
+  const { lang: landingLang } = useLandingLocale()
   return (
     <div>
       <span data-testid="locale">{locale}</span>
+      <span data-testid="landingLang">{landingLang}</span>
       <span data-testid="override">{String(canUserOverride)}</span>
       <span data-testid="tenantDefault">{tenantDefaultLocale}</span>
+      <button type="button" onClick={() => setLocale('es')}>force-es</button>
       <LanguageSwitch />
     </div>
   )
@@ -170,8 +173,14 @@ describe('LocaleProvider y paridad ES/EN', () => {
     )
 
     expect(screen.getByTestId('locale').textContent).toBe('en')
+    expect(screen.getByTestId('landingLang').textContent).toBe('en')
     expect(screen.getByTestId('override').textContent).toBe('false')
     expect(screen.queryByRole('button', { name: 'ES' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'force-es' }))
+    expect(updateProfileMock).not.toHaveBeenCalled()
+    expect(screen.getByTestId('locale').textContent).toBe('en')
+    expect(screen.getByTestId('landingLang').textContent).toBe('en')
   })
 
   test('todos los namespaces ES y EN tienen exactamente las mismas llaves y cero referencias ELVIA®', () => {
