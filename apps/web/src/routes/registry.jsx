@@ -88,6 +88,7 @@ export const ROUTES = [
 
   // Panel del HR Director / Gestor de programa B2B. skip: un usuario no-admin que caiga
   // aquí no debe redirigirse al onboarding (lo maneja el branch admin del guard).
+  { path: '/admin/kam', Component: Admin, props: { kamOnly: true }, layout: 'full' },
   { path: '/empresa-admin', Component: CompanyAdmin, guard: 'private', layout: 'full', skipOnboardingGuard: true },
 
   // Admin (protegido internamente por AdminLogin + TOTP MFA).

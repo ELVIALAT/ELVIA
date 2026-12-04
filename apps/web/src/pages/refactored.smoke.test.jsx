@@ -107,8 +107,15 @@ describe('Smoke de montaje — pantallas refactorizadas (hook+context)', () => {
   })
 
   test('CompanyAdmin monta y muestra el panel HR (tras fetch de company)', async () => {
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({
+      seat_count: 12, activated: 6, pending: 2, available: 4, license_days: 90, activation_calendar_days: 10,
+    }) })
     const { container, unmount } = render(<CompanyAdmin />)
-    await waitFor(() => expect(container.textContent).toMatch(/Panel HR|Programa|Resumen/i))
+    await waitFor(() => expect(container.textContent).toContain('10 días calendario'))
+    expect(container.textContent).toContain('Pendientes de activación')
+    expect(container.textContent).not.toMatch(/invitar colaborador|subir CSV/i)
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    expect(global.fetch.mock.calls[0][0]).toMatch(/\/api\/contracts\/hr$/)
     unmount()
   })
 

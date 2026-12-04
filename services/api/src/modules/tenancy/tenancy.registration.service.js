@@ -9,6 +9,7 @@
 // controller los traduzca a HTTP sin filtrar detalle técnico.
 
 const repo = require('./tenancy.repository')
+const { getContract } = require('./contracts.repository')
 const logAudit = require('../../lib/logAudit')
 const { sendBienvenidaActivacionEmail } = require('../../services/resendService')
 
@@ -47,6 +48,9 @@ async function registerBySlug(db, slug, { email, password, nombre, apellido, inv
     throw new DomainError(404, 'COMPANY_NOT_FOUND', 'Empresa no encontrada o inactiva')
   }
 
+  if (company.company_contracts && (!Array.isArray(company.company_contracts) || company.company_contracts.length)) {
+    throw new DomainError(403, 'KAM_MANAGED', 'Activa tu licencia desde la invitación enviada por ELVIA.')
+  }
   // 1a. Gate por dominio corporativo.
   if (company.allowed_email_domain) {
     const userDomain = email.split('@')[1]?.toLowerCase()
@@ -172,17 +176,22 @@ async function registerBySlug(db, slug, { email, password, nombre, apellido, inv
 // El usuario ya tiene sesión (seteó su contraseña). Marca allowlist activada +
 // invitación aceptada + consentimiento PII. Idempotente.
 async function confirmActivation(db, { userId, userEmail }) {
-  const profile = await repo.getOwnProfile(db, userId, 'company_id, email_principal, role')
+  const profile = await repo.getOwnProfile(db, userId, 'company_id, role')
   const companyId = profile?.company_id
-  const email = (profile?.email_principal || userEmail || '').toLowerCase()
+  const email = (userEmail || '').toLowerCase()
 
-  if (!companyId) {
+  if (!companyId) throw new DomainError(403, 'NO_PROGRAM', 'Tu cuenta aún no está vinculada al programa. Contacta a ELVIA.')
+  if (profile.role === 'company_admin') {
     return { ok: true, skipped: true }
   }
 
+  // Las altas de contratos gestionados requieren el flujo de invitación del KAM.
+  if (await getContract(db, companyId)) {
+    throw new DomainError(403, 'KAM_MANAGED', 'Solicita a ELVIA la invitación vigente del programa.')
+  }
   // Defensa: el usuario debe estar en el allowlist de SU propia empresa.
-  const allowEntry = await repo.getAllowlistByEmail(db, companyId, email,
-    'id, status, company_id, nombre, apellido, license_days')
+  const fields = 'id, status, activated_at, activated_user_id, license_expires_at, nombre, apellido, license_days'
+  const allowEntry = await repo.getAllowlistByEmail(db, companyId, email, fields)
 
   if (!allowEntry) {
     throw new DomainError(403, 'NOT_AUTHORIZED', 'No estás autorizado en esta empresa')
@@ -191,28 +200,38 @@ async function confirmActivation(db, { userId, userEmail }) {
     throw new DomainError(403, 'ACCESS_REVOKED', 'Tu acceso ha sido revocado')
   }
 
-  const activatedAt = new Date()
+  let activatedAt = new Date()
   const licenseDays = allowEntry.license_days || 90
-  const licenseExpiresAt = new Date(activatedAt.getTime() + licenseDays * 24 * 3600 * 1000)
+  let licenseExpiresAt = new Date(activatedAt.getTime() + licenseDays * 24 * 3600 * 1000)
 
   // Marcar allowlist como activada (idempotente).
-  await repo.markAllowlistActivated(db, companyId, allowEntry.id, {
+  const firstActivation = !allowEntry.activated_at && await repo.claimPendingActivation(db, companyId, allowEntry.id, {
     status: 'activated',
     activated_at: activatedAt.toISOString(),
     activated_user_id: userId,
     license_expires_at: licenseExpiresAt.toISOString(),
   })
+  if (!firstActivation) {
+    const saved = await repo.getAllowlistByEmail(db, companyId, email, fields)
+    if (saved?.id !== allowEntry.id || saved.status !== 'activated' || saved.activated_user_id !== userId || !saved.activated_at) {
+      throw new DomainError(409, 'INVITATION_CHANGED', 'La invitación cambió. Contacta a ELVIA.')
+    }
+    activatedAt = new Date(saved.activated_at)
+    licenseExpiresAt = new Date(saved.license_expires_at || activatedAt.getTime() + licenseDays * 86400000)
+  }
 
   // Marcar invitación como aceptada.
   await repo.markInvitationAccepted(db, companyId, email)
 
   // Consentimiento PII + expiración de plan en el propio perfil.
-  await repo.updateOwnProfile(db, userId, {
+  await repo.updateOwnProfile(db, companyId, userId, {
     pii_consent_at: activatedAt.toISOString(),
     pii_consent_version: PII_CONSENT_VERSION,
     plan_expires_at: licenseExpiresAt.toISOString(),
     email_principal: email,
   })
+
+  if (!firstActivation) return { ok: true }
 
   // Email de bienvenida branded (best-effort).
   try {
@@ -235,7 +254,7 @@ async function confirmActivation(db, { userId, userEmail }) {
     console.warn('[confirm-activation] Email bienvenida falló (activación OK igual):', mailErr.message)
   }
 
-  logAudit(db, { company_id: companyId, user_id: userId, action: 'account_activated', entity: 'profiles', entity_id: userId, metadata: { email } })
+  logAudit(db, { company_id: companyId, user_id: userId, action: 'account_activated', entity: 'profiles', entity_id: userId })
 
   return { ok: true }
 }

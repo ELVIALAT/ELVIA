@@ -39,6 +39,7 @@ ELVIA® es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transi
 1. **Aislamiento Multi-Tenant**:
    - Las rutas HR operan vía `modules/tenancy/tenancy.client.js` (`service_role` + `tenantQuery(db, companyId)`). Nunca ejecutar queries de negocio HR sin `tenantQuery` ni sin validar el `company_id` del usuario autenticado (`requireTenantContext`).
    - En PostgreSQL, los triggers de `20261129000000_guard_privileged_profile_columns.sql` impiden que un usuario `authenticated` modifique `is_admin`, `role`, `company_id`, `suspended`, `plan`, `plan_expires_at` o `free_trial_expires_at` en `profiles` o columnas privilegiadas en `administrators`. Jamás debilitar estos triggers ni abrir policies `UPDATE` sin guard.
+   - El panel de RR. HH. consulta métricas agregadas mediante `/api/contracts/hr`. Super Admin configura cupos, responsable KAM y plazos en `company_contracts`. La activación usa días calendario (10 por defecto) y la vigencia de uso parte del alta (90 días por defecto).
 2. **MFA y Control de Acceso**:
    - Rutas HR/B2B protegidas con `auth`, `requireRole(...)`, `requireTenantContext` y `requireMFA`.
    - Rutas `super_admin` soportan `requireSuperAdminMFA` (activar con `REQUIRE_SUPER_ADMIN_MFA=true` una vez enrolado TOTP).
