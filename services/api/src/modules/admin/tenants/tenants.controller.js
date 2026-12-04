@@ -78,6 +78,24 @@ async function addHrAdmin(req, res) {
   }
 }
 
+async function patchHrAdmin(req, res) {
+  try {
+    const admin = await service.toggleCompanyHrAdmin(req.params.id, req.params.adminId, req.body.suspended, req.user.id)
+    res.json({ admin })
+  } catch (err) {
+    sendError(res, err, 'Error actualizando estado del responsable HR')
+  }
+}
+
+async function deleteHrAdmin(req, res) {
+  try {
+    const result = await service.removeCompanyHrAdmin(req.params.id, req.params.adminId, req.user.id)
+    res.json(result)
+  } catch (err) {
+    sendError(res, err, 'Error eliminando responsable HR')
+  }
+}
+
 module.exports = {
   listCompanies,
   patchCompany,
@@ -86,4 +104,6 @@ module.exports = {
   createTenant,
   listHrAdmins,
   addHrAdmin,
+  patchHrAdmin,
+  deleteHrAdmin,
 }

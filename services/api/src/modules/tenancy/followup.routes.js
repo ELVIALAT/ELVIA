@@ -4,19 +4,21 @@ const auth = require('../../middleware/auth')
 const role = require('../../middleware/requireAdmin')
 const tenant = require('../../middleware/requireTenantContext')
 const mfa = require('../../middleware/requireMFA')
+const auditAdmin = require('../../middleware/auditAdmin')
 const { validate } = require('../../middleware/validate')
 const { dailyCap } = require('../../middleware/dailyCap')
 const chatLimit = require('../../middleware/manualChatLimit')
 const { complete } = require('../../platform/ai/complete')
 const { TASKS } = require('../../platform/ai/policy')
 const { resend, FROM_EMAIL } = require('../../platform/email/client')
+const { buildSupportTicketEmail } = require('../../platform/email/tenancy')
 const tenantQuery = require('../../lib/tenantQuery')
 const { getClient } = require('./tenancy.client')
 const { hrSummary, getContract } = require('./contracts.repository')
 
 const router = express.Router()
 const hr = [auth, role('company_admin'), tenant, mfa]
-const superAdmin = [auth, role('super_admin'), mfa.requireSuperAdminMFA]
+const superAdmin = [auth, role('super_admin'), mfa.requireSuperAdminMFA, auditAdmin]
 const datePattern = /^\d{4}-(0[1-9]|1[0-2])$/
 const fail = (status, message) => Object.assign(new Error(message), { status })
 async function read(query) {
@@ -184,12 +186,20 @@ router.post('/hr/tickets',...hr,validate(z.object({id:z.string().uuid(),subject:
   const ticket=await read(tq('company_support_tickets').select(ticketFields).eq('id',id).single())
   if(ticket.subject!==subject) throw fail(409,'Consulta ya registrada')
   if(ticket.notified_at) return ticket
-  const manager=await read(db.from('administrators').select('email').eq('id',contract.kam_id).eq('is_active',true).maybeSingle())
+  const [manager, companyRow] = await Promise.all([
+    read(db.from('administrators').select('email').eq('id',contract.kam_id).eq('is_active',true).maybeSingle()),
+    read(db.from('companies').select('name').eq('id',req.companyId).maybeSingle()),
+  ])
   const recipient=manager?.email || process.env.HR_SUPPORT_EMAIL
   if(!recipient || !resend) return ticket
   try {
-    const result=await resend.emails.send({from:FROM_EMAIL,to:recipient,subject:'ELVIA · Consulta del programa',
-      text:'Consulta '+id+'\n\n'+subject+'\n\nConsulta la sección Soporte en tu cartera KAM.'},{idempotencyKey:'hr-ticket-'+id})
+    const mailTpl = buildSupportTicketEmail({
+      ticketId: id,
+      companyName: companyRow?.name || 'Cliente Corporativo',
+      subject,
+    })
+    const result=await resend.emails.send({from:FROM_EMAIL,to:recipient,subject:mailTpl.subject,
+      text:mailTpl.text,html:mailTpl.html},{idempotencyKey:'hr-ticket-'+id})
     if(result.error) return ticket
   } catch { return ticket }
   return read(tq('company_support_tickets').update({notified_at:new Date().toISOString()}).eq('id',id).select(ticketFields).single())
@@ -245,10 +255,10 @@ const assistantSchema = z.object({
 }).strict()
 router.post('/hr/assistant',...hr,chatLimit,validate(assistantSchema),dailyCap,run(async(db,req)=>{
   const data=await report(db,req)
-  const guide='ELVIA acompaña la transición laboral de tus colaboradores con Autoconocimiento, CV Harvard ATS, LinkedIn® Pro, Simulador de Entrevistas y Gerente de Búsqueda. Super Admin configura cupos, envía invitaciones y reasigna invitaciones vencidas (tras los días calendario de activación). La vigencia de uso corre desde que la persona activa su cuenta. En este portal RR. HH. consulta Resumen, Licencias, Uso y adopción (con desglose por área y reporte descargable), Satisfacción, Empleabilidad y Soporte.'
+  const guide='ELVIA acompaña la transición laboral de los colaboradores de la empresa con Autoconocimiento, CV Ejecutivo Harvard ATS, LinkedIn® Pro, Simulador de Entrevistas y Gerente de Búsqueda. La carga de participantes, el envío de invitaciones y la reasignación de invitaciones vencidas los ejecuta directamente el Ejecutivo de Cuenta (KAM) y el equipo operativo de ELVIA cuando RR. HH. comparte el listado de colaboradores. Cada colaborador invitado cuenta con los días calendario del contrato para activar su invitación, y su vigencia de uso corre a partir de la fecha en que completa su alta. En este portal el líder de RR. HH. consulta Resumen, Licencias y activaciones, Uso y adopción (con filtro por área y reporte PDF), Satisfacción, Empleabilidad y Soporte.'
   const prior = normalizeAssistantHistory(req.body.history)
   const reply=await complete({task:TASKS.HR_ASSISTANT,tenant:req.companyId,maxTokens:400,
-    system:'Eres ELVIA, asesora ejecutiva para líderes de Recursos Humanos. Habla en español cercano, profesional, directo y natural, como en una conversación fluida de chat. REGLAS DE FORMATO: Nunca uses encabezados Markdown (#, ##), nunca uses líneas divisoras (---) y nunca agregues pies robóticos como "Fuente: ... | Período: ...". Responde en 1 o 2 párrafos cortos (y viñetas simples con "- " solo si listas cifras). Usa únicamente los indicadores reales de la empresa y la guía del programa; nunca inventes cifras ni afirmes haber ejecutado acciones en el sistema. NO menciones tickets ni soporte a menos que la persona pida explícitamente ayuda humana, cambios de contrato o algo que no esté en los indicadores. Guía: '+guide+' Indicadores actuales: '+JSON.stringify(data),
+    system:'Eres ELVIA, asesora ejecutiva para el equipo de Recursos Humanos de la empresa cliente. IMPORTANTE SOBRE EL ROL DEL USUARIO: Quien conversa contigo es un líder o gestor de RR. HH. del cliente corporativo (NUNCA es un administrador interno ni "Super Admin" de ELVIA). PROHIBIDO usar el término "Super Admin" o pedirle que él envíe invitaciones desde un panel administrativo. Si hay cupos disponibles por asignar o desea sumar participantes / áreas, indícale con calidez que envíe el listado de colaboradores a su Ejecutivo de Cuenta (KAM) de ELVIA o levante una solicitud en Soporte para que nuestro equipo programe y envíe las invitaciones. REGLAS DE FORMATO: Habla en español cercano, profesional y natural. Nunca uses encabezados Markdown (#, ##), líneas divisoras (---) ni pies robóticos. Responde en 1 o 2 párrafos cortos (y viñetas simples con "- " solo si listas cifras). Usa únicamente los indicadores reales de la empresa y la guía; nunca inventes cifras ni afirmes haber ejecutado cambios. Guía: '+guide+' Indicadores actuales: '+JSON.stringify(data),
     messages:[...prior,{role:'user',content:req.body.question}]})
   return {reply}
 }))

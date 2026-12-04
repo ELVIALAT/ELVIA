@@ -3,7 +3,8 @@ const crypto = require('node:crypto')
 const { z } = require('zod')
 const { supabaseAdmin } = require('../../lib/supabase')
 const { validate } = require('../../middleware/validate')
-const { resend, FROM_EMAIL, escapeHtml } = require('../../platform/email/client')
+const { resend, FROM_EMAIL } = require('../../platform/email/client')
+const { buildInternalStaffInviteEmail } = require('../../platform/email/tenancy')
 
 const router = express.Router()
 const roles = ['kam', 'marketing']
@@ -38,9 +39,15 @@ async function sendInvitation(db, member) {
   if (error || data.user?.id !== member.id || !data.properties?.action_link) throw new Error('Invitación no disponible')
   const action = new URL(data.properties.action_link)
   if (action.origin !== new URL(process.env.SUPABASE_URL).origin) throw new Error('Origen inválido')
+  const roleLabels = { kam: 'Key Account Manager (KAM)', marketing: 'Marketing & Growth', support: 'Customer Success' }
+  const mailContent = buildInternalStaffInviteEmail({
+    nombre: member.nombre,
+    roleLabel: roleLabels[member.role] || member.role,
+    actionUrl: action.href,
+    adminUrl: new URL('/admin', frontend).href,
+  })
   const { data: delivery, error: deliveryError } = await resend.emails.send({
-    from: FROM_EMAIL, to: member.email, subject: 'Tu acceso al equipo de ELVIA',
-    html: `<p>Hola, ${escapeHtml(member.nombre)}.</p><p>ELVIA te ha dado acceso al equipo interno. Usa este enlace personal para elegir tu contraseña.</p><p><a href="${escapeHtml(action.href)}">Configurar mi contraseña</a></p><p>Después puedes entrar al <a href="${escapeHtml(new URL('/admin', frontend).href)}">panel del equipo de ELVIA</a>.</p>`,
+    from: FROM_EMAIL, to: member.email, subject: mailContent.subject, html: mailContent.html,
   })
   if (deliveryError || !delivery?.id) throw new Error('Envío no confirmado')
   const { error: recordError } = await db.from('administrators').update({ invitation_sent_at: new Date().toISOString() }).eq('id', member.id)

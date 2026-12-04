@@ -53,6 +53,16 @@ describe('identity.service — resolveAdminContext', () => {
     expect(ctx.mfaRequired).toBe(false)
   })
 
+  test('company_admin suspendido (profiles.suspended = true) → role=null inmediato', async () => {
+    const db = mockDb({
+      administrators: null,
+      profiles: { role: 'company_admin', company_id: 'co-2', suspended: true },
+      companies: { require_mfa: false, is_active: true },
+    })
+    const ctx = await service.resolveAdminContext(db, 'u-hr-suspended')
+    expect(ctx).toEqual({ role: null, companyId: null, profile: null, mfaRequired: false })
+  })
+
   test('user normal (rol user) → role=user, sin MFA si no tiene company', async () => {
     const db = mockDb({
       administrators: null,

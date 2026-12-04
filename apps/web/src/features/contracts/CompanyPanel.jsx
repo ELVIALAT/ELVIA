@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { ArrowClockwise } from '@phosphor-icons/react'
 import { toast } from 'react-hot-toast'
 import ContractEditor from './ContractEditor'
 import ParticipantOperations from './ParticipantOperations'
@@ -9,6 +10,10 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
   const [addingHr, setAddingHr] = useState(false)
   const [savingHr, setSavingHr] = useState(false)
   const [togglingMfa, setTogglingMfa] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [busyAdminId, setBusyAdminId] = useState(null)
+  const [confirmDeleteAdmin, setConfirmDeleteAdmin] = useState(null)
+  const [deletingAdmin, setDeletingAdmin] = useState(false)
   const [newHr, setNewHr] = useState({ nombre: '', apellido: '', email: '' })
 
   const stats = [
@@ -90,6 +95,62 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
     }
   }
 
+  async function handleRefresh() {
+    setRefreshing(true)
+    try {
+      await Promise.all([onChange(), fetchHrAdmins()])
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  async function handleToggleSuspendAdmin(admin) {
+    setBusyAdminId(admin.id)
+    try {
+      const { data: { session } } = await db.auth.getSession()
+      const nextSuspended = !admin.suspended
+      const res = await fetch(`${base}/api/admin/companies/${company.id}/hr-admins/${admin.id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${session?.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ suspended: nextSuspended }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error || 'No se pudo actualizar el estado del responsable HR')
+      toast.success(nextSuspended ? 'Responsable HR suspendido' : 'Responsable HR reactivado')
+      await fetchHrAdmins()
+    } catch (err) {
+      toast.error(err.message || 'Error al cambiar el estado del responsable HR')
+    } finally {
+      setBusyAdminId(null)
+    }
+  }
+
+  async function handleDeleteAdmin() {
+    if (!confirmDeleteAdmin) return
+    setDeletingAdmin(true)
+    try {
+      const { data: { session } } = await db.auth.getSession()
+      const res = await fetch(`${base}/api/admin/companies/${company.id}/hr-admins/${confirmDeleteAdmin.id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${session?.access_token}`,
+        },
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error || 'No se pudo eliminar el responsable HR')
+      toast.success('Responsable HR eliminado')
+      setConfirmDeleteAdmin(null)
+      await fetchHrAdmins()
+    } catch (err) {
+      toast.error(err.message || 'Error al eliminar responsable HR')
+    } finally {
+      setDeletingAdmin(false)
+    }
+  }
+
   return (
     <section
       aria-label={`Detalle de ${company.name}`}
@@ -108,6 +169,15 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={handleRefresh}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-600 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+          >
+            <ArrowClockwise size={15} className={refreshing ? 'animate-spin' : ''} />
+            Actualizar
+          </button>
           <button
             type="button"
             disabled={togglingMfa}
@@ -206,22 +276,90 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
         ) : hrAdmins.length === 0 ? (
           <p className="text-sm text-slate-400">Aún no hay responsables registrados para esta cuenta.</p>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {hrAdmins.map(admin => (
-              <div key={admin.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-4 py-3">
-                <div>
-                  <p className="text-sm font-medium text-white">
-                    {[admin.nombre1, admin.apellido1].filter(Boolean).join(' ') || 'Responsable HR'}
-                  </p>
-                  <p className="text-xs text-slate-400">{admin.email_principal}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {hrAdmins.map(admin => {
+              const status = admin.activation_status || (admin.suspended ? 'suspended' : 'pending_activation')
+              const statusBadge =
+                status === 'suspended'
+                  ? { label: 'Suspendido', cls: 'bg-rose-950 text-rose-300 border border-rose-700/40' }
+                  : status === 'active'
+                    ? { label: 'Activo', cls: 'bg-emerald-950 text-emerald-300 border border-emerald-700/40' }
+                    : { label: 'Pendiente de activación', cls: 'bg-amber-950 text-amber-300 border border-amber-700/40' }
+              const isBusy = busyAdminId === admin.id
+
+              return (
+                <div key={admin.id} className="flex flex-col justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950 px-4 py-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-white">
+                        {[admin.nombre1, admin.apellido1].filter(Boolean).join(' ') || 'Responsable HR'}
+                      </p>
+                      <p className="truncate text-xs text-slate-400">{admin.email_principal}</p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusBadge.cls}`}>
+                      {statusBadge.label}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 border-t border-slate-800/80 pt-2">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleToggleSuspendAdmin(admin)}
+                      className="rounded-md border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      {admin.suspended ? 'Reactivar' : 'Suspender'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => setConfirmDeleteAdmin(admin)}
+                      className="rounded-md border border-rose-800/60 bg-rose-950/30 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-900/50 disabled:opacity-50"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
                 </div>
-                <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                  admin.suspended ? 'bg-rose-950 text-rose-300' : 'bg-emerald-950 text-emerald-300'
-                }`}>
-                  {admin.suspended ? 'Suspendido' : 'Activo'}
-                </span>
-              </div>
-            ))}
+              )
+            })}
+          </div>
+        )}
+
+        {confirmDeleteAdmin && (
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirm-delete-hr-title"
+            className="rounded-xl border border-rose-700/60 bg-rose-950/40 p-4 space-y-3"
+          >
+            <h4 id="confirm-delete-hr-title" className="text-sm font-semibold text-white">
+              Confirmar eliminación de responsable HR
+            </h4>
+            <p className="text-xs text-rose-100 leading-relaxed">
+              ¿Confirmas eliminar a{' '}
+              <strong className="text-white">
+                {[confirmDeleteAdmin.nombre1, confirmDeleteAdmin.apellido1].filter(Boolean).join(' ') || 'Responsable HR'}
+              </strong>{' '}
+              ({confirmDeleteAdmin.email_principal}) como responsable del programa? Perderá inmediatamente el acceso al portal de{' '}
+              <strong className="text-white">{company.name}</strong>. Esta acción quedará registrada en el Audit Log.
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingAdmin}
+                onClick={() => setConfirmDeleteAdmin(null)}
+                className="rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deletingAdmin}
+                onClick={handleDeleteAdmin}
+                className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+              >
+                {deletingAdmin ? 'Eliminando…' : 'Sí, eliminar responsable'}
+              </button>
+            </div>
           </div>
         )}
       </section>

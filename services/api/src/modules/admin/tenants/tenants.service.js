@@ -185,7 +185,19 @@ async function provisionHrAdminForCompany(company, hrItem) {
 }
 
 async function listCompanyHrAdmins(companyId) {
-  return repo.listCompanyHrAdmins(companyId)
+  const rows = await repo.listCompanyHrAdmins(companyId)
+  const enriched = await Promise.all(rows.map(async (row) => {
+    let lastSignInAt = null
+    try {
+      const authUser = repo.getAuthUserById ? await repo.getAuthUserById(row.id) : null
+      lastSignInAt = authUser?.last_sign_in_at || null
+    } catch { /* fallback sin bloquear listado */ }
+    const activation_status = row.suspended
+      ? 'suspended'
+      : (lastSignInAt ? 'active' : 'pending_activation')
+    return { ...row, last_sign_in_at: lastSignInAt, activation_status }
+  }))
+  return enriched
 }
 
 async function addCompanyHrAdmin(companyId, body, actorUserId) {
@@ -193,6 +205,10 @@ async function addCompanyHrAdmin(companyId, body, actorUserId) {
   if (!company) throw new DomainError(404, 'COMPANY_NOT_FOUND', 'Empresa no encontrada')
   if (company.is_active === false) {
     throw new DomainError(409, 'COMPANY_INACTIVE', 'No se pueden agregar responsables a una empresa suspendida')
+  }
+  const cleanEmail = String(body.email || '').trim().toLowerCase()
+  if (repo.findExistingEmailAnywhere && await repo.findExistingEmailAnywhere(cleanEmail)) {
+    throw new DomainError(409, 'HR_EMAIL_EXISTS', `El correo ${cleanEmail} ya está registrado en ELVIA`)
   }
   const created = await provisionHrAdminForCompany(company, body)
   await logAudit(supabaseAdmin, {
@@ -203,7 +219,45 @@ async function addCompanyHrAdmin(companyId, body, actorUserId) {
     entity_id: created.id,
     metadata: { email_sent: created.emailSent },
   }).catch(() => {})
-  return created
+  return { ...created, activation_status: 'pending_activation' }
+}
+
+async function toggleCompanyHrAdmin(companyId, adminId, suspended, actorUserId) {
+  const target = await repo.getCompanyHrAdmin(companyId, adminId)
+  if (!target) throw new DomainError(404, 'HR_ADMIN_NOT_FOUND', 'Responsable HR no encontrado en esta empresa')
+  if (repo.updateAuthUserById) {
+    const authRes = await repo.updateAuthUserById(adminId, { ban_duration: suspended ? '876000h' : 'none' })
+    if (authRes?.error) {
+      throw new DomainError(503, 'HR_AUTH_SUSPEND_FAILED', 'No se pudo actualizar el acceso del responsable HR')
+    }
+  }
+  const updated = await repo.updateHrProfileSuspended(companyId, adminId, suspended)
+  await logAudit(supabaseAdmin, {
+    company_id: companyId,
+    user_id: actorUserId,
+    action: suspended ? 'hr_admin_suspended' : 'hr_admin_reactivated',
+    entity: 'profiles',
+    entity_id: adminId,
+  }).catch(() => {})
+  return updated
+}
+
+async function removeCompanyHrAdmin(companyId, adminId, actorUserId) {
+  const target = await repo.getCompanyHrAdmin(companyId, adminId)
+  if (!target) throw new DomainError(404, 'HR_ADMIN_NOT_FOUND', 'Responsable HR no encontrado en esta empresa')
+  const delRes = await repo.deleteAuthUser(adminId)
+  if (delRes?.error) {
+    throw new DomainError(503, 'HR_AUTH_DELETE_FAILED', 'No se pudo eliminar la cuenta del responsable HR')
+  }
+  await repo.deleteHrProfile(companyId, adminId)
+  await logAudit(supabaseAdmin, {
+    company_id: companyId,
+    user_id: actorUserId,
+    action: 'hr_admin_deleted',
+    entity: 'profiles',
+    entity_id: adminId,
+  }).catch(() => {})
+  return { deleted: true, id: adminId }
 }
 
 // ── Wizard: crear empresa + 1..N HR admins (saga con rollback) ──────────────
@@ -324,4 +378,6 @@ module.exports = {
   createTenant,
   listCompanyHrAdmins,
   addCompanyHrAdmin,
+  toggleCompanyHrAdmin,
+  removeCompanyHrAdmin,
 }

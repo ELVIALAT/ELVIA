@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { contractRequest } from './api'
-import { PARTICIPANTS_CSV_TEMPLATE, parseParticipants } from './participantCsv'
+import { downloadParticipantsTemplate, parseParticipants } from './participantCsv'
 
 const primary = 'rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50'
 const secondary = 'rounded-lg border border-slate-600 px-3 py-2 text-sm disabled:opacity-50'
@@ -148,7 +148,44 @@ export default function ParticipantOperations({ company, db, base, onChange }) {
       {mode === 'release' && <><p>Se cancelará la invitación a {target.email} y el cupo volverá a estar disponible.</p>
         <button disabled={busy} className={primary} onClick={submit}>Confirmar liberación</button></>}
       {mode === 'csv' && <div className="space-y-3">
-        <a href={PARTICIPANTS_CSV_TEMPLATE} download="plantilla_participantes_elvia.csv" className="text-indigo-300 underline">Descargar plantilla CSV (compatible con Excel)</a>
+        <div className="space-y-3 rounded-lg border border-slate-700 bg-slate-950 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-white">Guía de formato CSV</p>
+              <p className="text-xs text-slate-400">Usa la plantilla oficial para evitar problemas de codificación en Excel.</p>
+            </div>
+            <button
+              type="button"
+              onClick={downloadParticipantsTemplate}
+              className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+            >
+              Descargar plantilla para Excel (.csv)
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-300">
+                  <th className="py-1.5 pr-3 font-semibold">correo_personal (obligatorio)</th>
+                  <th className="py-1.5 pr-3 font-semibold">nombre (obligatorio)</th>
+                  <th className="py-1.5 pr-3 font-semibold">apellido (obligatorio)</th>
+                  <th className="py-1.5 font-semibold">area (opcional)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="text-slate-300">
+                  <td className="py-1.5 pr-3 font-mono">camila.valenzuela@empresa-ejemplo.org</td>
+                  <td className="py-1.5 pr-3">Camila</td>
+                  <td className="py-1.5 pr-3">Valenzuela</td>
+                  <td className="py-1.5">Operaciones</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-slate-400">
+            Fila de ejemplo ilustrativa (se omite automáticamente si permanece en el archivo).
+          </p>
+        </div>
         <label className="block text-sm">Archivo con correo personal, nombre y apellido obligatorios (área opcional)
           <input className={input} disabled={busy} type="file" accept=".csv,text/csv" onChange={e => { if (e.target.files[0]) prepare(e.target.files[0]) }} /></label>
       </div>}
@@ -180,7 +217,7 @@ export default function ParticipantOperations({ company, db, base, onChange }) {
     {error && <p role="alert" className="text-rose-300">{error}</p>}
     {results.length > 0 && <div role="status" className="max-h-48 overflow-auto">
       <h3 className="font-semibold text-white">Resultado de la operación</h3>
-      {results.map((r, i) => <p key={i} className="text-sm">{r.email} · {r.message || ({ sent: 'Enviada', already_sent: 'Ya enviada', error: 'Error de envío' })[r.status]}</p>)}
+      {results.map((r, i) => <p key={i} className="text-sm">{r.email} · {r.message || ({ sent: 'Invitación enviada por correo (queda como No activa hasta que la persona complete su alta)', already_sent: 'Ya enviada', error: 'Error de envío' })[r.status]}</p>)}
     </div>}
     <h3 className="font-semibold text-white">Seguimiento de invitaciones</h3>
     {listError ? <p role="alert">{listError}</p> : !page ? <p role="status">Cargando invitaciones…</p> :

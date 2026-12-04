@@ -29,9 +29,9 @@ async function getAdministratorRole(db, userId) {
     .single()
 }
 
-// Rol + company_id desde profiles (B2B company_admin).
+// Rol + company_id + suspended desde profiles (B2B company_admin).
 async function getProfileRole(db, userId) {
-  return db.from('profiles').select('role, company_id').eq('id', userId).single()
+  return db.from('profiles').select('role, company_id, suspended').eq('id', userId).single()
 }
 
 // Estado operativo + flag require_mfa de la empresa (fail-closed en error/null).

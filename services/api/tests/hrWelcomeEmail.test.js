@@ -1,5 +1,10 @@
 // Email de bienvenida HR: contenido dinámico, branding y escape anti-XSS.
-const { buildHRWelcomeEmail } = require('../src/platform/email/tenancy')
+const {
+  buildHRWelcomeEmail,
+  buildInternalStaffInviteEmail,
+  buildManagedLicenseEmail,
+  buildSupportTicketEmail,
+} = require('../src/platform/email/tenancy')
 
 const base = {
   hrNombre: 'Alejandro',
@@ -59,5 +64,45 @@ describe('buildHRWelcomeEmail', () => {
   test('muestra logo del cliente solo si es https', () => {
     const { html } = buildHRWelcomeEmail('a@b.com', { ...base, companyLogoUrl: 'https://cdn.example.com/logo.png' })
     expect(html).toContain('https://cdn.example.com/logo.png')
+  })
+})
+
+describe('templates corporativos adicionales (equipo, licencias y soporte)', () => {
+  test('buildInternalStaffInviteEmail incluye branding ELVIA, escapa HTML y evita símbolo ®', () => {
+    const { subject, html } = buildInternalStaffInviteEmail({
+      nombre: 'Andrés <b>Paz</b>',
+      roleLabel: 'KAM',
+      actionUrl: 'https://evk.supabase.co/auth/v1/verify?token=1&type=recovery',
+      adminUrl: 'https://elvialat.netlify.app/admin',
+    })
+    expect(subject).toContain('ELVIA')
+    expect(html).toContain('/LOGOS/ELVIA_logo_fondo_transparente.png')
+    expect(html).not.toContain('<b>Paz</b>')
+    expect(subject + html).not.toContain('ELVIA\u00AE')
+  })
+
+  test('buildManagedLicenseEmail co-brandea con logo https del cliente y escapa contenido', () => {
+    const { subject, html } = buildManagedLicenseEmail({
+      companyName: 'APAZ TS',
+      companyLogoUrl: 'https://cdn.apaz.com/logo.png',
+      nombre: 'Camila',
+      activationDays: 10,
+      activateUrl: 'https://elvialat.netlify.app/empresas/apaz-ts/activar#licencia=abc',
+    })
+    expect(subject).toContain('APAZ TS')
+    expect(html).toContain('https://cdn.apaz.com/logo.png')
+    expect(html).toContain('10 días calendario')
+    expect(subject + html).not.toContain('ELVIA\u00AE')
+  })
+
+  test('buildSupportTicketEmail muestra folio, empresa y escapa XSS en subject', () => {
+    const { subject, html } = buildSupportTicketEmail({
+      ticketId: '05c2f311-1111-2222-3333-444444444444',
+      companyName: 'APAZ TS',
+      subject: '<img src=x onerror=alert(1)> Necesito reporte',
+    })
+    expect(subject).toContain('05c2f311')
+    expect(html).not.toContain('<img src=x')
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
   })
 })

@@ -106,15 +106,23 @@ describe('Smoke de montaje — pantallas refactorizadas (hook+context)', () => {
     unmount()
   })
 
-  test('CompanyAdmin monta y muestra el panel HR (tras fetch de company)', async () => {
-    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({
-      seat_count: 12, activated: 6, pending: 2, available: 4, license_days: 90, activation_calendar_days: 10,
-    }) })
+  test('CompanyAdmin monta y muestra el panel HR ejecutivo (resumen, gráficos y administradores)', async () => {
+    global.fetch
+      .mockResolvedValueOnce({ ok: true, json: async () => ({
+        seat_count: 12, activated: 6, pending: 2, available: 4, expired: 0, license_days: 90, activation_calendar_days: 10,
+      }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ([
+        { id: 'adm-1', nombre: 'Alejandro', apellido: 'Paz', email: 'director@apaz.com', suspended: false },
+      ]) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({
+        ai: 8, modules: { autoconocimiento: 4, cv: 3, linkedin: 1, total: 6 },
+      }) })
     const { container, unmount } = render(<CompanyAdmin />)
     await waitFor(() => expect(container.textContent).toContain('10 días calendario'))
     expect(container.textContent).toContain('Pendientes de activación')
+    expect(container.textContent).toContain('Administradores del programa')
     expect(container.textContent).not.toMatch(/invitar colaborador|subir CSV/i)
-    expect(global.fetch).toHaveBeenCalledTimes(1)
+    expect(global.fetch).toHaveBeenCalledTimes(3)
     expect(global.fetch.mock.calls[0][0]).toMatch(/\/api\/contracts\/hr$/)
     unmount()
   })

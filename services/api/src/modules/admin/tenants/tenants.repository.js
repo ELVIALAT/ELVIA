@@ -43,6 +43,65 @@ async function listCompanyHrAdmins(companyId) {
   return data || []
 }
 
+async function getCompanyHrAdmin(companyId, adminId) {
+  const { data, error } = await supabaseAdmin
+    .from('profiles')
+    .select('id, email_principal, nombre1, apellido1, suspended, role, company_id')
+    .eq('id', adminId)
+    .eq('company_id', companyId)
+    .eq('role', 'company_admin')
+    .maybeSingle()
+  if (error) throw error
+  return data || null
+}
+
+async function updateHrProfileSuspended(companyId, adminId, suspended) {
+  const { data, error } = await supabaseAdmin
+    .from('profiles')
+    .update({ suspended: Boolean(suspended) })
+    .eq('id', adminId)
+    .eq('company_id', companyId)
+    .eq('role', 'company_admin')
+    .select('id, email_principal, nombre1, apellido1, created_at, suspended')
+    .maybeSingle()
+  if (error) throw error
+  return data || null
+}
+
+async function deleteHrProfile(companyId, adminId) {
+  const { error } = await supabaseAdmin
+    .from('profiles')
+    .delete()
+    .eq('id', adminId)
+    .eq('company_id', companyId)
+    .eq('role', 'company_admin')
+  if (error) throw error
+}
+
+async function findExistingEmailAnywhere(email) {
+  const clean = String(email || '').trim().toLowerCase()
+  const [pRes, aRes, lRes] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id').eq('email_principal', clean).limit(1).maybeSingle(),
+    supabaseAdmin.from('administrators').select('id').eq('email', clean).limit(1).maybeSingle(),
+    supabaseAdmin.from('company_allowlist').select('id').eq('email', clean).neq('status', 'revoked').limit(1).maybeSingle(),
+  ])
+  if (pRes.error) throw pRes.error
+  if (aRes.error) throw aRes.error
+  if (lRes.error) throw lRes.error
+  return Boolean(pRes.data?.id || aRes.data?.id || lRes.data?.id)
+}
+
+async function getAuthUserById(userId) {
+  if (!supabaseAdmin?.auth?.admin?.getUserById) return null
+  const { data } = await supabaseAdmin.auth.admin.getUserById(userId)
+  return data?.user || null
+}
+
+async function updateAuthUserById(userId, attrs) {
+  if (!supabaseAdmin?.auth?.admin?.updateUserById) return null
+  return supabaseAdmin.auth.admin.updateUserById(userId, attrs)
+}
+
 async function getCompanySlug(companyId) {
   const { data, error } = await supabaseAdmin
     .from('companies')
@@ -132,6 +191,12 @@ module.exports = {
   listCompanies,
   getCompanyById,
   listCompanyHrAdmins,
+  getCompanyHrAdmin,
+  updateHrProfileSuspended,
+  deleteHrProfile,
+  findExistingEmailAnywhere,
+  getAuthUserById,
+  updateAuthUserById,
   getCompanySlug,
   findCompanyBySlug,
   updateCompany,

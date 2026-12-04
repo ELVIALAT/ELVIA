@@ -4,12 +4,13 @@ const { z } = require('zod')
 const auth = require('../../middleware/auth')
 const role = require('../../middleware/requireAdmin')
 const { requireSuperAdminMFA } = require('../../middleware/requireMFA')
+const auditAdmin = require('../../middleware/auditAdmin')
 const { validate } = require('../../middleware/validate')
 const { getClient } = require('./tenancy.client')
 const licenses = require('./managedLicenses.service')
 
 const router = express.Router()
-const admin = [auth, role('super_admin'), requireSuperAdminMFA]
+const admin = [auth, role('super_admin'), requireSuperAdminMFA, auditAdmin]
 const params = z.object({companyId:z.string().uuid()})
 const assignment = params.extend({licenseId:z.string().uuid()})
 const person = z.object({email:z.string().trim().email().max(254).transform(email=>email.toLowerCase()),

@@ -1,6 +1,24 @@
 import React from 'react'
 import { Binoculars, Brain, CaretRight, ChartLineUp, ClockCounterClockwise, Coins, Gear, Kanban, Lifebuoy, ListStar, ShieldCheck, SignOut, Storefront, Tag, TrendUp, UsersThree } from '@phosphor-icons/react'
 
+export const ADMIN_TAB_TITLES = {
+  overview: 'Escritorio General',
+  users: 'Usuarios (B2C)',
+  team: 'Equipo ELVIA',
+  b2b: 'Empresas y Licencias (B2B)',
+  'soporte-b2b': 'Soporte Corporativo (B2B)',
+  franquicias: 'Franquicias',
+  suscripciones: 'Suscripciones (B2C)',
+  codigos: 'Códigos Promocionales',
+  waitlist: 'Lista de Espera',
+  marketing: 'Marketing Hub',
+  knowledge: 'Base de Conocimiento',
+  cohort: 'Cohort Telefónica',
+  'ai-cost': 'Costo y Consumo IA',
+  audit: 'Registro de Auditoría (Audit Log)',
+  sistema: 'Configuración del Sistema',
+}
+
 const TABS_B2C = [
   { id: 'overview',      label: 'Escritorio',     icon: Kanban },
   { id: 'users',         label: 'Usuarios',       icon: UsersThree },
@@ -51,7 +69,7 @@ const AdminSidebar = ({ currentTab, onTabChange, onLogout, theme }) => {
         <h1 className={`text-xl font-black tracking-tighter italic uppercase ${isLight ? 'text-slate-800' : 'text-white'}`}>
             ELVIA <span className="text-indigo-500">ADMIN</span>
         </h1>
-        <p className="text-indigo-500/60 text-[9px] font-black tracking-[0.4em] mt-1 uppercase">Ops Center B2C</p>
+        <p className="text-indigo-500/60 text-[9px] font-black tracking-[0.4em] mt-1 uppercase">Centro de Operaciones</p>
       </div>
 
       {/* Navigation */}

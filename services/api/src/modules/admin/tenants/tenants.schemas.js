@@ -33,4 +33,17 @@ const adminCreateTenant = z.object({
   { message: 'Debes indicar al menos un gestor HR (nombre y correo)' },
 )
 
-module.exports = { adminCreateTenant, hrAdminItem }
+const hrAdminPatch = z.object({
+  suspended: z.boolean(),
+}).strict()
+
+const companyIdParams = z.object({
+  id: z.string().uuid('id de empresa inválido'),
+})
+
+const hrAdminParams = z.object({
+  id: z.string().uuid('id de empresa inválido'),
+  adminId: z.string().uuid('id de responsable inválido'),
+})
+
+module.exports = { adminCreateTenant, hrAdminItem, hrAdminPatch, companyIdParams, hrAdminParams }
