@@ -55,10 +55,14 @@ describe('evaluatePublicRoute', () => {
   test('no autenticado → render', () => {
     expect(evaluatePublicRoute(basePublic)).toEqual({ type: 'render' })
   })
-  test('company admin autenticado en raíz → /empresa-admin; en /auth → render para aviso de separación', () => {
+  test('company admin / super admin en raíz → su panel; en /auth → render para aviso de separación', () => {
     expect(evaluatePublicRoute({ ...basePublic, user: { id: 'u' }, isCompanyAdmin: true }))
       .toEqual({ type: 'redirect', to: '/empresa-admin' })
+    expect(evaluatePublicRoute({ ...basePublic, user: { id: 'u' }, isAdmin: true }))
+      .toEqual({ type: 'redirect', to: '/admin' })
     expect(evaluatePublicRoute({ ...basePublic, user: { id: 'u' }, isCompanyAdmin: true, pathname: '/auth' }))
+      .toEqual({ type: 'render' })
+    expect(evaluatePublicRoute({ ...basePublic, user: { id: 'u' }, isAdmin: true, pathname: '/auth' }))
       .toEqual({ type: 'render' })
   })
   test('usuario sin onboarding pendiente y sin features → /proyecto-laboral', () => {

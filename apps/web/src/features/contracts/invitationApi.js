@@ -9,9 +9,9 @@ async function request(path, body, accessToken) {
   })
   const result = await response.json().catch(() => null)
   if (!response.ok) {
-    const rawMsg = (typeof result?.error === 'string' && result.error !== 'VALIDATION_ERROR')
-      ? result.error
-      : (typeof result?.mensaje === 'string' ? result.mensaje.replace(/^[a-zA-Z_]+:\s*/, '') : '')
+    const rawMsg = typeof result?.mensaje === 'string'
+      ? result.mensaje.replace(/^[a-zA-Z_]+:\s*/, '')
+      : (typeof result?.error === 'string' && !/^[A-Z0-9_]+$/.test(result.error) ? result.error : '')
     throw new Error(rawMsg || 'No se pudo completar el alta. Vuelve a intentarlo.')
   }
   return result

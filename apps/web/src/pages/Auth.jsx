@@ -29,7 +29,7 @@ const checkPassword = (pwd) => ({
 
 export default function Auth() {
   const { user, login, register, logout, isRecovering } = useAuth()
-  const { onboardingPendiente, isCompanyAdmin, perfil } = useProfile()
+  const { onboardingPendiente, isCompanyAdmin, isAdmin, perfil } = useProfile()
   const navigate = useNavigate()
   const turnstileRef = useRef(null)
 
@@ -79,7 +79,7 @@ export default function Auth() {
     }
 
     if (!user || !loginSuccess) return
-    if (isCompanyAdmin) return
+    if (isCompanyAdmin || isAdmin) return
     const returnTo = searchParams.get('returnTo')
     if (returnTo && returnTo.startsWith('/')) {
       navigate(returnTo, { replace: true })
@@ -88,7 +88,7 @@ export default function Auth() {
     } else {
       navigate('/proyecto-laboral', { replace: true })
     }
-  }, [user, loginSuccess, isCompanyAdmin, onboardingPendiente, navigate, isRecovering, searchParams])
+  }, [user, loginSuccess, isCompanyAdmin, isAdmin, onboardingPendiente, navigate, isRecovering, searchParams])
 
   const cambiarModo = (nuevoModo) => {
     setModo(nuevoModo)
@@ -267,8 +267,8 @@ export default function Auth() {
     )
   }
 
-  // ── Separación estricta: cuenta corporativa / RR. HH. en login de usuarios ──
-  if (user && isCompanyAdmin && !verificando && !resetEnviado) {
+  // ── Separación estricta: cuenta corporativa / RR. HH. / staff en login de usuarios ──
+  if (user && (isCompanyAdmin || isAdmin) && !verificando && !resetEnviado) {
     const emailActivo = perfil?.email_principal || user.email || ''
     return (
       <div className="min-h-screen bg-[#F5F8FC] text-slate-900 flex flex-col">

@@ -55,14 +55,16 @@ export function shouldShowCandidateChat(pathname = '/') {
  */
 export function evaluatePublicRoute({
   loading, perfilCargado, isRecoveryMode, hasAccessTokenHash,
-  user, isCompanyAdmin, onboardingPendiente, featuresDesbloqueadas,
+  user, isCompanyAdmin, isAdmin = false, onboardingPendiente, featuresDesbloqueadas,
   pathname = '/',
 }) {
   if (loading || !perfilCargado) return WAIT
   if (isRecoveryMode || hasAccessTokenHash) return RENDER
   if (user) {
-    if (isCompanyAdmin && String(pathname).toLowerCase() === '/auth') return RENDER
+    const isAuthPage = String(pathname).toLowerCase() === '/auth'
+    if (isAuthPage && (isCompanyAdmin || isAdmin)) return RENDER
     if (isCompanyAdmin) return redirect('/empresa-admin')
+    if (isAdmin) return redirect('/admin')
     // Onboarding inicial superado pero sin features → al Gerente de Búsqueda.
     if (!onboardingPendiente && !featuresDesbloqueadas) return redirect('/proyecto-laboral')
     return redirect('/dashboard')

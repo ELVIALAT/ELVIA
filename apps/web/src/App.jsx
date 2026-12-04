@@ -47,14 +47,14 @@ function useRecoveryMode() {
 
 function PublicRoute({ children }) {
   const { user, loading } = useAuth()
-  const { onboardingPendiente, featuresDesbloqueadas, perfilCargado, isCompanyAdmin } = useProfile()
+  const { onboardingPendiente, featuresDesbloqueadas, perfilCargado, isCompanyAdmin, isAdmin } = useProfile()
   const location = useLocation()
   const isRecoveryMode = useRecoveryMode()
 
   return applyDecision(evaluatePublicRoute({
     loading, perfilCargado, isRecoveryMode,
     hasAccessTokenHash: location.hash.includes('access_token'),
-    user, isCompanyAdmin, onboardingPendiente, featuresDesbloqueadas,
+    user, isCompanyAdmin, isAdmin, onboardingPendiente, featuresDesbloqueadas,
     pathname: location.pathname,
   }), children)
 }
