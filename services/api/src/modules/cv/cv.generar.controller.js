@@ -1,4 +1,5 @@
 // Generador de CV desde cero — formulario estructurado → Claude → Harvard
+const { sanitizeVoseo } = require('../../platform/ai/shared/spanishNeutral')
 
 const generarCV = async (req, res, next) => {
   try {
@@ -153,7 +154,7 @@ ${idiomasFormato}
 Responde EXACTAMENTE con estos delimitadores XML (sin texto fuera de ellos):
 <CV>[CV completo optimizado en formato Harvard]</CV>
 <CAMBIOS>- mejora aplicada 1\n- mejora 2</CAMBIOS>
-<RECOMENDACIONES>- recomendacion 1\n- recomendacion 2</RECOMENDACIONES>`
+<RECOMENDACIONES>- recomendacion 1\n- recomendacion 2</RECOMENDACIONES>${language === 'es' ? '\n(En <CAMBIOS> y <RECOMENDACIONES> usa español neutro con tuteo estándar "tú", sin voseo ni "vosotros".)' : ''}`
 
     const callClaude = async () => anthropic.messages.create({
       model: 'claude-haiku-4-5-20251001',
@@ -170,17 +171,18 @@ Responde EXACTAMENTE con estos delimitadores XML (sin texto fuera de ellos):
     }
     const text = response.content[0].text
 
-    // Parsear respuesta con delimitadores XML
+    // Parsear respuesta con delimitadores XML (el cuerpo <CV> del candidato NUNCA pasa por sanitizeVoseo)
     const cvMatch  = text.match(/<CV>([\s\S]*?)<\/CV>/)
     const cambiosMatch = text.match(/<CAMBIOS>([\s\S]*?)<\/CAMBIOS>/)
     const recMatch = text.match(/<RECOMENDACIONES>([\s\S]*?)<\/RECOMENDACIONES>/)
 
     const cvText = cvMatch ? cvMatch[1].trim() : text.trim()
+    const normalizeAdvisory = (line) => (language === 'es' ? sanitizeVoseo(line) : line)
     const cambios = cambiosMatch
-      ? cambiosMatch[1].trim().split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean)
+      ? cambiosMatch[1].trim().split('\n').map(l => normalizeAdvisory(l.replace(/^[-•]\s*/, '').trim())).filter(Boolean)
       : []
     const recomendaciones = recMatch
-      ? recMatch[1].trim().split('\n').map(l => l.replace(/^[-•]\s*/, '').trim()).filter(Boolean)
+      ? recMatch[1].trim().split('\n').map(l => normalizeAdvisory(l.replace(/^[-•]\s*/, '').trim())).filter(Boolean)
       : []
 
     if (!cvText) {

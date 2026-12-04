@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { ArrowClockwise, Buildings, Check, CheckCircle, CircleNotch, Copy, EnvelopeSimple, ListChecks, PaintBucket, Plus, ShieldCheck, UserPlus, Warning, X, XCircle } from '@phosphor-icons/react'
 import CompanyPanel from '../../../features/contracts/CompanyPanel'
 import { contractRequest } from '../../../features/contracts/api'
@@ -635,26 +635,44 @@ const metrics = [
   ['expired', 'Vencidas'], ['reassigned', 'Reasignaciones'],
 ]
 
-const B2BTab = ({ db, API_URL }) => {
+const B2BTab = ({ db, API_URL, refreshSignal = 0, onRefreshingChange }) => {
   const [selectedId, setSelectedId] = useState(null)
   const [metric, setMetric] = useState(null)
   const [companies, setCompanies] = useState([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState('')
   const [showWizard, setShowWizard] = useState(false)
+  const prevSignal = useRef(refreshSignal)
 
   const fetchCompanies = useCallback(async () => {
     setLoading(true)
+    onRefreshingChange?.(true)
     setFetchError('')
     try {
       const { data: { session } } = await db.auth.getSession()
       const items = await contractRequest('admin/cartera', session?.access_token, { base: API_URL })
       setCompanies(items.map(row => ({ ...row, id: row.company_id })))
+      return true
     } catch (error) {
       setFetchError(error.message || 'No se pudo cargar la cartera')
-    } finally { setLoading(false) }
-  }, [db, API_URL])
+      return false
+    } finally {
+      setLoading(false)
+      onRefreshingChange?.(false)
+    }
+  }, [db, API_URL, onRefreshingChange])
   useEffect(() => { fetchCompanies() }, [fetchCompanies])
+
+  const handleManualRefresh = useCallback(async () => {
+    const ok = await fetchCompanies()
+    if (ok) toast.success('Cartera actualizada')
+  }, [fetchCompanies])
+
+  useEffect(() => {
+    if (refreshSignal === prevSignal.current) return
+    prevSignal.current = refreshSignal
+    handleManualRefresh()
+  }, [refreshSignal, handleManualRefresh])
 
   const handleToggleActive = async company => {
     try {
@@ -682,7 +700,7 @@ const B2BTab = ({ db, API_URL }) => {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={fetchCompanies}
+            onClick={handleManualRefresh}
             disabled={loading}
             className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
           >
@@ -730,7 +748,7 @@ const B2BTab = ({ db, API_URL }) => {
         </div>
       </>}
       {selected && <CompanyPanel key={selected.id} company={selected} db={db} base={API_URL}
-        onChange={fetchCompanies} onClose={() => setSelectedId(null)} />}
+        externalRefreshSignal={refreshSignal} onChange={fetchCompanies} onClose={() => setSelectedId(null)} />}
       {showWizard && <TenantWizard db={db} API_URL={API_URL} onClose={() => setShowWizard(false)} onSuccess={fetchCompanies} />}
     </div>
   )

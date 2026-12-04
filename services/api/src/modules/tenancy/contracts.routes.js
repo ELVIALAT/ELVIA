@@ -22,6 +22,7 @@ function handle(fn) {
   return async (req, res, next) => {
     const db = getClient()
     if (!db) return res.status(503).json({ error: 'Servicio de contratos no disponible' })
+    res.set('Cache-Control', 'no-store')
     try { await fn(db, req, res) } catch (e) {
       if (e.code === '23514' || e.code === '23503') return res.status(409).json({ error: 'Revisa el responsable, la zona horaria y los cupos ocupados.' })
       next(e)

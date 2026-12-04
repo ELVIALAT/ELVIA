@@ -1,27 +1,51 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'react-hot-toast'
 import { internalRoles, staffRequest } from './api'
 
 const empty = { nombre: '', email: '', role: 'kam' }
 const control = 'rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white'
 const button = 'rounded-lg border border-indigo-400 px-3 py-2 text-sm disabled:opacity-50'
 
-export default function TeamTab({ db }) {
+export default function TeamTab({ db, refreshSignal = 0, onRefreshingChange }) {
   const [form, setForm] = useState(empty)
   const [offset, setOffset] = useState(0)
   const [revision, refresh] = useState(0)
   const [rows, setRows] = useState(null)
+  const [fetching, setFetching] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [loadError, setLoadError] = useState('')
+  const prevSignal = useRef(refreshSignal)
   useEffect(() => {
+    const manual = refreshSignal !== prevSignal.current
+    prevSignal.current = refreshSignal
     const controller = new AbortController()
-    setRows(null)
     setLoadError('')
+    setFetching(true)
+    onRefreshingChange?.(true)
     staffRequest(db, `team?offset=${offset}`, { signal: controller.signal })
-      .then(data => { if (!controller.signal.aborted) setRows(data) })
-      .catch(error => { if (!controller.signal.aborted) setLoadError(error.message) })
-    return () => controller.abort()
-  }, [db, offset, revision])
+      .then(data => {
+        if (controller.signal.aborted) return
+        setRows(data)
+        if (manual) toast.success('Equipo actualizado')
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return
+        setLoadError(error.message)
+        if (manual) toast.error('No se pudo actualizar el equipo')
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setFetching(false)
+          onRefreshingChange?.(false)
+        }
+      })
+    return () => {
+      controller.abort()
+      setFetching(false)
+      onRefreshingChange?.(false)
+    }
+  }, [db, offset, revision, refreshSignal, onRefreshingChange])
 
   async function run(path, method, body) {
     setBusy(true)
@@ -51,7 +75,7 @@ export default function TeamTab({ db }) {
       <p className="text-sm text-slate-300">KAM accede al seguimiento de sus cuentas asignadas. Marketing accede al Marketing Hub y a la configuración SEO.</p>
     </form>
     {notice && <p role="status">{notice}</p>}
-    {loadError ? <p role="alert">{loadError} <button className="underline" onClick={() => refresh(value => value + 1)}>Reintentar</button></p> : !rows ? <p role="status">Cargando equipo…</p> : <div className="overflow-x-auto">
+    {loadError ? <p role="alert">{loadError} <button className="underline" onClick={() => refresh(value => value + 1)}>Reintentar</button></p> : !rows ? <p role="status">Cargando equipo…</p> : <div className={`overflow-x-auto transition-opacity ${fetching ? 'opacity-60' : ''}`} aria-busy={fetching}>
       <table className="w-full text-left text-sm">
         <thead><tr>{['Persona', 'Perfil', 'Estado', 'Gestión'].map(h => <th className="p-3" key={h}>{h}</th>)}</tr></thead>
         <tbody>{rows.map(member => {

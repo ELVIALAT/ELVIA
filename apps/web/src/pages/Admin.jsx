@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import { ArrowRight, CircleNotch, Cpu, Envelope, Lock, ShieldCheck, Warning } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { toast } from 'react-hot-toast'
 
 // Layout & Components
 import AdminLayout from '../components/admin/layout/AdminLayout'
@@ -236,6 +237,9 @@ function Dashboard({ adminUser, onLogout }) {
   const [tab, setTab]         = useState('overview')
   const [users, setUsers]     = useState([])
   const [loading, setLoading] = useState(true)
+  const [tabRefreshing, setTabRefreshing] = useState(false)
+  const [refreshSeed, setRefreshSeed] = useState(0)
+  const [initialLoaded, setInitialLoaded] = useState(false)
 
   // Theme support
   const [theme, setTheme] = useState(() => {
@@ -261,33 +265,49 @@ function Dashboard({ adminUser, onLogout }) {
 
   const fetchData = useCallback(async () => {
     setLoading(true)
+    let ok = true
     
     // Obtener todos los usuarios de perfiles para las estadísticas
     const { data, error } = await db.from('profiles').select('*').order('created_at', { ascending: false })
+    if (error) ok = false
     if (!error && data) setUsers(data)
 
     try {
       const { data: { session: wSession } } = await db.auth.getSession()
       const [wRes, sRes, eRes, cRes] = await Promise.all([
-        fetch(`${API_URL}/api/waitlist?page=0&limit=50`, { headers: { 'Authorization': `Bearer ${wSession?.access_token}` } }),
+        fetch(`${API_URL}/api/waitlist?page=0&limit=50`, { cache: 'no-store', headers: { 'Authorization': `Bearer ${wSession?.access_token}` } }),
         db.from('landing_stats').select('views').eq('id', 1).single(),
         db.from('landing_events').select('*').order('created_at', { ascending: false }),
         db.from('landing_config').select('*')
       ])
 
-      const wJson = await wRes.json()
+      if (!wRes.ok) ok = false
+      const wJson = await wRes.json().catch(() => ({}))
       if (wJson.leads) setWaitlistLeads(wJson.leads)
       if (sRes.data) setLandingViews(sRes.data.views)
       if (eRes.data) setEvents(eRes.data)
       if (cRes.data) setConfig(cRes.data)
     } catch (err) {
+      ok = false
       console.error('[Dashboard] B2C Data Fetch Error:', err)
     }
     
     setLoading(false)
+    setInitialLoaded(true)
+    return ok
   }, [])
 
   useEffect(() => { fetchData() }, [fetchData])
+
+  const handleManualRefresh = async () => {
+    if (['b2b', 'soporte-b2b', 'team'].includes(tab)) {
+      setRefreshSeed(s => s + 1)
+      return
+    }
+    const ok = await fetchData()
+    if (ok) toast.success('Panel actualizado')
+    else toast.error('No se pudo actualizar el panel')
+  }
 
   const statsB2C = {
     totalUsers:    users.length,
@@ -299,7 +319,7 @@ function Dashboard({ adminUser, onLogout }) {
   }
 
   const renderActiveTab = () => {
-    if (loading && tab !== 'users') {
+    if (loading && !initialLoaded && tab !== 'users') {
         return (
             <div className="h-full flex flex-col items-center justify-center py-32 opacity-50 transition-opacity">
                 <Cpu size={48} className="text-indigo-500 animate-pulse mb-6" weight="duotone" />
@@ -311,12 +331,12 @@ function Dashboard({ adminUser, onLogout }) {
     switch (tab) {
         case 'overview':      return <OverviewTab stats={statsB2C} theme={theme} users={users} />
         case 'users':         return <UsersTab users={users} onRefresh={fetchData} fmtDate={fmtDate} db={db} API_URL={API_URL} theme={theme} />
-        case 'b2b':           return <B2BTab db={db} API_URL={API_URL} theme={theme} />
-        case 'soporte-b2b':   return <B2BSupportTab db={db} API_URL={API_URL} theme={theme} />
+        case 'b2b':           return <B2BTab db={db} API_URL={API_URL} theme={theme} refreshSignal={refreshSeed} onRefreshingChange={setTabRefreshing} />
+        case 'soporte-b2b':   return <B2BSupportTab db={db} API_URL={API_URL} theme={theme} refreshSignal={refreshSeed} onRefreshingChange={setTabRefreshing} />
         case 'franquicias':   return <FranchisesTab db={db} API_URL={API_URL} theme={theme} />
         case 'waitlist':      return <WaitlistTab leads={waitlistLeads} views={landingViews} events={events} onRefresh={fetchData} fmtDate={fmtDate} theme={theme} />
         case 'marketing':     return <MarketingTab db={db} config={config} onRefresh={fetchData} theme={theme} />
-        case 'team':          return <TeamTab db={db} />
+        case 'team':          return <TeamTab db={db} refreshSignal={refreshSeed} onRefreshingChange={setTabRefreshing} />
         case 'knowledge':     return <KnowledgeTab API_URL={API_URL} db={db} theme={theme} />
         case 'suscripciones': return <SubscriptionsTab users={users} theme={theme} />
         case 'codigos':       return <CodesTab db={db} API_URL={API_URL} theme={theme} />
@@ -332,8 +352,8 @@ function Dashboard({ adminUser, onLogout }) {
     <AdminLayout 
       adminUser={adminUser} 
       currentTab={tab}
-      onRefresh={fetchData}
-      loading={loading}
+      onRefresh={handleManualRefresh}
+      loading={loading || tabRefreshing}
       theme={theme}
       toggleTheme={toggleTheme}
       onTabChange={setTab}
