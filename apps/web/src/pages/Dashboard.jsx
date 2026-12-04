@@ -1,10 +1,10 @@
-// Dashboard — Centro de Control Ejecutivo B2B & Bienestar Emocional (ELVIA®)
+// Dashboard — Centro de Control Ejecutivo B2B & Bienestar Emocional (ELVIA)
 import { useEffect, useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { dashboardApi } from '../features/dashboard/api'
-import { Feedback } from '../features/contracts/ProgramTools'
+import { PeriodicFeedbackPrompt } from '../features/contracts/ProgramTools'
 import { calcularProgreso, calcPerfilPts, calcularPorPilar } from '../utils/progresoLaboral'
 import { useTrackEvent } from '../hooks/useTrackEvent'
 import {
@@ -284,7 +284,7 @@ export default function Dashboard() {
   return (
     <div className="max-w-[1000px] mx-auto px-4 sm:px-6 py-8 space-y-8 bg-slate-50/50 min-h-screen text-slate-700 font-sans leading-relaxed animate-in fade-in duration-700" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
       
-      {isB2B && session?.access_token && <details className="rounded-xl border bg-white p-4"><summary className="cursor-pointer font-semibold">Encuesta mensual de ELVIA</summary><Feedback participant token={session.access_token}/></details>}
+      {isB2B && session?.access_token && <PeriodicFeedbackPrompt token={session.access_token} />}
       {/* ── CABECERA APPLE PREMIUM B2B ── */}
       <header className="bg-white border border-slate-100 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-[0_8px_30px_rgb(0,0,0,0.015)]">
         <div className="flex gap-4 items-center">
@@ -301,7 +301,7 @@ export default function Dashboard() {
               <span className="no-print inline-block align-middle ml-2"><HelpBadge id="dashboard.main" /></span>
             </h1>
             <p className="text-[11px] text-slate-400 font-bold tracking-wide uppercase mt-1 flex items-center gap-1.5">
-              <ShieldCheck size={14} className="text-emerald-500" weight="fill" /> Ecosistema de Carrera · {isB2B ? `${tenant.name} Corporativo` : 'ELVIA® Pro'}
+              <ShieldCheck size={14} className="text-emerald-500" weight="fill" /> Ecosistema de Carrera · {isB2B ? `${tenant.name} Corporativo` : 'ELVIA Pro'}
             </p>
           </div>
         </div>

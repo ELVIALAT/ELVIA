@@ -77,7 +77,7 @@ export default function CompanyAdmin() {
             <p>{error.message}</p>
             {error.code === 'MFA_REQUIRED' && <Link className="underline" to={login}>Completar verificación</Link>}
           </div>
-        ) : data && section === 'licencias' ? <Licenses token={session?.access_token} /> : data && section!=='resumen' ? <Report section={section} token={session?.access_token}/> : data ? (
+        ) : data && section === 'licencias' ? <Licenses token={session?.access_token} /> : data && section!=='resumen' ? <Report section={section} token={session?.access_token} companyName={tenant?.name || 'ELVIA'} /> : data ? (
           <>
             <h2 className="mb-5 text-xl font-semibold">Resumen</h2>
             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

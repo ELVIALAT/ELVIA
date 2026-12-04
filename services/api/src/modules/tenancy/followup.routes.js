@@ -16,6 +16,7 @@ const { hrSummary, getContract } = require('./contracts.repository')
 
 const router = express.Router()
 const hr = [auth, role('company_admin'), tenant, mfa]
+const superAdmin = [auth, role('super_admin'), mfa.requireSuperAdminMFA]
 const datePattern = /^\d{4}-(0[1-9]|1[0-2])$/
 const fail = (status, message) => Object.assign(new Error(message), { status })
 async function read(query) {
@@ -60,16 +61,50 @@ async function report(db, req) {
     return count
   }
   const countAll = table => tq(table).select('*',{ count:'exact',head:true })
-  const [summary, feedback, tickets, ai, auto, cv, linkedin, total, activated] = await Promise.all([
+  const currentPeriod = new Date().toISOString().slice(0, 7) + '-01'
+  const [summary, feedback, tickets, ai, auto, cv, linkedin, total, activated, allowlistRows, progressRows, ownFeedback] = await Promise.all([
     hrSummary(db,companyId),
     read(tq('company_feedback_summary').select('audience,responses,score,searching,placed,outcome_responses').eq('period',start)),
     count(countAll('company_support_tickets').gte('created_at',start).lt('created_at',end.toISOString())),
     count(countAll('ai_usage').gte('created_at',start).lt('created_at',end.toISOString())),
     ...['autoconocimiento','cv','linkedin'].map(k=>count(countAll('company_module_progress').eq(k,100))),
     count(countAll('company_module_progress')),
-    count(countAll('company_allowlist').gte('activated_at',start).lt('activated_at',end.toISOString()))
+    count(countAll('company_allowlist').gte('activated_at',start).lt('activated_at',end.toISOString())),
+    read(tq('company_allowlist').select('area,status,activated_at,activated_user_id').neq('status','revoked').range(0,999)),
+    read(tq('company_module_progress').select('user_id,autoconocimiento,cv,linkedin').range(0,999)),
+    req.user?.id
+      ? read(tq('company_feedback').select('score,created_at').eq('user_id', req.user.id).eq('period', currentPeriod).maybeSingle())
+      : Promise.resolve(null),
   ])
-  return {period:month, summary,feedback,tickets,ai,activated,modules:{autoconocimiento:auto,cv,linkedin,total}}
+  const progressByUser = new Map((progressRows || []).map(r => [r.user_id, r]))
+  const areaMap = new Map()
+  for (const row of (allowlistRows || [])) {
+    const areaName = (row.area && row.area.trim()) ? row.area.trim() : 'General'
+    if (!areaMap.has(areaName)) {
+      areaMap.set(areaName, { area: areaName, invited: 0, activated: 0, autoconocimiento: 0, cv: 0, linkedin: 0 })
+    }
+    const bucket = areaMap.get(areaName)
+    bucket.invited += 1
+    if (row.activated_at) {
+      bucket.activated += 1
+      const prog = row.activated_user_id ? progressByUser.get(row.activated_user_id) : null
+      if (prog?.autoconocimiento === 100) bucket.autoconocimiento += 1
+      if (prog?.cv === 100) bucket.cv += 1
+      if (prog?.linkedin === 100) bucket.linkedin += 1
+    }
+  }
+  const byArea = Array.from(areaMap.values()).sort((a, b) => b.invited - a.invited)
+  return {
+    period: month,
+    summary,
+    feedback,
+    tickets,
+    ai,
+    activated,
+    modules: { autoconocimiento: auto, cv, linkedin, total },
+    byArea,
+    myFeedbackSubmitted: Boolean(ownFeedback),
+  }
 }
 router.get('/hr/report', ...hr, run(report))
 router.get('/kam/:companyId/report', ...kam, run(report))
@@ -80,6 +115,38 @@ async function tickets(db,req) {
 }
 router.get('/hr/tickets',...hr,run(tickets))
 router.get('/kam/:companyId/tickets',...kam,run(tickets))
+router.get('/admin/tickets', ...superAdmin, run(async (db, req) => {
+  const offset = Number(req.query.offset || 0)
+  if (!Number.isSafeInteger(offset) || offset < 0) throw fail(400, 'Página inválida')
+  let q = db.from('company_support_tickets')
+    .select('id,company_id,subject,status,created_at,attended_at,resolved_at,notified_at,companies(name,slug)')
+    .order('created_at', { ascending: false })
+    .order('id')
+  if (req.query.status && ['open', 'working', 'resolved'].includes(req.query.status)) {
+    q = q.eq('status', req.query.status)
+  }
+  if (req.query.companyId && z.string().uuid().safeParse(req.query.companyId).success) {
+    q = q.eq('company_id', req.query.companyId)
+  }
+  return read(q.range(offset, offset + 49))
+}))
+router.patch('/admin/tickets/:id', ...superAdmin, validate(z.object({ status: z.enum(['working', 'resolved']) }).strict()), run(async (db, req) => {
+  if (!z.string().uuid().safeParse(req.params.id).success) throw fail(400, 'Identificador inválido')
+  const ticket = await read(db.from('company_support_tickets').select('id,company_id,' + ticketFields).eq('id', req.params.id).maybeSingle())
+  if (!ticket) throw fail(404, 'Consulta no encontrada')
+  if (ticket.status === 'resolved') return ticket
+  const now = new Date().toISOString()
+  return read(db.from('company_support_tickets')
+    .update({
+      status: req.body.status,
+      attended_at: ticket.attended_at || now,
+      resolved_at: req.body.status === 'resolved' ? now : null,
+    })
+    .eq('id', ticket.id)
+    .neq('status', 'resolved')
+    .select('id,company_id,subject,status,created_at,attended_at,resolved_at,notified_at,companies(name,slug)')
+    .maybeSingle())
+}))
 router.post('/hr/tickets',...hr,validate(z.object({id:z.string().uuid(),subject:z.string().trim().min(5).max(1200)}).strict()),run(async(db,req)=>{
   const tq=tenantQuery(db,req.companyId)
   const { id, subject }=req.body
@@ -124,18 +191,36 @@ async function saveFeedback(db,req) {
   return {ok:true}
 }
 router.post('/hr/feedback',...hr,feedback,run(saveFeedback))
+router.get('/participant/feedback/status', auth, run(async (db, req) => {
+  const profile = await read(db.from('profiles').select('company_id,created_at,companies!inner(is_active)').eq('id', req.user.id).eq('role', 'user').eq('companies.is_active', true).maybeSingle())
+  if (!profile?.company_id) return { eligible: false, submitted: false }
+  const seat = await read(tenantQuery(db, profile.company_id)('company_allowlist').select('activated_at').eq('activated_user_id', req.user.id).eq('status', 'activated').limit(1).maybeSingle())
+  if (!seat) return { eligible: false, submitted: false }
+  const period = new Date().toISOString().slice(0, 7) + '-01'
+  const existing = await read(tenantQuery(db, profile.company_id)('company_feedback').select('score').eq('user_id', req.user.id).eq('period', period).maybeSingle())
+  const daysActive = seat.activated_at ? Math.floor((Date.now() - Date.parse(seat.activated_at)) / 86400000) : 0
+  return { eligible: true, submitted: Boolean(existing), daysActive }
+}))
 router.post('/participant/feedback',auth,feedback,run(async(db,req)=>{
   const profile=await read(db.from('profiles').select('company_id,companies!inner(is_active)').eq('id',req.user.id).eq('role','user').eq('companies.is_active',true).maybeSingle())
   if(!profile?.company_id) throw fail(403,'Sin programa activo')
   req.companyId=profile.company_id
   return saveFeedback(db,req)
 }))
-router.post('/hr/assistant',...hr,chatLimit,validate(z.object({question:z.string().trim().min(2).max(600)})),dailyCap,run(async(db,req)=>{
+const assistantSchema = z.object({
+  question: z.string().trim().min(2).max(600),
+  history: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().trim().min(1).max(1200),
+  })).max(8).optional(),
+}).strict()
+router.post('/hr/assistant',...hr,chatLimit,validate(assistantSchema),dailyCap,run(async(db,req)=>{
   const data=await report(db,req)
-  const guide='Super Admin crea contratos, envía invitaciones y reasigna cupos. El KAM acompaña al cliente. Una invitación no activada es reasignable al vencer su plazo. Una licencia activada empieza su vigencia al completar el alta. RR. HH. consulta resumen, licencias anónimas, adopción, satisfacción, empleabilidad y soporte. Una consulta se registra al confirmar el formulario. Las respuestas de encuestas son voluntarias. Los datos del período son UTC; módulos y existencias son actuales.'
-  const reply=await complete({task:TASKS.HR_ASSISTANT,tenant:req.companyId,maxTokens:350,
-    system:'Eres ELVIA, asistente de RR. HH. Responde en español usando solo la guía y los indicadores autorizados. Menciona la fuente y el período aplicable. Si falta información, indica cómo crear una consulta. Nunca afirmes haber ejecutado acciones. No infieras identidades. Guía: '+guide+' Indicadores: '+JSON.stringify(data),
-    messages:[{role:'user',content:req.body.question}]})
+  const guide='ELVIA acompaña la transición laboral de tus colaboradores con Autoconocimiento, CV Harvard ATS, LinkedIn® Pro, Simulador de Entrevistas y Gerente de Búsqueda. Super Admin configura cupos, envía invitaciones y reasigna invitaciones vencidas (tras los días calendario de activación). La vigencia de uso corre desde que la persona activa su cuenta. En este portal RR. HH. consulta Resumen, Licencias, Uso y adopción (con desglose por área y reporte descargable), Satisfacción, Empleabilidad y Soporte.'
+  const prior = (req.body.history || []).map(m => ({ role: m.role, content: m.content }))
+  const reply=await complete({task:TASKS.HR_ASSISTANT,tenant:req.companyId,maxTokens:400,
+    system:'Eres ELVIA, asesora ejecutiva para líderes de Recursos Humanos. Habla en español cercano, profesional, directo y natural, como en una conversación fluida de chat. REGLAS DE FORMATO: Nunca uses encabezados Markdown (#, ##), nunca uses líneas divisoras (---) y nunca agregues pies robóticos como "Fuente: ... | Período: ...". Responde en 1 o 2 párrafos cortos (y viñetas simples con "- " solo si listas cifras). Usa únicamente los indicadores reales de la empresa y la guía del programa; nunca inventes cifras ni afirmes haber ejecutado acciones en el sistema. NO menciones tickets ni soporte a menos que la persona pida explícitamente ayuda humana, cambios de contrato o algo que no esté en los indicadores. Guía: '+guide+' Indicadores actuales: '+JSON.stringify(data),
+    messages:[...prior,{role:'user',content:req.body.question}]})
   return {reply}
 }))
 module.exports=router
