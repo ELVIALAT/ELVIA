@@ -54,7 +54,7 @@ const fmtDateTime = (iso) => {
   })
 }
 
-const B2BSupportTab = ({ db, API_URL, theme, refreshSignal = 0 }) => {
+const B2BSupportTab = ({ db, API_URL, theme, refreshSignal = 0, onRefreshingChange }) => {
   const isLight = theme === 'light'
   const [tickets, setTickets] = useState([])
   const [statusFilter, setStatusFilter] = useState('')
@@ -66,6 +66,7 @@ const B2BSupportTab = ({ db, API_URL, theme, refreshSignal = 0 }) => {
 
   const fetchTickets = useCallback(async () => {
     setLoading(true)
+    onRefreshingChange?.(true)
     setFetchError('')
     try {
       const { data: { session } } = await db.auth.getSession()
@@ -86,8 +87,9 @@ const B2BSupportTab = ({ db, API_URL, theme, refreshSignal = 0 }) => {
       return false
     } finally {
       setLoading(false)
+      onRefreshingChange?.(false)
     }
-  }, [db, API_URL, offset, statusFilter])
+  }, [db, API_URL, offset, statusFilter, onRefreshingChange])
 
   useEffect(() => {
     fetchTickets()

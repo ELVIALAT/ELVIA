@@ -30,6 +30,7 @@ export default function ParticipantOperations({ company, db, base, onChange, ref
   const [busy, setBusy] = useState(false)
   const [offset, setOffset] = useState(0)
   const [page, setPage] = useState(null)
+  const [fetchingList, setFetchingList] = useState(false)
   const [listError, setListError] = useState('')
   const [revision, setRevision] = useState(0)
   const outbound = useRef(false)
@@ -42,10 +43,15 @@ export default function ParticipantOperations({ company, db, base, onChange, ref
   useEffect(() => {
     const controller = new AbortController()
     setListError('')
+    setFetchingList(true)
     api(`licenses?offset=${offset}`, { signal: controller.signal })
       .then(data => { if (!controller.signal.aborted) setPage(data) })
       .catch(e => { if (!controller.signal.aborted) setListError(e.message) })
-    return () => controller.abort()
+      .finally(() => { if (!controller.signal.aborted) setFetchingList(false) })
+    return () => {
+      controller.abort()
+      setFetchingList(false)
+    }
   }, [api, revision, offset, refreshSignal])
 
   function choose(next, row = null) {
@@ -220,7 +226,7 @@ export default function ParticipantOperations({ company, db, base, onChange, ref
     </div>}
     <h3 className="font-semibold text-white">Seguimiento de invitaciones</h3>
     {listError ? <p role="alert">{listError}</p> : !page ? <p role="status">Cargando invitaciones…</p> :
-      <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+      <div className={`overflow-x-auto transition-opacity ${fetchingList ? 'opacity-60' : ''}`} aria-busy={fetchingList}><table className="w-full text-left text-sm">
         <thead><tr>{['Participante', 'Área', 'Estado', 'Envío', 'Límite para activar', 'Vencimiento', 'Acciones'].map(l => <th key={l} className="py-2 pr-3">{l}</th>)}</tr></thead>
         <tbody>{page.rows.map(row => <tr key={row.id} className="border-t border-slate-700">
           <td className="py-2 pr-3">

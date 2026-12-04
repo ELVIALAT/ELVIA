@@ -237,6 +237,7 @@ function Dashboard({ adminUser, onLogout }) {
   const [tab, setTab]         = useState('overview')
   const [users, setUsers]     = useState([])
   const [loading, setLoading] = useState(true)
+  const [tabRefreshing, setTabRefreshing] = useState(false)
   const [refreshSeed, setRefreshSeed] = useState(0)
   const [initialLoaded, setInitialLoaded] = useState(false)
 
@@ -330,12 +331,12 @@ function Dashboard({ adminUser, onLogout }) {
     switch (tab) {
         case 'overview':      return <OverviewTab stats={statsB2C} theme={theme} users={users} />
         case 'users':         return <UsersTab users={users} onRefresh={fetchData} fmtDate={fmtDate} db={db} API_URL={API_URL} theme={theme} />
-        case 'b2b':           return <B2BTab db={db} API_URL={API_URL} theme={theme} refreshSignal={refreshSeed} />
-        case 'soporte-b2b':   return <B2BSupportTab db={db} API_URL={API_URL} theme={theme} refreshSignal={refreshSeed} />
+        case 'b2b':           return <B2BTab db={db} API_URL={API_URL} theme={theme} refreshSignal={refreshSeed} onRefreshingChange={setTabRefreshing} />
+        case 'soporte-b2b':   return <B2BSupportTab db={db} API_URL={API_URL} theme={theme} refreshSignal={refreshSeed} onRefreshingChange={setTabRefreshing} />
         case 'franquicias':   return <FranchisesTab db={db} API_URL={API_URL} theme={theme} />
         case 'waitlist':      return <WaitlistTab leads={waitlistLeads} views={landingViews} events={events} onRefresh={fetchData} fmtDate={fmtDate} theme={theme} />
         case 'marketing':     return <MarketingTab db={db} config={config} onRefresh={fetchData} theme={theme} />
-        case 'team':          return <TeamTab db={db} refreshSignal={refreshSeed} />
+        case 'team':          return <TeamTab db={db} refreshSignal={refreshSeed} onRefreshingChange={setTabRefreshing} />
         case 'knowledge':     return <KnowledgeTab API_URL={API_URL} db={db} theme={theme} />
         case 'suscripciones': return <SubscriptionsTab users={users} theme={theme} />
         case 'codigos':       return <CodesTab db={db} API_URL={API_URL} theme={theme} />
@@ -352,7 +353,7 @@ function Dashboard({ adminUser, onLogout }) {
       adminUser={adminUser} 
       currentTab={tab}
       onRefresh={handleManualRefresh}
-      loading={loading}
+      loading={loading || tabRefreshing}
       theme={theme}
       toggleTheme={toggleTheme}
       onTabChange={setTab}

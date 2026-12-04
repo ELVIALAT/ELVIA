@@ -635,7 +635,7 @@ const metrics = [
   ['expired', 'Vencidas'], ['reassigned', 'Reasignaciones'],
 ]
 
-const B2BTab = ({ db, API_URL, refreshSignal = 0 }) => {
+const B2BTab = ({ db, API_URL, refreshSignal = 0, onRefreshingChange }) => {
   const [selectedId, setSelectedId] = useState(null)
   const [metric, setMetric] = useState(null)
   const [companies, setCompanies] = useState([])
@@ -646,6 +646,7 @@ const B2BTab = ({ db, API_URL, refreshSignal = 0 }) => {
 
   const fetchCompanies = useCallback(async () => {
     setLoading(true)
+    onRefreshingChange?.(true)
     setFetchError('')
     try {
       const { data: { session } } = await db.auth.getSession()
@@ -655,8 +656,11 @@ const B2BTab = ({ db, API_URL, refreshSignal = 0 }) => {
     } catch (error) {
       setFetchError(error.message || 'No se pudo cargar la cartera')
       return false
-    } finally { setLoading(false) }
-  }, [db, API_URL])
+    } finally {
+      setLoading(false)
+      onRefreshingChange?.(false)
+    }
+  }, [db, API_URL, onRefreshingChange])
   useEffect(() => { fetchCompanies() }, [fetchCompanies])
 
   const handleManualRefresh = useCallback(async () => {
@@ -744,7 +748,7 @@ const B2BTab = ({ db, API_URL, refreshSignal = 0 }) => {
         </div>
       </>}
       {selected && <CompanyPanel key={selected.id} company={selected} db={db} base={API_URL}
-        onChange={fetchCompanies} onClose={() => setSelectedId(null)} />}
+        externalRefreshSignal={refreshSignal} onChange={fetchCompanies} onClose={() => setSelectedId(null)} />}
       {showWizard && <TenantWizard db={db} API_URL={API_URL} onClose={() => setShowWizard(false)} onSuccess={fetchCompanies} />}
     </div>
   )

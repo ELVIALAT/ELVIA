@@ -1,5 +1,5 @@
 // Generador de CV desde cero — formulario estructurado → Claude → Harvard
-const { NEUTRAL_SPANISH_RULE, sanitizeVoseo } = require('../../platform/ai/shared/spanishNeutral')
+const { sanitizeVoseo } = require('../../platform/ai/shared/spanishNeutral')
 
 const generarCV = async (req, res, next) => {
   try {
@@ -154,13 +154,13 @@ ${idiomasFormato}
 Responde EXACTAMENTE con estos delimitadores XML (sin texto fuera de ellos):
 <CV>[CV completo optimizado en formato Harvard]</CV>
 <CAMBIOS>- mejora aplicada 1\n- mejora 2</CAMBIOS>
-<RECOMENDACIONES>- recomendacion 1\n- recomendacion 2</RECOMENDACIONES>`
+<RECOMENDACIONES>- recomendacion 1\n- recomendacion 2</RECOMENDACIONES>${language === 'es' ? '\n(En <CAMBIOS> y <RECOMENDACIONES> usa español neutro con tuteo estándar "tú", sin voseo ni "vosotros".)' : ''}`
 
     const callClaude = async () => anthropic.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 8000,
       temperature: 0.2,
-      system: language === 'es' ? (SISTEMA_CV + NEUTRAL_SPANISH_RULE) : SISTEMA_CV,
+      system: SISTEMA_CV,
       messages: [{ role: 'user', content: userPrompt }],
     })
 

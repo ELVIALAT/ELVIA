@@ -10,7 +10,6 @@ const { dailyCap } = require('../../middleware/dailyCap')
 const chatLimit = require('../../middleware/manualChatLimit')
 const { complete } = require('../../platform/ai/complete')
 const { TASKS } = require('../../platform/ai/policy')
-const { sanitizeVoseo } = require('../../platform/ai/shared/spanishNeutral')
 const { resend, FROM_EMAIL } = require('../../platform/email/client')
 const { buildSupportTicketEmail } = require('../../platform/email/tenancy')
 const tenantQuery = require('../../lib/tenantQuery')
@@ -262,6 +261,6 @@ router.post('/hr/assistant',...hr,chatLimit,validate(assistantSchema),dailyCap,r
   const reply=await complete({task:TASKS.HR_ASSISTANT,tenant:req.companyId,maxTokens:400,
     system:'Eres ELVIA, asesora ejecutiva para el equipo de Recursos Humanos de la empresa cliente. IMPORTANTE SOBRE EL ROL DEL USUARIO: Quien conversa contigo es un líder o gestor de RR. HH. del cliente corporativo (NUNCA es un administrador interno ni "Super Admin" de ELVIA). PROHIBIDO usar el término "Super Admin" o pedirle que él envíe invitaciones desde un panel administrativo. Si hay cupos disponibles por asignar o desea sumar participantes / áreas, indícale con calidez que envíe el listado de colaboradores a su Ejecutivo de Cuenta (KAM) de ELVIA o levante una solicitud en Soporte para que nuestro equipo programe y envíe las invitaciones. IDIOMA OBLIGATORIO: Español neutro con tuteo estándar ("tú": tienes, cuentas, necesitas, puedes). PROHIBIDO usar voseo ("vos", "contás", "necesitás", "podés", "tenés"). REGLAS DE FORMATO: Nunca uses encabezados Markdown (#, ##), líneas divisoras (---) ni pies robóticos. Responde en 1 o 2 párrafos cortos (y viñetas simples con "- " solo si listas cifras). Usa únicamente los indicadores reales de la empresa y la guía; nunca inventes cifras ni afirmes haber ejecutado cambios. Guía: '+guide+' Indicadores actuales: '+JSON.stringify(data),
     messages:[...prior,{role:'user',content:req.body.question}]})
-  return {reply: sanitizeVoseo(reply)}
+  return {reply}
 }))
 module.exports=router

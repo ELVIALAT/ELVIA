@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { ArrowClockwise } from '@phosphor-icons/react'
 import { toast } from 'react-hot-toast'
 import ContractEditor from './ContractEditor'
 import ParticipantOperations from './ParticipantOperations'
 
-export default function CompanyPanel({ company, db, base, onChange, onClose }) {
+export default function CompanyPanel({ company, db, base, onChange, onClose, externalRefreshSignal = 0 }) {
   const [hrAdmins, setHrAdmins] = useState([])
   const [loadingAdmins, setLoadingAdmins] = useState(true)
   const [addingHr, setAddingHr] = useState(false)
@@ -12,6 +12,7 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
   const [togglingMfa, setTogglingMfa] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [childSeed, setChildSeed] = useState(0)
+  const prevExternalSignal = useRef(externalRefreshSignal)
   const [busyAdminId, setBusyAdminId] = useState(null)
   const [confirmDeleteAdmin, setConfirmDeleteAdmin] = useState(null)
   const [deletingAdmin, setDeletingAdmin] = useState(false)
@@ -46,6 +47,13 @@ export default function CompanyPanel({ company, db, base, onChange, onClose }) {
   }, [db, base, company.id])
 
   useEffect(() => { fetchHrAdmins() }, [fetchHrAdmins])
+
+  useEffect(() => {
+    if (externalRefreshSignal === prevExternalSignal.current) return
+    prevExternalSignal.current = externalRefreshSignal
+    setChildSeed(s => s + 1)
+    fetchHrAdmins()
+  }, [externalRefreshSignal, fetchHrAdmins])
 
   async function handleToggleMfa() {
     setTogglingMfa(true)
