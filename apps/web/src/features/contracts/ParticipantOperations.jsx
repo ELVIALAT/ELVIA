@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { contractRequest } from './api'
-import { parseParticipants } from './participantCsv'
+import { PARTICIPANTS_CSV_TEMPLATE, parseParticipants } from './participantCsv'
 
 const primary = 'rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50'
 const secondary = 'rounded-lg border border-slate-600 px-3 py-2 text-sm disabled:opacity-50'
 const input = 'mt-1 block w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-white'
-const empty = { email: '', nombre: '', apellido: '' }
-const template = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFFemail,nombre,apellido\r\n')
+const empty = { email: '', nombre: '', apellido: '', area: '' }
 const date = value => value ? new Date(value).toLocaleDateString('es-MX') : '—'
 
 function status(row) {
@@ -87,7 +86,13 @@ export default function ParticipantOperations({ company, db, base, onChange }) {
         const parsed = parseParticipants(await source.text())
         await review(parsed.rows, parsed.issues)
       } else {
-        await review([{ ...person, email: person.email.trim().toLowerCase() }])
+        await review([{
+          ...person,
+          email: person.email.trim().toLowerCase(),
+          nombre: person.nombre.trim(),
+          apellido: person.apellido.trim(),
+          area: (person.area || '').trim(),
+        }])
       }
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
@@ -104,7 +109,7 @@ export default function ParticipantOperations({ company, db, base, onChange }) {
         await api(`licenses/${target.id}/release`, { method: 'POST' })
         setResults([{ email: target.email, message: 'Cupo liberado' }])
       } else {
-        const selected = preview.filter(r => r.selected).map(({ email, nombre, apellido }) => ({ email, nombre, apellido }))
+        const selected = preview.filter(r => r.selected).map(({ email, nombre, apellido, area }) => ({ email, nombre, apellido, area: area || '' }))
         for (let i = 0; i < selected.length; i += 25) {
           const batch = selected.slice(i, i + 25)
           const response = mode === 'reassign'
@@ -129,7 +134,7 @@ export default function ParticipantOperations({ company, db, base, onChange }) {
   const selected = (preview || []).filter(r => r.selected)
   const required = mode === 'reassign' ? 0 : selected.filter(r => !r.retry).length
   return <section ref={section} className="space-y-4 rounded-xl border border-slate-700 bg-slate-900 p-5 text-slate-100">
-    <h2 className="text-lg font-semibold">Participantes de {company.name}</h2>
+    <h2 className="text-lg font-semibold text-white">Participantes de {company.name}</h2>
     <div className="flex flex-wrap items-center gap-3">
       <button disabled={busy} className={primary} onClick={() => choose('manual')}>Agregar participante</button>
       <button disabled={busy} className={secondary} onClick={() => choose('csv')}>Cargar CSV</button>
@@ -143,16 +148,16 @@ export default function ParticipantOperations({ company, db, base, onChange }) {
       {mode === 'release' && <><p>Se cancelará la invitación a {target.email} y el cupo volverá a estar disponible.</p>
         <button disabled={busy} className={primary} onClick={submit}>Confirmar liberación</button></>}
       {mode === 'csv' && <div className="space-y-3">
-        <a href={template} download="participantes.csv" className="text-indigo-300 underline">Descargar plantilla CSV</a>
-        <label className="block text-sm">Archivo con correo personal y nombre y apellido opcionales
+        <a href={PARTICIPANTS_CSV_TEMPLATE} download="plantilla_participantes_elvia.csv" className="text-indigo-300 underline">Descargar plantilla CSV (compatible con Excel)</a>
+        <label className="block text-sm">Archivo con correo personal, nombre y apellido obligatorios (área opcional)
           <input className={input} disabled={busy} type="file" accept=".csv,text/csv" onChange={e => { if (e.target.files[0]) prepare(e.target.files[0]) }} /></label>
       </div>}
       {(mode === 'manual' || mode === 'reassign') && <form className="space-y-3" onSubmit={e => { e.preventDefault(); prepare() }}>
         {target && <p>La invitación de {target.email} se reemplazará al confirmar el nuevo correo.</p>}
-        <div className="grid gap-3 md:grid-cols-3">
-          {[['email', 'Correo personal'], ['nombre', 'Nombre'], ['apellido', 'Apellido']].map(([key, label]) =>
+        <div className="grid gap-3 md:grid-cols-4">
+          {[['email', 'Correo personal *', true], ['nombre', 'Nombre *', true], ['apellido', 'Apellido *', true], ['area', 'Área / Departamento (opcional)', false]].map(([key, label, isRequired]) =>
             <label key={key} className="text-sm">{label}<input className={input} type={key === 'email' ? 'email' : 'text'}
-              required={key === 'email'} maxLength={key === 'email' ? 254 : 80} disabled={busy}
+              required={isRequired} maxLength={key === 'email' ? 254 : key === 'area' ? 100 : 80} disabled={busy}
               value={person[key]} onChange={e => { setPerson({ ...person, [key]: e.target.value }); setPreview(null); setIssues([]) }} /></label>)}
         </div>
         <button className={secondary} disabled={busy}>Revisar invitación</button>
@@ -162,7 +167,7 @@ export default function ParticipantOperations({ company, db, base, onChange }) {
         <div className="max-h-56 space-y-1 overflow-auto">{preview.map(row =>
           <label key={row.email} className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={row.selected} disabled={busy} onChange={() => setPreview(list => list.map(r => r.email === row.email ? { ...r, selected: !r.selected } : r))} />
-            {row.email} {row.retry && '(reintento)'}
+            {row.nombre} {row.apellido} · {row.email}{row.area ? ' · ' + row.area : ''} {row.retry && '(reintento)'}
           </label>)}</div>
         {required > company.available && <p className="text-amber-200">Selecciona menos participantes o amplía los cupos del contrato.</p>}
         <button className={primary} disabled={busy || !selected.length || required > company.available} onClick={submit}>
@@ -180,16 +185,20 @@ export default function ParticipantOperations({ company, db, base, onChange }) {
     <h3 className="font-semibold text-white">Seguimiento de invitaciones</h3>
     {listError ? <p role="alert">{listError}</p> : !page ? <p role="status">Cargando invitaciones…</p> :
       <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-        <thead><tr>{['Correo personal', 'Estado', 'Envío', 'Límite para activar', 'Vencimiento', 'Acciones'].map(l => <th key={l} className="py-2 pr-3">{l}</th>)}</tr></thead>
+        <thead><tr>{['Participante', 'Área', 'Estado', 'Envío', 'Límite para activar', 'Vencimiento', 'Acciones'].map(l => <th key={l} className="py-2 pr-3">{l}</th>)}</tr></thead>
         <tbody>{page.rows.map(row => <tr key={row.id} className="border-t border-slate-700">
-          <td className="py-2 pr-3">{row.email}</td><td className="pr-3">{status(row)}</td><td className="pr-3">{date(row.invitation_sent_at)}</td>
+          <td className="py-2 pr-3">
+            {(row.nombre || row.apellido) && <div className="font-medium text-white">{[row.nombre, row.apellido].filter(Boolean).join(' ')}</div>}
+            <div className="text-xs text-slate-300">{row.email}</div>
+          </td>
+          <td className="pr-3">{row.area || '—'}</td><td className="pr-3">{status(row)}</td><td className="pr-3">{date(row.invitation_sent_at)}</td>
           <td className="pr-3">{date(row.activation_deadline)}</td><td className="pr-3">{date(row.license_expires_at)}</td>
           <td>{row.reassignable && <div className="flex gap-2">
             <button disabled={busy} className="underline" onClick={() => choose('reassign', row)}>Reasignar</button>
             <button disabled={busy} className="underline" onClick={() => choose('release', row)}>Liberar</button>
           </div>}
           {row.delivery_status === 'failed' && !row.activated_at && row.status !== 'revoked' && <button disabled={busy} className="underline"
-            onClick={() => { choose('manual'); setPerson({email:row.email, nombre:row.nombre || '', apellido:row.apellido || ''}) }}>Reintentar envío</button>}</td>
+            onClick={() => { choose('manual'); setPerson({ email: row.email, nombre: row.nombre || '', apellido: row.apellido || '', area: row.area || '' }) }}>Reintentar envío</button>}</td>
         </tr>)}</tbody></table>{!page.rows.length && <p className="py-4">Sin participantes en esta página.</p>}</div>}
     <nav aria-label="Páginas de participantes" className="flex gap-4 text-sm">
       {offset > 0 && <button disabled={busy} onClick={() => setOffset(Math.max(0, offset - 50))}>Anterior</button>}

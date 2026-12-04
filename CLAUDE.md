@@ -74,3 +74,11 @@ ELVIA® es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transi
 - Trabajar siempre en ramas de feature/fix y abrir Pull Request hacia `main` (nunca push directo a `main` en producción).
 - No subir documentación confidencial de clientes/licitaciones al repositorio.
 - Mantener `AGENTS.md` y `CLAUDE.md` sincronizados cuando cambie la arquitectura.
+
+### Optimización de Tokens y Delegación por Modelo (Subagentes)
+- El modelo principal seleccionado por el usuario se reserva para decisiones de arquitectura, migraciones SQL, seguridad multi-tenant, revisión crítica e integración final.
+- Al delegar subtareas mediante subagentes (`invoke_subagent`), seleccionar explícitamente el nivel de modelo según la complejidad para optimizar créditos y latencia:
+  - `flash_lite`: búsquedas en el repositorio, lecturas de contexto amplio, verificaciones mecánicas y mapeo de archivos.
+  - `flash`: implementación de componentes UI acotados, ajustes de estilos/copy, generación de tests rutinarios y navegación/QA en `browser`.
+  - `pro` (o `inherit` si el principal ya es equilibrado/alto): únicamente para depuración compleja, diseño de seguridad/RLS o lógica de negocio crítica.
+- Evitar releer archivos completos cuando baste un rango de líneas (`StartLine`/`EndLine`) o `Select-String`, y trabajar en entregas incrementales sin refactorizaciones innecesarias.

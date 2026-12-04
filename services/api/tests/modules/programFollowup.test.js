@@ -1,0 +1,142 @@
+const express = require('express')
+const request = require('supertest')
+
+jest.mock('../../src/middleware/auth', () => (req, _res, next) => {
+  req.user = { id: '00000000-0000-4000-8000-000000000099' }
+  req.token = 'mock.jwt.token'
+  next()
+})
+jest.mock('../../src/middleware/requireAdmin', () => (expectedRole) => (req, res, next) => {
+  const actual = req.headers['x-test-role'] || 'super_admin'
+  if (actual !== expectedRole) return res.status(403).json({ error: 'Forbidden' })
+  req.adminRole = actual
+  req.companyId = '00000000-0000-4000-8000-000000000001'
+  next()
+})
+jest.mock('../../src/middleware/requireTenantContext', () => (req, _res, next) => {
+  req.companyId = '00000000-0000-4000-8000-000000000001'
+  next()
+})
+const mockMfa = (_req, _res, next) => next()
+mockMfa.requireSuperAdminMFA = (_req, _res, next) => next()
+jest.mock('../../src/middleware/requireMFA', () => mockMfa)
+jest.mock('../../src/middleware/dailyCap', () => ({ dailyCap: (_req, _res, next) => next() }))
+jest.mock('../../src/middleware/manualChatLimit', () => (_req, _res, next) => next())
+jest.mock('../../src/platform/ai/complete', () => ({ complete: jest.fn() }))
+jest.mock('../../src/modules/tenancy/contracts.repository', () => ({
+  hrSummary: jest.fn().mockResolvedValue({ activated: 2, pending: 1, available: 7, expired: 0, seat_count: 10 }),
+  getContract: jest.fn().mockResolvedValue({ company_id: '00000000-0000-4000-8000-000000000001' }),
+}))
+jest.mock('../../src/modules/tenancy/tenancy.client', () => ({ getClient: jest.fn() }))
+
+const { complete } = require('../../src/platform/ai/complete')
+const { getClient } = require('../../src/modules/tenancy/tenancy.client')
+const followupRoutes = require('../../src/modules/tenancy/followup.routes')
+
+function mockDb(responses) {
+  const queue = [...responses]
+  return {
+    from: jest.fn(() => {
+      const next = queue.shift() || { data: [], count: 0, error: null }
+      const q = {
+        then: (resolve, reject) => Promise.resolve(next).then(resolve, reject),
+      }
+      for (const m of ['select', 'eq', 'neq', 'gte', 'lt', 'order', 'range', 'limit', 'maybeSingle', 'single', 'update', 'upsert', 'insert']) {
+        q[m] = jest.fn(() => q)
+      }
+      return q
+    }),
+  }
+}
+
+const app = express()
+app.use(express.json())
+app.use('/program', followupRoutes)
+app.use((err, _req, res, _next) => res.status(err.status || 500).json({ error: err.message }))
+
+beforeEach(() => jest.clearAllMocks())
+
+test('Super Admin lista y actualiza tickets de soporte B2B', async () => {
+  const ticketId = '55696e20-9adb-4e82-99bd-737b253b60bf'
+  getClient.mockReturnValue(mockDb([
+    { data: [{ id: ticketId, status: 'open', subject: 'Reporte de empleabilidad', companies: { name: 'APAZ TS', slug: 'apaz-ts' } }], error: null },
+    { data: { id: ticketId, status: 'open', attended_at: null }, error: null },
+    { data: { id: ticketId, status: 'resolved', resolved_at: '2026-12-04T12:00:00Z' }, error: null },
+  ]))
+
+  const listRes = await request(app).get('/program/admin/tickets?status=open').set('x-test-role', 'super_admin').expect(200)
+  expect(listRes.body[0].companies.name).toBe('APAZ TS')
+
+  const patchRes = await request(app).patch(`/program/admin/tickets/${ticketId}`).set('x-test-role', 'super_admin').send({ status: 'resolved' }).expect(200)
+  expect(patchRes.body.status).toBe('resolved')
+})
+
+test('bloquea /admin/tickets a company_admin', async () => {
+  await request(app).get('/program/admin/tickets').set('x-test-role', 'company_admin').expect(403)
+})
+
+test('/hr/report devuelve desglose por área (byArea) e indicador myFeedbackSubmitted', async () => {
+  getClient.mockReturnValue(mockDb([
+    { data: [], error: null }, // feedback_summary
+    { count: 1, error: null }, // tickets
+    { count: 5, error: null }, // ai_usage
+    { count: 1, error: null }, // auto 100
+    { count: 1, error: null }, // cv 100
+    { count: 0, error: null }, // linkedin 100
+    { count: 2, error: null }, // total progress
+    { count: 2, error: null }, // activated in month
+    {
+      data: [
+        { area: 'Finanzas', status: 'activated', activated_at: '2026-12-01', activated_user_id: 'u1' },
+        { area: 'Finanzas', status: 'pending', activated_at: null, activated_user_id: null },
+        { area: '', status: 'activated', activated_at: '2026-12-02', activated_user_id: 'u2' },
+      ],
+      error: null,
+    },
+    {
+      data: [
+        { user_id: 'u1', autoconocimiento: 100, cv: 100, linkedin: 0 },
+        { user_id: 'u2', autoconocimiento: 50, cv: 0, linkedin: 0 },
+      ],
+      error: null,
+    },
+    { data: null, error: null }, // ownFeedback
+  ]))
+
+  const res = await request(app).get('/program/hr/report?period=2026-12').set('x-test-role', 'company_admin').expect(200)
+  expect(res.body.myFeedbackSubmitted).toBe(false)
+  expect(res.body.byArea).toEqual([
+    { area: 'Finanzas', invited: 2, activated: 1, autoconocimiento: 1, cv: 1, linkedin: 0 },
+    { area: 'General', invited: 1, activated: 1, autoconocimiento: 0, cv: 0, linkedin: 0 },
+  ])
+})
+
+test('/hr/assistant acepta historial conversacional y usa prompt limpio sin encabezados forzados', async () => {
+  getClient.mockReturnValue(mockDb([
+    { data: [], error: null },
+    { count: 0, error: null },
+    { count: 2, error: null },
+    { count: 1, error: null },
+    { count: 1, error: null },
+    { count: 0, error: null },
+    { count: 1, error: null },
+    { count: 1, error: null },
+    { data: [], error: null },
+    { data: [], error: null },
+    { data: null, error: null },
+  ]))
+  complete.mockResolvedValueOnce('Tenemos 2 licencias activas y 7 disponibles.')
+
+  const res = await request(app)
+    .post('/program/hr/assistant')
+    .set('x-test-role', 'company_admin')
+    .send({
+      question: '¿Y cuántas siguen disponibles?',
+      history: [{ role: 'user', content: 'Hola ELVIA' }, { role: 'assistant', content: '¡Hola! ¿En qué te ayudo?' }],
+    })
+    .expect(200)
+
+  expect(res.body.reply).toContain('7 disponibles')
+  expect(complete.mock.calls[0][0].messages).toHaveLength(3)
+  expect(complete.mock.calls[0][0].system).toContain('Nunca uses encabezados Markdown')
+})

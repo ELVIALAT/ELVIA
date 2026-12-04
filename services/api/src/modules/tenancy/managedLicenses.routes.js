@@ -13,7 +13,8 @@ const admin = [auth, role('super_admin'), requireSuperAdminMFA]
 const params = z.object({companyId:z.string().uuid()})
 const assignment = params.extend({licenseId:z.string().uuid()})
 const person = z.object({email:z.string().trim().email().max(254).transform(email=>email.toLowerCase()),
-  nombre:z.string().trim().max(100).optional(),apellido:z.string().trim().max(100).optional()}).strict()
+  nombre:z.string().trim().min(1).max(100),apellido:z.string().trim().min(1).max(100),
+  area:z.string().trim().max(100).optional().default('')}).strict()
 const proof = z.object({token:z.string().max(200)})
 const path='/admin/:companyId/licenses'
 function handle(fn) {

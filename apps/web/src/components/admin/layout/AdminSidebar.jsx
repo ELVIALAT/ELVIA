@@ -1,11 +1,12 @@
 import React from 'react'
-import { Binoculars, Brain, CaretRight, ChartLineUp, ClockCounterClockwise, Coins, Gear, Kanban, ListStar, ShieldCheck, SignOut, Storefront, Tag, TrendUp, UsersThree } from '@phosphor-icons/react'
+import { Binoculars, Brain, CaretRight, ChartLineUp, ClockCounterClockwise, Coins, Gear, Kanban, Lifebuoy, ListStar, ShieldCheck, SignOut, Storefront, Tag, TrendUp, UsersThree } from '@phosphor-icons/react'
 
 const TABS_B2C = [
   { id: 'overview',      label: 'Escritorio',     icon: Kanban },
   { id: 'users',         label: 'Usuarios',       icon: UsersThree },
   { id: 'team',          label: 'Equipo ELVIA',   icon: ShieldCheck },
   { id: 'b2b',           label: 'Empresas (B2B)', icon: Storefront },
+  { id: 'soporte-b2b',   label: 'Soporte B2B',    icon: Lifebuoy },
   { id: 'franquicias',   label: 'Franquicias',    icon: Storefront },
   { id: 'suscripciones', label: 'Suscripciones',  icon: Coins },
   { id: 'codigos',       label: 'Códigos',        icon: Tag },

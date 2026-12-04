@@ -23,7 +23,8 @@ function operation(handler) {
     if (!supabaseAdmin) return res.status(503).json({ error: 'Servicio de equipo no disponible.' })
     try {
       await handler(req, res, supabaseAdmin)
-    } catch {
+    } catch (err) {
+      console.error('[admin:team] operation failed:', err?.code || err?.name || 'error', err?.message || '')
       res.status(503).json({ error: 'No se pudo completar la gestión del equipo.' })
     }
   }
@@ -69,8 +70,14 @@ router.post('/', validate(newMember), operation(async (req, res, db) => {
     }
     throw error
   }
-  const { data: member, error: memberError } = await db.from('administrators').select(fields).eq('id', data.user.id).single()
-  if (memberError || !member) throw new Error('Alta incompleta')
+  const { data: member, error: memberError } = await db.from('administrators')
+    .upsert({ id: data.user.id, email, nombre, role, is_active: true }, { onConflict: 'id' })
+    .select(fields)
+    .single()
+  if (memberError || !member) {
+    if (db.auth?.admin?.deleteUser) await db.auth.admin.deleteUser(data.user.id).catch(() => {})
+    throw new Error('Alta incompleta')
+  }
   try {
     await sendInvitation(db, member)
     res.status(201).json({ sent: true })

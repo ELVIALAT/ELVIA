@@ -9,7 +9,7 @@ const rateLimit = require('express-rate-limit')
 const auth = require('../../../middleware/auth')
 const requireRole = require('../../../middleware/requireAdmin')
 const { validate } = require('../../../middleware/validate')
-const { adminCreateTenant } = require('./tenants.schemas')
+const { adminCreateTenant, hrAdminItem } = require('./tenants.schemas')
 const ctrl = require('./tenants.controller')
 
 const router = express.Router()
@@ -36,6 +36,8 @@ const logoUpload = multer({
 
 router.get('/companies', ...superAdmin, ctrl.listCompanies)
 router.patch('/companies/:id', ...superAdmin, ctrl.patchCompany)
+router.get('/companies/:id/hr-admins', ...superAdmin, ctrl.listHrAdmins)
+router.post('/companies/:id/hr-admins', ...superAdmin, validate(hrAdminItem), ctrl.addHrAdmin)
 router.post('/companies/:id/logo',
   ...superAdmin,
   (req, res, next) => logoUpload.single('logo')(req, res, err => {

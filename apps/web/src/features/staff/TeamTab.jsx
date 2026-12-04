@@ -39,7 +39,7 @@ export default function TeamTab({ db }) {
       event.preventDefault()
       run('team', 'POST', form)
     }}>
-      <h2 className="font-semibold">Invitar al equipo</h2>
+      <h2 className="font-semibold text-white">Invitar al equipo</h2>
       <div className="flex flex-wrap items-end gap-4">
         <label className="grid gap-1">Nombre<input className={control} required maxLength={100} value={form.nombre} onChange={e => setForm({ ...form, nombre: e.target.value })} /></label>
         <label className="grid gap-1">Correo interno<input className={control} type="email" required maxLength={255} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></label>

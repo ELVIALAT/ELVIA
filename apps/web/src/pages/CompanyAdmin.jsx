@@ -12,19 +12,24 @@ function Licenses({ token }) {
   const { data, loading, error } = useContractQuery(`hr/licenses?offset=${offset}`, token)
   return <section>
     <h2 className="text-xl font-semibold">Licencias y activaciones</h2>
-    <p className="mt-2 text-sm text-slate-600">Cada código representa una licencia del programa.</p>
+    <p className="mt-2 text-sm text-slate-600">Detalle de participantes invitados, estado de activación y progreso general por módulo.</p>
     {loading && <p role="status" className="mt-6">Cargando licencias…</p>}
     {error && <p role="alert" className="mt-6 text-red-700">{error.message}</p>}
     {data && <div className="mt-6 overflow-x-auto rounded-xl border bg-white">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-50 text-slate-600"><tr>
-          {['Licencia', 'Invitación enviada', 'Estado', 'Activación', 'Vigencia', 'Tiempo restante','Avance por módulo'].map(label => <th key={label} className="p-4 font-medium">{label}</th>)}
+          {['Participante', 'Área / Depto.', 'Código', 'Estado', 'Activación', 'Vigencia', 'Tiempo restante', 'Avance por módulo'].map(label => <th key={label} className="p-4 font-medium">{label}</th>)}
         </tr></thead>
         <tbody>{data.map(row => {
           const days = row.license_expires_at ? Math.max(0, Math.ceil((new Date(row.license_expires_at) - Date.now()) / 86400000)) : null
           const status = row.status === 'revoked' ? 'Revocada' : row.activated_at ? (days === 0 ? 'Concluida' : 'Activa') : 'Pendiente'
           return <tr key={row.code} className="border-t">
-            <td className="p-4 font-mono">{row.code}</td><td className="p-4">{formatDate(row.invitation_sent_at)}</td>
+            <td className="p-4">
+              <div className="font-medium text-slate-900">{[row.nombre, row.apellido].filter(Boolean).join(' ') || 'Participante'}</div>
+              <div className="text-xs text-slate-500">{row.email || '—'}</div>
+            </td>
+            <td className="p-4">{row.area || '—'}</td>
+            <td className="p-4 font-mono">{row.code}</td>
             <td className="p-4">{status}</td><td className="p-4">{formatDate(row.activated_at)}</td>
             <td className="p-4">{formatDate(row.license_expires_at)}</td><td className="p-4">{days === null ? '—' : `${days} días`}</td>
             <td className="p-4">{row.modules ? Object.entries(row.modules).map(([name,percent])=><div key={name}>{name} · {percent}%</div>) : 'Sin registro'}</td>
@@ -72,7 +77,7 @@ export default function CompanyAdmin() {
             <p>{error.message}</p>
             {error.code === 'MFA_REQUIRED' && <Link className="underline" to={login}>Completar verificación</Link>}
           </div>
-        ) : data && section === 'licencias' ? <Licenses token={session?.access_token} /> : data && section!=='resumen' ? <Report section={section} token={session?.access_token}/> : data ? (
+        ) : data && section === 'licencias' ? <Licenses token={session?.access_token} /> : data && section!=='resumen' ? <Report section={section} token={session?.access_token} companyName={tenant?.name || 'ELVIA'} /> : data ? (
           <>
             <h2 className="mb-5 text-xl font-semibold">Resumen</h2>
             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

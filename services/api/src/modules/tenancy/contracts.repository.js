@@ -43,7 +43,7 @@ async function portfolio(db) {
   const limit = 500
   for (let offset = 0; ; offset += limit) {
     const page = await result(db.from('company_portfolio')
-      .select('company_id,name,slug,sector,logo_url,plan,is_active,created_at,has_contract,' + terms + ',' + indicators)
+      .select('company_id,name,slug,sector,logo_url,plan,is_active,require_mfa,created_at,has_contract,' + terms + ',' + indicators)
       .order('created_at', { ascending: false }).order('company_id').range(offset, offset + limit - 1))
     accounts.push(...page)
     if (page.length < limit) return accounts
@@ -53,7 +53,7 @@ async function portfolio(db) {
 async function hrLicenses(db, companyId, offset) {
   const tq = tenantQuery(db, companyId)
   const rows = await result(tq('company_allowlist')
-    .select('id,status,activated_user_id,activated_at,license_expires_at,license_days,invitation_sent_at,activation_deadline,delivery_status')
+    .select('id,email,nombre,apellido,area,status,activated_user_id,activated_at,license_expires_at,license_days,invitation_sent_at,activation_deadline,delivery_status')
     .order('id').range(offset, offset + 49))
   const ids = rows.map(row => row.activated_user_id).filter(Boolean)
   const progress = ids.length ? await result(tq('company_module_progress')
@@ -61,6 +61,10 @@ async function hrLicenses(db, companyId, offset) {
   const modules = new Map(progress.map(({user_id, autoconocimiento, cv, linkedin}) => [user_id, {autoconocimiento, cv, linkedin}]))
   return rows.map(row => ({
     code: crypto.createHash('sha256').update(companyId + ':' + row.id).digest('hex').slice(0, 12).toUpperCase(),
+    email: row.email || null,
+    nombre: row.nombre || null,
+    apellido: row.apellido || null,
+    area: row.area || null,
     status: row.status,
     invitation_sent_at: row.invitation_sent_at,
     activation_deadline: row.activation_deadline,

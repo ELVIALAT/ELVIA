@@ -21,6 +21,7 @@ import { ownInternalProfile } from '../features/staff/api'
 import KnowledgeTab from '../components/admin/tabs/KnowledgeTab'
 import KamAccounts from '../features/contracts/KamAccounts'
 import B2BTab from '../components/admin/tabs/B2BTab'
+import B2BSupportTab from '../components/admin/tabs/B2BSupportTab'
 import AuditTab from '../components/admin/tabs/AuditTab'
 import CohortTab from '../components/admin/tabs/CohortTab'
 import AiCostTab from '../components/admin/tabs/AiCostTab'
@@ -311,6 +312,7 @@ function Dashboard({ adminUser, onLogout }) {
         case 'overview':      return <OverviewTab stats={statsB2C} theme={theme} users={users} />
         case 'users':         return <UsersTab users={users} onRefresh={fetchData} fmtDate={fmtDate} db={db} API_URL={API_URL} theme={theme} />
         case 'b2b':           return <B2BTab db={db} API_URL={API_URL} theme={theme} />
+        case 'soporte-b2b':   return <B2BSupportTab db={db} API_URL={API_URL} theme={theme} />
         case 'franquicias':   return <FranchisesTab db={db} API_URL={API_URL} theme={theme} />
         case 'waitlist':      return <WaitlistTab leads={waitlistLeads} views={landingViews} events={events} onRefresh={fetchData} fmtDate={fmtDate} theme={theme} />
         case 'marketing':     return <MarketingTab db={db} config={config} onRefresh={fetchData} theme={theme} />

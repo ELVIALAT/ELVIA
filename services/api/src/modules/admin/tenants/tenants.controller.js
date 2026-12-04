@@ -60,10 +60,30 @@ async function createTenant(req, res) {
   }
 }
 
+async function listHrAdmins(req, res) {
+  try {
+    const admins = await service.listCompanyHrAdmins(req.params.id)
+    res.json({ admins })
+  } catch (err) {
+    sendError(res, err, 'Error consultando responsables HR')
+  }
+}
+
+async function addHrAdmin(req, res) {
+  try {
+    const admin = await service.addCompanyHrAdmin(req.params.id, req.body, req.user.id)
+    res.status(201).json({ admin })
+  } catch (err) {
+    sendError(res, err, 'Error agregando responsable HR')
+  }
+}
+
 module.exports = {
   listCompanies,
   patchCompany,
   uploadLogo,
   checkSlug,
   createTenant,
+  listHrAdmins,
+  addHrAdmin,
 }
