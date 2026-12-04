@@ -60,6 +60,18 @@ describe('tenants.service — patchCompany (whitelist + enums)', () => {
     await service.patchCompany('co1', { name: 'Nuevo', is_active: false, nope: 1 }, 'admin1')
     expect(repo.updateCompany).toHaveBeenCalledWith('co1', { name: 'Nuevo', is_active: false })
   })
+
+  test('default_locale inválido → INVALID_DEFAULT_LOCALE', async () => {
+    await expect(
+      service.patchCompany('co1', { default_locale: 'fr' }, 'admin1')
+    ).rejects.toMatchObject({ code: 'INVALID_DEFAULT_LOCALE' })
+  })
+
+  test('default_locale y allow_user_locale_override válidos → se actualizan', async () => {
+    repo.updateCompany.mockResolvedValue({ id: 'co1', default_locale: 'en', allow_user_locale_override: false })
+    await service.patchCompany('co1', { default_locale: 'en', allow_user_locale_override: false }, 'admin1')
+    expect(repo.updateCompany).toHaveBeenCalledWith('co1', { default_locale: 'en', allow_user_locale_override: false })
+  })
 })
 
 describe('tenants.service — createTenant (wizard saga)', () => {

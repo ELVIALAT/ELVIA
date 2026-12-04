@@ -8,7 +8,7 @@ const auditAdmin = require('../../middleware/auditAdmin')
 const { validate } = require('../../middleware/validate')
 const { getClient } = require('./tenancy.client')
 const licenses = require('./managedLicenses.service')
-const { params, assignment, person, proof, prepareSchema } = require('./managedLicenses.schemas')
+const { params, assignment, person, prepareSchema, activateSchema } = require('./managedLicenses.schemas')
 
 const router = express.Router()
 const admin = [auth, role('super_admin'), requireSuperAdminMFA, auditAdmin]
@@ -31,6 +31,6 @@ router.post(path+'/:licenseId/reassign',...admin,validate(assignment,'params'),v
   handle((db,req)=>licenses.invite(db,req.params.companyId,req.user.id,[req.body],req.params.licenseId)))
 router.post('/invitations/prepare',rateLimit({windowMs:600000,max:30}),validate(prepareSchema),
   handle((db,req)=>licenses.prepare(db,req.body.token,req.body.password)))
-router.post('/invitations/activate',auth,validate(proof.strict()),
-  handle((db,req)=>licenses.activate(db,req.body.token,req.user.id)))
+router.post('/invitations/activate',auth,validate(activateSchema),
+  handle((db,req)=>licenses.activate(db,req.body.token,req.user.id,req.body.preferredLocale)))
 module.exports=router

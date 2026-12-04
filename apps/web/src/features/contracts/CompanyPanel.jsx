@@ -1,15 +1,20 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { ArrowClockwise } from '@phosphor-icons/react'
 import { toast } from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
 import ContractEditor from './ContractEditor'
 import ParticipantOperations from './ParticipantOperations'
 
 export default function CompanyPanel({ company, db, base, onChange, onClose, externalRefreshSignal = 0 }) {
+  const { t } = useTranslation('admin')
   const [hrAdmins, setHrAdmins] = useState([])
   const [loadingAdmins, setLoadingAdmins] = useState(true)
   const [addingHr, setAddingHr] = useState(false)
   const [savingHr, setSavingHr] = useState(false)
   const [togglingMfa, setTogglingMfa] = useState(false)
+  const [defaultLocale, setDefaultLocale] = useState(company.default_locale || 'es')
+  const [allowUserOverride, setAllowUserOverride] = useState(company.allow_user_locale_override !== false)
+  const [savingLocale, setSavingLocale] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [childSeed, setChildSeed] = useState(0)
   const prevExternalSignal = useRef(externalRefreshSignal)
@@ -55,6 +60,11 @@ export default function CompanyPanel({ company, db, base, onChange, onClose, ext
     fetchHrAdmins()
   }, [externalRefreshSignal, fetchHrAdmins])
 
+  useEffect(() => {
+    setDefaultLocale(company.default_locale || 'es')
+    setAllowUserOverride(company.allow_user_locale_override !== false)
+  }, [company.id, company.default_locale, company.allow_user_locale_override])
+
   async function handleToggleMfa() {
     setTogglingMfa(true)
     try {
@@ -75,6 +85,32 @@ export default function CompanyPanel({ company, db, base, onChange, onClose, ext
       toast.error('No se pudo actualizar la configuración de 2FA')
     } finally {
       setTogglingMfa(false)
+    }
+  }
+
+  async function handleSaveLocale(e) {
+    e.preventDefault()
+    setSavingLocale(true)
+    try {
+      const { data: { session } } = await db.auth.getSession()
+      const res = await fetch(`${base}/api/admin/companies/${company.id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${session?.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          default_locale: defaultLocale,
+          allow_user_locale_override: Boolean(allowUserOverride),
+        }),
+      })
+      if (!res.ok) throw new Error()
+      toast.success(t('tenantLocale.saved'))
+      await onChange()
+    } catch {
+      toast.error(t('tenantLocale.saveError'))
+    } finally {
+      setSavingLocale(false)
     }
   }
 
@@ -228,6 +264,46 @@ export default function CompanyPanel({ company, db, base, onChange, onClose, ext
           </div>
         ))}
       </div>
+
+      {/* Configuración de idioma del tenant */}
+      <form
+        onSubmit={handleSaveLocale}
+        aria-label={t('tenantLocale.title')}
+        className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-slate-700 bg-slate-900 p-4"
+      >
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="text-xs text-slate-300">
+            <span className="block font-semibold text-white mb-1">{t('tenantLocale.defaultLabel')}</span>
+            <select
+              value={defaultLocale}
+              onChange={(e) => setDefaultLocale(e.target.value)}
+              className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-1.5 text-sm text-white"
+            >
+              <option value="es">{t('tenantLocale.esOption')}</option>
+              <option value="en">{t('tenantLocale.enOption')}</option>
+            </select>
+          </label>
+          <label className="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer select-none pt-3 sm:pt-0">
+            <input
+              type="checkbox"
+              checked={allowUserOverride}
+              onChange={(e) => setAllowUserOverride(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-indigo-500 cursor-pointer"
+            />
+            <span>
+              <span className="block font-semibold text-white">{t('tenantLocale.allowOverrideLabel')}</span>
+              <span className="block text-[11px] text-slate-400">{t('tenantLocale.allowOverrideHint')}</span>
+            </span>
+          </label>
+        </div>
+        <button
+          type="submit"
+          disabled={savingLocale}
+          className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+        >
+          {savingLocale ? t('tenantLocale.saving') : t('tenantLocale.save')}
+        </button>
+      </form>
 
       {/* Responsables del programa por parte del cliente */}
       <section aria-label="Responsables del cliente" className="space-y-3 rounded-xl border border-slate-700 bg-slate-900 p-5">

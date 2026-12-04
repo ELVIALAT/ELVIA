@@ -5,6 +5,7 @@
 //   3. País de conexión vía GET /api/public/locale (CF-IPCountry / x-country, sin IP)
 //   4. Fallback seguro: 'es'
 import { useEffect, useState, useCallback } from 'react'
+import i18n from '../../i18n'
 import { ES } from './i18n/es'
 import { EN } from './i18n/en'
 import { landingApi } from './api'
@@ -67,7 +68,22 @@ export function useLandingLocale() {
     if (typeof document !== 'undefined') {
       document.documentElement.lang = lang
     }
+    if (i18n.language !== lang) {
+      i18n.changeLanguage(lang)
+    }
   }, [lang])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const syncExternal = (e) => {
+      const next = e?.detail
+      if (next === 'es' || next === 'en') {
+        setLangState((prev) => (prev === next ? prev : next))
+      }
+    }
+    window.addEventListener('elvia-lang-change', syncExternal)
+    return () => window.removeEventListener('elvia-lang-change', syncExternal)
+  }, [])
 
   const setLang = useCallback((next) => {
     if (next !== 'es' && next !== 'en') return

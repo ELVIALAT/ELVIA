@@ -27,9 +27,11 @@ const COMPANY_PATCHABLE_FIELDS = [
   'branding_mode', 'show_program_badge', 'program_badge_text',
   'allowed_email_domain', 'require_allowlist', 'require_invite', 'require_mfa',
   'contact_email', 'support_email',
+  'default_locale', 'allow_user_locale_override',
 ]
 const ALLOWED_BRANDING_MODES = ['cobranded', 'tenant_only', 'elvia_only']
 const ALLOWED_SECTORS = ['corporate', 'university', 'government']
+const ALLOWED_LOCALES = ['es', 'en']
 const SLUG_RE = /^[a-z0-9-]{2,60}$/
 
 // ── Listado ──────────────────────────────────────────────────────────────
@@ -53,6 +55,12 @@ async function patchCompany(companyId, body, actorUserId) {
   }
   if (update.sector && !ALLOWED_SECTORS.includes(update.sector)) {
     throw new DomainError(400, 'INVALID_SECTOR', 'sector inválido')
+  }
+  if (update.default_locale !== undefined && !ALLOWED_LOCALES.includes(update.default_locale)) {
+    throw new DomainError(400, 'INVALID_DEFAULT_LOCALE', 'default_locale inválido')
+  }
+  if (update.allow_user_locale_override !== undefined && typeof update.allow_user_locale_override !== 'boolean') {
+    throw new DomainError(400, 'INVALID_LOCALE_OVERRIDE', 'allow_user_locale_override inválido')
   }
 
   const company = await repo.updateCompany(companyId, update)
@@ -270,6 +278,7 @@ async function createTenant(body, actorUserId) {
     hero_title, hero_subtitle, welcome_message,
     branding_mode = 'cobranded', show_program_badge = true, program_badge_text,
     allowed_email_domain, require_allowlist = false, require_invite = false, require_mfa = false,
+    default_locale = 'es', allow_user_locale_override = true,
     hr_nombre, hr_email, hr_apellido = '', hr_admins,
   } = body
 
@@ -278,6 +287,9 @@ async function createTenant(body, actorUserId) {
   }
   if (!ALLOWED_SECTORS.includes(sector)) {
     throw new DomainError(400, 'INVALID_SECTOR', 'sector inválido')
+  }
+  if (!ALLOWED_LOCALES.includes(default_locale)) {
+    throw new DomainError(400, 'INVALID_DEFAULT_LOCALE', 'default_locale inválido')
   }
 
   const rawAdmins = Array.isArray(hr_admins) && hr_admins.length > 0
@@ -302,6 +314,7 @@ async function createTenant(body, actorUserId) {
     throw new DomainError(400, 'INVALID_SLUG', 'Slug inválido: solo letras minúsculas, números y guiones (2-60 chars)')
   }
 
+  const normalizedLocale = ALLOWED_LOCALES.includes(default_locale) ? default_locale : 'es'
   const existing = await repo.findCompanyBySlug(slug)
   if (existing) {
     throw new DomainError(409, 'SLUG_CONFLICT', `El slug "${slug}" ya está en uso`)
@@ -324,6 +337,8 @@ async function createTenant(body, actorUserId) {
       program_badge_text: program_badge_text || null,
       allowed_email_domain: allowed_email_domain || null,
       require_allowlist, require_invite, require_mfa: Boolean(require_mfa),
+      default_locale: normalizedLocale,
+      allow_user_locale_override: Boolean(allow_user_locale_override),
       is_active: true, is_template: false,
       created_by: actorUserId,
     }

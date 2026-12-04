@@ -77,3 +77,31 @@ test('la validación de /invitations/prepare exige token y contraseña >= 8 cara
   expect(shortPwd.statusCode).toBe(400)
   expect(shortPwd.jsonBody.mensaje).toContain('La contraseña debe tener al menos 8 caracteres.')
 })
+
+test('activate guarda preferredLocale en profiles cuando el tenant permite override', async () => {
+  const token = signedToken(companyId, id, generation, key)
+  const profileUpdate = chain({ data: null, error: null })
+  const db = {
+    rpc: jest.fn().mockResolvedValue({ data: null, error: null }),
+    from: jest.fn((table) => {
+      if (table === 'companies') return chain({ data: { allow_user_locale_override: true }, error: null })
+      return profileUpdate
+    }),
+  }
+  await activate(db, token, 'user-1', 'en')
+  expect(profileUpdate.update).toHaveBeenCalledWith({ preferred_locale: 'en' })
+})
+
+test('activate NO sobreescribe preferred_locale si el tenant bloquea override', async () => {
+  const token = signedToken(companyId, id, generation, key)
+  const profileUpdate = chain({ data: null, error: null })
+  const db = {
+    rpc: jest.fn().mockResolvedValue({ data: null, error: null }),
+    from: jest.fn((table) => {
+      if (table === 'companies') return chain({ data: { allow_user_locale_override: false }, error: null })
+      return profileUpdate
+    }),
+  }
+  await activate(db, token, 'user-1', 'en')
+  expect(profileUpdate.update).not.toHaveBeenCalled()
+})

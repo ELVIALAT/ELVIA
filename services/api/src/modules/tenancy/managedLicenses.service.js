@@ -148,9 +148,19 @@ async function prepare(db,token,password) {
   if (error && !['email_exists','user_already_exists'].includes(error.code)) throw failure(400,'No se pudo preparar la cuenta. Revisa la contraseña o contacta a ELVIA.')
   return {email:row.email}
 }
-async function activate(db,token,userId) {
+async function activate(db,token,userId,preferredLocale) {
   const {companyId,id,generation} = parseToken(token)
   await checked(db.rpc('activate_company_license',{p_company:companyId,p_id:id,p_generation:generation,p_user:userId}))
+  if ((preferredLocale === 'es' || preferredLocale === 'en') && typeof db.from === 'function') {
+    try {
+      const { data: company } = await db.from('companies').select('allow_user_locale_override').eq('id', companyId).maybeSingle()
+      if (company?.allow_user_locale_override !== false) {
+        await db.from('profiles').update({ preferred_locale: preferredLocale }).eq('id', userId)
+      }
+    } catch {
+      // No bloquear la activación si el guardado opcional de idioma falla
+    }
+  }
   return {ok:true}
 }
 

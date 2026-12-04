@@ -13,7 +13,9 @@ import * as Sentry from '@sentry/react'
 import { AuthProvider } from './context/AuthContext'
 import { ProfileProvider } from './context/ProfileContext'
 import { TenantProvider } from './context/TenantContext'
+import { LocaleProvider } from './context/LocaleContext'
 import { CVProvider } from './context/CVContext'
+import './i18n'
 import App from './App'
 import './index.css'
 
@@ -72,9 +74,11 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <ProfileProvider>
           <TenantProvider>
-            <CVProvider>
-              <App />
-            </CVProvider>
+            <LocaleProvider>
+              <CVProvider>
+                <App />
+              </CVProvider>
+            </LocaleProvider>
           </TenantProvider>
         </ProfileProvider>
       </AuthProvider>

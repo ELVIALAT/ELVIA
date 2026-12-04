@@ -1,12 +1,14 @@
 // Página de autenticación — login, registro y recuperar contraseña
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import { ArrowLeft, ArrowRight, Eye, EyeSlash, LockKey, ShieldCheck, Sparkle, WarningCircle } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { supabase } from '../services/authService'
 import { Turnstile } from '@marsidev/react-turnstile'
 import ParticipantValuePanel from '../components/auth/ParticipantValuePanel'
+import LanguageSwitch from '../components/common/LanguageSwitch'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
@@ -28,6 +30,7 @@ const checkPassword = (pwd) => ({
 })
 
 export default function Auth() {
+  const { t } = useTranslation('auth')
   const { user, login, register, logout, isRecovering } = useAuth()
   const { onboardingPendiente, isCompanyAdmin, isAdmin, perfil } = useProfile()
   const navigate = useNavigate()
@@ -102,12 +105,12 @@ export default function Auth() {
   // ── Traducción de errores de Supabase ─────────────────────────────────────
   const traducirError = (msg) => {
     if (msg.includes('Invalid login credentials')) return '__NO_REGISTRADO__'
-    if (msg.includes('Email not confirmed'))        return 'Debes verificar tu email antes de iniciar sesión.'
-    if (msg.includes('User already registered'))    return 'Ya existe una cuenta con este email.'
-    if (msg.includes('Password should be'))         return 'La contraseña no cumple los requisitos mínimos de seguridad.'
-    if (msg.includes('rate limit'))                 return 'Demasiados intentos. Espera unos minutos.'
-    if (msg.includes('Auth session missing') || msg.includes('session_not_found')) return 'Error de validación de seguridad. Recarga la página e intenta de nuevo.'
-    if (msg.includes('captcha'))                    return 'Error en la verificación de seguridad. Recarga la página e intenta de nuevo.'
+    if (msg.includes('Email not confirmed'))        return t('errors.notConfirmedAuth')
+    if (msg.includes('User already registered'))    return t('errors.alreadyRegistered')
+    if (msg.includes('Password should be'))         return t('errors.weakPassword')
+    if (msg.includes('rate limit'))                 return t('errors.rateLimit')
+    if (msg.includes('Auth session missing') || msg.includes('session_not_found')) return t('errors.securityValidation')
+    if (msg.includes('captcha'))                    return t('errors.captcha')
     return msg
   }
 
@@ -118,11 +121,11 @@ export default function Auth() {
 
     const cleanEmail = email.trim().toLowerCase()
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError('Por favor, ingresa un correo electrónico válido.')
+      setError(t('errors.invalidEmail'))
       return
     }
     if (!password) {
-      setError('Ingresa tu contraseña para continuar.')
+      setError(t('errors.missingPassword'))
       return
     }
 
@@ -169,7 +172,7 @@ export default function Auth() {
         }
       }
     } catch {
-      setError('Error inesperado. Intenta de nuevo.')
+      setError(t('errors.unexpected'))
     } finally {
       setLoading(false)
     }
@@ -180,7 +183,7 @@ export default function Auth() {
     e.preventDefault()
     const cleanEmail = email.trim().toLowerCase()
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError('Por favor, ingresa un correo electrónico válido.')
+      setError(t('errors.invalidEmail'))
       return
     }
     setLoading(true)
@@ -198,12 +201,12 @@ export default function Auth() {
 
       if (!response.ok) {
         const data = await response.json()
-        setError(data.error || 'No se pudo enviar el correo de recuperación.')
+        setError(data.error || t('errors.resetFailed'))
       } else {
         setResetEnviado(true)
       }
     } catch {
-      setError('Error inesperado. Intenta de nuevo.')
+      setError(t('errors.unexpected'))
     } finally {
       setLoading(false)
     }
@@ -220,17 +223,17 @@ export default function Auth() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Revisa tu email</h2>
-            <p className="text-gray-500 text-sm mb-2">Enviamos un enlace de verificación y tu email de bienvenida a:</p>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">{t('verifySent.title')}</h2>
+            <p className="text-gray-500 text-sm mb-2">{t('verifySent.subtitle')}</p>
             <p className="font-semibold text-gray-900 mb-5">{email}</p>
             <p className="text-gray-400 text-xs mb-6 leading-relaxed">
-              Haz clic en el enlace del correo para activar tu cuenta. Luego ya puedes iniciar sesión.
+              {t('verifySent.hint')}
             </p>
             <button
               onClick={() => { setVerificando(false); cambiarModo('login') }}
               className="text-teal-600 font-semibold text-sm hover:underline"
             >
-              Ya verifiqué → Iniciar sesión
+              {t('verifySent.cta')}
             </button>
           </div>
         </div>
@@ -249,17 +252,17 @@ export default function Auth() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Revisa tu correo</h2>
-            <p className="text-gray-500 text-sm mb-2">Enviamos las instrucciones de recuperación a:</p>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">{t('forgotSent.title')}</h2>
+            <p className="text-gray-500 text-sm mb-2">{t('forgotSent.subtitle')}</p>
             <p className="font-semibold text-gray-900 mb-5">{email}</p>
             <p className="text-gray-400 text-xs mb-6 leading-relaxed">
-              El enlace es válido por 60 minutos. Si no lo ves, revisa tu carpeta de spam.
+              {t('forgotSent.hint')}
             </p>
             <button
               onClick={() => { setResetEnviado(false); cambiarModo('login') }}
               className="text-teal-600 font-semibold text-sm hover:underline"
             >
-              ← Volver al inicio de sesión
+              {t('forgotSent.back')}
             </button>
           </div>
         </div>
@@ -277,28 +280,35 @@ export default function Auth() {
             <Link to="/" aria-label="ELVIA">
               <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
             </Link>
-            <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36]">
-              <ArrowLeft size={14} weight="bold" />
-              <span>Volver al inicio</span>
-            </Link>
+            <div className="flex items-center gap-3">
+              <LanguageSwitch variant="light" />
+              <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36]">
+                <ArrowLeft size={14} weight="bold" />
+                <span>{t('nav.backHome')}</span>
+              </Link>
+            </div>
           </div>
         </header>
         <div className="flex-1 flex items-center justify-center px-4 py-12">
           <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 p-8 shadow-sm text-center space-y-4">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800">
               <ShieldCheck size={14} weight="duotone" />
-              <span>Portales separados</span>
+              <span>{t('separation.badge')}</span>
             </div>
-            <h1 className="text-xl font-extrabold text-[#0B1F36]">Acceso exclusivo para participantes</h1>
+            <h1 className="text-xl font-extrabold text-[#0B1F36]">{t('separation.title')}</h1>
             <p className="text-sm text-slate-600 leading-relaxed">
-              La cuenta <strong>{emailActivo}</strong> pertenece a un administrador corporativo (RR. HH.). Por seguridad y orden, el acceso de empresas está separado del ingreso de usuarios.
+              <Trans
+                i18nKey="auth:separation.authBody"
+                values={{ email: emailActivo }}
+                components={{ b: <strong /> }}
+              />
             </p>
             <div className="space-y-2.5 pt-2">
               <Link
                 to="/acceso-empresas"
                 className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 bg-[#0B1F36] hover:bg-[#123254] text-white font-bold text-sm rounded-xl transition-all"
               >
-                <span>Ir al Portal de Clientes</span>
+                <span>{t('separation.portalCta')}</span>
                 <ArrowRight size={15} weight="bold" />
               </Link>
               <button
@@ -306,7 +316,7 @@ export default function Auth() {
                 onClick={async () => { await logout(); setLoginSuccess(false) }}
                 className="w-full py-2.5 px-6 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold rounded-xl transition-all text-sm cursor-pointer"
               >
-                Cerrar sesión y entrar como participante
+                {t('separation.logoutAndSwitch')}
               </button>
             </div>
           </div>
@@ -329,10 +339,13 @@ export default function Auth() {
             <Link to="/" aria-label="ELVIA">
               <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
             </Link>
-            <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36]">
-              <ArrowLeft size={14} weight="bold" />
-              <span>Volver al inicio</span>
-            </Link>
+            <div className="flex items-center gap-3">
+              <LanguageSwitch variant="light" />
+              <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36]">
+                <ArrowLeft size={14} weight="bold" />
+                <span>{t('nav.backHome')}</span>
+              </Link>
+            </div>
           </div>
         </header>
         <div className="flex-1 flex items-center justify-center px-4 py-10">
@@ -343,20 +356,20 @@ export default function Auth() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
               </div>
-              <h2 className="text-xl font-bold text-[#0B1F36] mb-1">Ya tienes sesión activa</h2>
-              <p className="text-sm text-slate-500 mb-1">Conectado como:</p>
+              <h2 className="text-xl font-bold text-[#0B1F36] mb-1">{t('activeSession.title')}</h2>
+              <p className="text-sm text-slate-500 mb-1">{t('activeSession.connectedAs')}</p>
               <p className="text-sm font-semibold text-slate-800 mb-6 truncate">{emailActivo}</p>
               <button
                 onClick={handleContinuar}
                 className="w-full py-3 px-6 bg-[#0B1F36] hover:bg-[#123254] text-white font-semibold rounded-xl transition-all mb-3 cursor-pointer"
               >
-                Continuar con esta cuenta
+                {t('activeSession.continue')}
               </button>
               <button
                 onClick={handleCerrar}
                 className="w-full py-2.5 px-6 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 font-medium rounded-xl transition-all text-sm cursor-pointer"
               >
-                Cerrar sesión y cambiar de cuenta
+                {t('activeSession.switchAccount')}
               </button>
             </div>
           </div>
@@ -374,10 +387,13 @@ export default function Auth() {
           <Link to="/" aria-label="ELVIA">
             <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
           </Link>
-          <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36] transition-colors">
-            <ArrowLeft size={14} weight="bold" />
-            <span>Volver al inicio</span>
-          </Link>
+          <div className="flex items-center gap-3">
+            <LanguageSwitch variant="light" />
+            <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36] transition-colors">
+              <ArrowLeft size={14} weight="bold" />
+              <span>{t('nav.backHome')}</span>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -390,23 +406,23 @@ export default function Auth() {
               <div className="mb-6">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-teal-800 mb-3">
                   <Sparkle size={13} weight="duotone" />
-                  <span>{modo === 'forgot' ? 'Recuperación de acceso' : 'Acceso Participantes'}</span>
+                  <span>{modo === 'forgot' ? t('login.forgotBadge') : t('login.authBadge')}</span>
                 </div>
                 <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#0B1F36] tracking-tight">
-                  {modo === 'login' ? 'Impulsa tu transición hoy' : modo === 'register' ? 'Crear cuenta' : 'Recuperar contraseña'}
+                  {modo === 'login' ? t('login.authTitle') : modo === 'register' ? 'Crear cuenta' : t('login.forgotTitle')}
                 </h1>
                 <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                   {modo === 'login'
-                    ? 'Ingresa a tu espacio confidencial para avanzar en tu estrategia, CV y entrevistas.'
+                    ? t('login.authSubtitle')
                     : modo === 'register'
                       ? 'Crea tu cuenta'
-                      : 'Te enviaremos un enlace seguro a tu correo para definir una nueva contraseña.'}
+                      : t('login.forgotSubtitle')}
                 </p>
               </div>
 
               {justActivated && modo === 'login' && (
                 <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-900">
-                  <span>Tu licencia quedó activada. Inicia sesión con tu correo y la contraseña que creaste.</span>
+                  <span>{t('login.justActivatedAuth')}</span>
                 </div>
               )}
 
@@ -414,11 +430,11 @@ export default function Auth() {
           {modo === 'forgot' ? (
             <form noValidate onSubmit={handleForgot} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">Email de tu cuenta</label>
+                <label className="block text-sm font-medium text-gray-600 mb-1">{t('login.accountEmailLabel')}</label>
                 <input
                   type="email" value={email} onChange={e => setEmail(e.target.value)} required
-                  placeholder="tu@email.com"
-                  onInvalid={e => e.target.setCustomValidity('Por favor, ingresa un correo electrónico válido.')}
+                  placeholder={t('login.emailPlaceholderAuth')}
+                  onInvalid={e => e.target.setCustomValidity(t('errors.invalidEmail'))}
                   onInput={e => e.target.setCustomValidity('')}
                   className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-colors"
                 />
@@ -437,9 +453,9 @@ export default function Auth() {
                 {loading
                   ? <span className="flex items-center justify-center gap-2">
                       <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                      Enviando...
+                      {t('login.submittingForgot')}
                     </span>
-                  : 'Enviar instrucciones'
+                  : t('login.submitForgot')
                 }
               </button>
             </form>
@@ -512,11 +528,11 @@ export default function Auth() {
 
               {/* Email */}
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">Email <span className="text-red-400">*</span></label>
+                <label className="block text-sm font-medium text-gray-600 mb-1">{t('login.emailLabelRequired')} <span className="text-red-400">*</span></label>
                 <input
                   type="email" value={email} onChange={e => setEmail(e.target.value)} required
-                  placeholder="tu@email.com"
-                  onInvalid={e => e.target.setCustomValidity('Por favor, ingresa un correo electrónico válido.')}
+                  placeholder={t('login.emailPlaceholderAuth')}
+                  onInvalid={e => e.target.setCustomValidity(t('errors.invalidEmail'))}
                   onInput={e => e.target.setCustomValidity('')}
                   className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-colors bg-transparent text-gray-900"
                 />
@@ -526,12 +542,12 @@ export default function Auth() {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-sm font-medium text-gray-600">
-                    Contraseña <span className="text-red-400">*</span>
+                    {t('login.passwordLabel')} <span className="text-red-400">*</span>
                   </label>
                   {modo === 'login' && (
                     <button type="button" onClick={() => cambiarModo('forgot')}
                       className="text-xs text-teal-600 hover:underline font-medium">
-                      ¿Olvidaste tu contraseña?
+                      {t('login.forgotLink')}
                     </button>
                   )}
                 </div>
@@ -543,7 +559,7 @@ export default function Auth() {
                     className="w-full border border-gray-200 rounded-xl px-4 py-2.5 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-colors bg-transparent text-gray-900"
                   />
                   <button type="button" onClick={() => setShowPwd(v => !v)}
-                    aria-label={showPwd ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    aria-label={showPwd ? t('login.hidePassword') : t('login.showPassword')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
                     {showPwd ? <EyeSlash size={18} /> : <Eye size={18} />}
                   </button>
@@ -623,14 +639,14 @@ export default function Auth() {
                     onSuccess={(token) => setTurnstileToken(token)}
                     onExpire={() => setTurnstileToken(null)}
                     onError={() => {
-                      setError('Error en la validación de seguridad. Intenta de nuevo.')
+                      setError(t('errors.turnstileWidget'))
                       if (turnstileRef.current) turnstileRef.current.reset()
                       setTurnstileToken(null)
                     }}
                   />
                 ) : (
                   <p role="alert" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                    Verificación de seguridad pendiente de configuración en este entorno.
+                    {t('errors.turnstilePending')}
                   </p>
                 )}
               </div>
@@ -640,12 +656,12 @@ export default function Auth() {
                   <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5 text-rose-600" />
                   {error === '__NO_REGISTRADO__' ? (
                     <span>
-                      No encontramos una cuenta con ese correo y contraseña.{' '}
+                      {t('errors.noAccountPrefix')}{' '}
                       <button type="button" onClick={() => cambiarModo('forgot')}
                         className="underline font-semibold hover:text-rose-950 cursor-pointer">
-                        ¿Olvidaste tu contraseña?
+                        {t('login.forgotLink')}
                       </button>
-                      {' '}Si es tu primera vez, revisa tu correo de invitación.
+                      {' '}{t('errors.noAccountSuffix')}
                     </span>
                   ) : <span>{error}</span>}
                 </div>
@@ -659,11 +675,11 @@ export default function Auth() {
                 {loading
                   ? <span className="flex items-center justify-center gap-2">
                       <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"/>
-                      {modo === 'login' ? 'Entrando...' : 'Registrando...'}
+                      {modo === 'login' ? t('login.entering') : 'Registrando...'}
                     </span>
                   : <>
                       <LockKey size={16} weight="duotone" className="text-[#14B8C4]" />
-                      <span>{modo === 'login' ? 'Entrar a mi espacio' : 'Registrarme'}</span>
+                      <span>{modo === 'login' ? t('login.submitAuth') : 'Registrarme'}</span>
                       <ArrowRight size={15} weight="bold" />
                     </>
                 }
@@ -671,9 +687,9 @@ export default function Auth() {
 
               {modo === 'login' && (
                 <p className="text-xs text-slate-500 leading-relaxed pt-2 border-t border-slate-100">
-                  ¿Tu organización aún no cuenta con ELVIA?{' '}
+                  {t('login.noOrgCtaPrefix')}{' '}
                   <a href="/#contacto-comercial" className="font-semibold text-[#0891B2] hover:underline">
-                    Conoce nuestros programas
+                    {t('login.noOrgCtaLink')}
                   </a>
                 </p>
               )}
@@ -693,7 +709,7 @@ export default function Auth() {
           {modo === 'forgot' && (
             <p className="mt-5 text-center text-sm text-gray-500">
               <button onClick={() => cambiarModo('login')} className="text-teal-600 font-semibold hover:underline">
-                ← Volver al inicio de sesión
+                {t('login.backToLogin')}
               </button>
             </p>
           )}

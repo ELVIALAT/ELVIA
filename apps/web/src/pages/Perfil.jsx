@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { usePlan } from '../context/usePlan'
@@ -13,6 +14,7 @@ import TabAspiraciones from '../features/profile/components/TabAspiraciones'
 // ─── Componente ───────────────────────────────────────────────────────────────
 
 export default function Perfil() {
+  const { t } = useTranslation('profile')
   const { user, loading: authLoading } = useAuth()
   const { perfil, refreshPerfil } = useProfile()
   const { isPaidPlan } = usePlan()
@@ -196,17 +198,17 @@ export default function Perfil() {
   if (authLoading) return null
 
   const TABS = [
-    { id: 'personal',      label: 'Datos personales' },
-    { id: 'compensacion',  label: 'Compensación' },
-    { id: 'aspiraciones',  label: 'Aspiraciones' },
-    { id: 'plan',          label: 'Mi Programa' },
+    { id: 'personal',      label: t('tabs.personal') },
+    { id: 'compensacion',  label: t('tabs.compensacion') },
+    { id: 'aspiraciones',  label: t('tabs.aspiraciones') },
+    { id: 'plan',          label: t('tabs.plan') },
   ]
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Mi Perfil</h1>
+        <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
         <p className="mt-0.5 text-gray-500 text-sm">{user?.email}</p>
       </div>
 
@@ -305,9 +307,9 @@ export default function Perfil() {
         <div className="flex items-center gap-3 mt-5 pb-8">
           <button onClick={guardar} disabled={saving}
             className="bg-primary text-white text-sm font-medium px-6 py-2.5 rounded-xl hover:bg-blue-700 transition-colors disabled:opacity-50">
-            {saving ? 'Guardando...' : 'Guardar cambios'}
+            {saving ? t('saving') : t('save')}
           </button>
-          {guardado && <span className="text-sm text-green-600">✓ Guardado correctamente</span>}
+          {guardado && <span className="text-sm text-green-600">{t('saved')}</span>}
         </div>
       )}
     </div>

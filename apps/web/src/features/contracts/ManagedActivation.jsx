@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   ArrowRight,
   Briefcase,
@@ -20,68 +21,42 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react'
 import { DEFAULT_TENANT, useTenant } from '../../context/TenantContext'
+import { useLocale } from '../../context/LocaleContext'
+import LanguageSwitch from '../../components/common/LanguageSwitch'
 import { redeemInvitation } from './invitationApi'
 
 const NAVY = '#0B1F36'
 const CYAN = '#14B8C4'
 
 const MODULES = [
-  {
-    key: 'autoconocimiento',
-    icon: Compass,
-    title: 'Autoconocimiento y Ruta',
-    desc: 'Define tu propósito, fortalezas clave y oferta de valor desde el primer día.',
-  },
-  {
-    key: 'cv_optimizer',
-    icon: FileText,
-    title: 'CV Ejecutivo Harvard ATS',
-    desc: 'Construye y optimiza tu CV con IA siguiendo el estándar internacional.',
-  },
-  {
-    key: 'linkedin',
-    icon: LinkedinLogo,
-    title: 'LinkedIn® Pro',
-    desc: 'Diagnóstico estratégico para multiplicar tu visibilidad ante reclutadores.',
-  },
-  {
-    key: 'interview',
-    icon: ChatsCircle,
-    title: 'Simulador de Entrevistas 24/7',
-    desc: 'Practica preguntas reales con retroalimentación accionable en tiempo real.',
-  },
-  {
-    key: 'cv_match',
-    icon: Target,
-    title: 'CV vs Vacante y Empleos',
-    desc: 'Mide tu nivel de ajuste antes de postular y prioriza las mejores oportunidades.',
-  },
-  {
-    key: 'pipeline',
-    icon: Kanban,
-    title: 'Pipeline y Métricas',
-    desc: 'Organiza postulaciones, entrevistas y avances en un tablero claro.',
-  },
+  { key: 'autoconocimiento', icon: Compass },
+  { key: 'cv_optimizer', icon: FileText },
+  { key: 'linkedin', icon: LinkedinLogo },
+  { key: 'interview', icon: ChatsCircle },
+  { key: 'cv_match', icon: Target },
+  { key: 'pipeline', icon: Kanban },
 ]
 
-function validateActivationForm({ password, confirmPassword, acceptedPrivacy }) {
+function validateActivationForm({ password, confirmPassword, acceptedPrivacy }, t) {
   if (!password || password.length < 8) {
-    return 'La contraseña debe tener al menos 8 caracteres.'
+    return t('activation:errors.minLength')
   }
   if (password.length > 128) {
-    return 'La contraseña no puede superar los 128 caracteres.'
+    return t('activation:errors.maxLength')
   }
   if (password !== confirmPassword) {
-    return 'Las contraseñas no coinciden. Verifica ambos campos.'
+    return t('activation:errors.mismatch')
   }
   if (!acceptedPrivacy) {
-    return 'Debes aceptar el aviso de privacidad para continuar.'
+    return t('activation:errors.privacyRequired')
   }
   return ''
 }
 
 export default function ManagedActivation({ token }) {
   const { slug } = useParams()
+  const { t } = useTranslation(['activation', 'common'])
+  const { locale, canUserOverride } = useLocale()
   const {
     tenant,
     isUniversity,
@@ -106,14 +81,14 @@ export default function ManagedActivation({ token }) {
   const primary = tenant?.primary_color || DEFAULT_TENANT.primary_color
   const enabled = tenant?.enabled_features || {}
   const modules = MODULES.filter((m) => m.key === 'autoconocimiento' || enabled[m.key] !== false)
-  const orgName = tenant?.name || 'tu organización'
+  const orgName = tenant?.name || t('activation:defaultOrgName')
   const lengthOk = password.length >= 8
   const matchesOk = Boolean(confirmPassword) && password === confirmPassword
 
   async function submit(event) {
     event.preventDefault()
     if (busy) return
-    const clientError = validateActivationForm({ password, confirmPassword, acceptedPrivacy })
+    const clientError = validateActivationForm({ password, confirmPassword, acceptedPrivacy }, t)
     if (clientError) {
       setError(clientError)
       return
@@ -121,12 +96,12 @@ export default function ManagedActivation({ token }) {
     setBusy(true)
     setError('')
     try {
-      await redeemInvitation(token, password)
+      await redeemInvitation(token, password, canUserOverride ? locale : undefined)
       setPassword('')
       setConfirmPassword('')
       setActivated(true)
     } catch (err) {
-      setError(err.message || 'No se pudo activar tu licencia.')
+      setError(err.message || t('activation:form.defaultError'))
     } finally {
       setBusy(false)
     }
@@ -157,7 +132,7 @@ export default function ManagedActivation({ token }) {
                   <>
                     {showTenantLogo && <div className="h-6 w-px bg-slate-200" />}
                     <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
-                      <span className="hidden sm:inline">operado por</span>
+                      <span className="hidden sm:inline">{t('common:brand.operatedBy')}</span>
                       <img
                         src="/LOGOS/ELVIA_logo_fondo_transparente.png"
                         alt="ELVIA"
@@ -170,9 +145,12 @@ export default function ManagedActivation({ token }) {
             )}
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
-            <ShieldCheck size={15} weight="duotone" className="text-emerald-600 shrink-0" />
-            <span>Espacio 100% confidencial</span>
+          <div className="flex items-center gap-2.5">
+            <LanguageSwitch variant="light" />
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
+              <ShieldCheck size={15} weight="duotone" className="text-emerald-600 shrink-0" />
+              <span className="hidden sm:inline">{t('common:brand.confidentialSpace')}</span>
+            </div>
           </div>
         </div>
       </header>
@@ -183,7 +161,11 @@ export default function ManagedActivation({ token }) {
           <section className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 shadow-[0_20px_50px_-24px_rgba(11,31,54,0.22)] p-7 sm:p-8 space-y-5">
             <div className="inline-flex items-center gap-2 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-teal-800">
               <Sparkle size={13} weight="duotone" className="text-teal-700" />
-              <span>{tenant?.name ? `Programa ${tenant.name}` : 'Bienvenida a ELVIA'}</span>
+              <span>
+                {tenant?.name
+                  ? t('activation:badge.program', { org: tenant.name })
+                  : t('activation:badge.welcome')}
+              </span>
             </div>
 
             {activated ? (
@@ -193,11 +175,13 @@ export default function ManagedActivation({ token }) {
                 </div>
                 <div className="space-y-2">
                   <h1 className="text-2xl font-extrabold text-[#0B1F36] tracking-tight">
-                    ¡Licencia activada con éxito!
+                    {t('activation:success.title')}
                   </h1>
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    Tu acceso en <strong>ELVIA</strong> ya está listo. Al ingresar comenzarás por el módulo de{' '}
-                    <strong>Autoconocimiento</strong> para personalizar tu proyecto laboral y desbloquear toda tu suite.
+                    <Trans
+                      i18nKey="activation:success.body"
+                      components={{ b: <strong /> }}
+                    />
                   </p>
                 </div>
                 <Link
@@ -205,7 +189,7 @@ export default function ManagedActivation({ token }) {
                   className="w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold text-white transition hover:opacity-95 shadow-sm"
                   style={{ backgroundColor: NAVY }}
                 >
-                  <span>Iniciar sesión y comenzar</span>
+                  <span>{t('activation:success.cta')}</span>
                   <ArrowRight size={16} weight="bold" />
                 </Link>
               </div>
@@ -213,11 +197,14 @@ export default function ManagedActivation({ token }) {
               <>
                 <div className="space-y-2">
                   <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#0B1F36] leading-tight">
-                    Activa tu licencia personal
+                    {t('activation:title')}
                   </h1>
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    <strong>{orgName}</strong> puso a tu disposición el acompañamiento integral de{' '}
-                    <strong>ELVIA</strong> sin costo para ti. Crea tu contraseña para comenzar.
+                    <Trans
+                      i18nKey="activation:subtitle"
+                      values={{ org: orgName }}
+                      components={{ b: <strong /> }}
+                    />
                   </p>
                 </div>
 
@@ -225,7 +212,7 @@ export default function ManagedActivation({ token }) {
                   {/* Nueva contraseña */}
                   <div>
                     <label htmlFor="activation-password" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Contraseña
+                      {t('activation:form.passwordLabel')}
                     </label>
                     <div className="relative">
                       <input
@@ -238,14 +225,14 @@ export default function ManagedActivation({ token }) {
                           setPassword(event.target.value)
                           if (error) setError('')
                         }}
-                        placeholder="Mínimo 8 caracteres"
+                        placeholder={t('activation:form.passwordPlaceholder')}
                         className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:border-teal-600"
                         style={{ '--tw-ring-color': `${primary}33` }}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
-                        aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                        aria-label={showPassword ? t('activation:form.hidePassword') : t('activation:form.showPassword')}
                         className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
                       >
                         {showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
@@ -259,10 +246,10 @@ export default function ManagedActivation({ token }) {
                       <span>{lengthOk ? '✓' : '○'}</span>
                       <span>
                         {lengthOk
-                          ? 'Cumple el mínimo de 8 caracteres'
+                          ? t('activation:form.lengthOk')
                           : password.length > 0
-                            ? `Debe tener al menos 8 caracteres (llevas ${password.length} de 8)`
-                            : 'Mínimo 8 caracteres. Si ya tienes cuenta en ELVIA, usa tu clave actual.'}
+                            ? t('activation:form.lengthProgress', { count: password.length })
+                            : t('activation:form.lengthHint')}
                       </span>
                     </p>
                   </div>
@@ -270,7 +257,7 @@ export default function ManagedActivation({ token }) {
                   {/* Confirmar contraseña */}
                   <div>
                     <label htmlFor="activation-confirm" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Confirmar contraseña
+                      {t('activation:form.confirmLabel')}
                     </label>
                     <div className="relative">
                       <input
@@ -283,14 +270,14 @@ export default function ManagedActivation({ token }) {
                           setConfirmPassword(event.target.value)
                           if (error) setError('')
                         }}
-                        placeholder="Repite tu contraseña"
+                        placeholder={t('activation:form.confirmPlaceholder')}
                         className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:border-teal-600"
                         style={{ '--tw-ring-color': `${primary}33` }}
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirm((v) => !v)}
-                        aria-label={showConfirm ? 'Ocultar confirmación' : 'Mostrar confirmación'}
+                        aria-label={showConfirm ? t('activation:form.hideConfirm') : t('activation:form.showConfirm')}
                         className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
                       >
                         {showConfirm ? <EyeSlash size={18} /> : <Eye size={18} />}
@@ -304,7 +291,7 @@ export default function ManagedActivation({ token }) {
                       >
                         <span>{matchesOk ? '✓' : '!'}</span>
                         <span>
-                          {matchesOk ? 'Las contraseñas coinciden' : 'Las contraseñas no coinciden'}
+                          {matchesOk ? t('activation:form.passwordsMatch') : t('activation:form.passwordsMismatch')}
                         </span>
                       </p>
                     )}
@@ -322,16 +309,16 @@ export default function ManagedActivation({ token }) {
                       className="mt-0.5 h-4 w-4 accent-[#0B1F36] cursor-pointer shrink-0"
                     />
                     <span className="leading-relaxed">
-                      Acepto el{' '}
+                      {t('activation:form.privacyPrefix')}{' '}
                       <a
                         href="/privacidad"
                         target="_blank"
                         rel="noreferrer"
                         className="font-semibold text-[#0891B2] underline hover:text-[#0B1F36]"
                       >
-                        aviso de privacidad
+                        {t('activation:form.privacyLink')}
                       </a>{' '}
-                      y confidencialidad de ELVIA.
+                      {t('activation:form.privacySuffix')}
                     </span>
                   </label>
 
@@ -352,17 +339,17 @@ export default function ManagedActivation({ token }) {
                     style={{ backgroundColor: NAVY }}
                   >
                     <LockKey size={16} weight="duotone" className="text-[#14B8C4]" />
-                    <span>{busy ? 'Activando tu licencia…' : 'Activar mi cuenta y comenzar'}</span>
+                    <span>{busy ? t('activation:form.submitting') : t('activation:form.submit')}</span>
                   </button>
                 </form>
 
                 <p className="text-[11px] text-slate-500 leading-relaxed border-t border-slate-100 pt-4">
-                  ¿Ya activaste antes tu licencia?{' '}
+                  {t('activation:form.alreadyActivatedPrompt')}{' '}
                   <Link
                     to={slug ? `/${sectorPath}/${slug}/login` : '/auth'}
                     className="font-semibold text-[#0891B2] hover:underline"
                   >
-                    Inicia sesión aquí
+                    {t('activation:form.signInHere')}
                   </Link>
                 </p>
               </>
@@ -388,17 +375,19 @@ export default function ManagedActivation({ token }) {
               <div>
                 <p className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#5eead4]">
                   <Briefcase size={13} weight="duotone" />
-                  <span>Lo que encontrarás al ingresar</span>
+                  <span>{t('activation:panel.eyebrow')}</span>
                 </p>
                 <h2
                   className="mt-4 text-2xl sm:text-3xl font-extrabold leading-tight text-white"
                   style={{ color: '#ffffff' }}
                 >
-                  Tu siguiente etapa profesional merece estrategia, claridad y acompañamiento 24/7
+                  {t('activation:panel.title')}
                 </h2>
                 <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
-                  En menos de un minuto tendrás acceso a tu espacio privado en ELVIA. Empezarás por tu{' '}
-                  <strong className="text-white">Autoconocimiento</strong> para alinear cada herramienta con tu perfil real.
+                  <Trans
+                    i18nKey="activation:panel.subtitle"
+                    components={{ b: <strong className="text-white" /> }}
+                  />
                 </p>
               </div>
 
@@ -411,7 +400,7 @@ export default function ManagedActivation({ token }) {
                         {tenant.welcome_message}
                       </p>
                       <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        Mensaje de {orgName}
+                        {t('activation:panel.messageFrom', { org: orgName })}
                       </p>
                     </div>
                   </div>
@@ -421,6 +410,8 @@ export default function ManagedActivation({ token }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {modules.map((mod) => {
                   const Icon = mod.icon || ChartBar
+                  const modTitle = t(`activation:modules.${mod.key}.title`)
+                  const modDesc = t(`activation:modules.${mod.key}.desc`)
                   return (
                     <div
                       key={mod.key}
@@ -431,10 +422,10 @@ export default function ManagedActivation({ token }) {
                           <Icon size={17} weight="duotone" />
                         </span>
                         <h3 className="text-sm font-bold text-white" style={{ color: '#ffffff' }}>
-                          {mod.title}
+                          {modTitle}
                         </h3>
                       </div>
-                      <p className="text-xs text-slate-300 leading-relaxed">{mod.desc}</p>
+                      <p className="text-xs text-slate-300 leading-relaxed">{modDesc}</p>
                     </div>
                   )
                 })}
@@ -443,7 +434,11 @@ export default function ManagedActivation({ token }) {
               <div className="border-t border-white/15 pt-4 flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed">
                 <ShieldCheck size={17} weight="duotone" className="text-[#5eead4] shrink-0 mt-0.5" />
                 <span>
-                  <strong className="text-white">Confidencialidad por diseño:</strong> {orgName} únicamente recibe estadísticas globales anónimas del programa, nunca tu CV ni tus postulaciones.
+                  <Trans
+                    i18nKey="activation:panel.privacyGuarantee"
+                    values={{ org: orgName }}
+                    components={{ b: <strong className="text-white" /> }}
+                  />
                 </span>
               </div>
             </div>

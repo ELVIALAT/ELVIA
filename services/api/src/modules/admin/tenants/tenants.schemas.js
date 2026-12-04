@@ -28,6 +28,8 @@ const adminCreateTenant = z.object({
   require_allowlist: z.boolean().optional(),
   require_invite: z.boolean().optional(),
   require_mfa: z.boolean().optional(),
+  default_locale: z.enum(['es', 'en'], { error: 'default_locale inválido' }).optional(),
+  allow_user_locale_override: z.boolean().optional(),
 }).passthrough().refine(
   val => (Array.isArray(val.hr_admins) && val.hr_admins.length > 0) || (Boolean(val.hr_nombre) && Boolean(val.hr_email)),
   { message: 'Debes indicar al menos un gestor HR (nombre y correo)' },
