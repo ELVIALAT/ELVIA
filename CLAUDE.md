@@ -12,14 +12,18 @@ ELVIA® es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transi
 ## Estructura del Monorepo
 - `apps/web/` — Frontend SPA (**Vite + React + Tailwind CSS**, **Node 24** / npm 11 por compatibilidad de `@rollup/rollup-linux-x64-gnu` en CI).
   - `src/features/*/` — Módulos por dominio (`api.js` encapsula toda llamada a Supabase/backend; **0 llamadas `supabase.from(...)` directas en `src/pages/`**).
+  - `src/i18n/` — Configuración `react-i18next` con **14 namespaces bilingües (`es`/`en`)** verificados por paridad y neutralidad en `src/context/LocaleContext.test.jsx`.
+  - `src/context/LocaleStore.js` & `LocaleContext.jsx` — Precedencia híbrida de idioma (tenant lock → `profiles.preferred_locale` → `localStorage` → `companies.default_locale` → navegador `es` / US Hispanic → `/api/public/locale` → `'es'`). Mantener `LocaleStore.js` desacoplado de contexts de Supabase para compatibilidad de tests aislados.
+  - `src/routes/registry.jsx` — Registro único de rutas (separando login de participantes vs `/empresas/:slug/hr` y `/acceso-empresas`).
   - `src/utils/pdf.js` — Helper único de generación PDF client-side con `html2pdf.js` (snapshot DOM→canvas→PDF, NO `pdf-lib`).
 - `services/api/` — Backend REST (**Node.js 22 LTS + Express**, desplegado en Railway).
   - `src/modules/` — Módulos por dominio (`tenancy`, `hr`, `admin`, `cv`, `interview`, `linkedin`, `jobs`, `mentor`).
-  - `src/platform/ai/` — Capa única de IA (`policy.js`, `runner.js`, `providers/`, `cost/`, `shared/pii.js`).
-  - `src/middleware/` — `auth.js`, `requireRole.js`, `requireMFA.js`, `auditAdmin.js`.
-- `supabase/migrations/` — Migraciones PostgreSQL + RLS + triggers de seguridad + `pg_cron`.
+  - `src/platform/ai/` — Capa única de IA (`policy.js`, `complete.js`, `context.js`, `providers/`, `cost/`, `shared/pii.js`, `shared/spanishNeutral.js`) con propagación `X-ELVIA-Locale` (`aiContext.js`, `locale` no enumerable en ALS), reglas estrictas de español neutro (`tú`, sin voseo) e inglés corporativo neutro, y voz bilingüe Google Chirp 3 HD (`es-US` / `en-US`) en `interview.tts.js`.
+  - `src/platform/email/` — Plantillas corporativas co-brandeables y bilingües (`es`/`en`) vía Resend (`tenancy.js`, `transactional.js`).
+  - `src/middleware/` — `auth.js`, `requireRole.js`, `requireMFA.js`, `auditAdmin.js`, `aiContext.js`.
+- `supabase/migrations/` — Migraciones PostgreSQL + RLS + triggers de seguridad + RPCs `SECURITY DEFINER` de licencias + `pg_cron`.
 - `packages/` — Paquetes compartidos del monorepo.
-- `docs/superpowers/` — Documentación de arquitectura y estado del refactor (`HANDOFF_REFACTOR.md`, `ESTADO_REFACTOR.md`, `AI_LAYER_MAPPING.md`).
+- `docs/superpowers/` — Documentación viva y arquitectura: **`HANDOFF_ACTUAL.md` (fuente canónica vigente — leer al inicio de nuevas sesiones)**, `ESTADO_REFACTOR.md`, `AI_LAYER_MAPPING.md`, `SERVICE_ROLE_AUDIT.md`.
 
 ---
 
@@ -39,7 +43,8 @@ ELVIA® es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transi
 1. **Aislamiento Multi-Tenant**:
    - Las rutas HR operan vía `modules/tenancy/tenancy.client.js` (`service_role` + `tenantQuery(db, companyId)`). Nunca ejecutar queries de negocio HR sin `tenantQuery` ni sin validar el `company_id` del usuario autenticado (`requireTenantContext`).
    - En PostgreSQL, los triggers de `20261129000000_guard_privileged_profile_columns.sql` impiden que un usuario `authenticated` modifique `is_admin`, `role`, `company_id`, `suspended`, `plan`, `plan_expires_at` o `free_trial_expires_at` en `profiles` o columnas privilegiadas en `administrators`. Jamás debilitar estos triggers ni abrir policies `UPDATE` sin guard.
-   - El panel de RR. HH. consulta métricas agregadas mediante `/api/contracts/hr`. Super Admin configura cupos, responsable KAM y plazos en `company_contracts`. La activación usa días calendario (10 por defecto) y la vigencia de uso parte del alta (90 días por defecto).
+   - El panel de RR. HH. consulta métricas agregadas mediante `/api/contracts/hr` y `/api/program/hr/*`. Super Admin configura cupos, responsable KAM y plazos en `company_contracts` e idioma del tenant (`default_locale`, `allow_user_locale_override`). Las RPCs de licencias (`reserve_company_license`, `record_company_invitation_sent`, `activate_company_license`) operan con `SECURITY DEFINER`, `SET search_path = ''` y acceso exclusivo a `service_role`. La activación usa días calendario (10 por defecto) y la vigencia de uso parte del alta (90 días por defecto).
+   - Endpoints sensibles de Admin y Portal HR deben mantener `Cache-Control: no-store` en servidor y `cache: 'no-store'` en cliente para evitar lecturas obsoletas al refrescar.
 2. **MFA y Control de Acceso**:
    - Rutas HR/B2B protegidas con `auth`, `requireRole(...)`, `requireTenantContext` y `requireMFA`.
    - Rutas `super_admin` soportan `requireSuperAdminMFA` (activar con `REQUIRE_SUPER_ADMIN_MFA=true` una vez enrolado TOTP).
@@ -66,14 +71,15 @@ ELVIA® es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transi
 - Backend (`services/api`, Node 22):
   - `cd services/api ; npm run check ; npm test`
 - Frontend (`apps/web`, Node 24 en CI):
-  - `cd apps/web ; npx vitest run ; npm run build`
+  - `cd apps/web ; $env:VITE_SUPABASE_URL=''; $env:VITE_SUPABASE_ANON_KEY=''; npx vitest run ; npm run build`
 - Aislamiento multi-tenant (solo manual contra staging, nunca en CI):
   - `cd services/api ; npm run test:isolation`
 
-### Reglas Git y PRs
+### Reglas Git, PRs y Documentación Continua (Obligatorio)
 - Trabajar siempre en ramas de feature/fix y abrir Pull Request hacia `main` (nunca push directo a `main` en producción).
 - No subir documentación confidencial de clientes/licitaciones al repositorio.
-- Mantener `AGENTS.md` y `CLAUDE.md` sincronizados cuando cambie la arquitectura.
+- **Documentación obligatoria en cada PR**: antes de abrir o fusionar cualquier PR, actualizar `docs/superpowers/HANDOFF_ACTUAL.md` con el detalle técnico de lo ejecutado (resumen, rutas/módulos, migraciones SQL, endpoints, variables de entorno, decisiones y pendientes), actualizar `docs/superpowers/ESTADO_REFACTOR.md` si cambian hitos o pruebas, y mantener `AGENTS.md` y `CLAUDE.md` sincronizados cuando cambie la arquitectura, reglas o invariantes.
+- **Continuidad entre sesiones**: al iniciar una nueva sesión de trabajo operativo o funcional sobre el repositorio, leer `docs/superpowers/HANDOFF_ACTUAL.md` para retomar contexto actualizado sin duplicar análisis.
 
 ### Optimización de Tokens y Delegación por Modelo (Subagentes)
 - El modelo principal seleccionado por el usuario se reserva para decisiones de arquitectura, migraciones SQL, seguridad multi-tenant, revisión crítica e integración final.

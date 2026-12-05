@@ -1,7 +1,8 @@
 # Estado del Refactor ELVIA® — Progreso
 
-> Fuente única de verdad del avance. Plan completo: [`plans/2026-06-10-plan-maestro-refactor-modular.md`](plans/2026-06-10-plan-maestro-refactor-modular.md).
-> Última actualización: **2026-07-01**.
+> Fuente histórica del refactor modular (Fases 0–4 + deudas cerradas).
+> **Handoff técnico vivo actual (B2B, Seguridad y Multilenguaje):** [`HANDOFF_ACTUAL.md`](HANDOFF_ACTUAL.md).
+> Última actualización de este índice: **2026-12-04**.
 
 ## Resumen ejecutivo (2026-07-01)
 
@@ -90,10 +91,19 @@ Auditados los ~53 usos de `supabaseAdmin` en 15 archivos: **TODOS legítimos** (
    - `.github/workflows/e2e-nightly.yml` — Playwright contra staging 1x/noche (cron) + manual. Necesita secrets `E2E_SUPABASE_URL` / `E2E_SUPABASE_ANON_KEY` / `E2E_SUPABASE_SERVICE_ROLE_KEY` (namespaceados con `E2E_` para no mezclar con los placeholders de `ci.yml`; usar SIEMPRE credenciales de staging).
    - **Pendiente del usuario:** correr los `gh secret set` para los 4 secrets de arriba (comandos en el mensaje de la sesión — nunca pegar valores en el chat). Una vez el review bot esté probado, subir `required_approving_review_count` a 1 en la protección de `main`.
 
+## Fases recientes post-refactor (2026-11-29 → 2026-12-04) ✅ COMPLETADAS
+
+Detalle completo en [`HANDOFF_ACTUAL.md`](HANDOFF_ACTUAL.md):
+
+- **Hardening RLS y Retención:** triggers de protección de columnas privilegiadas en `profiles`/`administrators` (`20261129000000`) y programación diaria `pg_cron` de purga CV 180d (`20261129010000`).
+- **Portal B2B, Contratos KAM y Ciclo de Licencias (PRs `#39`–`#45`):** contratos `company_contracts`, cartera KAM, equipo interno, `SECURITY DEFINER` en RPCs de licencias (`20261204050000`), lifecycle completo de responsables HR, carga CSV con `area`, separación Login Participante vs Portal HR (Turnstile + TOTP/OTP correo), correos co-brandeados y refresh sin caché (`no-store`).
+- **Multilenguaje completo `es` ↔ `en` (PRs `#46`–`#48`):** precedencia híbrida por tenant/usuario/navegador/geo (`20261204060000`), 14 namespaces i18n con paridad y guardas anti-voseo/neutralidad, propagación `X-ELVIA-Locale` a capa de IA/asistente HR, TTS bilingüe Google Chirp 3 HD (`es-US` / `en-US`) y correos bilingües.
+- **Bot de auditoría `@claude` activo:** `.github/workflows/claude.yml` operando en PRs (`#41`–`#48`). Siguen pendientes la remediación de `npm audit` (`security-audit.yml` en `report-only`) y la activación completa de `e2e-nightly.yml`.
+
 ## Cómo correr los tests (paths actualizados al monorepo)
-```bash
-cd services/api && npm test                # unitarios + módulos (123)
-cd services/api && npm run test:isolation  # aislamiento BD (requiere services/api/.env.staging)
-cd apps/web && npx vitest run              # frontend (vitest)
-cd e2e && npm test                         # E2E Playwright (requiere e2e/.env)
+```powershell
+cd services/api ; npm run check ; npm test       # unitarios + módulos (38 suites, 298 tests)
+cd services/api ; npm run test:isolation         # aislamiento BD (requiere services/api/.env.staging)
+cd apps/web ; npx vitest run ; npm run build     # frontend (31 archivos, 165 tests) + build Vite
+cd e2e ; npm test                                # E2E Playwright (requiere e2e/.env)
 ```

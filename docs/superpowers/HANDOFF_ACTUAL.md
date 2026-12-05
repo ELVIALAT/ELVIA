@@ -1,0 +1,191 @@
+# ELVIA — Handoff Técnico y Operativo Actualizado
+
+> **Documento vivo para continuidad entre sesiones y PRs.**
+> Última actualización: **2026-12-04** · Commit base en `main`: `adf0abf` (PR #48 fusionado).
+> Tracker histórico de hitos: [`ESTADO_REFACTOR.md`](ESTADO_REFACTOR.md) · IA: [`AI_LAYER_MAPPING.md`](AI_LAYER_MAPPING.md) · Auditoría `service_role`: [`SERVICE_ROLE_AUDIT.md`](SERVICE_ROLE_AUDIT.md).
+
+---
+
+## 1. Estado Ejecutivo (Dónde estamos)
+
+La plataforma **ELVIA** opera como monorepo SaaS B2B multi-tenant (`apps/web` + `services/api` + `supabase/migrations`) en producción/staging con:
+
+1. **Multilenguaje completo (`es` ↔ `en`, Fases 1–3 integradas en PRs #46, #47 y #48):**
+   - Toda la interfaz web (14 namespaces en `apps/web/src/i18n/`), correos transaccionales/B2B (`services/api/src/platform/email/`), capa de IA (`services/api/src/platform/ai/`) y Simulador de Entrevistas (TTS Google Chirp 3 HD `es-US`/`en-US` + STT del navegador) soportan español neutro (`tú`) e inglés corporativo internacional neutro.
+2. **Portal Corporativo B2B, Contratos KAM y Ciclo de Licencias (PRs #39–#45):**
+   - Gestión de contratos (`company_contracts`), cartera KAM (`/admin/kam`), equipo interno ELVIA (`/api/admin/team`), responsables HR por cliente (`/api/admin/companies/:id/hr-admins`), carga CSV con columna `area` y BOM UTF-8, RPCs `SECURITY DEFINER` para alta/invitación/activación de licencias, separación estricta de login participante vs Portal HR, correos corporativos co-brandeados y panel ejecutivo HR con gráficos interactivos, reporte PDF, encuestas de seguimiento, tickets B2B y asistente ELVIA sin mención a "Super Admin".
+3. **CI/CD y Auditoría Automatizada:**
+   - GitHub Actions activo con `CI` (`API — lint & test`, `Web — build`), `Security Audit (report-only)`, `@claude` review bot a demanda (`claude.yml`) y previews de Netlify en cada PR hacia `main`.
+   - Migraciones aplicadas en Supabase Staging hasta `20261204060000_multilanguage_foundation.sql` (confirmado por el usuario el 2026-12-04).
+
+---
+
+## 2. Regla Obligatoria de Documentación por PR
+
+A partir del **2026-12-04**, todo PR hacia `main` debe incluir en el mismo PR la actualización documental correspondiente:
+
+1. **Actualizar este archivo (`docs/superpowers/HANDOFF_ACTUAL.md`):**
+   - Agregar una fila en la sección **§9 Registro de Cambios por PR**.
+   - Actualizar rutas, migraciones, endpoints, variables de entorno, decisiones de producto y lista de pendientes si cambiaron.
+2. **Actualizar [`ESTADO_REFACTOR.md`](ESTADO_REFACTOR.md)** cuando cambien hitos mayores o conteos/comandos de pruebas.
+3. **Mantener [`AGENTS.md`](../../AGENTS.md) y [`CLAUDE.md`](../../CLAUDE.md) sincronizados** cuando cambien invariantes de seguridad, arquitectura de módulos, reglas de estilo/idioma o flujo operativo.
+
+---
+
+## 3. Historial Reciente Integrado en `main`
+
+| PR | Commit | Alcance técnico principal |
+|---|---|---|
+| `#39` | `4db47b4` | Tabla `company_contracts`, cartera KAM, rutas `/api/contracts/*` y métricas privadas HR (`20261203010000_company_contracts.sql`). |
+| `#40` | `b2ee964` | Operaciones de licencias gestionadas (`20261204010000`), equipo interno (`20261203040000`), vista `company_portfolio` (`20261204020000`) y seguimiento/soporte/feedback B2B (`20261204030000`). |
+| `#41` | `bf96c22` | Fixes QA staging (11 puntos): trigger `provision_internal_staff` + FK admin/actor + columna `area` (`20261204040000`), CSV compatible Excel, múltiples HR admins, Turnstile en `LoginHR`, dashboard HR con gráficos/PDF, pestaña Soporte B2B en Admin y ajuste UX del bot ELVIA. |
+| `#42` | `1aa5c62` | Remediación auditoría `@claude` PR #41 y recuperación de cuentas internas huérfanas en `admin.team.js`. |
+| `#43` | `e8cc67c` | `20261204050000_security_definer_license_rpcs.sql` (resolución error `42501` en `auth.users`), lifecycle completo de responsables HR (`pendiente_activacion` → `activo`, suspender/reactivar/eliminar), emails co-brandeados y bloqueo `suspended` en `identity`. |
+| `#44` | `e4ecd3c` | Botón Refresh sin caché (`Cache-Control: no-store`, `cache: 'no-store'`, `externalRefreshSignal`) en Super Admin/HR y español neutro estricto (`spanishNeutral.js`: `NEUTRAL_SPANISH_RULE` + `sanitizeVoseo`). |
+| `#45` | `432b41a` | Correos con logo legible sobre cabecera `#0B1F36`, activación co-brandeada (`ManagedActivation.jsx`), ocultación del chatbot previo al alta en `ActivarCuenta`, visor + confirmación de contraseña en español y separación de Login Participantes (`/empresas/:slug/login`) vs Login HR (`/empresas/:slug/hr`, `/acceso-empresas`). |
+| `#46` | `8ec9aab` | **i18n Fase 1:** migración `20261204060000_multilanguage_foundation.sql`, `LocaleContext.jsx` + `LocaleStore.js`, `GET /api/public/locale`, selector Super Admin/Perfil, `LanguageSwitch.jsx`, primeros 5 namespaces (`common`, `auth`, `activation`, `admin`, `profile`). |
+| `#47` | `3bce571` | **i18n Fase 2:** 4 namespaces (`navigation`, `dashboard`, `career`, `hrPortal`), Sidebar, Dashboard, Onboarding, LandingEmpresa, Proyecto Laboral, Perfil completo, Portal HR y correos bilingües (`tenancy.js`, `transactional.js`). |
+| `#48` | `adf0abf` | **i18n Fase 3:** 5 namespaces restantes (`cv`, `linkedin`, `interview`, `jobs`, `modules`), propagación `X-ELVIA-Locale` → `aiContext.js` → `complete.js`, `cv.js` con override explícito de idioma del documento, normalización de enums en `analizarEntornoEntrevista`, `/hr/assistant` bilingüe y Google Chirp 3 HD TTS (`en-US-Chirp3-HD-*`) + STT bilingüe. |
+
+---
+
+## 4. Arquitectura Multilenguaje (`es` / `en`)
+
+### 4.1 Base de Datos (`20261204060000_multilanguage_foundation.sql`)
+- **`public.companies`**:
+  - `default_locale TEXT NOT NULL DEFAULT 'es' CHECK (default_locale IN ('es', 'en'))`
+  - `allow_user_locale_override BOOLEAN NOT NULL DEFAULT true`
+- **`public.profiles`**:
+  - `preferred_locale TEXT CHECK (preferred_locale IS NULL OR preferred_locale IN ('es', 'en'))` (`NULL` = heredar tenant/navegador).
+- **`public.company_portfolio`** (vista `security_invoker = true`, solo `service_role`): expone `default_locale` y `allow_user_locale_override` al panel Super Admin.
+
+### 4.2 Precedencia Híbrida (`apps/web/src/context/LocaleStore.js` & `LocaleContext.jsx`)
+Orden implementado en `resolveEffectiveLocale`:
+1. Si existe contexto de tenant y `allow_user_locale_override === false` → **`companies.default_locale`**.
+2. Preferencia explícita guardada del usuario (`profiles.preferred_locale`).
+3. Preferencia manual en navegador (`localStorage` key `elvia_landing_lang`, evento `elvia-lang-change`).
+4. `companies.default_locale` cuando hay contexto de tenant.
+5. Idioma del navegador cuando es `'es'` (**regla US Hispanic**: navegador en español prevalece sobre IP en EE. UU.).
+6. Geo-IP sin PII vía `GET /api/public/locale` (lee `CF-IPCountry` / `x-country` / `x-vercel-ip-country`; si país hispanohablante en `SPANISH_COUNTRIES` → `'es'`, en otro caso `'en'`; sin header de país usa `Accept-Language`).
+7. Fallback final: `'es'`.
+
+> **Regla crítica de arquitectura frontend:** `useLocale` y `LocaleReactContext` viven en `apps/web/src/context/LocaleStore.js` (sin importar `AuthContext`, `ProfileContext` ni `TenantContext`) para permitir imports seguros en componentes/tests aislados sin requerir variables `VITE_SUPABASE_*` ni providers completos. `LocaleContext.jsx` implementa `<LocaleProvider>` y re-exporta los helpers.
+
+### 4.3 Namespaces i18n y Guardas Automatizadas
+- Registrados en [`apps/web/src/i18n/index.js`](../../apps/web/src/i18n/index.js) (**14 namespaces**):
+  `common`, `auth`, `activation`, `admin`, `profile`, `navigation`, `dashboard`, `career`, `hrPortal`, `cv`, `linkedin`, `interview`, `jobs`, `modules`.
+- **Guardas automatizadas en [`apps/web/src/context/LocaleContext.test.jsx`](../../apps/web/src/context/LocaleContext.test.jsx):**
+  - Paridad estructural del **100 % de claves** y placeholders `{{...}}` entre `locales/es/*.json` y `locales/en/*.json`.
+  - Prohibición estricta en español de **voseo** (`podés`, `tenés`, `contás`, `necesitás`, `querés`, `elegí`, etc.), **vosotros**, marca no autorizada **`ELVIA®`** (excepto el atributo visual heredado testeado en `AvatarEntrevistador.test.jsx`) y referencias legacy a **`Optima`**.
+
+### 4.4 Propagación en Backend, IA y Voz
+- **Frontend → API:** [`apps/web/src/services/api.js`](../../apps/web/src/services/api.js), [`programApi.js`](../../apps/web/src/features/contracts/programApi.js) y [`useEntrevista.js`](../../apps/web/src/features/interview/useEntrevista.js) envían el header `X-ELVIA-Locale: es | en`.
+- **Middleware y Contexto Async:** [`services/api/src/middleware/aiContext.js`](../../services/api/src/middleware/aiContext.js) lee `X-ELVIA-Locale` o `req.body.locale` y lo guarda vía `setAiLocale` en [`services/api/src/platform/ai/context.js`](../../services/api/src/platform/ai/context.js).
+  - ⚠️ **`locale` se define con `Object.defineProperty(..., { enumerable: false })`** en el store de `AsyncLocalStorage` para no romper aserciones estrictas de `{ userId, tenant }` en tests del ledger de costos (`aiLedger.test.js`).
+- **Motor `complete()` y Neutralidad ([`complete.js`](../../services/api/src/platform/ai/complete.js), [`spanishNeutral.js`](../../services/api/src/platform/ai/shared/spanishNeutral.js)):**
+  - `EXTRACTION_ONLY_TASKS` (`CV_EXTRACT_PROFILE`, `LINKEDIN_EXTRAER`) mantienen extracción literal aunque la UI esté en inglés, salvo que se pase `locale` explícito.
+  - Cuando `locale === 'en'` (y no es tarea de solo extracción), inyecta `NEUTRAL_ENGLISH_RULE` (inglés corporativo internacional neutro, preservando llaves JSON y tokens fijos de enum como `"excelente"`, `"bueno"`, `"mejorable"`, `"ok"`, `"atencion"`, `"mejorar"`).
+  - Cuando `locale === 'es'` y `neutralSpanish` está activo (`HR_ASSISTANT`, `MENTOR_CHAT` o parámetro explícito), inyecta `NEUTRAL_SPANISH_RULE` y aplica `sanitizeVoseo()` sin alterar pretéritos en `-í` ni siglas como `VOS`.
+  - En [`services/api/src/platform/ai/tasks/cv.js`](../../services/api/src/platform/ai/tasks/cv.js), las 7 tareas de generación/edición (`optimizeCV`, `matchCVtoJob`, `corregirProyectoLaboral`, `generarCarta`, `optimizarResumen`, `fusionarResumen`, `optimizarDescripcionExp`) pasan `locale` explícito para que el idioma elegido para el documento prevalezca sobre el idioma de UI.
+  - En [`services/api/src/platform/ai/tasks/interview.js`](../../services/api/src/platform/ai/tasks/interview.js), `analizarEntornoEntrevista` normaliza posibles enums devueltos en inglés hacia los tokens canónicos esperados por `EntornoCoachCard.jsx`.
+- **Asistente HR (`/api/program/hr/assistant`):** [`followup.routes.js`](../../services/api/src/modules/tenancy/followup.routes.js) genera system prompt en inglés o español neutro prohibiendo explícitamente usar el término `"Super Admin"` ante líderes de RR. HH.
+- **Voz en Simulador (`interview.tts.js` / `useEntrevista.js`):**
+  - Google Cloud TTS Chirp 3 HD selecciona `es-US-Chirp3-HD-{Aoede,Leda,Kore}` para `'es'` y `en-US-Chirp3-HD-{Aoede,Leda,Kore}` para `'en'`; STT Web Speech API cambia `recognition.lang` (`es-MX` ↔ `en-US`) y fallback TTS del navegador (`es-*` ↔ `en-*`).
+- **Correos Bilingües (`services/api/src/platform/email/tenancy.js` & `transactional.js`):**
+  - Soportan `locale: 'es' | 'en'` en invitación B2B, bienvenida HR (`buildHrWelcomeEmail`), invitación a colaborador, confirmación post-activación, ticket de soporte B2B (`buildSupportTicketEmail`), recuperación/bienvenida general y equipo interno.
+  - Validación obligatoria con `escapeHtml`, `safeHttpsUrl` para logos y `HEX_RE` (`/^#[0-9a-fA-F]{6}$/`) para colores del tenant. Header en `#0B1F36` usando `/LOGOS/ELVIA_logo_fondo_transparente.png`.
+
+---
+
+## 5. Portal Corporativo B2B, Seguridad y Licencias
+
+### 5.1 Migraciones Clave Recientes (`supabase/migrations/`)
+| Archivo | Propósito principal |
+|---|---|
+| `20261129000000_guard_privileged_profile_columns.sql` | Triggers impidiendo que usuarios `authenticated` modifiquen columnas privilegiadas (`is_admin`, `role`, `company_id`, `suspended`, `plan`, `plan_expires_at`, `free_trial_expires_at`) o de `administrators`. |
+| `20261129010000_schedule_cv_purge_180d.sql` | Programa job diario `purge-expired-cv-results` (`0 3 * * *`) en `pg_cron` (respaldo cron API `/api/admin/cron/purge-expired-cvs`). |
+| `20261201000000_mfa_email_otp.sql` | Soporte de verificación OTP por email como segundo factor alternativo en Portal HR (`LoginHR`). |
+| `20261202000000_storage_buckets_and_rls.sql` | Buckets `cvs` y `tenant-logos` con políticas RLS multi-tenant. |
+| `20261203000000_project_infographic_lease.sql` | Lease para generación de infografías en Autoconocimiento. |
+| `20261203010000_company_contracts.sql` | Tabla `company_contracts` (cupos, KAM asignado, días de activación/licencia, zona horaria). |
+| `20261203040000_internal_team.sql` | Equipo interno ELVIA (`kam`, `marketing`, `support`) sobre `administrators`. |
+| `20261204010000_managed_license_operations.sql` | Columnas de trazabilidad en `company_allowlist` y ciclo inicial de RPCs de licencias. |
+| `20261204020000_corporate_portfolio.sql` | Vista `company_portfolio` agregada por tenant. |
+| `20261204030000_program_followup.sql` | `company_feedback`, `company_support_tickets`, `company_followups`, vistas `company_module_progress` y `company_feedback_summary`. |
+| `20261204040000_fix_team_and_allowlist_ops.sql` | Corrige trigger `provision_internal_staff()`, añade columna `area` en `company_allowlist` y maneja `added_by`/`revoked_by` para admins sin fila en `profiles`. |
+| `20261204050000_security_definer_license_rpcs.sql` | Convierte `reserve_company_license`, `record_company_invitation_sent` y `activate_company_license` a **`SECURITY DEFINER` + `SET search_path = ''`** con `GRANT EXECUTE` exclusivo a `service_role` (resuelve error `42501 permission denied for table users` al consultar `auth.users`). |
+| `20261204060000_multilanguage_foundation.sql` | `default_locale`, `allow_user_locale_override`, `preferred_locale` y actualización de `company_portfolio`. |
+
+### 5.2 Reglas Operativas B2B Clave
+- **Separación de Accesos:**
+  - Participantes: `/auth` y `/empresas/:slug/login` (incluyen panel de valor del participante, selector de idioma y cero enlaces de acceso HR).
+  - Empresas / RR. HH.: `/acceso-empresas` y `/empresas/:slug/hr` (Turnstile + MFA TOTP o OTP por email vía `/api/mfa/*`).
+  - Activación de invitación gestionada: `/empresas/:slug/activar` (`ActivarCuenta.jsx` + `ManagedActivation.jsx`, ocultando el chatbot flotante de ELVIA y solicitando confirmación de contraseña + visor con validaciones localizadas).
+- **Gestión de Responsables HR (`/api/admin/companies/:id/hr-admins`):**
+  - El responsable creado queda pendiente de activación hasta su primer ingreso; admite suspensión (`suspended`), reactivación y eliminación con confirmación explícita en UI y registro en auditoría.
+- **Anti-caché en Refresh:** Super Admin (`Admin.jsx`) y Portal HR (`CompanyAdmin.jsx`, `useContractQuery.js`) fuerzan `Cache-Control: no-store` en backend y `cache: 'no-store'` + recarga controlada (`externalRefreshSignal`) en frontend.
+
+---
+
+## 6. Superficie Principal de Rutas y Endpoints
+
+### 6.1 Frontend (`apps/web/src/routes/registry.jsx`)
+- Públicas y Acceso: `/`, `/auth`, `/acceso-empresas`, `/privacidad`, `/cookies`, `/muy-pronto`, `/reset-password`.
+- Tenants B2B y Universidades: `/empresas/:slug` (+ `/registro`, `/hr`, `/login`, `/activar`) y equivalentes `/universidades/:slug*`.
+- Administración y Portal Cliente: `/admin`, `/admin/kam`, `/empresa-admin`.
+- Plataforma Participante (`layout: 'app'`): `/bienvenida`, `/dashboard`, `/proyecto-laboral`, `/perfil`, `/cv-optimizer`, `/cv-desde-cero`, `/cv-vs-job`, `/mis-cvs`, `/jobs`, `/mis-vacantes`, `/pipeline`, `/mis-metricas`, `/entrevista`, `/linkedin-pro`, `/infografias`, `/expertos`, `/bienestar`, `/finanzas`, `/emprendimiento`, `/biblioteca`, `/ayuda`.
+
+### 6.2 Backend (`services/api/src/app.js`)
+- IA y Empleabilidad: `/api/cv`, `/api/jobs`, `/api/linkedin`, `/api/interview` (con límite de payload `250kb` específico en `/api/interview/analizar-entorno` y `50kb` global), `/api/chat`, `/api/chat/manual`, `/api/entrepreneurship`.
+- Tenancy, Contratos y B2B: `/api/company`, `/api/contracts` (`contracts.routes.js`, `managedLicenses.routes.js`), `/api/program` (`followup.routes.js`).
+- Administración, Identidad y Públicos: `/api/admin` (`admin.routes.js`: cron antes de `auth`, luego `auth + requireSuperAdminMFA + auditAdmin`), `/api/mfa`, `/api/notifications`, `/api/email`, `/api/codes`, `/api/waitlist`, `/api/events`, `/api/public` (`/locale`).
+
+---
+
+## 7. Comandos de Verificación y Estado de Pruebas (Verificado 2026-12-04)
+
+> **Windows PowerShell 5.1:** usar `;` para encadenar comandos (nunca `&&`).
+
+- **Backend (`services/api`, Node 22):**
+  ```powershell
+  cd services/api ; npm run check ; npm test
+  ```
+  - Resultado verificado sobre `main` (`adf0abf` / `c2333cf`): **`node --check` verde · 38/38 suites, 298/298 tests pasando** (`tests/isolation` excluido en `npm test` estándar).
+- **Frontend (`apps/web`, Node 24 en CI):**
+  ```powershell
+  cd apps/web ; $env:VITE_SUPABASE_URL=''; $env:VITE_SUPABASE_ANON_KEY=''; npx vitest run ; npm run build
+  ```
+  - Resultado verificado sobre `main`: **31/31 archivos de test, 165/165 tests pasando · `vite build` verde (15.80 s)**.
+- **Aislamiento multi-tenant y E2E (manual contra Staging, requieren `.env.staging` / `e2e/.env`):**
+  ```powershell
+  cd services/api ; npm run test:isolation
+  cd e2e ; npm test
+  ```
+
+---
+
+## 8. Pendientes Abiertos (Priorizados)
+
+1. **QA Manual End-to-End en Staging tras Fases 1–3 (`es` y `en`):**
+   - Validar visualmente en navegador: cambio de idioma en Super Admin (`B2BTab`), activación de participante en español e inglés (`ManagedActivation`), Login HR (`/empresas/:slug/hr`) vs Login Participante (`/empresas/:slug/login`), recepción real de correos Resend en `es`/`en` (incluyendo contraste del logo en Gmail/Outlook), Simulador de Entrevistas con Google Chirp 3 HD (`en-US` y `es-US`) y asistente HR (`/hr/assistant`).
+2. **Habilitar `REQUIRE_SUPER_ADMIN_MFA=true` en Producción/Staging** una vez verificados todos los TOTP de cuentas `super_admin`.
+3. **Remediación de vulnerabilidades `npm audit`** (actualmente `security-audit.yml` corre en modo `report-only`).
+4. **Verificar ejecución real de `pg_cron`** en instancia Supabase de producción/staging para `purge-expired-cv-results` (`20261129010000_schedule_cv_purge_180d.sql`).
+5. **E2E Nightly & Subir protección de rama:** confirmar secrets `E2E_SUPABASE_*` en GitHub (`e2e-nightly.yml`) y evaluar subir `required_approving_review_count` en `main` tras consolidar el flujo con `@claude`.
+6. **Deuda técnica menor heredada:**
+   - Migrar gradualmente respuestas `res.json({ error })` hacia envelope unificado `apiResponse.js`.
+   - Documentar procedimiento formal de respuesta a incidentes.
+   - Evaluar implementación del spec `docs/superpowers/specs/2026-06-22-avatar-entrevista-premium.md`.
+
+---
+
+## 9. Registro de Cambios por PR (Actualizar en cada nuevo PR)
+
+> Al abrir o integrar un PR, agregar una fila al inicio de esta tabla con fecha, PR, resumen técnico, migraciones/env y verificación ejecutada.
+
+| Fecha | PR | Resumen técnico | Migraciones / Env vars | Verificación |
+|---|---|---|---|---|
+| 2026-12-04 | `docs` (`handoff-actual-y-regla-pr`) | Crea `HANDOFF_ACTUAL.md`, actualiza `ESTADO_REFACTOR.md`, sincroniza `AGENTS.md`/`CLAUDE.md` con regla de documentación obligatoria por PR y añade `.github/pull_request_template.md` + punto 5 en `claude.yml`. | Sin migraciones · sin env vars nuevas | `git diff --check` + `CI` verde |
+| 2026-12-04 | `#48` | Fase 3 i18n (`es`/`en`), 14 namespaces con paridad/neutralidad, propagación `X-ELVIA-Locale` → IA/TTS Chirp 3 HD `en-US`, override explícito en `cv.js`, normalización enums entorno y `/hr/assistant` bilingüe. | Sin migraciones nuevas · sin env vars nuevas | API 38/38 (298), Web 31/31 (165), Vite build & CI verde |
+| 2026-12-04 | `#47` | Fase 2 i18n (Sidebar, Dashboard, Proyecto Laboral, Perfil, Portal HR, LandingEmpresa) y plantillas de email bilingües `es`/`en`. | Sin migraciones nuevas | CI verde + auditoría Claude |
+| 2026-12-04 | `#46` | Fase 1 i18n: precedencia híbrida (`LocaleContext`/`LocaleStore`), `GET /api/public/locale`, controles Super Admin y Perfil. | `20261204060000_multilanguage_foundation.sql` (aplicada en Staging) | CI verde + auditoría Claude |

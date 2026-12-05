@@ -44,8 +44,8 @@ jobs:
           claude_args: |
             --max-turns 30
           prompt: |
-            Revisá este PR de ELVIA® (SaaS B2B multi-tenant: Node/Express + React/Supabase) en modo SOLO LECTURA (no edites ni commitees archivos; publicá tus hallazgos directamente en el comentario del PR).
-            Priorizá, en este orden:
+            Revisa este PR de ELVIA (SaaS B2B multi-tenant: Node/Express + React/Supabase) en modo SOLO LECTURA (no edites ni commitees archivos; publica tus hallazgos directamente en el comentario del PR).
+            Prioriza, en este orden:
             1. Aislamiento multi-tenant y escalación de privilegios: queries HR sin tenantQuery(db, companyId),
                uso de supabaseAdmin (service_role) fuera de repositorios/tenancy autorizados, o cambios
                RLS/SQL que permitan a un usuario modificar columnas privilegiadas en profiles/administrators.
@@ -55,5 +55,8 @@ jobs:
             3. Seguridad general: CORS restrictivo, validación de URLs con new URL().origin (no .startsWith),
                requireMFA en rutas sensibles, sanitización XSS, secrets hardcodeados y validación en boundaries.
             4. Regresiones y cobertura de tests para lógica con ramas, permisos o datos.
-            Sé conciso: listá hallazgos por severidad (crítico/alto/medio/bajo). No reescribas
+            5. Documentación técnica del PR: verificar que se haya actualizado docs/superpowers/HANDOFF_ACTUAL.md
+               con el registro de lo ejecutado (y ESTADO_REFACTOR.md / AGENTS.md / CLAUDE.md si cambian arquitectura,
+               migraciones, endpoints o invariantes).
+            Sé conciso: lista hallazgos por severidad (crítico/alto/medio/bajo). No reescribas
             el PR completo ni sugieras refactors fuera de scope del diff.
