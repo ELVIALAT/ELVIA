@@ -238,7 +238,6 @@ function Dashboard({ adminUser, onLogout }) {
     openTickets: 0,
   })
   const [users, setUsers] = useState([])
-  const [config, setConfig] = useState([])
   const [loading, setLoading] = useState(true)
   const [tabRefreshing, setTabRefreshing] = useState(false)
   const [refreshSeed, setRefreshSeed] = useState(0)
@@ -303,24 +302,18 @@ function Dashboard({ adminUser, onLogout }) {
     return ok
   }, [])
 
-  const fetchLandingConfig = useCallback(async () => {
-    try {
-      const { data } = await db.from('landing_config').select('*')
-      if (data) setConfig(data)
-    } catch (err) {
-      console.error('[Dashboard] Config Fetch Error:', err)
-    }
-  }, [])
-
   const fetchUsersOnDemand = useCallback(async () => {
     try {
-      const { data, error } = await db
-        .from('profiles')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .range(0, 99)
-      if (!error && data) setUsers(data)
-      return !error
+      const { data: { session } } = await db.auth.getSession()
+      if (!session?.access_token) return false
+      const res = await fetch(`${API_URL}/api/admin/users?limit=100&offset=0`, {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      })
+      if (!res.ok) return false
+      const json = await res.json().catch(() => null)
+      setUsers(json?.users || [])
+      return true
     } catch {
       return false
     }
@@ -331,12 +324,10 @@ function Dashboard({ adminUser, onLogout }) {
   }, [fetchOverviewSummary])
 
   useEffect(() => {
-    if (tab === 'marketing' || tab === 'sistema') {
-      fetchLandingConfig()
-    } else if (tab === 'users') {
+    if (tab === 'users') {
       fetchUsersOnDemand()
     }
-  }, [tab, fetchLandingConfig, fetchUsersOnDemand])
+  }, [tab, fetchUsersOnDemand])
 
   const handleManualRefresh = async () => {
     if (tab === 'overview') {
@@ -345,9 +336,7 @@ function Dashboard({ adminUser, onLogout }) {
       else toast.error('No se pudo actualizar el panel')
       return
     }
-    if (tab === 'marketing' || tab === 'sistema') {
-      await fetchLandingConfig()
-    } else if (tab === 'users') {
+    if (tab === 'users') {
       await fetchUsersOnDemand()
     }
     setRefreshSeed(s => s + 1)
@@ -397,7 +386,7 @@ function Dashboard({ adminUser, onLogout }) {
       case 'franquicias':
         return <FranchisesTab {...commonProps} />
       case 'marketing':
-        return <MarketingTab {...commonProps} config={config} onRefresh={fetchLandingConfig} />
+        return <MarketingTab {...commonProps} />
       case 'codigos':
         return <CodesTab {...commonProps} />
       case 'revenue':
@@ -409,7 +398,7 @@ function Dashboard({ adminUser, onLogout }) {
       case 'audit':
         return <AuditTab {...commonProps} />
       case 'sistema':
-        return <SystemTab {...commonProps} config={config} onRefresh={fetchLandingConfig} />
+        return <SystemTab {...commonProps} />
       default:
         return <OverviewTab {...commonProps} summary={summary} stats={overviewStats} users={users} />
     }

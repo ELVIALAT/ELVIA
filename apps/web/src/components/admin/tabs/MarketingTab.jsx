@@ -1,211 +1,401 @@
-import React, { useState } from 'react'
-import { ArrowSquareOut, CircleNotch, Copy, Fire, Globe, Lightbulb, MagicWand, Sparkle, TrendUp } from '@phosphor-icons/react'
-import SectionHeading from '../shared/SectionHeading'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  ArrowClockwise,
+  ChartBar,
+  CheckCircle,
+  CircleNotch,
+  EnvelopeSimple,
+  Globe,
+  Megaphone,
+  RocketLaunch,
+  Sparkle,
+  Ticket,
+  TrendUp,
+  Warning,
+} from '@phosphor-icons/react'
 import { toast } from 'react-hot-toast'
-import { staffRequest } from '../../../features/staff/api'
+import SectionHeading from '../shared/SectionHeading'
+import KpiCard from '../shared/KpiCard'
+import { hasStaffPermission } from '../../../features/staff/permissions'
 
-const MarketingTab = ({ config, onRefresh, db }) => {
-  const [generando, setGenerando] = useState(false)
-  const [idea, setIdea] = useState('')
-  const [tone, setTone] = useState('profesional')
-  const [platform, setPlatform] = useState('linkedin')
-  
-  const [seoForm, setSeoForm] = useState({
-    seo_title: config?.find(c => c.config_key === 'seo_title')?.config_value || '',
-    seo_meta_description: config?.find(c => c.config_key === 'seo_meta_description')?.config_value || ''
-  })
+const DEFAULT_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+
+const MarketingTab = ({
+  config = [],
+  onRefresh,
+  db,
+  API_URL = DEFAULT_API_URL,
+  theme = 'dark',
+  role = 'super_admin',
+  refreshSignal = 0,
+}) => {
+  const isLight = theme === 'light'
+  const canManageMarketing = hasStaffPermission(role, 'marketing:manage')
+  const canViewAssigned = hasStaffPermission(role, 'marketing:view_assigned')
+
+  const [campaigns, setCampaigns] = useState([])
+  const [loadingCampaigns, setLoadingCampaigns] = useState(true)
+  const [campaignsError, setCampaignsError] = useState('')
+
+  const [seoForm, setSeoForm] = useState(() => ({
+    seo_title: config?.find((c) => c.config_key === 'seo_title')?.config_value || '',
+    seo_meta_description: config?.find((c) => c.config_key === 'seo_meta_description')?.config_value || '',
+  }))
   const [savingSeo, setSavingSeo] = useState(false)
 
-  const handleGenerarIdea = () => {
-    setGenerando(true)
-    setTimeout(() => {
-      const ideas = {
-        linkedin: {
-          profesional: "🚀 ¿Sabías que el 75% de los CVs son descartados por filtros ATS antes de que un humano los vea?\n\nNo dejes tu carrera al azar. Con ELVIA puedes analizar tu currículum contra cualquier vacante en tiempo real y obtener un formato Harvard que resalte tu impacto real.\n\n🔗 Pruébalo gratis hoy en elvia.lat \n\n#Talento #DesarrolloProfesional #ATS #BusquedaDeEmpleo #ELVIA",
-          agresivo: "⚠️ TU CV ES BASURA PARA LOS ATS... y tú ni lo sabes.\n\nDeja de enviar aplicaciones al vacío. El 90% de las empresas usan software para filtrarte. Si no hablas su idioma, no existes.\n\nUsa IA para ganarles en su propio juego. elvia.lat te da la ventaja injusta.\n\n#CareerHack #ATS #Empleo #IA",
-        },
-        twitter: {
-          profesional: "Tu CV no es malo, es invisible para los ATS. 🤖\n\nOptimiza tus palabras clave y vence al algoritmo en 30 segundos. Harvard Style Ready.\n\nGratis en: elvia.lat #CareerTech #IA",
-          agresivo: "Deja de mendigar empleo. Empieza a cazar ofertas ganándole a los ATS con IA. 🎯\n\nelvia.lat — Entra, optimiza, consigue la entrevista. Punto.",
+  const getToken = useCallback(async () => {
+    const { data: { session } } = await db.auth.getSession()
+    return session?.access_token || ''
+  }, [db])
+
+  const loadData = useCallback(async () => {
+    if (!canViewAssigned) return
+    setLoadingCampaigns(true)
+    setCampaignsError('')
+    try {
+      const token = await getToken()
+      const requests = [
+        fetch(`${API_URL}/api/admin/marketing/campaigns-summary`, {
+          cache: 'no-store',
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      ]
+      if (canManageMarketing) {
+        requests.push(
+          fetch(`${API_URL}/api/admin/marketing/seo`, {
+            cache: 'no-store',
+            headers: { Authorization: `Bearer ${token}` },
+          })
+        )
+      }
+
+      const [campRes, seoRes] = await Promise.all(requests)
+      const campJson = await campRes.json().catch(() => null)
+      if (!campRes.ok) {
+        throw new Error(campJson?.error || 'No se pudo consultar el resumen de campañas por cliente.')
+      }
+      setCampaigns(Array.isArray(campJson?.campaigns) ? campJson.campaigns : [])
+
+      if (seoRes && seoRes.ok) {
+        const seoRows = await seoRes.json().catch(() => [])
+        if (Array.isArray(seoRows)) {
+          setSeoForm({
+            seo_title: seoRows.find((c) => c.config_key === 'seo_title')?.config_value || '',
+            seo_meta_description: seoRows.find((c) => c.config_key === 'seo_meta_description')?.config_value || '',
+          })
         }
       }
-      setIdea(ideas[platform]?.[tone] || ideas.linkedin.profesional)
-      setGenerando(false)
-      toast.success('Estrategia de crecimiento destilada')
-    }, 1500)
-  }
+    } catch (err) {
+      setCampaignsError(err?.message || 'Error consultando campañas de activación')
+    } finally {
+      setLoadingCampaigns(false)
+    }
+  }, [API_URL, canManageMarketing, canViewAssigned, getToken])
 
-  const handleUpdateSeo = async (key, val) => {
+  useEffect(() => {
+    loadData()
+  }, [loadData, refreshSignal])
+
+  const stats = useMemo(() => {
+    const totalSeats = campaigns.reduce((acc, c) => acc + (Number(c.seat_count) || 0), 0)
+    const activated = campaigns.reduce((acc, c) => acc + (Number(c.activated) || 0), 0)
+    const pending = campaigns.reduce((acc, c) => acc + (Number(c.pending) || 0), 0)
+    const conversionPct = totalSeats > 0 ? Math.round((activated / totalSeats) * 100) : 0
+    return { totalSeats, activated, pending, conversionPct }
+  }, [campaigns])
+
+  const handleSaveSeo = async (e) => {
+    e.preventDefault()
+    if (!canManageMarketing) return
     setSavingSeo(true)
     try {
-      await staffRequest(db, 'marketing/seo', { method: 'PUT', body: { config_key: key, config_value: val } })
+      const token = await getToken()
+      const entries = [
+        { config_key: 'seo_title', config_value: seoForm.seo_title },
+        { config_key: 'seo_meta_description', config_value: seoForm.seo_meta_description },
+      ]
+      for (const payload of entries) {
+        const res = await fetch(`${API_URL}/api/admin/marketing/seo`, {
+          method: 'PUT',
+          cache: 'no-store',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        })
+        const json = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(json?.error || 'No se pudo guardar la configuración SEO.')
+      }
       toast.success('Configuración SEO guardada')
-      onRefresh()
+      onRefresh?.()
     } catch (err) {
-      toast.error(err.message)
+      toast.error(err?.message || 'Error guardando SEO')
     } finally {
       setSavingSeo(false)
     }
   }
 
+  const cardSurface = isLight
+    ? 'bg-white border-slate-200 text-slate-900 shadow-sm'
+    : 'bg-[#111827] border-slate-800 text-slate-100 shadow-2xl'
+  const mutedText = isLight ? 'text-slate-500' : 'text-slate-400'
+  const borderLine = isLight ? 'divide-slate-200' : 'divide-slate-800/60'
+  const inputCls = isLight
+    ? 'w-full bg-white border border-slate-300 rounded-2xl px-5 py-3.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 font-semibold'
+    : 'w-full bg-slate-950 border border-slate-800 rounded-2xl px-5 py-3.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 font-semibold'
+
   return (
-    <div className="space-y-12 animate-fade-in max-w-6xl">
-      <SectionHeading 
-        title="Escalabilidad & Marketing" 
-        subtitle="Herramientas de crecimiento y posicionamiento global de ELVIA"
+    <div className="space-y-10 animate-fade-in max-w-7xl">
+      <SectionHeading
+        title="Marketing Hub y Campañas"
+        subtitle="Adopción de licencias por cliente B2B y posicionamiento orgánico de ELVIA"
         icon={TrendUp}
-      />
+      >
+        <button
+          type="button"
+          onClick={loadData}
+          disabled={loadingCampaigns}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer disabled:opacity-50 ${
+            isLight
+              ? 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+              : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          <ArrowClockwise size={16} weight="bold" className={loadingCampaigns ? 'animate-spin' : ''} />
+          Actualizar
+        </button>
+      </SectionHeading>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-        
-        {/* Heatmaps Section */}
-        <div className="bg-[#111827] rounded-[2.5rem] p-10 border border-slate-800 shadow-2xl flex flex-col relative group overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-orange-600/5 blur-[80px] rounded-full group-hover:bg-orange-600/10 transition-all duration-1000" />
-          
-          <div className="flex items-center gap-4 mb-8">
-            <div className="p-3 rounded-2xl bg-orange-500/10 text-orange-500 border border-orange-500/20">
-              <Fire size={24} weight="duotone" />
-            </div>
-            <div>
-              <h3 className="font-black text-white text-lg uppercase italic tracking-tight">Mapas de Calor</h3>
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Clarity Engine Integration</p>
-            </div>
+      {/* Sección 1: Campañas de Activación y Adopción por Cliente */}
+      <section className="space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+            <Megaphone size={20} weight="duotone" />
           </div>
-          
-          <p className="text-xs text-slate-400 mb-8 leading-relaxed flex-1 font-medium">
-            Visualiza el comportamiento de los aspirantes en tiempo real. Identifica cuellos de botella en la conversión y optimiza la interfaz basada en datos reales de navegación.
-          </p>
-          
-          <a 
-            href="https://clarity.microsoft.com/" 
-            target="_blank" rel="noreferrer"
-            className="w-full flex items-center justify-center gap-3 py-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white font-black text-[11px] uppercase tracking-widest transition-all shadow-xl shadow-orange-900/20 italic"
+          <div>
+            <h3 className={`text-base font-black uppercase tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
+              Campañas de Activación y Adopción por Cliente
+            </h3>
+            <p className={`text-xs ${mutedText}`}>
+              Seguimiento operativo de cupos contratados, invitaciones enviadas y conversión de participantes.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <KpiCard
+            label="Cupos en Campaña"
+            value={loadingCampaigns ? '—' : stats.totalSeats.toLocaleString()}
+            sub="Licencias totales asignadas"
+            icon={Ticket}
+            color="blue"
+          />
+          <KpiCard
+            label="Activados"
+            value={loadingCampaigns ? '—' : stats.activated.toLocaleString()}
+            sub="Participantes con cuenta activa"
+            icon={CheckCircle}
+            color="green"
+          />
+          <KpiCard
+            label="Invitaciones Pendientes"
+            value={loadingCampaigns ? '—' : stats.pending.toLocaleString()}
+            sub="Por completar activación"
+            icon={EnvelopeSimple}
+            color="amber"
+          />
+          <KpiCard
+            label="Conversión de Activación"
+            value={loadingCampaigns ? '—' : `${stats.conversionPct}%`}
+            sub="Tasa promedio sobre cupos"
+            icon={ChartBar}
+            color="purple"
+          />
+        </div>
+
+        {campaignsError && (
+          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 flex items-center gap-3 text-rose-400 text-xs font-semibold">
+            <Warning size={18} weight="bold" className="shrink-0" />
+            <span>{campaignsError}</span>
+          </div>
+        )}
+
+        <div className={`rounded-3xl border overflow-hidden ${cardSurface}`}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className={isLight ? 'bg-slate-50 border-b border-slate-200' : 'bg-slate-900/60 border-b border-slate-800'}>
+                <tr className={`text-[10px] font-black uppercase tracking-widest ${mutedText}`}>
+                  <th className="px-6 py-4">Empresa</th>
+                  <th className="px-6 py-4">Cupos</th>
+                  <th className="px-6 py-4">Activados</th>
+                  <th className="px-6 py-4">Pendientes</th>
+                  <th className="px-6 py-4">% Conversión</th>
+                  <th className="px-6 py-4">Idioma</th>
+                </tr>
+              </thead>
+              <tbody className={`divide-y ${borderLine}`}>
+                {loadingCampaigns && campaigns.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className={`px-6 py-12 text-center text-xs ${mutedText}`}>
+                      Cargando campañas por cliente...
+                    </td>
+                  </tr>
+                ) : campaigns.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className={`px-6 py-12 text-center text-xs ${mutedText}`}>
+                      No hay campañas activas asignadas a tu cartera.
+                    </td>
+                  </tr>
+                ) : (
+                  campaigns.map((c) => {
+                    const seatCount = Number(c.seat_count) || 0
+                    const activated = Number(c.activated) || 0
+                    const pending = Number(c.pending) || 0
+                    const pct = seatCount > 0 ? Math.round((activated / seatCount) * 100) : 0
+                    return (
+                      <tr key={c.company_id} className={isLight ? 'hover:bg-slate-50' : 'hover:bg-slate-800/30'}>
+                        <td className="px-6 py-4">
+                          <p className="font-bold">{c.name}</p>
+                          <p className={`text-xs ${mutedText}`}>{c.slug}</p>
+                        </td>
+                        <td className="px-6 py-4 tabular-nums font-bold">{seatCount}</td>
+                        <td className="px-6 py-4 tabular-nums font-bold text-emerald-400">{activated}</td>
+                        <td className="px-6 py-4 tabular-nums font-bold text-amber-400">{pending}</td>
+                        <td className="px-6 py-4 tabular-nums font-black">{pct}%</td>
+                        <td className="px-6 py-4">
+                          <span className="px-2.5 py-1 rounded-lg border border-indigo-500/20 bg-indigo-500/10 text-indigo-400 text-[10px] font-black uppercase">
+                            {c.default_locale || 'es'}
+                          </span>
+                        </td>
+                      </tr>
+                    )
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Sección 2: Posicionamiento y SEO Global (solo roles con marketing:manage) */}
+      {canManageMarketing && (
+        <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <form
+            onSubmit={handleSaveSeo}
+            className={`lg:col-span-2 rounded-3xl p-6 md:p-8 border space-y-6 ${cardSurface}`}
           >
-            Sincronizar con Clarity <ArrowSquareOut size={18} weight="bold" />
-          </a>
-        </div>
-
-        {/* Growth AI Copywriter Section */}
-        <div className="bg-[#111827] rounded-[2.5rem] p-10 border border-slate-800 shadow-2xl flex flex-col relative group overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-purple-600/5 blur-[80px] rounded-full group-hover:bg-purple-600/10 transition-all duration-1000" />
-          
-          <div className="flex items-center gap-4 mb-8">
-            <div className="p-3 rounded-2xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
-              <MagicWand size={24} weight="duotone" />
-            </div>
-            <div>
-              <h3 className="font-black text-white text-lg uppercase italic tracking-tight">Growth AI Writing</h3>
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Generación de narrativa viral</p>
-            </div>
-          </div>
-          
-          {!idea ? (
-            <div className="grid grid-cols-2 gap-4 mb-8">
-              <div className="space-y-2">
-                <label className="block text-[9px] font-black text-slate-500 uppercase tracking-widest italic ml-1">Ecosistema</label>
-                <select value={platform} onChange={e => setPlatform(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-[10px] text-white font-black uppercase tracking-widest">
-                  <option value="linkedin">LinkedIn</option>
-                  <option value="twitter">X / Twitter</option>
-                  <option value="instagram">Instagram</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="block text-[9px] font-black text-slate-500 uppercase tracking-widest italic ml-1">Frecuencia / Tono</label>
-                <select value={tone} onChange={e => setTone(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-[10px] text-white font-black uppercase tracking-widest">
-                  <option value="profesional">Profesional</option>
-                  <option value="agresivo">Growth / Directo</option>
-                  <option value="amigable">Inspiracional</option>
-                </select>
-              </div>
-            </div>
-          ) : (
-            <div className="flex-1 bg-slate-950/80 border border-slate-800 rounded-3xl p-6 relative group mb-8">
-              <button 
-                onClick={() => { navigator.clipboard.writeText(idea); alert("¡Copiado al portapapeles!") }} 
-                className="absolute top-4 right-4 p-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-xl transition-all border border-slate-700 shadow-xl"
-              >
-                <Copy size={16} weight="bold" />
-              </button>
-              <pre className="text-xs text-slate-300 font-sans whitespace-pre-wrap leading-relaxed italic">{idea}</pre>
-              <div className="mt-6 pt-6 border-t border-slate-800 flex justify-end">
-                <button onClick={() => setIdea('')} className="text-[9px] font-black text-slate-600 hover:text-indigo-400 uppercase tracking-widest transition-colors italic underline underline-offset-4">Iterar variante</button>
-              </div>
-            </div>
-          )}
-
-          {!idea && (
-            <div className="flex-1 flex flex-col justify-center items-center text-center p-8 border-2 border-dashed border-slate-800 rounded-[2rem] group-hover:border-indigo-500/30 transition-all">
-              <Lightbulb size={32} weight="duotone" className="text-slate-700 mb-4 group-hover:text-indigo-400 transition-colors" />
-              <button 
-                onClick={handleGenerarIdea} disabled={generando}
-                className="flex items-center gap-3 py-4 px-8 rounded-2xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-black text-[11px] uppercase tracking-widest transition-all shadow-xl shadow-indigo-900/40 italic"
-              >
-                {generando ? <CircleNotch size={18} className="animate-spin" /> : <Sparkle size={18} weight="fill" />}
-                {generando ? 'Destilando Estrategia...' : 'Activar IA Copywriter'}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* SEO Manager Section */}
-        <div className="bg-[#111827] rounded-[2.5rem] p-10 border border-slate-800 shadow-2xl lg:col-span-2 relative group overflow-hidden">
-          <div className="absolute bottom-0 right-0 w-64 h-64 bg-teal-600/5 blur-[100px] rounded-full group-hover:bg-teal-600/10 transition-all duration-1000" />
-          
-          <div className="flex items-center justify-between mb-10">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-2xl bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                <Globe size={24} weight="duotone" />
-              </div>
-              <div>
-                <h3 className="font-black text-white text-lg uppercase italic tracking-tight">SEO & Meta Protocols</h3>
-                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Posicionamiento en motores de búsqueda</p>
-              </div>
-            </div>
-            {savingSeo && <CircleNotch size={20} className="animate-spin text-teal-500" />}
-          </div>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <label className="block text-[9px] font-black text-slate-500 uppercase tracking-widest italic ml-1">Título de Página (SEO)</label>
-                <input 
-                  type="text" 
-                  value={seoForm.seo_title}
-                  onChange={e => setSeoForm(f => ({ ...f, seo_title: e.target.value }))}
-                  onBlur={() => handleUpdateSeo('seo_title', seoForm.seo_title)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-6 py-4 text-xs text-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 font-bold italic"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-[9px] font-black text-slate-500 uppercase tracking-widest italic ml-1">Meta Descripción Global</label>
-                <textarea 
-                  rows={4}
-                  value={seoForm.seo_meta_description}
-                  onChange={e => setSeoForm(f => ({ ...f, seo_meta_description: e.target.value }))}
-                  onBlur={() => handleUpdateSeo('seo_meta_description', seoForm.seo_meta_description)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-6 py-4 text-xs text-white focus:outline-none focus:ring-2 focus:ring-teal-500/30 resize-none font-medium italic shadow-inner"
-                />
-              </div>
-            </div>
-
-            <div className="bg-slate-950/80 rounded-[1.5rem] p-8 border border-slate-800 flex flex-col justify-center relative">
-               <div className="absolute top-4 left-6 flex gap-1.5 opacity-30">
-                  <div className="w-2 h-2 rounded-full bg-rose-500" />
-                  <div className="w-2 h-2 rounded-full bg-amber-500" />
-                  <div className="w-2 h-2 rounded-full bg-emerald-500" />
-               </div>
-               <p className="text-[9px] font-black text-slate-700 uppercase mb-6 tracking-[0.2em] italic ml-1">Google Search Preview</p>
-               <div className="space-y-2">
-                  <p className="text-indigo-400 text-lg font-black hover:underline cursor-pointer truncate italic mb-1">{seoForm.seo_title || 'ELVIA | Optimización CV con IA'}</p>
-                  <p className="text-emerald-700 text-[10px] font-bold tracking-tight uppercase truncate">https://elvia.lat › cv-optimizer</p>
-                  <p className="text-slate-500 text-[11px] line-clamp-3 leading-relaxed mt-2 font-medium italic">
-                    {seoForm.seo_meta_description || 'Analiza tu currículum contra cualquier vacante en tiempo real y vence a los filtros ATS con tecnología de vanguardia...'}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-2xl bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                  <Globe size={24} weight="duotone" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base uppercase tracking-tight">
+                    Posicionamiento y SEO Global (elvia.lat)
+                  </h3>
+                  <p className={`text-xs ${mutedText}`}>
+                    Metadatos públicos indexados por buscadores y redes corporativas.
                   </p>
-               </div>
+                </div>
+              </div>
+              {savingSeo && <CircleNotch size={20} className="animate-spin text-teal-500" />}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <label className="block space-y-1.5">
+                  <span className={`block text-[10px] font-black uppercase tracking-widest ${mutedText}`}>
+                    Título de Página (SEO)
+                  </span>
+                  <input
+                    type="text"
+                    value={seoForm.seo_title}
+                    onChange={(e) => setSeoForm((f) => ({ ...f, seo_title: e.target.value }))}
+                    placeholder="ELVIA | Plataforma de Transición Laboral B2B"
+                    className={inputCls}
+                  />
+                </label>
+
+                <label className="block space-y-1.5">
+                  <span className={`block text-[10px] font-black uppercase tracking-widest ${mutedText}`}>
+                    Meta Descripción Global
+                  </span>
+                  <textarea
+                    rows={4}
+                    value={seoForm.seo_meta_description}
+                    onChange={(e) => setSeoForm((f) => ({ ...f, seo_meta_description: e.target.value }))}
+                    placeholder="Acompañamiento estratégico de outplacement y empleabilidad para empresas en Hispanoamérica."
+                    className={`${inputCls} resize-none`}
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={savingSeo}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {savingSeo && <CircleNotch size={16} className="animate-spin" />}
+                  Guardar SEO
+                </button>
+              </div>
+
+              <div
+                className={`rounded-2xl p-6 border flex flex-col justify-center ${
+                  isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/80 border-slate-800'
+                }`}
+              >
+                <p className={`text-[10px] font-black uppercase tracking-widest mb-4 ${mutedText}`}>
+                  Vista previa en buscadores
+                </p>
+                <p className="text-indigo-400 text-base font-bold truncate">
+                  {seoForm.seo_title || 'ELVIA | Transición Laboral B2B'}
+                </p>
+                <p className="text-emerald-500 text-xs font-semibold truncate mt-1">
+                  https://elvia.lat
+                </p>
+                <p className={`text-xs line-clamp-3 leading-relaxed mt-2 ${mutedText}`}>
+                  {seoForm.seo_meta_description ||
+                    'Plataforma B2B de outplacement y mentoría estratégica asistida por IA para Hispanoamérica.'}
+                </p>
+              </div>
+            </div>
+          </form>
+
+          {/* Preview Fase 5: ELVIA Marketing & GTM Studio */}
+          <div className={`rounded-3xl p-6 md:p-8 border flex flex-col justify-between space-y-6 ${cardSurface}`}>
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                  <RocketLaunch size={24} weight="duotone" />
+                </div>
+                <div>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-black uppercase tracking-wider">
+                    <Sparkle size={12} weight="fill" /> Fase 5
+                  </span>
+                  <h3 className="font-black text-base uppercase tracking-tight mt-1">
+                    ELVIA Marketing &amp; GTM Studio
+                  </h3>
+                </div>
+              </div>
+              <p className={`text-xs leading-relaxed ${mutedText}`}>
+                Próxima integración nativa de atribución UTM por campaña corporativa, secuencias de activación vía Resend y reportes ejecutivos de conversión para clientes B2B.
+              </p>
+            </div>
+
+            <div className={`rounded-2xl border p-4 text-xs space-y-2 ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/60 border-slate-800'}`}>
+              <p className="font-bold text-indigo-400 uppercase tracking-wider text-[10px]">
+                Alcance planificado
+              </p>
+              <ul className={`space-y-1.5 ${mutedText}`}>
+                <li>• Segmentación por cohorte y tasa de activación</li>
+                <li>• Secuencias automáticas de recordatorio (día 3 y día 7)</li>
+                <li>• Analítica web sin cookies ni PII</li>
+              </ul>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      )}
     </div>
   )
 }
