@@ -16,7 +16,9 @@ La plataforma **ELVIA** opera como monorepo SaaS B2B multi-tenant (`apps/web` + 
    - Gestión de contratos (`company_contracts`), cartera KAM (`/admin/kam`), equipo interno ELVIA (`/api/admin/team`), responsables HR por cliente (`/api/admin/companies/:id/hr-admins`), carga CSV con columna `area` y BOM UTF-8, RPCs `SECURITY DEFINER` para alta/invitación/activación de licencias, separación estricta de login participante vs Portal HR, correos corporativos co-brandeados y panel ejecutivo HR con gráficos interactivos, reporte PDF, encuestas de seguimiento, tickets B2B y asistente ELVIA sin mención a "Super Admin".
 3. **CI/CD y Auditoría Automatizada:**
    - GitHub Actions activo con `CI` (`API — lint & test`, `Web — build`), `Security Audit (report-only)`, `@claude` review bot a demanda (`claude.yml`) y previews de Netlify en cada PR hacia `main`.
-   - Migraciones aplicadas en Supabase Staging hasta `20261204060000_multilanguage_foundation.sql` (confirmado por el usuario el 2026-12-04).
+   - Migraciones aplicadas en Supabase Staging (`ELVIA LAT Ref`, `evkxbvrbncbtpyvirzee`) hasta `20261205010000_superadmin_v2_phase1_rbac_and_audit.sql`.
+4. **Super Admin 2.0 — Fase 1 (Centro de Control Unificado, RBAC 6 Roles, Plataforma/2FA y Audit Log SOC 2):**
+   - Hoja de ruta maestra de 5 fases documentada en [`specs/2026-12-04-superadmin-v2-design.md`](specs/2026-12-04-superadmin-v2-design.md) y Fase 1 ejecutada en [`plans/2026-12-04-superadmin-v2-phase1.md`](plans/2026-12-04-superadmin-v2-phase1.md): sidebar agrupado en 5 dominios (`Franquicias` activa; `Suscripciones` y `Lista de Espera` archivadas en `apps/web/src/legacy-b2c/`), matriz RBAC espejo para `super_admin`, `kam`, `customer_success`, `support`, `marketing` y `finance` (`requireStaffPermission`), asistente propio `"Mi Seguridad (2FA)"`, módulo `Plataforma` (salud real + preparación MFA + `Conocimiento IA`), sub-vista `Cohortes` integrada en `Empresas`, campañas por cliente en `Marketing Hub` (sin Clarity) y tabla `platform_audit_logs` inmutable (`append-only`) con exportación CSV UTF-8 BOM.
 
 ---
 
@@ -115,6 +117,7 @@ Orden implementado en `resolveEffectiveLocale`:
 | `20261204040000_fix_team_and_allowlist_ops.sql` | Corrige trigger `provision_internal_staff()`, añade columna `area` en `company_allowlist` y maneja `added_by`/`revoked_by` para admins sin fila en `profiles`. |
 | `20261204050000_security_definer_license_rpcs.sql` | Convierte `reserve_company_license`, `record_company_invitation_sent` y `activate_company_license` a **`SECURITY DEFINER` + `SET search_path = ''`** con `GRANT EXECUTE` exclusivo a `service_role` (resuelve error `42501 permission denied for table users` al consultar `auth.users`). |
 | `20261204060000_multilanguage_foundation.sql` | `default_locale`, `allow_user_locale_override`, `preferred_locale` y actualización de `company_portfolio`. |
+| `20261205010000_superadmin_v2_phase1_rbac_and_audit.sql` | Amplía `administrators_role_check`, `provision_internal_staff` y `validate_company_contract` a los 6 roles internos; crea `public.platform_audit_logs` (`append-only` vía trigger `trg_platform_audit_logs_immutable`) con backfill desde `tenant_audit_log`. |
 
 ### 5.2 Reglas Operativas B2B Clave
 - **Separación de Accesos:**
@@ -132,13 +135,13 @@ Orden implementado en `resolveEffectiveLocale`:
 ### 6.1 Frontend (`apps/web/src/routes/registry.jsx`)
 - Públicas y Acceso: `/`, `/auth`, `/acceso-empresas`, `/privacidad`, `/cookies`, `/muy-pronto`, `/reset-password`.
 - Tenants B2B y Universidades: `/empresas/:slug` (+ `/registro`, `/hr`, `/login`, `/activar`) y equivalentes `/universidades/:slug*`.
-- Administración y Portal Cliente: `/admin`, `/admin/kam`, `/empresa-admin`.
+- Administración y Portal Cliente: `/admin` (Centro de Control unificado de 6 roles internos; `/admin/kam` redirige a `/admin`), `/empresa-admin`.
 - Plataforma Participante (`layout: 'app'`): `/bienvenida`, `/dashboard`, `/proyecto-laboral`, `/perfil`, `/cv-optimizer`, `/cv-desde-cero`, `/cv-vs-job`, `/mis-cvs`, `/jobs`, `/mis-vacantes`, `/pipeline`, `/mis-metricas`, `/entrevista`, `/linkedin-pro`, `/infografias`, `/expertos`, `/bienestar`, `/finanzas`, `/emprendimiento`, `/biblioteca`, `/ayuda`.
 
 ### 6.2 Backend (`services/api/src/app.js`)
 - IA y Empleabilidad: `/api/cv`, `/api/jobs`, `/api/linkedin`, `/api/interview` (con límite de payload `250kb` específico en `/api/interview/analizar-entorno` y `50kb` global), `/api/chat`, `/api/chat/manual`, `/api/entrepreneurship`.
 - Tenancy, Contratos y B2B: `/api/company`, `/api/contracts` (`contracts.routes.js`, `managedLicenses.routes.js`), `/api/program` (`followup.routes.js`).
-- Administración, Identidad y Públicos: `/api/admin` (`admin.routes.js`: cron antes de `auth`, luego `auth + requireSuperAdminMFA + auditAdmin`), `/api/mfa`, `/api/notifications`, `/api/email`, `/api/codes`, `/api/waitlist`, `/api/events`, `/api/public` (`/locale`).
+- Administración, Identidad y Públicos: `/api/admin` (`admin.routes.js`: cron antes de `auth`, luego `auth + requireSuperAdminMFA + auditAdmin` + permisos finos `requireStaffPermission`, incluyendo `/audit-log/export`, `/mfa-readiness`, `/overview-summary`, `/marketing/campaigns-summary`, `/users`, `/cohorts`), `/api/mfa`, `/api/notifications`, `/api/email`, `/api/codes`, `/api/waitlist`, `/api/events`, `/api/public` (`/locale`).
 
 ---
 
@@ -150,12 +153,12 @@ Orden implementado en `resolveEffectiveLocale`:
   ```powershell
   cd services/api ; npm run check ; npm test
   ```
-  - Resultado verificado sobre `main` (`adf0abf` / `c2333cf`): **`node --check` verde · 38/38 suites, 298/298 tests pasando** (`tests/isolation` excluido en `npm test` estándar).
+  - Resultado verificado: **`node --check` verde · 40/40 suites, 323/323 tests pasando** (`tests/isolation` excluido en `npm test` estándar).
 - **Frontend (`apps/web`, Node 24 en CI):**
   ```powershell
   cd apps/web ; $env:VITE_SUPABASE_URL=''; $env:VITE_SUPABASE_ANON_KEY=''; npx vitest run ; npm run build
   ```
-  - Resultado verificado sobre `main`: **31/31 archivos de test, 165/165 tests pasando · `vite build` verde (15.80 s)**.
+  - Resultado verificado: **33/33 archivos de test, 177/177 tests pasando · `vite build` verde**.
 - **Aislamiento multi-tenant y E2E (manual contra Staging, requieren `.env.staging` / `e2e/.env`):**
   ```powershell
   cd services/api ; npm run test:isolation
@@ -185,6 +188,7 @@ Orden implementado en `resolveEffectiveLocale`:
 
 | Fecha | PR | Resumen técnico | Migraciones / Env vars | Verificación |
 |---|---|---|---|---|
+| 2026-12-04 | `superadmin-v2-phase1` | **Super Admin 2.0 — Fase 1:** spec maestro de 5 fases + plan ejecutable, navegación en 5 bloques (`Franquicias` visible, archivo B2C en `legacy-b2c/`), RBAC compartido de 6 roles (`super_admin`, `kam`, `customer_success`, `support`, `marketing`, `finance`) con aislamiento de cartera KAM, `Plataforma` rediseñada + enrolamiento `2FA TOTP`, `Cohortes` en `Empresas`, limpieza de Clarity en `Marketing Hub`, `platform_audit_logs` inmutable SOC 2 con exportación CSV y protocolo seguro de Supabase MCP. | `20261205010000_superadmin_v2_phase1_rbac_and_audit.sql` (aplicada y verificada en `ELVIA LAT Ref`) · sin env vars nuevas | API 40/40 (323), Web 33/33 (177), Vite build verde |
 | 2026-12-04 | `docs` (`handoff-actual-y-regla-pr`) | Crea `HANDOFF_ACTUAL.md`, actualiza `ESTADO_REFACTOR.md`, sincroniza `AGENTS.md`/`CLAUDE.md` con regla de documentación obligatoria por PR y añade `.github/pull_request_template.md` + punto 5 en `claude.yml`. | Sin migraciones · sin env vars nuevas | `git diff --check` + `CI` verde |
 | 2026-12-04 | `#48` | Fase 3 i18n (`es`/`en`), 14 namespaces con paridad/neutralidad, propagación `X-ELVIA-Locale` → IA/TTS Chirp 3 HD `en-US`, override explícito en `cv.js`, normalización enums entorno y `/hr/assistant` bilingüe. | Sin migraciones nuevas · sin env vars nuevas | API 38/38 (298), Web 31/31 (165), Vite build & CI verde |
 | 2026-12-04 | `#47` | Fase 2 i18n (Sidebar, Dashboard, Proyecto Laboral, Perfil, Portal HR, LandingEmpresa) y plantillas de email bilingües `es`/`en`. | Sin migraciones nuevas | CI verde + auditoría Claude |
