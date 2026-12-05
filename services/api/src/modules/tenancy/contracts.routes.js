@@ -2,6 +2,8 @@ const express = require('express')
 const { z } = require('zod')
 const auth = require('../../middleware/auth')
 const role = require('../../middleware/requireAdmin')
+const requireStaffPermission = require('../../middleware/requireStaffPermission')
+const { hasStaffPermission } = require('../identity/staffPermissions')
 const tenant = require('../../middleware/requireTenantContext')
 const mfa = require('../../middleware/requireMFA')
 const auditAdmin = require('../../middleware/auditAdmin')
@@ -12,6 +14,7 @@ const repo = require('./contracts.repository')
 
 const router = express.Router()
 const staff = [auth, role('super_admin'), mfa.requireSuperAdminMFA, auditAdmin]
+const portfolioStaff = [auth, requireStaffPermission('companies:view_assigned'), mfa.requireSuperAdminMFA, auditAdmin]
 const schema = z.object({
   kam_id: z.string().uuid(), seat_count: z.number().int().min(0).max(1000000),
   license_days: z.number().int().min(1).max(3650),
@@ -29,8 +32,14 @@ function handle(fn) {
     }
   }
 }
-router.get('/admin/responsables', ...staff, handle(async (db, req, res) => res.json(await repo.managers(db))))
-router.get('/admin/cartera', ...staff, handle(async (db, req, res) => res.json(await repo.portfolio(db))))
+router.get('/admin/responsables', ...portfolioStaff, handle(async (db, req, res) => res.json(await repo.managers(db))))
+router.get('/admin/cartera', ...portfolioStaff, handle(async (db, req, res) => {
+  const rows = await repo.portfolio(db)
+  if (!hasStaffPermission(req.staffRole, 'companies:view_all')) {
+    return res.json((rows || []).filter(row => row.kam_id === req.user.id))
+  }
+  return res.json(rows)
+}))
 router.post('/admin/:companyId/preview', ...staff, companyParam,
   validate(z.object({ emails: z.array(z.string().trim().toLowerCase().email()).min(1).max(25) }).strict()),
   handle(async (db, req, res) => res.json(await repo.previewParticipants(db, req.params.companyId, req.body.emails))))

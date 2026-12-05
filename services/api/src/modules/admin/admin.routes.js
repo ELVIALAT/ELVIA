@@ -1,15 +1,15 @@
-// admin.routes — monta las funcionalidades del panel super_admin.
+// admin.routes — monta las funcionalidades del panel interno ELVIA (6 roles staff).
 //
 // ⚠️ ORDEN CRÍTICO (igual que el routes/admin.js original):
 //   1. cron — ANTES de auth: el Railway Cron no tiene sesión de usuario, se
 //      protege solo con CRON_SECRET. Si se monta después de auth, se rompe.
-//   2. auth + auditAdmin — gate global para TODO lo demás: exige sesión y
-//      audita las acciones mutantes (POST/PUT/PATCH/DELETE) en admin_audit_log.
-//   3. resto de funcionalidades (cada ruta reaplica requireRole('super_admin')).
+//   2. auth + requireSuperAdminMFA + auditAdmin + Cache-Control: no-store —
+//      gate global para TODO lo demás.
+//   3. resto de funcionalidades (cada ruta aplica su permiso granular requireStaffPermission / requireRole).
 
 const express = require('express')
 const auth = require('../../middleware/auth')
-const requireRole = require('../../middleware/requireAdmin')
+const requireStaffPermission = require('../../middleware/requireStaffPermission')
 const auditAdmin = require('../../middleware/auditAdmin')
 const { requireSuperAdminMFA } = require('../../middleware/requireMFA')
 
@@ -18,9 +18,12 @@ const router = express.Router()
 // 1. Cron (sin auth de usuario).
 router.use(require('./admin.cron'))
 
-// 2. Gate global: autenticación + MFA super_admin (si REQUIRE_SUPER_ADMIN_MFA=true) + auditoría.
-router.use(auth, requireSuperAdminMFA, auditAdmin)
-router.use('/team', requireRole('super_admin'), require('./admin.team'))
+// 2. Gate global: autenticación + MFA super_admin (si REQUIRE_SUPER_ADMIN_MFA=true) + auditoría + no-store.
+router.use(auth, requireSuperAdminMFA, auditAdmin, (_req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  next()
+})
+router.use('/team', requireStaffPermission('team:manage'), require('./admin.team'))
 router.use('/marketing', require('./admin.marketing'))
 
 // 3. Funcionalidades autenticadas.

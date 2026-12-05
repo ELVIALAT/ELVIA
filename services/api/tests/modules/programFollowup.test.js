@@ -13,6 +13,20 @@ jest.mock('../../src/middleware/requireAdmin', () => (expectedRole) => (req, res
   req.companyId = '00000000-0000-4000-8000-000000000001'
   next()
 })
+jest.mock('../../src/middleware/requireStaffPermission', () => {
+  const { hasStaffPermission } = require('../../src/modules/identity/staffPermissions')
+  return (permission) => (req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    const actual = req.headers['x-test-role'] || 'super_admin'
+    const perms = Array.isArray(permission) ? permission : [permission]
+    if (!perms.some((p) => hasStaffPermission(actual, p))) {
+      return res.status(403).json({ error: 'Forbidden' })
+    }
+    req.staffRole = actual
+    if (actual === 'super_admin') req.adminRole = 'super_admin'
+    next()
+  }
+})
 jest.mock('../../src/middleware/requireTenantContext', () => (req, _res, next) => {
   req.companyId = '00000000-0000-4000-8000-000000000001'
   next()
@@ -47,7 +61,7 @@ function mockDb(responses) {
       const q = {
         then: (resolve, reject) => Promise.resolve(next).then(resolve, reject),
       }
-      for (const m of ['select', 'eq', 'neq', 'gte', 'lt', 'order', 'range', 'limit', 'maybeSingle', 'single', 'update', 'upsert', 'insert']) {
+      for (const m of ['select', 'eq', 'in', 'neq', 'gte', 'lt', 'order', 'range', 'limit', 'maybeSingle', 'single', 'update', 'upsert', 'insert']) {
         q[m] = jest.fn(() => q)
       }
       return q
@@ -79,6 +93,38 @@ test('Super Admin lista y actualiza tickets de soporte B2B', async () => {
 
 test('bloquea /admin/tickets a company_admin', async () => {
   await request(app).get('/program/admin/tickets').set('x-test-role', 'company_admin').expect(403)
+})
+
+test('KAM filtra /admin/tickets por cartera asignada y no puede resolver tickets; Customer Success inspecciona cualquier contrato activo', async () => {
+  const assignedCompany = '00000000-0000-4000-8000-000000000010'
+  const otherCompany = '00000000-0000-4000-8000-000000000020'
+  const ticketId = '55696e20-9adb-4e82-99bd-737b253b60bf'
+
+  const kamDb = mockDb([
+    { data: [{ company_id: assignedCompany }], error: null },
+    { data: [{ id: ticketId, company_id: assignedCompany, status: 'open', subject: 'Duda HR' }], error: null },
+    { data: [{ company_id: assignedCompany }], error: null },
+  ])
+  getClient.mockReturnValue(kamDb)
+
+  const kamList = await request(app).get('/program/admin/tickets').set('x-test-role', 'kam').expect(200)
+  expect(kamList.body).toHaveLength(1)
+
+  // KAM consultando companyId ajeno recibe arreglo vacío
+  const kamOther = await request(app).get(`/program/admin/tickets?companyId=${otherCompany}`).set('x-test-role', 'kam').expect(200)
+  expect(kamOther.body).toEqual([])
+
+  // KAM carece de support:manage -> 403 en PATCH /admin/tickets/:id
+  await request(app).patch(`/program/admin/tickets/${ticketId}`).set('x-test-role', 'kam').send({ status: 'resolved' }).expect(403)
+
+  // Customer Success inspecciona /kam/:companyId/notes en contrato activo sin ser kam_id titular
+  getClient.mockReturnValue(mockDb([
+    { data: { role: 'customer_success' }, error: null },
+    { data: { kam_id: 'otro-kam-id', companies: { is_active: true } }, error: null },
+    { data: [{ id: 'n1', note: 'Seguimiento CS', due_on: null }], error: null },
+  ]))
+  const csNotes = await request(app).get(`/program/kam/${otherCompany}/notes`).expect(200)
+  expect(csNotes.body).toEqual([{ id: 'n1', note: 'Seguimiento CS', due_on: null }])
 })
 
 test('/hr/report devuelve desglose por área (byArea) e indicador myFeedbackSubmitted', async () => {

@@ -4,7 +4,7 @@ const crypto = require('node:crypto')
 const terms = 'seat_count,license_days,activation_calendar_days,timezone'
 const fields = 'company_id,kam_id,' + terms
 const indicators = 'activated,pending,expired,available,reserved,revoked,reassigned'
-const kamRoles = ['kam', 'support', 'super_admin']
+const kamRoles = ['kam', 'customer_success', 'support', 'super_admin']
 
 async function result(query) {
   const { data, error } = await query
@@ -43,7 +43,7 @@ async function portfolio(db) {
   const limit = 500
   for (let offset = 0; ; offset += limit) {
     const page = await result(db.from('company_portfolio')
-      .select('company_id,name,slug,sector,logo_url,plan,is_active,require_mfa,default_locale,allow_user_locale_override,created_at,has_contract,' + terms + ',' + indicators)
+      .select('company_id,name,slug,sector,logo_url,plan,is_active,require_mfa,default_locale,allow_user_locale_override,created_at,has_contract,kam_id,' + terms + ',' + indicators)
       .order('created_at', { ascending: false }).order('company_id').range(offset, offset + limit - 1))
     accounts.push(...page)
     if (page.length < limit) return accounts
