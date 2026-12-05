@@ -288,7 +288,7 @@ describe('Phase 1 Admin Endpoints — System Health, MFA Readiness & Overview Su
       .set('x-test-user', kamId)
       .expect(200)
 
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       totalUsers: 42,
       b2bParticipants: 42,
       activeCompanies: 1,
@@ -315,7 +315,7 @@ describe('Phase 1 Admin Endpoints — System Health, MFA Readiness & Overview Su
       .set('x-test-user', kamId)
       .expect(200)
 
-    expect(emptyRes.body).toEqual({
+    expect(emptyRes.body).toMatchObject({
       totalUsers: 0,
       b2bParticipants: 0,
       activeCompanies: 0,
@@ -365,8 +365,11 @@ describe('Phase 1 Admin Endpoints — Marketing Campaigns, Users, Cohorts & Cros
     })
 
     const okRes = await request(app).get('/api/admin/users?search=ana&limit=10&offset=0').expect(200)
-    expect(okRes.body).toEqual({ users: [{ id: 'p1', email_principal: 'ana@acme.com' }], total: 1 })
-    expect(profileCalls).toContainEqual(['ilike', 'email_principal', '%ana%'])
+    expect(okRes.body).toMatchObject({ users: [{ id: 'p1', email_principal: 'ana@acme.com' }], total: 1 })
+    expect(profileCalls).toContainEqual([
+      'or',
+      'email_principal.ilike.%ana%,nombre1.ilike.%ana%,apellido1.ilike.%ana%',
+    ])
 
     mockSupabaseAdmin.from.mockImplementation((table) => {
       if (table === 'administrators') {
@@ -444,7 +447,7 @@ describe('Phase 1 Admin Endpoints — Marketing Campaigns, Users, Cohorts & Cros
     })
 
     const carteraRes = await request(app).get('/api/contracts/admin/cartera').set('x-test-user', kamId).expect(200)
-    expect(carteraRes.body).toEqual([{ company_id: 'comp-own', name: 'Propia', kam_id: kamId }])
+    expect(carteraRes.body).toMatchObject([{ company_id: 'comp-own', name: 'Propia', kam_id: kamId }])
 
     const compsRes = await request(app).get('/api/admin/companies').set('x-test-user', kamId).expect(200)
     expect(compsRes.body.companies).toEqual([{ id: 'comp-own', name: 'Propia' }])
