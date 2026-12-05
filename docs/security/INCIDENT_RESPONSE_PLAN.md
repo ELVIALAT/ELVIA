@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Vigencia:** 2026-12-05  
-**Clasificación:** Uso Interno y Auditoría de Clientes Corporativos B2B (Bajo NDA)  
+**Clasificación:** Uso Interno (Compartible con Clientes Corporativos B2B bajo NDA)  
 **Ámbito:** Plataforma multi-tenant ELVIA (`apps/web`, `services/api`, Supabase PostgreSQL/Auth/Storage, Cloudflare, Netlify, Railway, Resend, Anthropic Claude y Google Cloud TTS).
 
 ---
@@ -27,6 +27,11 @@ Aplica obligatoriamente a:
 | **Líder de Privacidad y Cumplimiento Legal** | Dirección General / Legal & DPO | Evalúa impacto regulatorio (GDPR, LFPDPPP México, Ley 1581 Colombia, Ley 19.628 / 21.719 Chile, Ley 29733 Perú, CCPA/CPRA EE. UU.) y redacta notificaciones formales. |
 | **Enlace Corporativo B2B (KAM / CS)** | Líder de Cuenta (`kam` / `customer_success`) | Comunica actualizaciones oficiales aprobadas a los responsables de RR. HH. / Seguridad de las empresas cliente afectadas, sin compartir datos de otros *tenants*. |
 
+### Matriz de Escalamiento Operativo
+1. **Nivel 1 (Detección / Mesa de Ayuda L2):** Analista de guardia en `support` / `customer_success` → escala en `≤ 15 min` ante cualquier sospecha `P0`/`P1`.
+2. **Nivel 2 (Ingeniería y Base de Datos):** Líder de Seguridad y Base de Datos → activa contención técnica y preservación forense.
+3. **Nivel 3 (Comandancia y Legal):** **Incident Commander (`super_admin`)** + **Líder de Privacidad / DPO** → autorizan rotación de secretos globales, suspensión de *tenants* y comunicaciones regulatorias/contractuales.
+
 ---
 
 ## 3. Clasificación de Severidad y SLAs Internos
@@ -47,11 +52,11 @@ Fuentes primarias de detección en ELVIA:
 1. **Bitácora Inmutable SOC 2 (`public.platform_audit_logs`)**: protegida por trigger PostgreSQL `trg_platform_audit_logs_immutable` contra `UPDATE`, `DELETE` y `TRUNCATE`, con hash HMAC-SHA256 (`actor_email_hash`, `target_email_hash`, `ip_hash`) para correlación forense sin exponer PII en claro.
 2. **Bitácora Multi-Tenant (`public.tenant_audit_log`)** y bitácora GDPR de bajas (`public.deletion_audit_log`).
 3. **Telemetría de Errores y Tráfico**: Sentry (`services/api` y `apps/web` con redacción de PII), logs de Railway, Cloudflare WAF/Analytics y alertas automáticas de gasto IA (`70%` / `90%` / `100%` vía `evaluateAiBudgetsAndNotify`).
-4. **Canal de Reporte Externo / Clientes B2B**: reportes recibidos por Helpdesk L2 (`company_support_tickets` con SLA prioritario) o contacto directo de seguridad del cliente corporativo.
+4. **Canal de Reporte Externo y de Clientes B2B**: buzón dedicado de divulgación responsable y seguridad **`seguridad@elvia.lat`**, además de tickets prioritarios en Helpdesk L2 (`company_support_tickets`) para administradores corporativos de RR. HH.
 
-**Acción inmediata (primeros 15 minutos):**
-- Abrir registro único de incidente (marca de tiempo UTC, vector observado, *tenants* potencialmente involucrados y evidencia preliminar).
-- **Prohibido alterar o purgar logs**: toda evidencia se exporta en modo solo lectura (`/api/admin/audit-log/export` o consulta de metadatos autorizada).
+**Acción inmediata y Cadena de Custodia de Evidencias (primeros 15 minutos):**
+- Abrir folio único en el Registro Interno de Incidentes (marca de tiempo UTC, vector observado, *tenants* potencialmente involucrados y evidencia preliminar). El registro formal de incidentes y post-mortems se conserva por un periodo mínimo de **5 años** para auditorías SOC 2 y regulatorias.
+- **Prohibido alterar o purgar logs**: toda evidencia exportada (`/api/admin/audit-log/export`, snapshots de logs de Railway/Cloudflare) se sella calculando su **hash SHA-256** en el momento de extracción y se resguarda en repositorio interno de acceso exclusivo a `Incident Commander` y `Líder de Privacidad`.
 
 ---
 
@@ -107,7 +112,7 @@ Cuando se confirme una vulneración de seguridad que afecte la confidencialidad,
 | Jurisdicción / Marco | Plazo Máximo de Notificación | Contenido Mínimo de la Notificación |
 |---|---|---|
 | **Contratos Corporativos B2B (Rol Encargado / Data Processor)** | **≤ 48 horas** desde la confirmación (o el plazo menor pactado en el DPA del cliente) | Naturaleza del incidente, categorías y volumen aproximado de registros del *tenant* afectado (jamás datos de otros *tenants*), medidas de contención aplicadas, contacto del IC/DPO y acciones recomendadas. |
-| **GDPR (EEE / Estándar Internacional)** | **≤ 72 horas** a la autoridad de control competente; sin dilación indebida a titulares si existe alto riesgo (Art. 33 y 34 GDPR). | Naturaleza de la brecha, categorías de datos, consecuencias probables y medidas adoptadas para mitigar efectos. |
+| **GDPR — Rol Encargado B2B (Art. 33.2)** | **Sin dilación indebida (objetivo ≤ 24–48 h)** hacia la empresa cliente (**Responsable del Tratamiento / Controller**) | En programas corporativos B2B, ELVIA actúa como *Data Processor*: notifica al cliente Responsable para que este evalúe y, si procede, notifique a la autoridad de control competente dentro de las **≤ 72 horas** del Art. 33.1 (y a los titulares conforme al Art. 34). Cuando ELVIA actúe como Responsable directo (p. ej. contactos comerciales propios B2B), ELVIA notifica a la autoridad competente en **≤ 72 horas**. |
 | **México (LFPDPPP y Reglamento)** | **Sin dilación** una vez confirmada una vulneración que afecte de forma significativa los derechos patrimoniales o morales de los titulares. | Naturaleza del incidente, datos personales comprometidos, recomendaciones de autoprotección, acciones correctivas inmediatas y medio de contacto. |
 | **Colombia (Ley 1581 de 2012 / SIC)** | Reporte en RNBD / SIC dentro de los **15 días hábiles** siguientes al momento en que se detectaron los incidentes (y notificación oportuna al Responsable B2B). | Descripción del incidente, alcance, controles ejecutados y plan de remediación. |
 | **Chile (Ley 19.628 / Ley 21.719) y Perú (Ley 29733 / ANPDP)** | **Sin dilación indebida** conforme a los plazos de notificación de brechas vigentes y acuerdos contractuales con la empresa empleadora. | Alcance técnico, impacto sobre titulares y medidas de mitigación. |

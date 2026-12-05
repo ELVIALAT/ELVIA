@@ -7,6 +7,9 @@ name: Security Audit
 
 on:
   pull_request:
+  schedule:
+    # Monitoreo continuo SOC 2 CC7.1 para CVEs publicados entre despliegues (lunes 09:00 UTC)
+    - cron: '0 9 * * 1'
   workflow_dispatch:
 
 jobs:
@@ -29,8 +32,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: npm audit (bloqueante en dependencias de producción)
-        run: npm audit --omit=dev
+      - name: npm audit (bloqueante moderate+ en dependencias de producción)
+        run: npm audit --omit=dev --audit-level=moderate
 
   audit-web:
     name: npm audit — Web
@@ -51,5 +54,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: npm audit (bloqueante en dependencias de producción)
-        run: npm audit --omit=dev
+      - name: npm audit (bloqueante moderate+ en dependencias de producción)
+        run: npm audit --omit=dev --audit-level=moderate

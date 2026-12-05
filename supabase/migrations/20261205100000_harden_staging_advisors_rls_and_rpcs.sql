@@ -69,12 +69,23 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
-  BEGIN
-    NEW.updated_at = pg_catalog.now();
-  EXCEPTION WHEN undefined_column THEN
-    NULL;
-  END;
+  NEW.updated_at = pg_catalog.now();
   RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.increment_landing_views()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  INSERT INTO public.landing_stats (id, views, last_updated)
+  VALUES (1, 1, pg_catalog.now())
+  ON CONFLICT (id) DO UPDATE
+    SET views = public.landing_stats.views + 1,
+        last_updated = pg_catalog.now();
 END;
 $$;
 
@@ -155,6 +166,9 @@ GRANT EXECUTE ON FUNCTION public.purge_expired_entrepreneurship_plans() TO servi
 
 REVOKE ALL ON FUNCTION public.ai_usage_summary(timestamptz) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.ai_usage_summary(timestamptz) TO service_role;
+
+REVOKE ALL ON FUNCTION public.increment_landing_views() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_landing_views() TO service_role;
 
 -- Funciones exclusivamente disparadas por triggers (no invocables por PostgREST RPC)
 REVOKE ALL ON FUNCTION public.check_contract_capacity() FROM PUBLIC, anon, authenticated;
