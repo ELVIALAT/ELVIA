@@ -105,6 +105,18 @@ describe('Phase 4 — Smart Support L1 (HR) & Helpdesk L2 (Admin)', () => {
       if (u.includes('/api/program/admin/support-agents')) {
         return { ok: true, json: async () => ({ agents: SAMPLE_AGENTS }) }
       }
+      if (u.includes('/api/program/admin/tickets-summary')) {
+        return {
+          ok: true,
+          json: async () => ({
+            openCount: 4,
+            workingCount: 2,
+            slaRiskCount: 3,
+            slaBreachedCount: 1,
+            unassignedCount: 2,
+          }),
+        }
+      }
       if (u.includes('/api/program/admin/tickets?') && (!init.method || init.method === 'GET')) {
         return { ok: true, json: async () => ({ tickets: SAMPLE_TICKETS }) }
       }
@@ -223,6 +235,18 @@ describe('Phase 4 — Smart Support L1 (HR) & Helpdesk L2 (Admin)', () => {
       const u = String(url)
       if (u.includes('/api/program/admin/support-agents')) {
         return { ok: true, json: async () => ({ agents: SAMPLE_AGENTS }) }
+      }
+      if (u.includes('/api/program/admin/tickets-summary')) {
+        return {
+          ok: true,
+          json: async () => ({
+            openCount: 4,
+            workingCount: 2,
+            slaRiskCount: 3,
+            slaBreachedCount: 1,
+            unassignedCount: 2,
+          }),
+        }
       }
       if (u.includes('/api/program/admin/tickets?') && (!init.method || init.method === 'GET')) {
         return { ok: true, json: async () => ({ tickets: [SAMPLE_TICKETS[0]] }) }
@@ -386,7 +410,7 @@ describe('Phase 4 — Smart Support L1 (HR) & Helpdesk L2 (Admin)', () => {
     const sentPayload = JSON.parse(ticketCall[1].body)
     expect(sentPayload.category).toBe('billing_contract')
     expect(sentPayload.ai_triage_attempted).toBe(true)
-    expect(sentPayload.priority).toBe('low')
+    expect(sentPayload.priority).toBeUndefined()
     expect(onChange).toHaveBeenCalled()
     expect(screen.getByRole('status').textContent).toContain('99999999')
   })

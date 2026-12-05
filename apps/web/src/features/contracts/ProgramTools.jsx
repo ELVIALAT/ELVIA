@@ -292,7 +292,6 @@ export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavi
         subject: trimmedSubject,
         category,
         ...(description.trim() ? { description: description.trim() } : {}),
-        ...(triageResult?.recommendedPriority ? { priority: triageResult.recommendedPriority } : {}),
         ...(triageResult ? { ai_triage_attempted: true } : {}),
       }
       const ticket = await programRequest(token, scope + '/tickets', payload)

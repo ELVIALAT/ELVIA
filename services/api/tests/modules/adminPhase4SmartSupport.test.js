@@ -437,4 +437,302 @@ describe('Super Admin v2 Fase 4 — Soporte Inteligente L1 + Helpdesk L2', () =>
     expect(db.calls[1].ops).toContainEqual(['eq', 'is_internal', false])
     expect(complete.mock.calls[0][0].task).toBe(TASKS.SUPPORT_L2_COPILOT)
   })
+
+  test('M2: POST /hr/tickets rechaza priority enviada por el cliente (strict) para impedir escalamiento arbitrario a urgent', async () => {
+    await request(app)
+      .post('/program/hr/tickets')
+      .set('x-test-role', 'company_admin')
+      .send({
+        id: '55696e20-9adb-4e82-99bd-737b253b60e1',
+        category: 'operational_doubt',
+        priority: 'urgent',
+        subject: 'Intento de forzar prioridad urgente desde cliente',
+      })
+      .expect(400)
+  })
+
+  test('M1 + L1: respuesta externa de staff sobre folio resuelto recalcula sla_due_at al reabrir (working) y preserva resolved_at original si permanece resolved', async () => {
+    const ticketId = '55696e20-9adb-4e82-99bd-737b253b60e2'
+    const companyId = '00000000-0000-4000-8000-000000000001'
+    const originalResolvedAt = '2026-12-01T10:00:00.000Z'
+
+    // Caso A (M1): ticket resolved -> respuesta con next_status='working' recalcula sla_due_at
+    const reopenDb = mockDb([
+      {
+        data: {
+          id: ticketId,
+          company_id: companyId,
+          subject: 'Seguimiento post-cierre',
+          status: 'resolved',
+          priority: 'high',
+          requester_email: null,
+          requester_name: 'Laura Gómez',
+          attended_at: '2026-12-01T09:00:00.000Z',
+          resolved_at: originalResolvedAt,
+          companies: { name: 'Acme', slug: 'acme', default_locale: 'es' },
+        },
+        error: null,
+      },
+      { data: { nombre: 'Sofía', role: 'support' }, error: null },
+      {
+        data: {
+          id: 'msg-reopen-1',
+          ticket_id: ticketId,
+          author_type: 'elvia_staff',
+          author_label: 'Sofía · Soporte ELVIA',
+          body: 'Reabrimos el folio para validar un ajuste adicional.',
+          is_internal: false,
+        },
+        error: null,
+      },
+      {
+        data: {
+          id: ticketId,
+          company_id: companyId,
+          status: 'working',
+          priority: 'high',
+          resolved_at: null,
+        },
+        error: null,
+      },
+    ])
+    getClient.mockReturnValue(reopenDb)
+
+    const beforeMs = Date.now()
+    await request(app)
+      .post(`/program/admin/tickets/${ticketId}/messages`)
+      .set('x-test-role', 'support')
+      .send({ body: 'Reabrimos el folio para validar un ajuste adicional.', is_internal: false, next_status: 'working' })
+      .expect(200)
+
+    const reopenUpdateOp = reopenDb.calls[3].ops.find((op) => op[0] === 'update')
+    expect(reopenUpdateOp[1].status).toBe('working')
+    expect(reopenUpdateOp[1].resolved_at).toBeNull()
+    expect(Date.parse(reopenUpdateOp[1].sla_due_at)).toBeGreaterThan(beforeMs + 7.9 * 3600000)
+
+    // Caso B (L1): ticket ya resolved -> respuesta con next_status='resolved' conserva resolved_at original
+    const keepResolvedDb = mockDb([
+      {
+        data: {
+          id: ticketId,
+          company_id: companyId,
+          subject: 'Nota final de cierre',
+          status: 'resolved',
+          priority: 'normal',
+          requester_email: null,
+          requester_name: 'Laura Gómez',
+          attended_at: '2026-12-01T09:00:00.000Z',
+          resolved_at: originalResolvedAt,
+          companies: { name: 'Acme', slug: 'acme', default_locale: 'es' },
+        },
+        error: null,
+      },
+      { data: { nombre: 'Sofía', role: 'support' }, error: null },
+      {
+        data: {
+          id: 'msg-keep-1',
+          ticket_id: ticketId,
+          author_type: 'elvia_staff',
+          author_label: 'Sofía · Soporte ELVIA',
+          body: 'Confirmación adicional sin alterar fecha de cierre.',
+          is_internal: false,
+        },
+        error: null,
+      },
+      {
+        data: {
+          id: ticketId,
+          company_id: companyId,
+          status: 'resolved',
+          resolved_at: originalResolvedAt,
+        },
+        error: null,
+      },
+    ])
+    getClient.mockReturnValue(keepResolvedDb)
+
+    await request(app)
+      .post(`/program/admin/tickets/${ticketId}/messages`)
+      .set('x-test-role', 'support')
+      .send({ body: 'Confirmación adicional sin alterar fecha de cierre.', is_internal: false, next_status: 'resolved' })
+      .expect(200)
+
+    const keepUpdateOp = keepResolvedDb.calls[3].ops.find((op) => op[0] === 'update')
+    expect(keepUpdateOp[1].resolved_at).toBe(originalResolvedAt)
+  })
+
+  test('M3 + L2 + L3: GET /admin/tickets-summary calcula conteos globales; PATCH preserva reinicio de SLA en tickets reabiertos y bloquea asignar KAM ajeno a la cuenta', async () => {
+    const ticketId = '55696e20-9adb-4e82-99bd-737b253b60e3'
+    const foreignKamId = '00000000-0000-4000-8000-000000000088'
+    const nowMs = Date.now()
+
+    // 1. GET /admin/tickets-summary global
+    getClient.mockReturnValue(mockDb([
+      {
+        data: [
+          { status: 'open', priority: 'urgent', created_at: new Date(nowMs - 5 * 3600000).toISOString(), sla_due_at: new Date(nowMs - 3600000).toISOString(), assigned_to: null },
+          { status: 'working', priority: 'normal', created_at: new Date(nowMs - 2 * 3600000).toISOString(), sla_due_at: new Date(nowMs + 22 * 3600000).toISOString(), assigned_to: foreignKamId },
+        ],
+        error: null,
+      },
+    ]))
+    const sumRes = await request(app)
+      .get('/program/admin/tickets-summary')
+      .set('x-test-role', 'support')
+      .expect(200)
+    expect(sumRes.body).toEqual({
+      openCount: 1,
+      workingCount: 1,
+      slaRiskCount: 1,
+      slaBreachedCount: 1,
+      unassignedCount: 1,
+    })
+
+    // 2. L3: PATCH assigned_to con KAM que no tiene la empresa en cartera -> 400
+    getClient.mockReturnValue(mockDb([
+      { data: { id: ticketId, company_id: '00000000-0000-4000-8000-000000000001', status: 'open', priority: 'normal' }, error: null },
+      { data: { id: foreignKamId, role: 'kam', is_active: true }, error: null },
+      { data: null, error: null }, // sin contrato asignado
+    ]))
+    await request(app)
+      .patch(`/program/admin/tickets/${ticketId}`)
+      .set('x-test-role', 'super_admin')
+      .send({ assigned_to: foreignKamId })
+      .expect(400)
+
+    // 3. L2: cambiar prioridad en ticket reabierto conserva la base del reinicio (no created_at antiguo)
+    const oldCreatedIso = new Date(nowMs - 10 * 24 * 3600000).toISOString()
+    const reopenBaseMs = nowMs - 1 * 3600000
+    const currentSlaAfterReopenIso = new Date(reopenBaseMs + 24 * 3600000).toISOString() // normal = 24h desde reopenBaseMs
+    const l2Db = mockDb([
+      {
+        data: {
+          id: ticketId,
+          company_id: '00000000-0000-4000-8000-000000000001',
+          status: 'open',
+          priority: 'normal',
+          created_at: oldCreatedIso,
+          sla_due_at: currentSlaAfterReopenIso,
+        },
+        error: null,
+      },
+      {
+        data: {
+          id: ticketId,
+          company_id: '00000000-0000-4000-8000-000000000001',
+          status: 'open',
+          priority: 'urgent',
+        },
+        error: null,
+      },
+    ])
+    getClient.mockReturnValue(l2Db)
+
+    await request(app)
+      .patch(`/program/admin/tickets/${ticketId}`)
+      .set('x-test-role', 'support')
+      .send({ priority: 'urgent' })
+      .expect(200)
+
+    const patchOp = l2Db.calls[1].ops.find((op) => op[0] === 'update')
+    // urgent = +4h desde reopenBaseMs (~nowMs + 3h), jamás vencido hace 10 días
+    expect(Date.parse(patchOp[1].sla_due_at)).toBeGreaterThan(nowMs + 2.8 * 3600000)
+  })
+
+  test('Casos negativos de aislamiento RBAC/multi-tenant + reapertura RR. HH. con etiqueta anti-suplantación (L4/L5)', async () => {
+    const ticketId = '55696e20-9adb-4e82-99bd-737b253b60e4'
+    const foreignCompanyId = '00000000-0000-4000-8000-000000000090'
+
+    // 1. KAM pide GET /admin/tickets/:id/messages de empresa no asignada -> 403
+    getClient.mockReturnValue(mockDb([
+      { data: { id: ticketId, company_id: foreignCompanyId }, error: null },
+      { data: null, error: null },
+    ]))
+    await request(app)
+      .get(`/program/admin/tickets/${ticketId}/messages`)
+      .set('x-test-role', 'kam')
+      .expect(403)
+
+    // 2. customer_success intenta nota interna fuera de su cartera -> 403
+    getClient.mockReturnValue(mockDb([
+      { data: { id: ticketId, company_id: foreignCompanyId, subject: 'Duda', status: 'open' }, error: null },
+      { data: null, error: null },
+    ]))
+    await request(app)
+      .post(`/program/admin/tickets/${ticketId}/messages`)
+      .set('x-test-role', 'customer_success')
+      .send({ body: 'Intento nota interna CS fuera de cartera', is_internal: true })
+      .expect(403)
+
+    // 3. RR. HH. intenta leer o responder ticket de otro tenant -> 404
+    getClient.mockReturnValue(mockDb([
+      { data: null, error: null },
+    ]))
+    await request(app)
+      .get(`/program/hr/tickets/${ticketId}/messages`)
+      .set('x-test-role', 'company_admin')
+      .expect(404)
+
+    getClient.mockReturnValue(mockDb([
+      { data: null, error: null },
+    ]))
+    await request(app)
+      .post(`/program/hr/tickets/${ticketId}/messages`)
+      .set('x-test-role', 'company_admin')
+      .send({ body: 'Intento respuesta en ticket ajeno' })
+      .expect(404)
+
+    // 4. RR. HH. responde un folio resuelto -> reabre a open, resolved_at=null, sla_due_at recalculado y author_label lleva sufijo · RR. HH.
+    const hrReopenDb = mockDb([
+      {
+        data: {
+          id: ticketId,
+          subject: 'Consulta previa resuelta',
+          status: 'resolved',
+          priority: 'normal',
+          resolved_at: '2026-12-01T12:00:00.000Z',
+        },
+        error: null,
+      },
+      {
+        data: {
+          id: 'msg-hr-reopen',
+          ticket_id: ticketId,
+          author_type: 'hr_requester',
+          author_label: 'Laura Gómez · RR. HH.',
+          body: 'Necesitamos reabrir porque falta una licencia.',
+          created_at: '2026-12-05T09:00:00.000Z',
+        },
+        error: null,
+      },
+      {
+        data: {
+          id: ticketId,
+          subject: 'Consulta previa resuelta',
+          status: 'open',
+          priority: 'normal',
+          resolved_at: null,
+        },
+        error: null,
+      },
+    ])
+    getClient.mockReturnValue(hrReopenDb)
+
+    const beforeHrMs = Date.now()
+    const reopenRes = await request(app)
+      .post(`/program/hr/tickets/${ticketId}/messages`)
+      .set('x-test-role', 'company_admin')
+      .send({ body: 'Necesitamos reabrir porque falta una licencia.' })
+      .expect(200)
+
+    expect(reopenRes.body.ticket.status).toBe('open')
+    const insertMsgOp = hrReopenDb.calls[1].ops.find((op) => op[0] === 'insert')
+    const insertedRow = Array.isArray(insertMsgOp[1]) ? insertMsgOp[1][0] : insertMsgOp[1]
+    expect(insertedRow.author_label).toBe('Laura Gómez · RR. HH.')
+
+    const updateTicketOp = hrReopenDb.calls[2].ops.find((op) => op[0] === 'update')
+    expect(updateTicketOp[1].status).toBe('open')
+    expect(updateTicketOp[1].resolved_at).toBeNull()
+    expect(Date.parse(updateTicketOp[1].sla_due_at)).toBeGreaterThan(beforeHrMs + 23.8 * 3600000)
+  })
 })

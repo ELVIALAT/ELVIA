@@ -130,6 +130,23 @@ function computeSlaDueAt(priority = 'normal', baseIso = new Date().toISOString()
   return new Date(startMs + hours * 3600000).toISOString()
 }
 
+function resolveActiveSlaBaseIso(ticket, fallbackIso = new Date().toISOString()) {
+  const createdMs = ticket?.created_at ? Date.parse(ticket.created_at) : NaN
+  const oldHours = SLA_HOURS_BY_PRIORITY[ticket?.priority || 'normal'] || 24
+  const inferredStartMs = ticket?.sla_due_at ? Date.parse(ticket.sla_due_at) - oldHours * 3600000 : NaN
+  const candidates = [createdMs, inferredStartMs].filter((v) => Number.isFinite(v) && v > 0)
+  if (candidates.length === 0) return fallbackIso
+  return new Date(Math.max(...candidates)).toISOString()
+}
+
+function sanitizeHrRequesterName(raw) {
+  const cleaned = String(raw || '')
+    .replace(/elvia|soporte|support|super\s*admin/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return cleaned.slice(0, 80) || null
+}
+
 function maskEmailForStaff(rawEmail) {
   if (!rawEmail || typeof rawEmail !== 'string') return null
   const trimmed = rawEmail.trim()
@@ -264,13 +281,68 @@ router.get('/admin/support-agents', ...supportView, run(async (db) => {
   }
 }))
 
+router.get('/admin/tickets-summary', ...supportView, run(async (db, req) => {
+  let assignedIds = null
+  if (!hasStaffPermission(req.staffRole, 'companies:view_all')) {
+    const contracts = await read(
+      db.from('company_contracts')
+        .select('company_id,companies!inner(is_active)')
+        .eq('companies.is_active', true)
+        .eq('kam_id', req.user.id)
+        .range(0, 499)
+    )
+    assignedIds = (contracts || []).map((c) => c.company_id).filter(Boolean)
+    if (assignedIds.length === 0) {
+      return { openCount: 0, workingCount: 0, slaRiskCount: 0, slaBreachedCount: 0, unassignedCount: 0 }
+    }
+  }
+
+  const rows = await readAllPages((from, to) => {
+    let q = db.from('company_support_tickets')
+      .select('status,priority,created_at,sla_due_at,assigned_to')
+      .in('status', ['open', 'working'])
+      .order('created_at', { ascending: false })
+      .order('id')
+    if (assignedIds) q = q.in('company_id', assignedIds)
+    return q.range(from, to)
+  })
+
+  const nowMs = Date.now()
+  let openCount = 0
+  let workingCount = 0
+  let slaRiskCount = 0
+  let slaBreachedCount = 0
+  let unassignedCount = 0
+
+  for (const row of rows) {
+    if (row.status === 'open') openCount += 1
+    else if (row.status === 'working') workingCount += 1
+    if (!row.assigned_to) unassignedCount += 1
+    const dec = decorateTicketForAdmin(row, req.staffRole, nowMs)
+    if (dec.sla_state === 'breached') {
+      slaBreachedCount += 1
+      slaRiskCount += 1
+    } else if (dec.sla_state === 'at_risk') {
+      slaRiskCount += 1
+    }
+  }
+
+  return { openCount, workingCount, slaRiskCount, slaBreachedCount, unassignedCount }
+}))
+
 router.get('/admin/tickets', ...supportView, run(async (db, req) => {
   const offset = Number(req.query.offset || 0)
   if (!Number.isSafeInteger(offset) || offset < 0) throw fail(400, 'Página inválida')
 
   let assignedIds = null
   if (!hasStaffPermission(req.staffRole, 'companies:view_all')) {
-    const contracts = await read(db.from('company_contracts').select('company_id').eq('kam_id', req.user.id).range(0, 499))
+    const contracts = await read(
+      db.from('company_contracts')
+        .select('company_id,companies!inner(is_active)')
+        .eq('companies.is_active', true)
+        .eq('kam_id', req.user.id)
+        .range(0, 499)
+    )
     assignedIds = (contracts || []).map(c => c.company_id).filter(Boolean)
     if (assignedIds.length === 0) return []
     if (req.query.companyId && z.string().uuid().safeParse(req.query.companyId).success && !assignedIds.includes(req.query.companyId)) {
@@ -278,41 +350,50 @@ router.get('/admin/tickets', ...supportView, run(async (db, req) => {
     }
   }
 
-  let q = db.from('company_support_tickets')
-    .select(adminTicketSelect)
-    .order('created_at', { ascending: false })
-    .order('id')
-  if (req.query.status && ['open', 'working', 'resolved'].includes(req.query.status)) {
-    q = q.eq('status', req.query.status)
-  }
-  if (req.query.priority && TICKET_PRIORITIES.includes(req.query.priority)) {
-    q = q.eq('priority', req.query.priority)
-  }
-  if (req.query.category && TICKET_CATEGORIES.includes(req.query.category)) {
-    q = q.eq('category', req.query.category)
-  }
-  if (req.query.assignedTo === 'unassigned') {
-    q = typeof q.is === 'function' ? q.is('assigned_to', null) : q.eq('assigned_to', null)
-  } else if (req.query.assignedTo && z.string().uuid().safeParse(req.query.assignedTo).success) {
-    q = q.eq('assigned_to', req.query.assignedTo)
-  }
-  if (req.query.slaState === 'breached') {
-    q = q.in('status', ['open', 'working']).lt('sla_due_at', new Date().toISOString())
-  } else if (req.query.slaState === 'at_risk') {
-    q = q.in('status', ['open', 'working'])
-  }
-  if (req.query.companyId && z.string().uuid().safeParse(req.query.companyId).success) {
-    q = q.eq('company_id', req.query.companyId)
-  } else if (assignedIds) {
-    q = q.in('company_id', assignedIds)
-  }
-  const rows = await read(q.range(offset, offset + 49))
   const nowMs = Date.now()
-  const decorated = (rows || []).map((row) => decorateTicketForAdmin(row, req.staffRole, nowMs))
-  if (req.query.slaState === 'at_risk') {
-    return decorated.filter((row) => row.sla_state === 'at_risk' || row.sla_state === 'breached')
+  const maxAtRiskHorizonIso = new Date(nowMs + 12 * 3600000 + 60000).toISOString()
+  const buildTicketQuery = () => {
+    let q = db.from('company_support_tickets')
+      .select(adminTicketSelect)
+      .order('created_at', { ascending: false })
+      .order('id')
+    if (req.query.status && ['open', 'working', 'resolved'].includes(req.query.status)) {
+      q = q.eq('status', req.query.status)
+    }
+    if (req.query.priority && TICKET_PRIORITIES.includes(req.query.priority)) {
+      q = q.eq('priority', req.query.priority)
+    }
+    if (req.query.category && TICKET_CATEGORIES.includes(req.query.category)) {
+      q = q.eq('category', req.query.category)
+    }
+    if (req.query.assignedTo === 'unassigned') {
+      q = typeof q.is === 'function' ? q.is('assigned_to', null) : q.eq('assigned_to', null)
+    } else if (req.query.assignedTo && z.string().uuid().safeParse(req.query.assignedTo).success) {
+      q = q.eq('assigned_to', req.query.assignedTo)
+    }
+    if (req.query.slaState === 'breached') {
+      q = q.in('status', ['open', 'working']).lt('sla_due_at', new Date(nowMs).toISOString())
+    } else if (req.query.slaState === 'at_risk') {
+      q = q.in('status', ['open', 'working']).lt('sla_due_at', maxAtRiskHorizonIso)
+    }
+    if (req.query.companyId && z.string().uuid().safeParse(req.query.companyId).success) {
+      q = q.eq('company_id', req.query.companyId)
+    } else if (assignedIds) {
+      q = q.in('company_id', assignedIds)
+    }
+    return q
   }
-  return decorated
+
+  if (req.query.slaState === 'at_risk') {
+    const allCandidates = await readAllPages((from, to) => buildTicketQuery().range(from, to), 200)
+    return allCandidates
+      .map((row) => decorateTicketForAdmin(row, req.staffRole, nowMs))
+      .filter((row) => row.sla_state === 'at_risk' || row.sla_state === 'breached')
+      .slice(offset, offset + 50)
+  }
+
+  const rows = await read(buildTicketQuery().range(offset, offset + 49))
+  return (rows || []).map((row) => decorateTicketForAdmin(row, req.staffRole, nowMs))
 }))
 
 const adminPatchTicketSchema = z.object({
@@ -347,6 +428,18 @@ router.patch('/admin/tickets/:id', ...supportManage, validate(adminPatchTicketSc
     if (!assignee || !SUPPORT_AGENT_ROLES.includes(assignee.role)) {
       throw fail(400, 'Analista asignado no disponible')
     }
+    if (!hasStaffPermission(assignee.role, 'companies:view_all')) {
+      const assignedContract = await read(
+        tenantQuery(db, ticket.company_id)('company_contracts')
+          .select('kam_id,companies!inner(is_active)')
+          .eq('companies.is_active', true)
+          .eq('kam_id', assignee.id)
+          .maybeSingle()
+      )
+      if (!assignedContract) {
+        throw fail(400, 'El analista seleccionado no tiene asignada esta empresa')
+      }
+    }
   }
 
   const now = new Date().toISOString()
@@ -366,7 +459,7 @@ router.patch('/admin/tickets/:id', ...supportManage, validate(adminPatchTicketSc
   if (req.body.priority !== undefined) {
     patch.priority = req.body.priority
     if (nextStatus !== 'resolved' && !patch.sla_due_at) {
-      patch.sla_due_at = computeSlaDueAt(req.body.priority, ticket.created_at || now)
+      patch.sla_due_at = computeSlaDueAt(req.body.priority, resolveActiveSlaBaseIso(ticket, now))
     }
   }
   if (req.body.assigned_to !== undefined) {
@@ -409,7 +502,8 @@ router.get('/admin/tickets/:id/messages', ...supportView, run(async (db, req) =>
   if (!hasStaffPermission(req.staffRole, 'companies:view_all')) {
     const contract = await read(
       tenantQuery(db, ticket.company_id)('company_contracts')
-        .select('kam_id')
+        .select('kam_id,companies!inner(is_active)')
+        .eq('companies.is_active', true)
         .eq('kam_id', req.user.id)
         .maybeSingle()
     )
@@ -455,7 +549,8 @@ router.post('/admin/tickets/:id/messages', ...supportView, validate(adminCreateM
   if (!canManageSupport && !hasStaffPermission(req.staffRole, 'companies:manage_all')) {
     const contract = await read(
       tenantQuery(db, ticket.company_id)('company_contracts')
-        .select('kam_id')
+        .select('kam_id,companies!inner(is_active)')
+        .eq('companies.is_active', true)
         .eq('kam_id', req.user.id)
         .maybeSingle()
     )
@@ -494,14 +589,18 @@ router.post('/admin/tickets/:id/messages', ...supportView, validate(adminCreateM
   if (!isInternal) {
     const now = new Date().toISOString()
     const nextStatus = req.body.next_status || (ticket.status === 'open' ? 'working' : ticket.status)
+    const ticketPatch = {
+      status: nextStatus,
+      attended_at: ticket.attended_at || now,
+      last_reply_at: now,
+      resolved_at: nextStatus === 'resolved' ? (ticket.resolved_at || now) : null,
+    }
+    if (ticket.status === 'resolved' && nextStatus !== 'resolved') {
+      ticketPatch.sla_due_at = computeSlaDueAt(ticket.priority || 'normal', now)
+    }
     updatedTicket = await read(
       db.from('company_support_tickets')
-        .update({
-          status: nextStatus,
-          attended_at: ticket.attended_at || now,
-          last_reply_at: now,
-          resolved_at: nextStatus === 'resolved' ? now : (nextStatus === 'working' ? null : ticket.resolved_at),
-        })
+        .update(ticketPatch)
         .eq('id', ticket.id)
         .select(adminTicketSelect)
         .maybeSingle()
@@ -681,7 +780,6 @@ const createHrTicketSchema = z.object({
   id: z.string().uuid(),
   subject: z.string().trim().min(5).max(1200),
   category: z.enum(TICKET_CATEGORIES).optional(),
-  priority: z.enum(TICKET_PRIORITIES).optional(),
   description: z.string().trim().max(4000).nullable().optional(),
   ai_triage_attempted: z.boolean().optional(),
 }).strict()
@@ -690,10 +788,10 @@ router.post('/hr/tickets',...hr,validate(createHrTicketSchema),run(async(db,req)
   const tq=tenantQuery(db,req.companyId)
   const { id, subject }=req.body
   const category = req.body.category || 'general'
-  const priority = req.body.priority || DEFAULT_PRIORITY_BY_CATEGORY[category] || 'normal'
+  const priority = DEFAULT_PRIORITY_BY_CATEGORY[category] || 'normal'
   const description = req.body.description ? String(req.body.description).trim() : null
   const requesterEmail = req.user?.email ? String(req.user.email).trim().toLowerCase() : null
-  const requesterName = String(req.user?.user_metadata?.nombre || req.user?.user_metadata?.full_name || '').trim() || null
+  const requesterName = sanitizeHrRequesterName(req.user?.user_metadata?.nombre || req.user?.user_metadata?.full_name)
   const slaDueAt = computeSlaDueAt(priority)
   const contract=await getContract(db,req.companyId)
   if(!contract) throw fail(409,'Primero se requiere un contrato')
@@ -759,10 +857,12 @@ router.post('/hr/tickets/:id/messages', ...hr, validate(hrCreateMessageSchema), 
   const ticket = await read(tq('company_support_tickets').select(ticketFields).eq('id', req.params.id).maybeSingle())
   if (!ticket) throw fail(404, 'Consulta no encontrada')
 
-  const requesterName = String(req.user?.user_metadata?.nombre || req.user?.user_metadata?.full_name || '').trim()
+  const safeName = sanitizeHrRequesterName(req.user?.user_metadata?.nombre || req.user?.user_metadata?.full_name)
   const rawLocale = req.headers?.['x-elvia-locale'] || 'es'
   const locale = normalizeAiLocale(Array.isArray(rawLocale) ? rawLocale[0] : rawLocale)
-  const authorLabel = requesterName || (locale === 'en' ? 'HR Team' : 'Equipo RR. HH.')
+  const authorLabel = safeName
+    ? (locale === 'en' ? `${safeName} · HR` : `${safeName} · RR. HH.`)
+    : (locale === 'en' ? 'HR Team' : 'Equipo RR. HH.')
 
   const message = await read(
     tq.insert('company_support_messages', {

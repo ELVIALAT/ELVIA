@@ -642,6 +642,7 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
   const canWriteInternalNote = canManageSupport || role === 'kam' || role === 'customer_success'
 
   const [tickets, setTickets] = useState([])
+  const [summaryCounts, setSummaryCounts] = useState(null)
   const [agents, setAgents] = useState([])
   const [statusFilter, setStatusFilter] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('')
@@ -675,12 +676,30 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
     }
   }, [db, API_URL])
 
+  const fetchSummaryCounts = useCallback(async (token) => {
+    try {
+      const accessToken = token || (await db.auth.getSession())?.data?.session?.access_token
+      const res = await fetch(`${API_URL}/api/program/admin/tickets-summary`, {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+      if (!res.ok) return
+      const json = await res.json().catch(() => null)
+      if (json && typeof json.openCount === 'number') {
+        setSummaryCounts(json)
+      }
+    } catch {
+      // Fallback silencioso al conteo de la página cargada
+    }
+  }, [db, API_URL])
+
   const fetchTickets = useCallback(async () => {
     setLoading(true)
     onRefreshingChange?.(true)
     setFetchError('')
     try {
       const { data: { session } } = await db.auth.getSession()
+      fetchSummaryCounts(session?.access_token)
       const params = new URLSearchParams({ offset: String(offset) })
       if (statusFilter) params.set('status', statusFilter)
       if (priorityFilter) params.set('priority', priorityFilter)
@@ -782,6 +801,7 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
         return statusFilter ? mapped.filter((item) => item.status === statusFilter) : mapped
       })
       setSelectedTicket((prev) => (prev && prev.id === ticket.id ? { ...prev, ...updated } : prev))
+      fetchSummaryCounts(session?.access_token)
       if (successMessage) toast.success(successMessage)
       return true
     } catch (err) {
@@ -859,6 +879,7 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
       }
 
       toast.success(payload.is_internal ? 'Nota interna guardada' : 'Respuesta enviada al cliente')
+      if (!payload.is_internal) fetchSummaryCounts()
       return true
     } catch (err) {
       toast.error(err.message || 'No se pudo enviar el mensaje')
@@ -870,10 +891,10 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
     return <AdminSkeleton type="table" />
   }
 
-  const openCount = tickets.filter((t) => t.status === 'open').length
-  const workingCount = tickets.filter((t) => t.status === 'working').length
-  const slaRiskCount = tickets.filter((t) => t.sla_state === 'breached' || t.sla_state === 'at_risk').length
-  const unassignedCount = tickets.filter((t) => t.status !== 'resolved' && !t.assigned_to).length
+  const openCount = summaryCounts?.openCount ?? tickets.filter((t) => t.status === 'open').length
+  const workingCount = summaryCounts?.workingCount ?? tickets.filter((t) => t.status === 'working').length
+  const slaRiskCount = summaryCounts?.slaRiskCount ?? tickets.filter((t) => t.sla_state === 'breached' || t.sla_state === 'at_risk').length
+  const unassignedCount = summaryCounts?.unassignedCount ?? tickets.filter((t) => t.status !== 'resolved' && !t.assigned_to).length
 
   const kpiCards = [
     { label: 'Abiertas', value: openCount, tone: isLight ? 'text-amber-700' : 'text-amber-300' },
