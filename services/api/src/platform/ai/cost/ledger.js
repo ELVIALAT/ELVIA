@@ -12,6 +12,12 @@ const { estimateCost } = require('./rates');
 function normalizeUsage(provider, model, raw) {
   const base = { provider, model, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
   if (!raw) return base;
+  if (provider === 'google_tts' || provider === 'openai_tts') {
+    return {
+      ...base,
+      inputTokens: Number(raw.characters ?? raw.input_tokens ?? 0),
+    };
+  }
   if (provider === 'claude') {
     return {
       ...base,
