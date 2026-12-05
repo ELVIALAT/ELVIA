@@ -323,14 +323,12 @@ router.patch(
         : Number(existing.fx_rate_to_usd || 1)
       const computedUsd = round2(effLocal * effFx)
 
-      if (hasLocalOrFxInput) {
-        if (patch.contract_value_usd === undefined) {
-          patch.contract_value_usd = computedUsd
-        } else if (effLocal > 0 && Math.abs(patch.contract_value_usd - computedUsd) > 1) {
-          return res.status(400).json({
-            error: 'El monto USD no coincide con la conversión del monto local por el tipo de cambio.',
-          })
-        }
+      if (hasLocalOrFxInput && patch.contract_value_usd === undefined) {
+        patch.contract_value_usd = computedUsd
+      } else if (patch.contract_value_usd !== undefined && effLocal > 0 && Math.abs(patch.contract_value_usd - computedUsd) > 1) {
+        return res.status(400).json({
+          error: 'El monto USD no coincide con la conversión del monto local por el tipo de cambio.',
+        })
       }
 
       const effectiveValueUsd = patch.contract_value_usd !== undefined
@@ -505,6 +503,11 @@ router.patch(
 
       return res.json({ ok: true, expense })
     } catch (err) {
+      if (err?.code === '23505') {
+        return res.status(409).json({
+          error: 'Ya existe un gasto recurrente con la misma categoría y concepto en este periodo.',
+        })
+      }
       console.error('[admin.revenue] PATCH expense error:', err?.code || err?.name || 'Error')
       return res.status(500).json({ error: 'No se pudo actualizar el gasto operativo' })
     }

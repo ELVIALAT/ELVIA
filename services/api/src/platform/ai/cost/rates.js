@@ -6,6 +6,8 @@
 // Claude (verificado 2026-06-30): cacheRead ≈ 0.1× input, cacheWrite ≈ 1.25× input.
 // DeepSeek: deepseek-chat (V3.2) quedó deprecado el 2026-07-24 → se usa deepseek-v4-flash.
 // Voz TTS: Google Cloud Chirp 3 HD ($30 / 1M chars) y OpenAI TTS ($15 / 1M chars).
+// NOTA: Si actualizas estas tarifas, revisa también el peso de ordenamiento en
+// `public.ai_usage_top_users` (`supabase/migrations/20261205060000_harden_phase3_finops_unique_and_top_users.sql`).
 const RATES = {
   'claude-sonnet-4-6':         { input: 3.00,  output: 15.00, cacheRead: 0.30,   cacheWrite: 3.75 },
   'claude-haiku-4-5-20251001': { input: 1.00,  output: 5.00,  cacheRead: 0.10,   cacheWrite: 1.25 },

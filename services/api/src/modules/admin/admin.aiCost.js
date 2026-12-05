@@ -636,7 +636,7 @@ async function evaluateAiBudgetsAndNotify({ db = supabaseAdmin, now = new Date()
     )
 
     if (allRecipientsFailed) {
-      await db
+      const { error: rollbackErr } = await db
         .from('ai_cost_budgets')
         .update({
           last_alert_period: budget.last_alert_period || null,
@@ -644,6 +644,11 @@ async function evaluateAiBudgetsAndNotify({ db = supabaseAdmin, now = new Date()
           updated_at: nowIso,
         })
         .eq('id', budget.id)
+        .eq('last_alert_period', periodMonth)
+        .eq('last_alert_threshold', crossed)
+      if (rollbackErr) {
+        console.error('[admin.aiCost] Threshold rollback error:', rollbackErr.code || 'ERR')
+      }
     }
 
     const deliveryStatus = !resendInstance || recipients.length === 0

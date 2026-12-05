@@ -663,6 +663,15 @@ const AiCostTab = ({
             )}
           </div>
 
+          {data?.budgetsUnavailable && (
+            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-3 text-amber-300">
+              <Warning size={18} weight="bold" className="shrink-0" />
+              <p className="text-xs font-semibold">
+                El cálculo de gasto acumulado del mes (MTD) no está disponible temporalmente; verifica que las RPCs de Fase 3 estén activas en la base de datos.
+              </p>
+            </div>
+          )}
+
           {budgetsStatus.length === 0 ? (
             <div className={`rounded-3xl p-10 border text-center ${cardSurface}`}>
               <BellRinging size={36} weight="duotone" className="text-slate-600 mx-auto mb-3" />
