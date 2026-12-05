@@ -368,7 +368,7 @@ describe('Phase 1 Admin Endpoints — Marketing Campaigns, Users, Cohorts & Cros
     expect(okRes.body).toMatchObject({ users: [{ id: 'p1', email_principal: 'a***@acme.com' }], total: 1 })
     expect(profileCalls).toContainEqual([
       'or',
-      'email_principal.ilike.%ana%,nombre1.ilike.%ana%,apellido1.ilike.%ana%',
+      'nombre1.ilike.%ana%,apellido1.ilike.%ana%',
     ])
 
     mockSupabaseAdmin.from.mockImplementation((table) => {

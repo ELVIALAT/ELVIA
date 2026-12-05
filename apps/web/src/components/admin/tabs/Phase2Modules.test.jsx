@@ -464,8 +464,9 @@ describe('Super Admin 2.0 Phase 2 Modules', () => {
       const approveBtn = screen.getByRole('button', { name: /Aprobar y Acreditar/i })
       expect(approveBtn).toBeTruthy()
       fireEvent.click(approveBtn)
-      expect(screen.getByRole('alertdialog', { name: /Confirmar acreditación/i })).toBeTruthy()
-      expect(screen.getByText('maria@acme.com')).toBeTruthy()
+      const confirmDialog = screen.getByRole('alertdialog', { name: /Confirmar acreditación/i })
+      expect(confirmDialog).toBeTruthy()
+      expect(confirmDialog.textContent).toContain('maria@acme.com')
       fireEvent.click(screen.getByRole('button', { name: /Confirmar acreditación/i }))
       await waitFor(() => {
         expect(fetchMock).toHaveBeenCalledWith(

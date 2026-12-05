@@ -165,11 +165,12 @@ describe('Users 2.0 — Multi-criteria filters & CSV Report Builder', () => {
     expect(profileCalls).toContainEqual(['eq', 'role', 'user'])
     expect(profileCalls).toContainEqual(['eq', 'suspended', false])
 
-    // Verificar que los caracteres de inyección PostgREST (, y paréntesis) fueron eliminados y _ escapado
+    // Verificar que customer_success no puede usar búsqueda por subcadena en email_principal (R1)
     const orCall = profileCalls.find((c) => c[0] === 'or')
     expect(orCall).toBeDefined()
     expect(orCall[1]).not.toContain('(')
     expect(orCall[1]).not.toContain('Camila_1,role')
+    expect(orCall[1]).not.toContain('email_principal.ilike')
     expect(orCall[1]).toContain('Camila\\_1')
 
     expect(res.body.total).toBe(1)
@@ -677,6 +678,58 @@ describe('B2B HR Referrals ("HR Champions") — /api/admin/referrals', () => {
       status: 'pending_approval',
     })
     expect(patchAudits).toContainEqual(expect.objectContaining({ action: 'referral.updated' }))
+
+    // marketing intentando editar referido creado por otro usuario -> 403
+    requireStaffPermission._clearDedupForTests()
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') {
+        return makeChain({ data: { role: 'marketing', is_active: true }, error: null })
+      }
+      if (table === 'company_referrals') {
+        return makeChain({
+          data: {
+            id: referralId,
+            referrer_company_id: ownCompanyId,
+            created_by: kamId,
+            status: 'active',
+          },
+          error: null,
+        })
+      }
+      return makeChain()
+    })
+    await request(app)
+      .patch(`/api/admin/referrals/${referralId}`)
+      .send({ notes: 'Ajeno' })
+      .expect(403)
+
+    // Carrera concurrente (.neq('status', 'rewarded') no actualiza fila) -> 409
+    requireStaffPermission._clearDedupForTests()
+    let step = 0
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') {
+        return makeChain({ data: { role: 'super_admin', is_active: true }, error: null })
+      }
+      if (table === 'company_referrals') {
+        const q = makeChain()
+        q.maybeSingle = jest.fn(async () => {
+          step += 1
+          if (step === 1) {
+            return {
+              data: { id: referralId, referrer_company_id: ownCompanyId, status: 'pending_approval' },
+              error: null,
+            }
+          }
+          return { data: null, error: null }
+        })
+        return q
+      }
+      return makeChain()
+    })
+    await request(app)
+      .patch(`/api/admin/referrals/${referralId}`)
+      .send({ status: 'revoked' })
+      .expect(409)
   })
 
   test('POST /api/admin/referrals/:id/approve bloquea kam y marketing con 403, y acredita con super_admin vía RPC + email + auditoría', async () => {

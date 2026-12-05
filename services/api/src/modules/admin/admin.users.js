@@ -97,7 +97,10 @@ function escapeCsvCell(raw) {
   return str
 }
 
-async function resolveFilteredUsersQuery(queryParams = {}, { withCount = false } = {}) {
+async function resolveFilteredUsersQuery(
+  queryParams = {},
+  { withCount = false, allowEmailSubstringSearch = false } = {}
+) {
   const companyId = queryParams.company_id ? String(queryParams.company_id).trim() : ''
   if (companyId && !z.string().uuid().safeParse(companyId).success) {
     return { validationError: 'Identificador de empresa inválido.' }
@@ -153,17 +156,22 @@ async function resolveFilteredUsersQuery(queryParams = {}, { withCount = false }
   const rawSearch = queryParams.search ? String(queryParams.search).trim().slice(0, 120) : ''
   if (rawSearch) {
     if (rawSearch.includes('@')) {
-      const safeEmail = rawSearch.replace(/[^\p{L}\p{N}@._+-]/gu, '').trim()
+      const safeEmail = rawSearch.replace(/[^\p{L}\p{N}@._+-]/gu, '').trim().toLowerCase()
       if (safeEmail) {
-        query = query.ilike('email_principal', `%${escapeIlike(safeEmail)}%`)
+        if (allowEmailSubstringSearch) {
+          query = query.ilike('email_principal', `%${escapeIlike(safeEmail)}%`)
+        } else {
+          query = query.ilike('email_principal', escapeIlike(safeEmail))
+        }
       }
     } else {
       const safeTerm = rawSearch.replace(/[^\p{L}\p{N}._\s-]/gu, '').trim()
       if (safeTerm) {
         const escapedTerm = escapeIlike(safeTerm)
-        query = query.or(
-          `email_principal.ilike.%${escapedTerm}%,nombre1.ilike.%${escapedTerm}%,apellido1.ilike.%${escapedTerm}%`
-        )
+        const orFilter = allowEmailSubstringSearch
+          ? `email_principal.ilike.%${escapedTerm}%,nombre1.ilike.%${escapedTerm}%,apellido1.ilike.%${escapedTerm}%`
+          : `nombre1.ilike.%${escapedTerm}%,apellido1.ilike.%${escapedTerm}%`
+        query = query.or(orFilter)
       }
     }
   }
@@ -248,7 +256,11 @@ router.get('/users', auth, requireStaffPermission('users:view'), async (req, res
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100))
     const offset = Math.max(0, Number(req.query.offset) || 0)
 
-    const resolved = await resolveFilteredUsersQuery(req.query, { withCount: true })
+    const isSuperAdmin = req.staffRole === 'super_admin'
+    const resolved = await resolveFilteredUsersQuery(req.query, {
+      withCount: true,
+      allowEmailSubstringSearch: isSuperAdmin,
+    })
     if (resolved.validationError) {
       return res.status(400).json({ error: resolved.validationError })
     }
@@ -302,12 +314,15 @@ router.get('/users/export', auth, requireStaffPermission('users:view'), async (r
       return res.status(400).json({ error: 'Sin columnas permitidas para tu perfil.' })
     }
 
-    const resolved = await resolveFilteredUsersQuery(req.query, { withCount: false })
+    const isSuperAdmin = req.staffRole === 'super_admin'
+    const resolved = await resolveFilteredUsersQuery(req.query, {
+      withCount: false,
+      allowEmailSubstringSearch: isSuperAdmin,
+    })
     if (resolved.validationError) {
       return res.status(400).json({ error: resolved.validationError })
     }
 
-    const isSuperAdmin = req.staffRole === 'super_admin'
     let enrichedRows = []
     let truncated = false
     if (!resolved.empty) {
@@ -359,7 +374,6 @@ router.get('/users/export', auth, requireStaffPermission('users:view'), async (r
     res.set('Content-Type', 'text/csv; charset=utf-8')
     res.set('Content-Disposition', 'attachment; filename="elvia-usuarios-reporte.csv"')
     res.set('X-Export-Truncated', truncated ? 'true' : 'false')
-    res.set('Access-Control-Expose-Headers', 'X-Export-Truncated')
     return res.status(200).send(csvBody)
   } catch (err) {
     console.error('[Admin] Error exportando usuarios:', err?.code || err?.name || 'Error')
