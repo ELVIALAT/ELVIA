@@ -93,7 +93,9 @@ router.get('/content', async (req, res) => {
   }
 });
 
-// Baja comercial en 1 clic (GET para navegador, POST para List-Unsubscribe-Post RFC 8058)
+// Baja comercial RFC 8058 a prueba de escáneres corporativos (Safe Links / Proofpoint):
+// - GET muestra únicamente el formulario de confirmación (NUNCA muta estado en GET).
+// - POST ejecuta la baja idempotente (tanto desde el formulario HTML como List-Unsubscribe-Post).
 async function markLeadUnsubscribed(token) {
   if (!z.string().uuid().safeParse(token).success) {
     return { valid: false };
@@ -111,41 +113,88 @@ async function markLeadUnsubscribed(token) {
   return { valid: true };
 }
 
-router.post('/marketing/unsubscribe/:token', webhookLimiter, async (req, res) => {
+function renderUnsubscribeHtml({ isEn, title, heading, body, confirmActionUrl = null }) {
+  const safeTitle = escapeHtml(title);
+  const safeHeading = escapeHtml(heading);
+  const safeBody = escapeHtml(body);
+  const formBlock = confirmActionUrl
+    ? `<form method="POST" action="${escapeHtml(confirmActionUrl)}" style="margin-top:24px;"><button type="submit" style="background:#0B1F36;color:#FFFFFF;border:none;border-radius:10px;padding:12px 28px;font-size:14px;font-weight:700;cursor:pointer;">${escapeHtml(isEn ? 'Confirm unsubscribe' : 'Confirmar baja')}</button></form>`
+    : '';
+  return `<!DOCTYPE html><html lang="${isEn ? 'en' : 'es'}"><head><meta charset="utf-8"><title>${safeTitle}</title></head><body style="margin:0;padding:48px 16px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#0F172A;"><div style="max-width:460px;margin:0 auto;background:#FFFFFF;border-radius:16px;padding:32px;border:1px solid #E2E8F0;text-align:center;"><h1 style="margin:0 0 12px;font-size:22px;color:#0B1F36;">${safeHeading}</h1><p style="margin:0;font-size:15px;line-height:1.6;color:#475569;">${safeBody}</p>${formBlock}</div></body></html>`;
+}
+
+router.get('/marketing/unsubscribe/:token', webhookLimiter, (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  try {
-    const result = await markLeadUnsubscribed(req.params.token);
-    if (!result.valid) return res.status(400).json({ error: 'Token inválido' });
-    return res.json({ ok: true });
-  } catch {
-    return res.status(503).json({ error: 'Servicio temporalmente no disponible' });
+  const isEn = String(req.headers['accept-language'] || '').toLowerCase().startsWith('en');
+  const token = req.params.token;
+  if (!z.string().uuid().safeParse(token).success) {
+    return res.status(400).type('html').send(
+      renderUnsubscribeHtml({
+        isEn,
+        title: 'ELVIA',
+        heading: isEn ? 'Invalid unsubscribe link' : 'Enlace de baja no válido',
+        body: isEn ? 'Please check the link in your email.' : 'Verifica el enlace incluido en tu correo.',
+      })
+    );
   }
+  const actionPath = `/api/public/marketing/unsubscribe/${encodeURIComponent(token)}`;
+  return res.status(200).type('html').send(
+    renderUnsubscribeHtml({
+      isEn,
+      title: isEn ? 'Confirm unsubscribe · ELVIA' : 'Confirmar baja · ELVIA',
+      heading: isEn ? 'Unsubscribe from commercial emails?' : '¿Deseas darte de baja?',
+      body: isEn
+        ? 'Click below to stop receiving commercial B2B communications from ELVIA.'
+        : 'Haz clic en el botón inferior para dejar de recibir comunicaciones comerciales B2B de ELVIA.',
+      confirmActionUrl: actionPath,
+    })
+  );
 });
 
-router.get('/marketing/unsubscribe/:token', webhookLimiter, async (req, res) => {
+router.post('/marketing/unsubscribe/:token', webhookLimiter, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  const wantsHtml = String(req.headers.accept || '').includes('text/html');
   const isEn = String(req.headers['accept-language'] || '').toLowerCase().startsWith('en');
   try {
     const result = await markLeadUnsubscribed(req.params.token);
     if (!result.valid) {
-      return res.status(400).type('html').send(
-        `<!DOCTYPE html><html lang="${isEn ? 'en' : 'es'}"><head><meta charset="utf-8"><title>ELVIA</title></head><body style="font-family:Arial,sans-serif;padding:40px;text-align:center;color:#0F172A;"><h1>${isEn ? 'Invalid unsubscribe link' : 'Enlace de baja no válido'}</h1></body></html>`
+      if (wantsHtml) {
+        return res.status(400).type('html').send(
+          renderUnsubscribeHtml({
+            isEn,
+            title: 'ELVIA',
+            heading: isEn ? 'Invalid unsubscribe link' : 'Enlace de baja no válido',
+            body: isEn ? 'Please check the link in your email.' : 'Verifica el enlace incluido en tu correo.',
+          })
+        );
+      }
+      return res.status(400).json({ error: 'Token inválido' });
+    }
+    if (wantsHtml) {
+      return res.status(200).type('html').send(
+        renderUnsubscribeHtml({
+          isEn,
+          title: isEn ? 'Subscription updated · ELVIA' : 'Preferencias actualizadas · ELVIA',
+          heading: isEn ? 'You have been unsubscribed' : 'Baja confirmada',
+          body: isEn
+            ? 'Your corporate email will no longer receive commercial campaigns from ELVIA.'
+            : 'Tu correo corporativo ya no recibirá comunicaciones comerciales de ELVIA.',
+        })
       );
     }
-    const title = escapeHtml(isEn ? 'Subscription updated · ELVIA' : 'Preferencias actualizadas · ELVIA');
-    const heading = escapeHtml(isEn ? 'You have been unsubscribed' : 'Baja confirmada');
-    const body = escapeHtml(
-      isEn
-        ? 'Your corporate email will no longer receive commercial campaigns from ELVIA.'
-        : 'Tu correo corporativo ya no recibirá comunicaciones comerciales de ELVIA.'
-    );
-    return res.status(200).type('html').send(
-      `<!DOCTYPE html><html lang="${isEn ? 'en' : 'es'}"><head><meta charset="utf-8"><title>${title}</title></head><body style="margin:0;padding:48px 16px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#0F172A;"><div style="max-width:460px;margin:0 auto;background:#FFFFFF;border-radius:16px;padding:32px;border:1px solid #E2E8F0;text-align:center;"><h1 style="margin:0 0 12px;font-size:22px;color:#0B1F36;">${heading}</h1><p style="margin:0;font-size:15px;line-height:1.6;color:#475569;">${body}</p></div></body></html>`
-    );
+    return res.json({ ok: true });
   } catch {
-    return res.status(503).type('html').send(
-      `<!DOCTYPE html><html lang="${isEn ? 'en' : 'es'}"><head><meta charset="utf-8"><title>ELVIA</title></head><body style="font-family:Arial,sans-serif;padding:40px;text-align:center;color:#0F172A;"><h1>${isEn ? 'Service temporarily unavailable' : 'Servicio temporalmente no disponible'}</h1></body></html>`
-    );
+    if (wantsHtml) {
+      return res.status(503).type('html').send(
+        renderUnsubscribeHtml({
+          isEn,
+          title: 'ELVIA',
+          heading: isEn ? 'Service temporarily unavailable' : 'Servicio temporalmente no disponible',
+          body: isEn ? 'Please try again in a few minutes.' : 'Intenta nuevamente en unos minutos.',
+        })
+      );
+    }
+    return res.status(503).json({ error: 'Servicio temporalmente no disponible' });
   }
 });
 

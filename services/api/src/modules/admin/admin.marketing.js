@@ -3,6 +3,7 @@ const { z } = require('zod')
 const { supabaseAdmin } = require('../../lib/supabase')
 const { validate } = require('../../middleware/validate')
 const requireStaffPermission = require('../../middleware/requireStaffPermission')
+const requireMFA = require('../../middleware/requireMFA')
 const { dailyCap } = require('../../middleware/dailyCap')
 const { hasStaffPermission } = require('../identity/staffPermissions')
 const { complete } = require('../../platform/ai/complete')
@@ -21,7 +22,9 @@ const SOCIAL_STATUSES = ['idea', 'draft', 'approved', 'scheduled', 'published']
 const LEAD_SOURCES = ['manual', 'web_form', 'meta_ads', 'whatsapp', 'linkedin', 'referral', 'event']
 const LEAD_STAGES = ['new', 'contacted', 'demo_scheduled', 'proposal', 'won', 'lost']
 const PLAYBOOK_CATEGORIES = ['outbound_sequence', 'discovery_script', 'objection_handling', 'expansion_upsell', 'launch_checklist']
-const KAM_ASSIGNEE_ROLES = ['super_admin', 'kam', 'customer_success']
+const KAM_ASSIGNEE_ROLES = ['super_admin', 'kam']
+const MAX_CAMPAIGN_RECIPIENTS = 1000
+const STALE_SENDING_MS = 10 * 60 * 1000
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const EMAIL_CHECK_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -47,6 +50,15 @@ function isValidHttpUrl(val) {
   }
 }
 
+function isStrictHttpsUrl(val) {
+  try {
+    const parsed = new URL(String(val).trim())
+    return parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 const optionalHttpUrl = z
   .string()
   .trim()
@@ -54,6 +66,20 @@ const optionalHttpUrl = z
   .refine(isValidHttpUrl, { message: 'URL inválida (debe iniciar con https:// o http://)' })
   .nullable()
   .optional()
+
+const optionalHttpsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(isStrictHttpsUrl, { message: 'URL inválida (debe iniciar con https://)' })
+  .nullable()
+  .optional()
+
+function stripUnverifiedUrls(str, allowedUrlSet = new Set()) {
+  return String(str || '').replace(/https?:\/\/[^\s)\]]+/gi, (match) =>
+    allowedUrlSet.has(match) ? match : ''
+  ).replace(/\s{2,}/g, ' ').trim()
+}
 
 function sanitizeBranding(str) {
   return String(str || '')
@@ -325,7 +351,7 @@ const infographicSpecSchema = z.object({
 
 const citationItemSchema = z.object({
   title: z.string().trim().min(1).max(180),
-  url: z.string().trim().max(500).refine(isValidHttpUrl, { message: 'URL de cita inválida' }),
+  url: z.string().trim().max(500).refine(isStrictHttpsUrl, { message: 'URL de cita inválida (requiere https://)' }),
   publisher: z.string().trim().max(100).optional(),
   snippet: z.string().trim().max(320).optional(),
 }).strict()
@@ -406,12 +432,15 @@ router.post(
             .map((c) => verifiedByUrl.get(c.url))
         : []
 
+      const allowedUrlSet = new Set(research.sources.map((s) => s.url))
       const normalizeSections = (arr) =>
         Array.isArray(arr)
           ? arr
               .map((s) => sectionItemSchema.safeParse({
                 t: s?.t,
-                v: Array.isArray(s?.v) ? s.v.map((x) => sanitizeBranding(x).slice(0, 600)) : sanitizeBranding(s?.v).slice(0, 2800),
+                v: Array.isArray(s?.v)
+                  ? s.v.map((x) => stripUnverifiedUrls(sanitizeBranding(x), allowedUrlSet).slice(0, 600))
+                  : stripUnverifiedUrls(sanitizeBranding(s?.v), allowedUrlSet).slice(0, 2800),
                 ...(s?.title ? { title: sanitizeBranding(s.title).slice(0, 120) } : {}),
               }))
               .filter((r) => r.success)
@@ -484,7 +513,7 @@ const createContentSchema = z.object({
   sections_es: z.array(sectionItemSchema).max(30).default([]),
   sections_en: z.array(sectionItemSchema).max(30).default([]),
   infographic_spec: infographicSpecSchema.nullable().optional(),
-  cover_image_url: optionalHttpUrl,
+  cover_image_url: optionalHttpsUrl,
   citations: z.array(citationItemSchema).max(10).default([]),
 }).strict()
 
@@ -561,7 +590,7 @@ const patchContentSchema = z.object({
   sections_es: z.array(sectionItemSchema).max(30).optional(),
   sections_en: z.array(sectionItemSchema).max(30).optional(),
   infographic_spec: infographicSpecSchema.nullable().optional(),
-  cover_image_url: optionalHttpUrl,
+  cover_image_url: optionalHttpsUrl,
   citations: z.array(citationItemSchema).max(10).optional(),
 }).strict().refine((v) => Object.keys(v).length > 0, { message: 'Sin cambios para aplicar' })
 
@@ -997,13 +1026,20 @@ router.patch(
         patch.last_contacted_at = now
       }
 
-      const { data, error } = await supabaseAdmin
+      let updateQ = supabaseAdmin
         .from('marketing_b2b_leads')
         .update(patch)
         .eq('id', existing.id)
+      if (!canManage) {
+        updateQ = updateQ.eq('assigned_kam_id', req.user.id)
+      }
+      const { data, error } = await updateQ
         .select(leadSelectFields)
-        .single()
+        .maybeSingle()
       if (error) throw error
+      if (!data) {
+        return res.status(403).json({ error: 'Este prospecto ya no pertenece a tu cartera asignada' })
+      }
 
       await recordAuditEvent(
         {
@@ -1097,7 +1133,13 @@ router.post(
   }
 )
 
-router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manage'), async (req, res) => {
+const requireCampaignSendMFA = (req, res, next) => {
+  if (typeof requireMFA.verifyAal2 === 'function') return requireMFA.verifyAal2(req, res, next)
+  if (typeof requireMFA.requireSuperAdminMFA === 'function') return requireMFA.requireSuperAdminMFA(req, res, next)
+  return next()
+}
+
+router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manage'), requireCampaignSendMFA, async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) {
     return res.status(400).json({ error: 'Identificador inválido' })
   }
@@ -1105,10 +1147,18 @@ router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manag
     return res.status(503).json({ error: 'Servicio de envío Resend no configurado en este entorno.' })
   }
 
+  const rawApiBase = (process.env.PUBLIC_API_URL || process.env.API_URL || '').trim().replace(/\/+$/, '')
+  if (!rawApiBase || !isValidHttpUrl(rawApiBase)) {
+    return res.status(503).json({
+      error: 'Configura PUBLIC_API_URL antes de enviar campañas comerciales para garantizar enlaces de baja válidos.',
+    })
+  }
+
   try {
-    const now = new Date().toISOString()
+    const nowMs = Date.now()
+    const now = new Date(nowMs).toISOString()
     // Bloqueo optimista: solo una campaña en estado `draft` puede pasar a `sending`
-    const { data: locked, error: lockErr } = await supabaseAdmin
+    let { data: locked, error: lockErr } = await supabaseAdmin
       .from('marketing_email_campaigns')
       .update({ status: 'sending', updated_at: now })
       .eq('id', req.params.id)
@@ -1120,39 +1170,66 @@ router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manag
     if (!locked) {
       const { data: exists } = await supabaseAdmin
         .from('marketing_email_campaigns')
-        .select('id,status')
+        .select('id,status,updated_at')
         .eq('id', req.params.id)
         .maybeSingle()
       if (!exists) return res.status(404).json({ error: 'Campaña no encontrada' })
-      return res.status(409).json({ error: 'Esta campaña ya fue enviada o está en proceso de envío.' })
+
+      // Recuperación automática si un proceso previo quedó en `sending` por más de 10 minutos
+      const updatedMs = exists.updated_at ? Date.parse(exists.updated_at) : NaN
+      if (exists.status === 'sending' && Number.isFinite(updatedMs) && nowMs - updatedMs > STALE_SENDING_MS) {
+        const staleCutoffIso = new Date(nowMs - STALE_SENDING_MS).toISOString()
+        const { data: recovered, error: recErr } = await supabaseAdmin
+          .from('marketing_email_campaigns')
+          .update({ status: 'sending', updated_at: now })
+          .eq('id', req.params.id)
+          .eq('status', 'sending')
+          .lt('updated_at', staleCutoffIso)
+          .select('*')
+          .maybeSingle()
+        if (recErr) throw recErr
+        locked = recovered
+      }
+
+      if (!locked) {
+        return res.status(409).json({ error: 'Esta campaña ya fue enviada o está en proceso de envío.' })
+      }
     }
 
     const stages = Array.isArray(locked.audience_filter?.stages) && locked.audience_filter.stages.length > 0
       ? locked.audience_filter.stages
       : ['new', 'contacted', 'demo_scheduled', 'proposal']
 
-    let leadsQ = supabaseAdmin
-      .from('marketing_b2b_leads')
-      .select('id,company_name,contact_name,contact_email,unsubscribe_token')
-      .is('unsubscribed_at', null)
-      .in('stage', stages)
-      .order('created_at', { ascending: false })
-      .range(0, 99)
+    const allRawLeads = []
+    const pageSize = 100
+    for (let offset = 0; offset <= MAX_CAMPAIGN_RECIPIENTS; offset += pageSize) {
+      let pageQ = supabaseAdmin
+        .from('marketing_b2b_leads')
+        .select('id,company_name,contact_name,contact_email,unsubscribe_token')
+        .is('unsubscribed_at', null)
+        .in('stage', stages)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1)
 
-    if (locked.audience_filter?.country) {
-      leadsQ = leadsQ.eq('country', locked.audience_filter.country)
+      if (locked.audience_filter?.country) {
+        pageQ = pageQ.eq('country', locked.audience_filter.country)
+      }
+
+      const { data: pageRows, error: leadsErr } = await pageQ
+      if (leadsErr) {
+        await supabaseAdmin
+          .from('marketing_email_campaigns')
+          .update({ status: 'draft', updated_at: new Date().toISOString() })
+          .eq('id', locked.id)
+        throw leadsErr
+      }
+      if (!Array.isArray(pageRows) || pageRows.length === 0) break
+      allRawLeads.push(...pageRows)
+      if (pageRows.length < pageSize) break
     }
 
-    const { data: rawLeads, error: leadsErr } = await leadsQ
-    if (leadsErr) {
-      await supabaseAdmin
-        .from('marketing_email_campaigns')
-        .update({ status: 'draft', updated_at: new Date().toISOString() })
-        .eq('id', locked.id)
-      throw leadsErr
-    }
-
-    const recipients = (rawLeads || []).filter((l) => l.contact_email && EMAIL_CHECK_RE.test(l.contact_email))
+    const recipients = allRawLeads.filter((l) => l.contact_email && EMAIL_CHECK_RE.test(l.contact_email))
     if (recipients.length === 0) {
       await supabaseAdmin
         .from('marketing_email_campaigns')
@@ -1160,9 +1237,18 @@ router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manag
         .eq('id', locked.id)
       return res.status(400).json({ error: 'No hay prospectos B2B suscritos con correo válido para el segmento elegido.' })
     }
+    if (recipients.length > MAX_CAMPAIGN_RECIPIENTS) {
+      await supabaseAdmin
+        .from('marketing_email_campaigns')
+        .update({ status: 'draft', updated_at: new Date().toISOString() })
+        .eq('id', locked.id)
+      return res.status(400).json({
+        error: `El segmento supera el tope seguro por lote (${MAX_CAMPAIGN_RECIPIENTS} destinatarios). Acota por país o etapa.`,
+      })
+    }
 
     const senderEmail = (process.env.MARKETING_FROM_EMAIL || '').trim() || FROM_EMAIL
-    const apiBase = String(process.env.PUBLIC_API_URL || process.env.API_URL || 'https://elvia-production.up.railway.app').replace(/\/+$/, '')
+    const apiBase = rawApiBase
 
     let sentCount = 0
     let failedCount = 0

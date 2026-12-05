@@ -11,8 +11,11 @@ jest.mock('../../src/lib/supabase', () => ({
 }))
 
 jest.mock('../../src/middleware/auth', () => (req, _res, next) => {
+  const aal = req.headers['x-test-aal'] || 'aal2'
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')
+  const payload = Buffer.from(JSON.stringify({ sub: 'test', aal })).toString('base64url')
   req.user = { id: req.headers['x-test-user-id'] || '00000000-0000-4000-8000-000000000010' }
-  req.token = 'mock.jwt.token'
+  req.token = `${header}.${payload}.sig`
   next()
 })
 
@@ -69,7 +72,7 @@ function makeChain(result, opsLog = []) {
   const chain = {
     then: (onFulfilled, onRejected) => Promise.resolve(result).then(onFulfilled, onRejected),
   }
-  for (const method of ['select', 'eq', 'in', 'is', 'neq', 'order', 'range', 'limit', 'maybeSingle', 'single', 'insert', 'update', 'upsert', 'delete']) {
+  for (const method of ['select', 'eq', 'in', 'is', 'lt', 'neq', 'order', 'range', 'limit', 'maybeSingle', 'single', 'insert', 'update', 'upsert', 'delete']) {
     chain[method] = jest.fn((...args) => {
       opsLog.push([method, ...args])
       return chain
@@ -323,67 +326,94 @@ describe('Super Admin v2 Fase 5 — ELVIA Marketing & GTM Studio', () => {
     expect(dupRes.body.duplicate).toBe(true)
   })
 
-  test('Campañas Email B2B: usa MARKETING_FROM_EMAIL dedicado, aplica lock optimista draft->sending (409 en reenvío), filtra unsubscribed_at IS NULL e incluye List-Unsubscribe + baja en 1 clic', async () => {
+  test('Campañas Email B2B: exige PUBLIC_API_URL (M3), exige MFA AAL2 (L6), usa MARKETING_FROM_EMAIL, pagina segmentos >100 leads, recupera sending atascado (M2) y aplica baja RFC 8058 solo en POST (M1)', async () => {
     process.env.MARKETING_FROM_EMAIL = 'ELVIA <hola@comunidad.elvia.lat>'
+    delete process.env.PUBLIC_API_URL
+    delete process.env.API_URL
     const campaignId = '33333333-3333-4333-8333-333333333333'
     const unsubToken = '44444444-4444-4444-8444-444444444444'
+
+    // 0a (L6): sin AAL2 (aal1) recibe 403 MFA_REQUIRED antes de ejecutar envío
+    await request(app)
+      .post(`/api/admin/marketing/email-campaigns/${campaignId}/send`)
+      .set('x-test-role', 'marketing')
+      .set('x-test-aal', 'aal1')
+      .expect(403)
+
+    // 0b (M3): sin PUBLIC_API_URL ni API_URL responde 503 fail-closed
+    await request(app)
+      .post(`/api/admin/marketing/email-campaigns/${campaignId}/send`)
+      .set('x-test-role', 'marketing')
+      .expect(503)
+
+    process.env.PUBLIC_API_URL = 'https://staging-api.elvia.lat'
 
     // 1. Si ya fue enviada, lock optimista devuelve null -> 409
     mockSupabaseFrom
       .mockImplementationOnce(() => makeChain({ data: null, error: null }))
-      .mockImplementationOnce(() => makeChain({ data: { id: campaignId, status: 'sent' }, error: null }))
+      .mockImplementationOnce(() => makeChain({ data: { id: campaignId, status: 'sent', updated_at: new Date().toISOString() }, error: null }))
     await request(app)
       .post(`/api/admin/marketing/email-campaigns/${campaignId}/send`)
       .set('x-test-role', 'marketing')
       .expect(409)
 
-    // 2. Envío válido desde estado draft solo a leads con unsubscribed_at IS NULL
+    // 2 (M2): Envío válido paginando segmento de >100 leads (100 en página 1 + 20 en página 2 = 120) y recuperando campaña atascada en `sending` >10 min
+    const staleIso = new Date(Date.now() - 15 * 60 * 1000).toISOString()
+    const page1Leads = Array.from({ length: 100 }, (_, i) => ({
+      id: `lead-p1-${i}`,
+      company_name: 'Corporativo Pacífico',
+      contact_name: 'Elena Soto',
+      contact_email: `elena${i}@pacifico.com`,
+      unsubscribe_token: unsubToken,
+    }))
+    const page2Leads = Array.from({ length: 20 }, (_, i) => ({
+      id: `lead-p2-${i}`,
+      company_name: 'Grupo Sur',
+      contact_name: 'Diego Vega',
+      contact_email: `diego${i}@gruposur.com`,
+      unsubscribe_token: unsubToken,
+    }))
+
     const leadsOps = []
     mockSupabaseFrom
+      // Intento de lock inicial como draft -> null (porque quedó en sending hace 15 min)
+      .mockImplementationOnce(() => makeChain({ data: null, error: null }))
+      // Lectura de estado existente -> sending atascado
+      .mockImplementationOnce(() => makeChain({ data: { id: campaignId, status: 'sending', updated_at: staleIso }, error: null }))
+      // Recuperación atómica de sending atascado
       .mockImplementationOnce(() =>
-        makeChain(
-          {
-            data: {
-              id: campaignId,
-              name: 'Q4 CHRO Outbound',
-              subject: 'Acompañamiento ejecutivo para {{empresa}}',
-              preheader: 'Guía B2B',
-              body_markdown: 'Hola {{nombre}},\n\nTe compartimos nuestro benchmark para {{empresa}}.',
-              cta_label: 'Agendar conversación',
-              cta_url: 'https://elvia.lat/acceso-empresas',
-              locale: 'es',
-              audience_filter: { stages: ['new', 'contacted'] },
-              status: 'sending',
-            },
-            error: null,
-          }
-        )
+        makeChain({
+          data: {
+            id: campaignId,
+            name: 'Q4 CHRO Outbound',
+            subject: 'Acompañamiento ejecutivo para {{empresa}}',
+            preheader: 'Guía B2B',
+            body_markdown: 'Hola {{nombre}},\n\nTe compartimos nuestro benchmark para {{empresa}}.',
+            cta_label: 'Agendar conversación',
+            cta_url: 'https://elvia.lat/acceso-empresas',
+            locale: 'es',
+            audience_filter: { stages: ['new', 'contacted'] },
+            status: 'sending',
+          },
+          error: null,
+        })
       )
+      // Página 1 (0..99)
       .mockImplementationOnce((table) => {
         expect(table).toBe('marketing_b2b_leads')
-        return makeChain(
-          {
-            data: [
-              {
-                id: 'lead-1',
-                company_name: 'Corporativo Pacífico',
-                contact_name: 'Elena Soto',
-                contact_email: 'elena@pacifico.com',
-                unsubscribe_token: unsubToken,
-              },
-            ],
-            error: null,
-          },
-          leadsOps
-        )
+        return makeChain({ data: page1Leads, error: null }, leadsOps)
       })
+      // Página 2 (100..199)
+      .mockImplementationOnce((table) => {
+        expect(table).toBe('marketing_b2b_leads')
+        return makeChain({ data: page2Leads, error: null }, leadsOps)
+      })
+      // Cierre campaña
       .mockImplementationOnce(() =>
-        makeChain(
-          {
-            data: { id: campaignId, status: 'sent', sent_count: 1, failed_count: 0 },
-            error: null,
-          }
-        )
+        makeChain({
+          data: { id: campaignId, status: 'sent', sent_count: 120, failed_count: 0 },
+          error: null,
+        })
       )
 
     const sendRes = await request(app)
@@ -391,24 +421,75 @@ describe('Super Admin v2 Fase 5 — ELVIA Marketing & GTM Studio', () => {
       .set('x-test-role', 'marketing')
       .expect(200)
 
-    expect(sendRes.body.sentCount).toBe(1)
+    expect(sendRes.body.sentCount).toBe(120)
     expect(leadsOps).toContainEqual(['is', 'unsubscribed_at', null])
-    expect(resend.emails.send).toHaveBeenCalledTimes(1)
+    expect(resend.emails.send).toHaveBeenCalledTimes(120)
     const mailArgs = resend.emails.send.mock.calls[0][0]
     expect(mailArgs.from).toBe('ELVIA <hola@comunidad.elvia.lat>')
     expect(mailArgs.subject).toBe('Acompañamiento ejecutivo para Corporativo Pacífico')
     expect(mailArgs.html).toContain('Elena Soto')
     expect(mailArgs.html).toContain('Corporativo Pacífico')
-    expect(mailArgs.headers['List-Unsubscribe']).toContain(`/api/public/marketing/unsubscribe/${unsubToken}`)
+    expect(mailArgs.headers['List-Unsubscribe']).toBe(`<https://staging-api.elvia.lat/api/public/marketing/unsubscribe/${unsubToken}>`)
 
-    // 3. Baja en 1 clic (/api/public/marketing/unsubscribe/:token) actualiza unsubscribed_at sin exponer PII
-    const unsubOps = []
-    mockSupabaseFrom.mockImplementationOnce(() => makeChain({ data: null, error: null }, unsubOps))
-    const unsubRes = await request(app)
+    // 3 (M1): GET /api/public/marketing/unsubscribe/:token NO muta estado en BD (protege contra Safe Links / Proofpoint)
+    mockSupabaseFrom.mockClear()
+    const getUnsubRes = await request(app)
       .get(`/api/public/marketing/unsubscribe/${unsubToken}`)
       .expect(200)
-    expect(unsubRes.text).toContain('Baja confirmada')
-    expect(unsubRes.text).not.toContain('elena@pacifico.com')
+    expect(getUnsubRes.text).toContain('<form method="POST"')
+    expect(mockSupabaseFrom).not.toHaveBeenCalled()
+
+    // POST /api/public/marketing/unsubscribe/:token sí aplica unsubscribed_at sin exponer PII
+    const unsubOps = []
+    mockSupabaseFrom.mockImplementationOnce(() => makeChain({ data: null, error: null }, unsubOps))
+    const postUnsubRes = await request(app)
+      .post(`/api/public/marketing/unsubscribe/${unsubToken}`)
+      .set('Accept', 'text/html')
+      .expect(200)
+    expect(postUnsubRes.text).toContain('Baja confirmada')
+    expect(postUnsubRes.text).not.toContain('elena0@pacifico.com')
     expect(unsubOps).toContainEqual(['eq', 'unsubscribe_token', unsubToken])
+  })
+
+  test('L1 + L2 + L3: previene carrera TOCTOU si el lead se reasigna durante PATCH de KAM y rechaza http:// inseguro en cover_image_url / citations', async () => {
+    const kamUserId = '00000000-0000-4000-8000-000000000055'
+    const leadId = '22222222-2222-4222-8222-222222222229'
+
+    // L1: SELECT inicial ve el lead asignado al KAM, pero entre SELECT y UPDATE otro admin lo reasigna -> UPDATE con .eq('assigned_kam_id', kamUserId) devuelve null -> 403
+    const updateOps = []
+    mockSupabaseFrom
+      .mockImplementationOnce(() => makeChain({ data: { id: leadId, assigned_kam_id: kamUserId, stage: 'new' }, error: null }))
+      .mockImplementationOnce(() => makeChain({ data: null, error: null }, updateOps))
+
+    await request(app)
+      .patch(`/api/admin/marketing/leads/${leadId}`)
+      .set('x-test-role', 'kam')
+      .set('x-test-user-id', kamUserId)
+      .send({ stage: 'contacted' })
+      .expect(403)
+    expect(updateOps).toContainEqual(['eq', 'assigned_kam_id', kamUserId])
+
+    // L2 + L3: cover_image_url y citations[].url con http:// son rechazadas con 400
+    await request(app)
+      .post('/api/admin/marketing/content')
+      .set('x-test-role', 'marketing')
+      .send({
+        kind: 'infographic',
+        title_es: 'Infografía prueba HTTPS',
+        summary_es: 'Resumen válido para prueba de seguridad.',
+        cover_image_url: 'http://insecure.example.com/banner.png',
+      })
+      .expect(400)
+
+    await request(app)
+      .post('/api/admin/marketing/content')
+      .set('x-test-role', 'marketing')
+      .send({
+        kind: 'article',
+        title_es: 'Artículo prueba citas HTTPS',
+        summary_es: 'Resumen válido para prueba de citas.',
+        citations: [{ title: 'Cita insegura', url: 'http://insecure.example.com/study' }],
+      })
+      .expect(400)
   })
 })
