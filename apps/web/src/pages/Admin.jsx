@@ -237,7 +237,6 @@ function Dashboard({ adminUser, onLogout }) {
     activeCompanies: 0,
     openTickets: 0,
   })
-  const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [tabRefreshing, setTabRefreshing] = useState(false)
   const [refreshSeed, setRefreshSeed] = useState(0)
@@ -286,10 +285,11 @@ function Dashboard({ adminUser, onLogout }) {
         const json = await res.json().catch(() => null)
         if (json) {
           setSummary({
-            totalUsers: json.totalUsers || 0,
-            b2bParticipants: json.b2bParticipants || 0,
-            activeCompanies: json.activeCompanies || 0,
-            openTickets: json.openTickets || 0,
+            totalUsers: 0,
+            b2bParticipants: 0,
+            activeCompanies: 0,
+            openTickets: 0,
+            ...json,
           })
         }
       }
@@ -302,32 +302,9 @@ function Dashboard({ adminUser, onLogout }) {
     return ok
   }, [])
 
-  const fetchUsersOnDemand = useCallback(async () => {
-    try {
-      const { data: { session } } = await db.auth.getSession()
-      if (!session?.access_token) return false
-      const res = await fetch(`${API_URL}/api/admin/users?limit=100&offset=0`, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      })
-      if (!res.ok) return false
-      const json = await res.json().catch(() => null)
-      setUsers(json?.users || [])
-      return true
-    } catch {
-      return false
-    }
-  }, [])
-
   useEffect(() => {
     fetchOverviewSummary()
   }, [fetchOverviewSummary])
-
-  useEffect(() => {
-    if (tab === 'users') {
-      fetchUsersOnDemand()
-    }
-  }, [tab, fetchUsersOnDemand])
 
   const handleManualRefresh = async () => {
     if (tab === 'overview') {
@@ -335,9 +312,6 @@ function Dashboard({ adminUser, onLogout }) {
       if (ok) toast.success('Panel actualizado')
       else toast.error('No se pudo actualizar el panel')
       return
-    }
-    if (tab === 'users') {
-      await fetchUsersOnDemand()
     }
     setRefreshSeed(s => s + 1)
   }
@@ -376,9 +350,16 @@ function Dashboard({ adminUser, onLogout }) {
 
     switch (activeTab) {
       case 'overview':
-        return <OverviewTab {...commonProps} summary={summary} stats={overviewStats} users={users} />
+        return (
+          <OverviewTab
+            {...commonProps}
+            summary={summary}
+            stats={overviewStats}
+            onNavigateTab={handleTabChange}
+          />
+        )
       case 'users':
-        return <UsersTab {...commonProps} users={users} onRefresh={fetchUsersOnDemand} fmtDate={fmtDate} />
+        return <UsersTab {...commonProps} onRefreshingChange={setTabRefreshing} fmtDate={fmtDate} />
       case 'b2b':
         return <B2BTab {...commonProps} onRefreshingChange={setTabRefreshing} />
       case 'soporte-b2b':
@@ -400,7 +381,14 @@ function Dashboard({ adminUser, onLogout }) {
       case 'sistema':
         return <SystemTab {...commonProps} />
       default:
-        return <OverviewTab {...commonProps} summary={summary} stats={overviewStats} users={users} />
+        return (
+          <OverviewTab
+            {...commonProps}
+            summary={summary}
+            stats={overviewStats}
+            onNavigateTab={handleTabChange}
+          />
+        )
     }
   }
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { ArrowClockwise } from '@phosphor-icons/react'
+import { ArrowClockwise, CheckCircle, Circle } from '@phosphor-icons/react'
 import { toast } from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import ContractEditor from './ContractEditor'
@@ -264,6 +264,54 @@ export default function CompanyPanel({ company, db, base, onChange, onClose, ext
           </div>
         ))}
       </div>
+
+      {Array.isArray(company.onboarding?.steps) && company.onboarding.steps.length > 0 && (() => {
+        const steps = company.onboarding.steps
+        const total = company.onboarding.total ?? steps.length
+        const completed = company.onboarding.completed ?? steps.filter((s) => s.done).length
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0
+        return (
+          <section
+            aria-label="Checklist de Onboarding B2B"
+            className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-white">Checklist de Onboarding B2B</h3>
+                <p className="text-xs text-slate-400">Hitos de puesta en marcha de la cuenta corporativa.</p>
+              </div>
+              <span className="rounded-full border border-indigo-500/40 bg-indigo-500/10 px-3 py-1 text-xs font-bold text-indigo-300 tabular-nums">
+                {completed}/{total}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all"
+                style={{ width: `${Math.min(100, pct)}%` }}
+              />
+            </div>
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              {steps.map((step) => (
+                <li
+                  key={step.key || step.label}
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${
+                    step.done
+                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+                      : 'border-slate-800 bg-slate-950 text-slate-400'
+                  }`}
+                >
+                  {step.done ? (
+                    <CheckCircle size={16} weight="duotone" className="text-emerald-400 shrink-0" />
+                  ) : (
+                    <Circle size={16} className="text-slate-600 shrink-0" />
+                  )}
+                  <span className="font-medium leading-tight">{step.label}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })()}
 
       {/* Configuración de idioma del tenant */}
       <form

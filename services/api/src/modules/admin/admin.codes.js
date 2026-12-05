@@ -4,16 +4,59 @@
 //   PATCH /codes/:id/deactivate → `codes:manage` (super_admin, kam, marketing)
 
 const express = require('express')
+const crypto = require('node:crypto')
 const { z } = require('zod')
 const auth = require('../../middleware/auth')
 const requireStaffPermission = require('../../middleware/requireStaffPermission')
+const { hasStaffPermission } = require('../identity/staffPermissions')
 const { supabaseAdmin } = require('../../lib/supabase')
+const { resend, FROM_EMAIL } = require('../../platform/email/client')
+const { buildHrReferralRewardEmail } = require('../../platform/email/tenancy')
 const { recordAuditEvent } = require('./audit.service')
 
 const router = express.Router()
 
 const ALLOWED_PLANS = new Set(['semanal', 'mensual', 'trimestral'])
 const CODE_FORMAT_RE = /^[A-Z0-9_-]{2,32}$/
+
+const createReferralSchema = z.object({
+  code: z.preprocess(
+    (v) =>
+      typeof v === 'string' && v.trim() === ''
+        ? undefined
+        : typeof v === 'string'
+          ? v.trim().toUpperCase()
+          : v,
+    z.string().regex(/^[A-Z0-9_-]{3,32}$/).optional()
+  ),
+  referrer_company_id: z.string().uuid(),
+  referrer_contact_name: z.string().trim().min(2).max(120),
+  referrer_contact_email: z.preprocess(
+    (v) => (v === '' || v === undefined ? null : v),
+    z.string().trim().email().max(255).nullable().optional()
+  ),
+  bonus_seats: z.coerce.number().int().min(1).max(500).default(5),
+  referred_company_id: z.preprocess(
+    (v) => (v === '' || v === undefined ? null : v),
+    z.string().uuid().nullable().optional()
+  ),
+  notes: z.preprocess(
+    (v) => (v === '' || v === undefined ? null : v),
+    z.string().trim().max(400).nullable().optional()
+  ),
+})
+
+const patchReferralSchema = z.object({
+  referred_company_id: z.preprocess(
+    (v) => (v === '' ? null : v),
+    z.string().uuid().nullable().optional()
+  ),
+  status: z.enum(['active', 'pending_approval', 'revoked']).optional(),
+  notes: z.preprocess(
+    (v) => (v === '' ? null : v),
+    z.string().trim().max(400).nullable().optional()
+  ),
+})
 
 router.get('/codes', auth, requireStaffPermission('codes:view'), async (_req, res) => {
   res.set('Cache-Control', 'no-store')
@@ -152,5 +195,410 @@ router.patch('/codes/:id/deactivate', auth, requireStaffPermission('codes:manage
     return res.status(500).json({ error: 'No se pudo revocar el código promocional.' })
   }
 })
+
+// ── Programa de Referidos B2B ("HR Champions") ─────────────────────────────
+router.get('/referrals', auth, requireStaffPermission('codes:view'), async (req, res) => {
+  res.set('Cache-Control', 'no-store')
+  if (!supabaseAdmin) {
+    return res.status(503).json({ error: 'Servicio no disponible' })
+  }
+
+  try {
+    const canViewAllCompanies = hasStaffPermission(req.staffRole, 'companies:view_all')
+    const canViewAssignedCompanies = hasStaffPermission(req.staffRole, 'companies:view_assigned')
+    let assignedIds = null
+    let ownCreatedOnly = false
+
+    if (!canViewAllCompanies && canViewAssignedCompanies) {
+      const { data: contracts, error: cErr } = await supabaseAdmin
+        .from('company_contracts')
+        .select('company_id')
+        .eq('kam_id', req.user.id)
+        .range(0, 499)
+      if (cErr) throw cErr
+      assignedIds = (contracts || []).map((c) => c.company_id).filter(Boolean)
+      if (assignedIds.length === 0) {
+        return res.json({ referrals: [] })
+      }
+    } else if (!canViewAllCompanies) {
+      ownCreatedOnly = true
+    }
+
+    const isSuperAdmin = req.staffRole === 'super_admin'
+    const selectCols = isSuperAdmin
+      ? 'id,code,referrer_company_id,referrer_contact_name,referrer_contact_email,bonus_seats,referred_company_id,status,notes,rewarded_at,created_at,referrer:referrer_company_id(name,slug,default_locale),referred:referred_company_id(name,slug)'
+      : 'id,code,referrer_company_id,referrer_contact_name,bonus_seats,referred_company_id,status,notes,rewarded_at,created_at,referrer:referrer_company_id(name,slug,default_locale),referred:referred_company_id(name,slug)'
+
+    let q = supabaseAdmin
+      .from('company_referrals')
+      .select(selectCols)
+      .order('created_at', { ascending: false })
+
+    if (assignedIds) {
+      q = q.in('referrer_company_id', assignedIds)
+    } else if (ownCreatedOnly) {
+      q = q.eq('created_by', req.user.id)
+    }
+
+    const { data, error } = await q.range(0, 199)
+    if (error) throw error
+
+    const referrals = (data || []).map((row) => {
+      if (isSuperAdmin) return row
+      const { referrer_contact_email: _hidden, ...rest } = row
+      return rest
+    })
+
+    return res.json({ referrals })
+  } catch (err) {
+    console.error('[admin.codes] GET /referrals error:', err?.code || err?.name || 'Error')
+    return res.status(500).json({ error: 'No se pudieron consultar los referidos B2B.' })
+  }
+})
+
+router.post('/referrals', auth, requireStaffPermission('codes:manage'), async (req, res) => {
+  res.set('Cache-Control', 'no-store')
+  if (!supabaseAdmin) {
+    return res.status(503).json({ error: 'Servicio no disponible' })
+  }
+
+  const parsed = createReferralSchema.safeParse(req.body)
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Datos de referido inválidos.' })
+  }
+
+  const {
+    code: requestedCode,
+    referrer_company_id,
+    referrer_contact_name,
+    referrer_contact_email,
+    bonus_seats,
+    referred_company_id,
+    notes,
+  } = parsed.data
+
+  if (referred_company_id && referred_company_id === referrer_company_id) {
+    return res.status(400).json({ error: 'La empresa referida no puede ser la misma empresa referente.' })
+  }
+
+  try {
+    if (req.staffRole === 'kam') {
+      const { data: contract, error: cErr } = await supabaseAdmin
+        .from('company_contracts')
+        .select('company_id')
+        .eq('company_id', referrer_company_id)
+        .eq('kam_id', req.user.id)
+        .maybeSingle()
+      if (cErr) throw cErr
+      if (!contract) {
+        return res.status(403).json({
+          error: 'Solo puedes registrar referidos para empresas asignadas a tu cartera.',
+        })
+      }
+    }
+
+    let finalCode = requestedCode
+    if (!finalCode) {
+      let slugPart = 'HR'
+      const { data: comp } = await supabaseAdmin
+        .from('companies')
+        .select('slug')
+        .eq('id', referrer_company_id)
+        .maybeSingle()
+      if (comp?.slug) {
+        slugPart = String(comp.slug).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'HR'
+      }
+      const rand4 = crypto.randomBytes(2).toString('hex').toUpperCase()
+      finalCode = `REF-${slugPart}-${rand4}`
+    }
+
+    const initialStatus = referred_company_id ? 'pending_approval' : 'active'
+    const insertPayload = {
+      code: finalCode,
+      referrer_company_id,
+      referrer_contact_name,
+      referrer_contact_email: referrer_contact_email || null,
+      bonus_seats,
+      referred_company_id: referred_company_id || null,
+      status: initialStatus,
+      notes: notes || null,
+      created_by: req.user.id,
+    }
+
+    const { data: created, error } = await supabaseAdmin
+      .from('company_referrals')
+      .insert(insertPayload)
+      .select()
+      .single()
+
+    if (error) {
+      if (error.code === '23505') {
+        return res.status(409).json({ error: 'Este código de referido ya está en uso.' })
+      }
+      throw error
+    }
+
+    await recordAuditEvent(
+      {
+        category: 'marketing',
+        action: 'referral.created',
+        companyId: referrer_company_id,
+        targetType: 'company_referral',
+        targetId: created?.id || null,
+        metadata: {
+          code: finalCode,
+          bonus_seats,
+          referrer_contact_email: referrer_contact_email || null,
+        },
+        req,
+        statusCode: 201,
+      },
+      { db: supabaseAdmin }
+    )
+
+    return res.status(201).json({ ok: true, referral: created || insertPayload })
+  } catch (err) {
+    console.error('[admin.codes] POST /referrals error:', err?.code || err?.name || 'Error')
+    return res.status(500).json({ error: 'No se pudo crear el código de referido.' })
+  }
+})
+
+router.patch('/referrals/:id', auth, requireStaffPermission('codes:manage'), async (req, res) => {
+  res.set('Cache-Control', 'no-store')
+  if (!supabaseAdmin) {
+    return res.status(503).json({ error: 'Servicio no disponible' })
+  }
+
+  const targetId = String(req.params.id || '').trim()
+  if (!z.string().uuid().safeParse(targetId).success) {
+    return res.status(400).json({ error: 'Identificador de referido inválido.' })
+  }
+
+  const parsed = patchReferralSchema.safeParse(req.body)
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Datos de actualización inválidos.' })
+  }
+
+  try {
+    const { data: existing, error: fetchErr } = await supabaseAdmin
+      .from('company_referrals')
+      .select('*')
+      .eq('id', targetId)
+      .maybeSingle()
+
+    if (fetchErr) throw fetchErr
+    if (!existing) {
+      return res.status(404).json({ error: 'Referido no encontrado.' })
+    }
+    if (existing.status === 'rewarded') {
+      return res.status(409).json({ error: 'Este referido ya fue acreditado y no puede modificarse.' })
+    }
+
+    const canViewAllCompanies = hasStaffPermission(req.staffRole, 'companies:view_all')
+    const canViewAssignedCompanies = hasStaffPermission(req.staffRole, 'companies:view_assigned')
+
+    if (!canViewAllCompanies && canViewAssignedCompanies) {
+      const { data: contract, error: cErr } = await supabaseAdmin
+        .from('company_contracts')
+        .select('company_id')
+        .eq('company_id', existing.referrer_company_id)
+        .eq('kam_id', req.user.id)
+        .maybeSingle()
+      if (cErr) throw cErr
+      if (!contract) {
+        return res.status(403).json({
+          error: 'Solo puedes modificar referidos de empresas asignadas a tu cartera.',
+        })
+      }
+    } else if (!canViewAllCompanies) {
+      if (existing.created_by !== req.user.id) {
+        return res.status(403).json({
+          error: 'Solo puedes modificar códigos de referido creados por tu cuenta.',
+        })
+      }
+    }
+
+    const { referred_company_id, status, notes } = parsed.data
+    if (referred_company_id && referred_company_id === existing.referrer_company_id) {
+      return res.status(400).json({ error: 'La empresa referida no puede ser la misma empresa referente.' })
+    }
+
+    const updates = {}
+    if (referred_company_id !== undefined) updates.referred_company_id = referred_company_id
+    if (notes !== undefined) updates.notes = notes
+    if (status === 'revoked') {
+      updates.status = 'revoked'
+    } else if (referred_company_id) {
+      updates.status = 'pending_approval'
+    } else if (status) {
+      updates.status = status
+    }
+
+    const { data: updated, error: updErr } = await supabaseAdmin
+      .from('company_referrals')
+      .update(updates)
+      .eq('id', targetId)
+      .neq('status', 'rewarded')
+      .select()
+      .maybeSingle()
+
+    if (updErr) throw updErr
+    if (!updated) {
+      return res.status(409).json({ error: 'Este referido ya fue acreditado y no puede modificarse.' })
+    }
+
+    await recordAuditEvent(
+      {
+        category: 'marketing',
+        action: 'referral.updated',
+        companyId: existing.referrer_company_id,
+        targetType: 'company_referral',
+        targetId,
+        metadata: updates,
+        req,
+        statusCode: 200,
+      },
+      { db: supabaseAdmin }
+    )
+
+    return res.json({ ok: true, referral: updated })
+  } catch (err) {
+    console.error('[admin.codes] PATCH /referrals/:id error:', err?.code || err?.name || 'Error')
+    return res.status(500).json({ error: 'No se pudo actualizar el referido.' })
+  }
+})
+
+router.post(
+  '/referrals/:id/approve',
+  auth,
+  requireStaffPermission('companies:manage_all'),
+  async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    if (!supabaseAdmin) {
+      return res.status(503).json({ error: 'Servicio no disponible' })
+    }
+
+    const targetId = String(req.params.id || '').trim()
+    if (!z.string().uuid().safeParse(targetId).success) {
+      return res.status(400).json({ error: 'Identificador de referido inválido.' })
+    }
+
+    try {
+      const { data: rpcData, error: rpcError } = await supabaseAdmin.rpc(
+        'approve_company_referral',
+        {
+          p_referral_id: targetId,
+          p_actor_id: req.user.id,
+        }
+      )
+
+      if (rpcError) {
+        const msg = String(rpcError.message || '')
+        if (rpcError.code === 'P0002' || msg.includes('referral_not_found')) {
+          return res.status(404).json({ error: 'Referido no encontrado.' })
+        }
+        if (
+          rpcError.code === '23505' ||
+          msg.includes('referred_company_already_rewarded')
+        ) {
+          return res.status(409).json({
+            error: 'Esta empresa referida ya generó cupos de cortesía en otro referido acreditado.',
+          })
+        }
+        if (
+          rpcError.code === 'P0001' ||
+          msg.includes('referral_') ||
+          msg.includes('referrer_contract_missing')
+        ) {
+          if (msg.includes('referral_already_rewarded')) {
+            return res.status(409).json({ error: 'Este referido ya fue acreditado anteriormente.' })
+          }
+          if (msg.includes('referral_revoked')) {
+            return res.status(409).json({ error: 'No se puede acreditar un referido revocado.' })
+          }
+          if (msg.includes('referral_missing_target_company')) {
+            return res.status(409).json({
+              error: 'Debes vincular primero la empresa referida antes de acreditar cupos.',
+            })
+          }
+          if (msg.includes('referrer_contract_missing')) {
+            return res.status(409).json({
+              error: 'La empresa referente aún no tiene un contrato activo configurado.',
+            })
+          }
+          return res.status(409).json({
+            error: 'No se cumplen las condiciones para acreditar este referido.',
+          })
+        }
+        throw rpcError
+      }
+
+      const rewarded = Array.isArray(rpcData) ? rpcData[0] : rpcData
+      if (!rewarded) {
+        return res.status(404).json({ error: 'Referido no encontrado.' })
+      }
+
+      await recordAuditEvent(
+        {
+          category: 'license',
+          action: 'referral.rewarded',
+          severity: 'info',
+          companyId: rewarded.referrer_company_id,
+          targetType: 'company_referral',
+          targetId,
+          metadata: {
+            code: rewarded.code,
+            bonus_seats: rewarded.bonus_seats,
+            referred_company_id: rewarded.referred_company_id,
+          },
+          req,
+          statusCode: 200,
+        },
+        { db: supabaseAdmin }
+      )
+
+      let emailSent = false
+      if (rewarded.referrer_contact_email && resend) {
+        try {
+          const compIds = [rewarded.referrer_company_id, rewarded.referred_company_id].filter(Boolean)
+          const { data: compRows } = await supabaseAdmin
+            .from('companies')
+            .select('id,name,default_locale')
+            .in('id', compIds)
+          const compMap = new Map((compRows || []).map((c) => [c.id, c]))
+          const referrerComp = compMap.get(rewarded.referrer_company_id)
+          const referredComp = compMap.get(rewarded.referred_company_id)
+
+          const mail = buildHrReferralRewardEmail({
+            contactName: rewarded.referrer_contact_name,
+            referrerCompanyName: referrerComp?.name || 'Tu organización',
+            referredCompanyName: referredComp?.name || 'Nueva organización aliada',
+            bonusSeats: rewarded.bonus_seats,
+            locale: referrerComp?.default_locale || 'es',
+          })
+
+          const sendRes = await resend.emails.send({
+            from: FROM_EMAIL,
+            to: rewarded.referrer_contact_email,
+            reply_to: 'soporte@elvia.lat',
+            subject: mail.subject,
+            text: mail.text,
+            html: mail.html,
+          })
+          if (!sendRes?.error) {
+            emailSent = true
+          }
+        } catch (mailErr) {
+          console.warn('[admin.codes] Error enviando correo HR Champions:', mailErr?.name || 'Error')
+        }
+      }
+
+      return res.json({ ok: true, referral: rewarded, emailSent })
+    } catch (err) {
+      console.error('[admin.codes] POST /referrals/:id/approve error:', err?.code || err?.name || 'Error')
+      return res.status(500).json({ error: 'No se pudo acreditar el referido.' })
+    }
+  }
+)
 
 module.exports = router

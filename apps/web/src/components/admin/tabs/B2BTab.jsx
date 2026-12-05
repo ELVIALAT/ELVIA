@@ -660,10 +660,77 @@ const metrics = [
   ['expired', 'Vencidas'], ['reassigned', 'Reasignaciones'],
 ]
 
+const HEALTH_FILTERS = [
+  { id: 'all', label: 'Todas' },
+  { id: 'healthy', label: 'Saludable' },
+  { id: 'attention', label: 'Atención' },
+  { id: 'risk', label: 'Riesgo' },
+  { id: 'unconfigured', label: 'Sin contrato' },
+]
+
+function HealthBadge({ health }) {
+  const status = health?.status || 'unconfigured'
+  const score = health?.score ?? 0
+  if (status === 'healthy') {
+    return (
+      <span className="inline-flex items-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 whitespace-nowrap">
+        Salud {score}/100
+      </span>
+    )
+  }
+  if (status === 'attention') {
+    return (
+      <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-300 whitespace-nowrap">
+        Atención {score}/100
+      </span>
+    )
+  }
+  if (status === 'risk') {
+    return (
+      <span className="inline-flex items-center rounded-full border border-rose-500/40 bg-rose-500/10 px-2.5 py-0.5 text-xs font-semibold text-rose-300 whitespace-nowrap">
+        Riesgo {score}/100
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center rounded-full border border-slate-600 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300 whitespace-nowrap">
+      Sin contrato
+    </span>
+  )
+}
+
+function RenewalBadge({ company }) {
+  const status = company.renewalStatus
+  if (!company.contract_ends_on && (!status || status === 'no_date')) return null
+  if (status === 'expired') {
+    return (
+      <span className="mt-1 inline-flex items-center rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-300 whitespace-nowrap">
+        Contrato vencido
+      </span>
+    )
+  }
+  if (status === 'expiring_soon') {
+    return (
+      <span className="mt-1 inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-300 whitespace-nowrap">
+        Renueva en {company.daysUntilRenewal ?? 0}d
+      </span>
+    )
+  }
+  if (company.contract_ends_on) {
+    return (
+      <span className="mt-1 inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300 whitespace-nowrap">
+        Vence {company.contract_ends_on}
+      </span>
+    )
+  }
+  return null
+}
+
 const B2BTab = ({ db, API_URL, theme = 'dark', role = 'super_admin', refreshSignal = 0, onRefreshingChange }) => {
   const [viewMode, setViewMode] = useState('portfolio')
   const [selectedId, setSelectedId] = useState(null)
   const [metric, setMetric] = useState(null)
+  const [healthFilter, setHealthFilter] = useState('all')
   const [companies, setCompanies] = useState([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState('')
@@ -708,6 +775,7 @@ const B2BTab = ({ db, API_URL, theme = 'dark', role = 'super_admin', refreshSign
       const { data: { session } } = await db.auth.getSession()
       const res = await fetch(`${API_URL}/api/admin/companies/${company.id}`, {
         method: 'PATCH',
+        cache: 'no-store',
         headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ is_active: !company.is_active }),
       })
@@ -718,7 +786,10 @@ const B2BTab = ({ db, API_URL, theme = 'dark', role = 'super_admin', refreshSign
   }
   const activeAccounts = companies.filter(company => company.is_active && (company.has_contract || SECTOR_OPTIONS.some(option => option.value === company.sector)))
   const selected = companies.find(company => company.id === selectedId)
-  const visible = metric ? activeAccounts.filter(company => metric === 'accounts' || company[metric] > 0) : companies
+  const metricFiltered = metric ? activeAccounts.filter(company => metric === 'accounts' || company[metric] > 0) : companies
+  const visible = healthFilter === 'all'
+    ? metricFiltered
+    : metricFiltered.filter(company => (company.health?.status || 'unconfigured') === healthFilter)
   const toggleMetric = id => setMetric(current => current === id ? null : id)
   const cards = [['accounts', 'Cuentas activas'], ...metrics]
   if (activeView === 'portfolio' && loading && !companies.length) return <AdminSkeleton type="table" />
@@ -791,9 +862,26 @@ const B2BTab = ({ db, API_URL, theme = 'dark', role = 'super_admin', refreshSign
           </button>)}
         </div>
         {metric && <button className="rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 cursor-pointer" onClick={() => setMetric(null)}>Ver todas las empresas</button>}
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por salud del cliente">
+          {HEALTH_FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setHealthFilter(f.id)}
+              aria-pressed={healthFilter === f.id}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                healthFilter === f.id
+                  ? 'border-indigo-400 bg-indigo-600 text-white'
+                  : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
         <div className="overflow-x-auto rounded-2xl border border-slate-700 bg-slate-900 p-2 text-slate-100" aria-busy={loading}>
           <table className="w-full text-left text-sm">
-            <thead><tr>{['Empresa', 'Estado', 'Plan y vigencia', ...metrics.map(([, label]) => label), 'Alta', 'Gestión'].map(label =>
+            <thead><tr>{['Empresa', 'Salud', 'Estado', 'Plan y vigencia', ...metrics.map(([, label]) => label), 'Alta', 'Gestión'].map(label =>
               <th key={label} className="whitespace-nowrap px-3 py-3 text-xs font-medium text-slate-300">{label}</th>)}</tr></thead>
             <tbody>{visible.map(c => <tr key={c.id} className="border-t border-slate-700">
               <td className="px-3 py-4">
@@ -802,8 +890,21 @@ const B2BTab = ({ db, API_URL, theme = 'dark', role = 'super_admin', refreshSign
                 </button>
                 <span className="text-xs text-slate-400">{c.slug} · {SECTOR_OPTIONS.find(s => s.value === c.sector)?.label || c.sector}</span>
               </td>
+              <td className="px-3 py-4">
+                <HealthBadge health={c.health} />
+              </td>
               <td className="px-3">{c.is_active ? 'Operativa' : 'Suspendida'}</td>
-              <td className="px-3">{c.has_contract ? `${c.plan || 'Programa'} · ${c.license_days} días` : 'Sin contrato'}</td>
+              <td className="px-3 py-3">
+                <div className="flex flex-col items-start">
+                  <span>{c.has_contract ? `${c.plan || 'Programa'} · ${c.license_days} días` : 'Sin contrato'}</span>
+                  <RenewalBadge company={c} />
+                  {Number(c.bonus_seats || 0) > 0 && (
+                    <span className="mt-1 inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      +{c.bonus_seats} cortesía
+                    </span>
+                  )}
+                </div>
+              </td>
               {metrics.map(([id]) => <td key={id} className="px-3 tabular-nums">{c[id] ?? '—'}</td>)}
               <td className="px-3 whitespace-nowrap">{c.created_at && new Date(c.created_at).toLocaleDateString('es-MX')}</td>
               <td className="px-3 py-2">
