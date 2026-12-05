@@ -22,6 +22,8 @@ const NONPII_PROVIDER = process.env.AI_NONPII_PROVIDER || 'deepseek';
 
 const TASKS = {
   HR_ASSISTANT: 'hr.assistant',
+  SUPPORT_L1_TRIAGE: 'support.l1Triage',
+  SUPPORT_L2_COPILOT: 'support.l2Copilot',
   CV_OPTIMIZE: 'cv.optimize',
   CV_MATCH: 'cv.match',
   CV_CARTA: 'cv.carta',
@@ -47,6 +49,8 @@ const TASKS = {
 // piiLock=true → Claude-lock (privacidad). claudeModel = tier en Claude.
 const POLICY = {
   [TASKS.HR_ASSISTANT]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
+  [TASKS.SUPPORT_L1_TRIAGE]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
+  [TASKS.SUPPORT_L2_COPILOT]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
   // ── PREMIUM con PII (CV crudo) → Sonnet, Claude-lock ──────────────────────
   [TASKS.CV_OPTIMIZE]:          { claudeModel: 'sonnet', piiLock: true },
   [TASKS.CV_MATCH]:             { claudeModel: 'sonnet', piiLock: true },

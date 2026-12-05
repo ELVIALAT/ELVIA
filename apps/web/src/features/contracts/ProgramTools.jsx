@@ -235,25 +235,74 @@ export function PeriodicFeedbackPrompt({ token }) {
   )
 }
 
+const SUPPORT_CATEGORIES = [
+  'operational_doubt',
+  'technical_issue',
+  'data_roster_change',
+  'billing_contract',
+]
+
+const PRIORITY_BADGE_CLASS = {
+  urgent: 'border-rose-200 bg-rose-50 text-rose-800',
+  high: 'border-amber-200 bg-amber-50 text-amber-800',
+  normal: 'border-sky-200 bg-sky-50 text-sky-800',
+  low: 'border-slate-200 bg-slate-100 text-slate-700',
+}
+
 export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavigateSupport }) {
   const { t } = useTranslation('hrPortal')
+  const [category, setCategory] = useState('operational_doubt')
   const [subject, setSubject] = useState(initial)
+  const [description, setDescription] = useState('')
+  const [triageBusy, setTriageBusy] = useState(false)
+  const [triageResult, setTriageResult] = useState(null)
+  const [escalated, setEscalated] = useState(false)
   const [id, setId] = useState(() => crypto.randomUUID())
   const [status, setStatus] = useState('')
   const [createdTicket, setCreatedTicket] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  async function submit(e) {
-    e.preventDefault()
+  async function askAiTriage() {
+    if (scope !== 'hr' || subject.trim().length < 5 || triageBusy) return
+    setTriageBusy(true)
+    setStatus('')
+    try {
+      const payload = {
+        category,
+        subject: subject.trim(),
+        ...(description.trim() ? { description: description.trim() } : {}),
+      }
+      const res = await programRequest(token, 'hr/support/triage', payload)
+      setTriageResult(res)
+    } catch (err) {
+      setStatus(err.message)
+    } finally {
+      setTriageBusy(false)
+    }
+  }
+
+  async function createTicket() {
+    const trimmedSubject = subject.trim()
+    if (trimmedSubject.length < 5 || busy) return
     setBusy(true)
     setCreatedTicket(null)
     try {
-      const ticket = await programRequest(token, scope + '/tickets', { subject, id })
+      const payload = {
+        id,
+        subject: trimmedSubject,
+        category,
+        ...(description.trim() ? { description: description.trim() } : {}),
+        ...(triageResult ? { ai_triage_attempted: true } : {}),
+      }
+      const ticket = await programRequest(token, scope + '/tickets', payload)
       setCreatedTicket(ticket)
       const folio = ticket.id.slice(0, 8)
       setStatus(ticket.notified_at ? t('support.folioSent', { folio }) : t('support.folioPending', { folio }))
       if (ticket.notified_at) {
         setSubject('')
+        setDescription('')
+        setTriageResult(null)
+        setEscalated(false)
         setId(crypto.randomUUID())
       }
       onChange?.()
@@ -264,8 +313,50 @@ export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavi
     }
   }
 
+  async function submit(e) {
+    e.preventDefault()
+    await createTicket()
+  }
+
+  function handleResolvedWithAi() {
+    setCategory('operational_doubt')
+    setSubject('')
+    setDescription('')
+    setTriageResult(null)
+    setEscalated(false)
+    setCreatedTicket(null)
+    setId(crypto.randomUUID())
+    setStatus(t('support.resolvedToast'))
+  }
+
+  function handleEscalateToTeam() {
+    setEscalated(true)
+    createTicket()
+  }
+
+  const canAskAi = scope === 'hr' && subject.trim().length >= 5 && !triageBusy && !busy
+
   return (
     <form onSubmit={submit} className="space-y-3">
+      <label className="block text-sm font-medium text-slate-700">
+        {t('support.categoryLabel')}
+        <select
+          className={field + ' mt-1'}
+          value={category}
+          onChange={(e) => {
+            setCategory(e.target.value)
+            setTriageResult(null)
+            setEscalated(false)
+          }}
+        >
+          {SUPPORT_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+              {t(`support.categories.${cat}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+
       <label className="block text-sm font-medium text-slate-700">
         {t('support.label')}
         <textarea
@@ -282,7 +373,76 @@ export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavi
           }}
         />
       </label>
-      <button className={button} disabled={busy}>{t('support.submit')}</button>
+
+      <label className="block text-sm font-medium text-slate-700">
+        {t('support.descriptionLabel')}
+        <textarea
+          maxLength={4000}
+          rows={2}
+          className={field + ' mt-1'}
+          value={description}
+          placeholder={t('support.descriptionPlaceholder')}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </label>
+
+      {scope === 'hr' && category === 'operational_doubt' && !triageResult && !escalated && (
+        <p className="rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs text-teal-900">
+          {t('support.operationalHint')}
+        </p>
+      )}
+
+      {scope === 'hr' && triageResult && (
+        <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/70 p-4 text-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-semibold text-teal-950">{t('support.aiTriageTitle')}</h4>
+            {triageResult.recommendedPriority && (
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  PRIORITY_BADGE_CLASS[triageResult.recommendedPriority] || PRIORITY_BADGE_CLASS.normal
+                }`}
+              >
+                {t('support.priorityLabel')}: {t(`support.priorities.${triageResult.recommendedPriority}`, { defaultValue: triageResult.recommendedPriority })}
+              </span>
+            )}
+          </div>
+          {renderReplyContent(triageResult.answer)}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleResolvedWithAi}
+              className="rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800"
+            >
+              {t('support.resolvedWithAi')}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleEscalateToTeam}
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              {t('support.escalateToTeam')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {scope === 'hr' && (
+          <button
+            type="button"
+            onClick={askAiTriage}
+            disabled={!canAskAi}
+            className="rounded-lg border border-teal-700 bg-teal-50 px-4 py-2 text-sm font-medium text-teal-900 transition hover:bg-teal-100 disabled:opacity-50"
+          >
+            {triageBusy ? t('support.askingAi') : t('support.askAiFirst')}
+          </button>
+        )}
+        <button type="submit" className={button} disabled={busy || triageBusy}>
+          {t('support.submit')}
+        </button>
+      </div>
+
       {status && <p role="status" className="text-sm text-slate-700">{status}</p>}
       {createdTicket && onNavigateSupport && (
         <button
@@ -489,6 +649,129 @@ export function ProgramAssistant({ token, onOpenSupport }) {
   )
 }
 
+function HrTicketThread({ token, ticketId, dateLocale, onReplySent }) {
+  const { t } = useTranslation('hrPortal')
+  const [expanded, setExpanded] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [messages, setMessages] = useState(null)
+  const [threadError, setThreadError] = useState('')
+  const [replyBody, setReplyBody] = useState('')
+  const [sending, setSending] = useState(false)
+
+  async function toggleThread() {
+    const next = !expanded
+    setExpanded(next)
+    if (next && messages === null && !loading) {
+      setLoading(true)
+      setThreadError('')
+      try {
+        const res = await programRequest(token, 'hr/tickets/' + ticketId + '/messages')
+        const list = Array.isArray(res) ? res : (Array.isArray(res?.messages) ? res.messages : [])
+        setMessages(list)
+      } catch (err) {
+        setThreadError(err.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+  }
+
+  async function handleSendReply(e) {
+    e.preventDefault()
+    const trimmed = replyBody.trim()
+    if (!trimmed || sending) return
+    setSending(true)
+    setThreadError('')
+    try {
+      const res = await programRequest(token, 'hr/tickets/' + ticketId + '/messages', { body: trimmed })
+      const created = res?.message || res
+      if (created) {
+        setMessages((prev) => [...(prev || []), created])
+      }
+      setReplyBody('')
+      onReplySent?.()
+    } catch (err) {
+      setThreadError(err.message)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <div className="mt-3 border-t border-slate-100 pt-3">
+      <button
+        type="button"
+        onClick={toggleThread}
+        aria-expanded={expanded}
+        className="text-xs font-semibold text-teal-800 underline underline-offset-2 transition hover:text-teal-900"
+      >
+        {expanded ? t('support.hideThread') : t('support.viewThread')}
+      </button>
+
+      {expanded && (
+        <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+          {loading && <p className="text-xs text-slate-500">{t('support.threadLoading')}</p>}
+          {threadError && <p role="alert" className="text-xs text-red-700">{threadError}</p>}
+
+          {!loading && Array.isArray(messages) && messages.length === 0 && (
+            <p className="text-xs text-slate-600">{t('support.threadEmpty')}</p>
+          )}
+
+          {!loading && Array.isArray(messages) && messages.length > 0 && (
+            <div className="space-y-2.5">
+              {messages.map((msg, idx) => {
+                const isHr = msg.author_type === 'hr_requester'
+                const author = msg.author_label || (isHr ? t('support.authorHr') : t('support.authorElvia'))
+                return (
+                  <div
+                    key={msg.id || idx}
+                    className={`rounded-lg border px-3 py-2.5 text-sm ${
+                      isHr
+                        ? 'border-slate-200 bg-white text-slate-800'
+                        : 'border-teal-200 bg-teal-50/70 text-slate-900'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                      <span className="font-semibold text-slate-700">{author}</span>
+                      {msg.created_at && (
+                        <span>{new Date(msg.created_at).toLocaleString(dateLocale)}</span>
+                      )}
+                    </div>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm">{msg.body}</p>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          <form onSubmit={handleSendReply} className="space-y-2 pt-1">
+            <label className="block text-xs font-medium text-slate-700">
+              {t('support.replyLabel')}
+              <textarea
+                required
+                minLength={2}
+                maxLength={4000}
+                rows={2}
+                value={replyBody}
+                placeholder={t('support.replyPlaceholder')}
+                onChange={(e) => setReplyBody(e.target.value)}
+                className={field + ' mt-1'}
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={sending || !replyBody.trim()}
+              className={button + ' text-xs'}
+            >
+              {sending ? t('support.sendingReply') : t('support.sendReply')}
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Tickets({ token, scope, externalRevision = 0 }) {
   const { t } = useTranslation('hrPortal')
   const { locale } = useLocale()
@@ -512,22 +795,50 @@ function Tickets({ token, scope, externalRevision = 0 }) {
       <h2 className="text-xl font-bold">{t('support.title')}</h2>
       {scope === 'hr' && <SupportBox token={token} onChange={() => refresh((v) => v + 1)} />}
       <p role="status">{error || loadError || (!data ? t('support.loading') : !data.length ? t('support.empty') : '')}</p>
-      {data?.map((ticketItem) => (
-        <article key={ticketItem.id} className={card}>
-          <b>{t('support.ticketFolio', { folio: ticketItem.id.slice(0, 8) })}</b> · {t(`support.ticketStatus.${ticketItem.status}`, { defaultValue: ticketItem.status })}
-          <p className="mt-1">{ticketItem.subject}</p>
-          <p className="mt-1 text-sm text-slate-500">
-            {t('support.createdAt', { date: new Date(ticketItem.created_at).toLocaleString(dateLocale) })}
-            {ticketItem.attended_at ? t('support.attendedAt', { date: new Date(ticketItem.attended_at).toLocaleString(dateLocale) }) : ''}
-            {ticketItem.resolved_at ? t('support.resolvedAt', { date: new Date(ticketItem.resolved_at).toLocaleString(dateLocale) }) : ''}
-          </p>
-          {scope !== 'hr' && ticketItem.status !== 'resolved' && (
-            <button className={button + ' mt-3'} onClick={() => update(ticketItem.id, ticketItem.status === 'open' ? 'working' : 'resolved')}>
-              {ticketItem.status === 'open' ? t('support.attendAction') : t('support.resolveAction')}
-            </button>
-          )}
-        </article>
-      ))}
+      {data?.map((ticketItem) => {
+        const categoryKey = ticketItem.category || 'general'
+        const priorityKey = ticketItem.priority || 'normal'
+        return (
+          <article key={ticketItem.id} className={card}>
+            <div className="flex flex-wrap items-center gap-2">
+              <b>{t('support.ticketFolio', { folio: ticketItem.id.slice(0, 8) })}</b>
+              <span>· {t(`support.ticketStatus.${ticketItem.status}`, { defaultValue: ticketItem.status })}</span>
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                {t(`support.categories.${categoryKey}`, { defaultValue: categoryKey })}
+              </span>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  PRIORITY_BADGE_CLASS[priorityKey] || PRIORITY_BADGE_CLASS.normal
+                }`}
+              >
+                {t(`support.priorities.${priorityKey}`, { defaultValue: priorityKey })}
+              </span>
+            </div>
+            <p className="mt-2 font-medium text-slate-900">{ticketItem.subject}</p>
+            {ticketItem.description && (
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-600">{ticketItem.description}</p>
+            )}
+            <p className="mt-2 text-sm text-slate-500">
+              {t('support.createdAt', { date: new Date(ticketItem.created_at).toLocaleString(dateLocale) })}
+              {ticketItem.attended_at ? t('support.attendedAt', { date: new Date(ticketItem.attended_at).toLocaleString(dateLocale) }) : ''}
+              {ticketItem.resolved_at ? t('support.resolvedAt', { date: new Date(ticketItem.resolved_at).toLocaleString(dateLocale) }) : ''}
+            </p>
+            {scope === 'hr' && (
+              <HrTicketThread
+                token={token}
+                ticketId={ticketItem.id}
+                dateLocale={dateLocale}
+                onReplySent={() => refresh((v) => v + 1)}
+              />
+            )}
+            {scope !== 'hr' && ticketItem.status !== 'resolved' && (
+              <button className={button + ' mt-3'} onClick={() => update(ticketItem.id, ticketItem.status === 'open' ? 'working' : 'resolved')}>
+                {ticketItem.status === 'open' ? t('support.attendAction') : t('support.resolveAction')}
+              </button>
+            )}
+          </article>
+        )
+      })}
       {offset > 0 && <button onClick={() => setOffset(offset - 50)}>{t('common.previous')}</button>}{' '}
       {data?.length === 50 && <button onClick={() => setOffset(offset + 50)}>{t('common.next')}</button>}
     </section>

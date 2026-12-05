@@ -785,6 +785,165 @@ const buildSupportTicketEmail = ({ ticketId, companyName, subject: ticketBody, p
   }
 }
 
+const buildHrReferralRewardEmail = ({
+  contactName,
+  referrerCompanyName,
+  referredCompanyName,
+  bonusSeats,
+  locale = 'es',
+} = {}) => {
+  const loc = normalizeLocale(locale)
+  const isEn = loc === 'en'
+  const seats = Math.max(1, Number(bonusSeats) || 1)
+  const contactSafe = escapeHtml(String(contactName || '').trim())
+  const referrerPlain = String(referrerCompanyName || (isEn ? 'Your organization' : 'Tu organización'))
+    .replace(/[\r\n]+/g, ' ')
+    .trim()
+  const referredPlain = String(referredCompanyName || (isEn ? 'your referred organization' : 'tu organización referida'))
+    .replace(/[\r\n]+/g, ' ')
+    .trim()
+  const referrerSafe = escapeHtml(referrerPlain)
+  const referredSafe = escapeHtml(referredPlain)
+  const logo = escapeHtml(elviaLogoUrl())
+  const portalUrl = escapeHtml(`${frontendBase()}/acceso-empresas`)
+
+  const copy = isEn
+    ? {
+        subject: `ELVIA HR Champions · +${seats} complimentary seats credited to ${referrerPlain}`,
+        text: `Hello${contactName ? `, ${String(contactName).trim()}` : ''}!\n\nThank you for referring ${referredPlain} to ELVIA. We have credited +${seats} complimentary seats to ${referrerPlain}'s career transition program.\n\nAccess your corporate portal: ${frontendBase()}/acceso-empresas`,
+        badge: 'HR Champions · B2B Referral',
+        heading: `Thank you for your trust${contactSafe ? `, ${contactSafe}` : ''}!`,
+        intro: `Thanks to your referral of <strong>${referredSafe}</strong>, we have credited complimentary seats directly to <strong>${referrerSafe}</strong>'s active program on <strong>ELVIA</strong>.`,
+        creditBadge: `+${seats} complimentary seats credited`,
+        detail: 'These seats are already available in your contract total so your organization can support more people in their career transition at no extra cost.',
+        cta: 'Go to Corporate Portal',
+        footer: `© ${new Date().getFullYear()} ELVIA · Executive Career Transition and Outplacement`,
+      }
+    : {
+        subject: `ELVIA HR Champions · +${seats} cupos de cortesía acreditados para ${referrerPlain}`,
+        text: `¡Hola${contactName ? `, ${String(contactName).trim()}` : ''}!\n\nGracias por recomendar a ${referredPlain} en ELVIA. Hemos acreditado +${seats} cupos de cortesía al programa de transición laboral de ${referrerPlain}.\n\nIngresa a tu portal corporativo: ${frontendBase()}/acceso-empresas`,
+        badge: 'HR Champions · Referidos B2B',
+        heading: `¡Gracias por tu confianza${contactSafe ? `, ${contactSafe}` : ''}!`,
+        intro: `Gracias por recomendar a <strong>${referredSafe}</strong>, hemos acreditado nuevos beneficios directamente al programa de <strong>${referrerSafe}</strong> en <strong>ELVIA</strong>.`,
+        creditBadge: `+${seats} cupos de cortesía`,
+        detail: 'Estos cupos ya se sumaron al total disponible de tu contrato para que puedas acompañar a más colaboradores en su transición laboral sin costo adicional.',
+        cta: 'Ir al Portal de Empresas',
+        footer: `© ${new Date().getFullYear()} ELVIA · Acompañamiento Ejecutivo y Transición Laboral`,
+      }
+
+  return {
+    subject: copy.subject,
+    text: copy.text,
+    html: `<!DOCTYPE html><html lang="${loc}"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+        <tr><td style="background:${NAVY};padding:22px 32px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td valign="middle"><img src="${logo}" alt="ELVIA" height="34" style="display:block;height:34px;width:auto;" /></td>
+            <td align="right" valign="middle"><span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${CYAN};font-weight:700;">${copy.badge}</span></td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="height:4px;background:${EMERALD};line-height:4px;font-size:0;">&nbsp;</td></tr>
+        <tr><td style="padding:32px;line-height:1.65;font-size:15px;">
+          <h2 style="margin:0 0 12px;color:${NAVY};font-size:21px;">${copy.heading}</h2>
+          <p style="margin:0 0 20px;color:#334155;">${copy.intro}</p>
+          <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:18px 20px;text-align:center;margin:20px 0;">
+            <span style="font-size:20px;font-weight:800;color:${EMERALD};">${copy.creditBadge}</span>
+          </div>
+          <p style="margin:0 0 24px;font-size:14px;color:#475569;">${copy.detail}</p>
+          <div style="text-align:center;margin:26px 0;">
+            <a href="${portalUrl}" style="display:inline-block;background:${NAVY};color:#FFFFFF;padding:14px 32px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">${copy.cta}</a>
+          </div>
+          <hr style="border:none;border-top:1px solid #E2E8F0;margin:26px 0 14px;" />
+          <p style="margin:0;font-size:11px;color:#94A3B8;text-align:center;">${copy.footer}</p>
+        </td></tr>
+      </table>
+    </body></html>`,
+  }
+}
+
+const buildSupportReplyEmail = ({
+  ticketId,
+  companyName,
+  requesterName,
+  subject: ticketSubject,
+  replyBody,
+  status = 'working',
+  portalUrl,
+  locale = 'es',
+} = {}) => {
+  const loc = normalizeLocale(locale)
+  const isEn = loc === 'en'
+  const folioPlain = String(ticketId || '').replace(/[\r\n]+/g, '').slice(0, 8)
+  const folioSafe = escapeHtml(folioPlain)
+  const companyPlain = String(companyName || (isEn ? 'Corporate Program' : 'Programa Corporativo'))
+    .replace(/[\r\n]+/g, ' ')
+    .trim()
+  const companySafe = escapeHtml(companyPlain)
+  const requesterSafe = escapeHtml(String(requesterName || '').trim())
+  const subjectSafe = escapeHtml(String(ticketSubject || '').trim())
+  const replySafe = escapeHtml(String(replyBody || '').trim())
+  const urlPlain = portalUrl || `${frontendBase()}/acceso-empresas`
+  const urlSafe = escapeHtml(urlPlain)
+  const logo = escapeHtml(elviaLogoUrl())
+  const isResolved = status === 'resolved'
+
+  const copy = isEn
+    ? {
+        subject: `ELVIA Support · Update on ticket ${folioPlain} (${companyPlain})`,
+        text: `Hello${requesterName ? ` ${String(requesterName).trim()}` : ''},\n\nOur ELVIA support team has replied to your inquiry #${folioPlain} (${String(ticketSubject || '').trim()}):\n\n${String(replyBody || '').trim()}\n\nStatus: ${isResolved ? 'Resolved' : 'In progress'}\nView in your HR portal: ${urlPlain}`,
+        badge: isResolved ? `Ticket ${folioSafe} · Resolved` : `Ticket ${folioSafe} · New Reply`,
+        greeting: `Hello${requesterSafe ? `, ${requesterSafe}` : ''}`,
+        intro: `The <strong>ELVIA</strong> support team shared an update regarding the inquiry from <strong>${companySafe}</strong>:`,
+        originalLabel: 'Original inquiry:',
+        statusNote: isResolved
+          ? 'We have marked this inquiry as <strong>Resolved</strong>. If you need any additional help, simply reply from the Support section in your HR portal and the ticket will reopen automatically.'
+          : 'Your inquiry remains <strong>In progress</strong>. You can view the full conversation and send additional details directly from your HR portal.',
+        cta: 'Open HR Portal',
+        footer: `© ${new Date().getFullYear()} ELVIA · Executive Career Transition and Outplacement`,
+      }
+    : {
+        subject: `Soporte ELVIA · Respuesta al folio ${folioPlain} (${companyPlain})`,
+        text: `Hola${requesterName ? ` ${String(requesterName).trim()}` : ''},\n\nNuestro equipo de soporte ELVIA respondió a tu consulta #${folioPlain} (${String(ticketSubject || '').trim()}):\n\n${String(replyBody || '').trim()}\n\nEstado: ${isResolved ? 'Resuelta' : 'En atención'}\nConsulta el hilo en tu portal RR. HH.: ${urlPlain}`,
+        badge: isResolved ? `Folio ${folioSafe} · Resuelta` : `Folio ${folioSafe} · Nueva respuesta`,
+        greeting: `Hola${requesterSafe ? `, ${requesterSafe}` : ''}`,
+        intro: `El equipo de soporte de <strong>ELVIA</strong> compartió una respuesta sobre la solicitud del programa de <strong>${companySafe}</strong>:`,
+        originalLabel: 'Consulta original:',
+        statusNote: isResolved
+          ? 'Hemos marcado esta consulta como <strong>Resuelta</strong>. Si necesitas apoyo adicional sobre este tema, puedes responder desde la sección Soporte de tu portal de RR. HH. y el folio se reabrirá automáticamente.'
+          : 'Tu solicitud continúa <strong>En atención</strong>. Puedes revisar el historial y agregar comentarios desde tu portal corporativo de RR. HH.',
+        cta: 'Ir al Portal de RR. HH.',
+        footer: `© ${new Date().getFullYear()} ELVIA · Acompañamiento Ejecutivo y Transición Laboral`,
+      }
+
+  return {
+    subject: copy.subject,
+    text: copy.text,
+    html: `<!DOCTYPE html><html lang="${loc}"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+        <tr><td style="background:${NAVY};padding:22px 32px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td valign="middle"><img src="${logo}" alt="ELVIA" height="32" style="display:block;height:32px;width:auto;" /></td>
+            <td align="right" valign="middle"><span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${isResolved ? EMERALD : CYAN};font-weight:700;">${copy.badge}</span></td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="height:4px;background:${isResolved ? EMERALD : CYAN};line-height:4px;font-size:0;">&nbsp;</td></tr>
+        <tr><td style="padding:28px 32px;line-height:1.65;font-size:14px;">
+          <p style="margin:0 0 10px;font-weight:700;font-size:16px;color:${NAVY};">${copy.greeting}</p>
+          <p style="margin:0 0 16px;color:#334155;">${copy.intro}</p>
+          <div style="background:#F8FAFC;border-left:4px solid ${isResolved ? EMERALD : CYAN};padding:16px 18px;border-radius:8px;margin:16px 0;white-space:pre-wrap;color:#0F172A;font-size:14px;">${replySafe}</div>
+          ${subjectSafe ? `<p style="margin:0 0 16px;font-size:12px;color:#64748B;"><strong>${copy.originalLabel}</strong> ${subjectSafe}</p>` : ''}
+          <p style="margin:0 0 24px;font-size:13px;color:#475569;">${copy.statusNote}</p>
+          <div style="text-align:center;margin:24px 0;">
+            <a href="${urlSafe}" style="display:inline-block;background:${NAVY};color:#FFFFFF;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">${copy.cta}</a>
+          </div>
+          <hr style="border:none;border-top:1px solid #E2E8F0;margin:24px 0 14px;" />
+          <p style="margin:0;font-size:11px;color:#94A3B8;text-align:center;">${copy.footer}</p>
+        </td></tr>
+      </table>
+    </body></html>`,
+  }
+}
+
 module.exports = {
   sendInvitacionEmail,
   sendHRWelcomeEmail,
@@ -796,4 +955,6 @@ module.exports = {
   buildInternalStaffInviteEmail,
   buildManagedLicenseEmail,
   buildSupportTicketEmail,
+  buildSupportReplyEmail,
+  buildHrReferralRewardEmail,
 };

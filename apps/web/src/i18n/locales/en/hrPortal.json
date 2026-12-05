@@ -150,7 +150,41 @@
     "attendedAt": " · Attended {{date}}",
     "resolvedAt": " · Resolved {{date}}",
     "attendAction": "Attend",
-    "resolveAction": "Resolve"
+    "resolveAction": "Resolve",
+    "categoryLabel": "Request category",
+    "categories": {
+      "operational_doubt": "Program operational question",
+      "technical_issue": "Platform technical issue",
+      "data_roster_change": "Participant roster or data update",
+      "billing_contract": "Contract, seats, or billing",
+      "general": "General inquiry"
+    },
+    "priorityLabel": "Priority",
+    "priorities": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "descriptionLabel": "Additional details (optional)",
+    "descriptionPlaceholder": "Add helpful context (department, dates, or observed behavior) without sensitive personal data.",
+    "askAiFirst": "Get instant guidance from ELVIA",
+    "askingAi": "Analyzing your inquiry…",
+    "operationalHint": "Is this a question about portal usage, reports, or licenses? Get an instant answer from ELVIA before opening a ticket.",
+    "aiTriageTitle": "Instant guidance from ELVIA",
+    "resolvedWithAi": "Resolved, thank you!",
+    "resolvedToast": "Great! Glad we could answer your question right away.",
+    "escalateToTeam": "I still need to open a ticket with the ELVIA team",
+    "viewThread": "View conversation",
+    "hideThread": "Hide conversation",
+    "threadLoading": "Loading messages…",
+    "threadEmpty": "No follow-up messages on this inquiry yet. You will be notified by email when the ELVIA support team replies.",
+    "replyLabel": "Reply to the ELVIA support team",
+    "replyPlaceholder": "Write additional details or follow-up on this ticket…",
+    "sendReply": "Send reply",
+    "sendingReply": "Sending…",
+    "authorHr": "HR Team",
+    "authorElvia": "ELVIA Support Team"
   },
   "feedback": {
     "title": "Monthly program survey",
