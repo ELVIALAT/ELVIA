@@ -1,0 +1,377 @@
+{
+  "brand": {
+    "elvia": "ELVIA",
+    "linkedinPro": "LinkedIn® Pro"
+  },
+  "common": {
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "close": "Cerrar",
+    "save": "Guardar",
+    "send": "Enviar",
+    "signOut": "Cerrar sesión",
+    "dash": "—"
+  },
+  "sections": {
+    "resumen": "Resumen",
+    "licencias": "Licencias y activaciones",
+    "adopcion": "Uso y adopción",
+    "satisfaccion": "Satisfacción",
+    "empleabilidad": "Empleabilidad",
+    "soporte": "Soporte",
+    "informe": "Informe de implementación"
+  },
+  "modules": {
+    "autoconocimiento": "Autoconocimiento",
+    "cv": "CV Ejecutivo Harvard",
+    "linkedin": "LinkedIn® Pro"
+  },
+  "sidebar": {
+    "portalSubtitle": "Portal Corporativo de RR. HH.",
+    "activeProgram": "Programa activo · {{name}}",
+    "menuAria": "Menú del programa"
+  },
+  "header": {
+    "defaultOrg": "Programa Corporativo",
+    "title": "Seguimiento del programa",
+    "defaultAdminName": "Administrador HR",
+    "refresh": "Actualizar",
+    "refreshing": "Actualizando…",
+    "signOut": "Cerrar sesión"
+  },
+  "states": {
+    "loadingProgram": "Cargando el programa…",
+    "completeVerification": "Completar verificación",
+    "noContract": "Tu ejecutivo de cuenta de ELVIA está pendiente de configurar el contrato.",
+    "refreshSuccess": "Información actualizada",
+    "refreshError": "No se pudo actualizar toda la información"
+  },
+  "kpi": {
+    "contractedSeats": "Cupos contratados",
+    "contractualBaseline": "Base contractual",
+    "activeLicenses": "Licencias activas",
+    "pendingActivation": "Pendientes de activación",
+    "availableSeats": "Cupos disponibles",
+    "expiredLicenses": "Licencias vencidas",
+    "percentOfTotal": "{{pct}}% del total"
+  },
+  "charts": {
+    "distribution": {
+      "title": "Distribución de Licencias",
+      "subtitle": "Estado actual sobre los cupos contratados",
+      "ariaLabel": "Gráfico de distribución de licencias",
+      "centerDefault": "Activación",
+      "activated": "Activas",
+      "pending": "Pendientes",
+      "available": "Disponibles",
+      "expired": "Vencidas",
+      "termsNote": "{{activationDays}} días calendario para activar · {{licenseDays}} días de vigencia desde el alta"
+    },
+    "moduleProgress": {
+      "title": "Avance por Módulo de Transición",
+      "subtitle": "Progreso consolidado de participantes con módulos registrados ({{total}})",
+      "aiOperations": "{{count}} operaciones IA del mes",
+      "countOfTotal": "{{count}} de {{total}}",
+      "openDashboardCta": "Ver dashboard por áreas y descargar PDF"
+    }
+  },
+  "admins": {
+    "title": "Administradores del programa",
+    "subtitle": "Responsables autorizados por la organización para el seguimiento ejecutivo",
+    "defaultName": "Administrador HR",
+    "noEmail": "Sin correo registrado",
+    "suspended": "Suspendido",
+    "active": "Activo",
+    "empty": "No hay otros administradores registrados para este programa."
+  },
+  "licenses": {
+    "title": "Licencias y activaciones",
+    "subtitle": "Detalle de participantes invitados, estado de activación y progreso general por módulo.",
+    "loading": "Cargando licencias…",
+    "columns": {
+      "participant": "Participante",
+      "area": "Área / Depto.",
+      "code": "Código",
+      "status": "Estado",
+      "activatedAt": "Activación",
+      "expiresAt": "Vigencia",
+      "remaining": "Tiempo restante",
+      "modules": "Avance por módulo"
+    },
+    "status": {
+      "revoked": "Revocada",
+      "completed": "Concluida",
+      "active": "Activa",
+      "pending": "Pendiente"
+    },
+    "defaultParticipant": "Participante",
+    "daysRemaining_one": "{{count}} día",
+    "daysRemaining_other": "{{count}} días",
+    "noModuleRecord": "Sin registro",
+    "empty": "Aún no hay licencias asignadas.",
+    "paginationAria": "Páginas de licencias"
+  },
+  "assistant": {
+    "ariaLabel": "Asistente ELVIA",
+    "title": "ELVIA",
+    "subtitle": "Asesora del programa · En línea",
+    "closeAria": "Cerrar asistente",
+    "greeting": "Hola, soy ELVIA. Pregúntame sobre el avance de tus colaboradores, licencias disponibles o métricas por área.",
+    "suggestedQuestions": {
+      "adoption": "¿Cómo va la adopción por módulo?",
+      "availableLicenses": "¿Cuántas licencias disponibles tenemos?",
+      "topAreas": "¿Qué áreas tienen mayor avance?"
+    },
+    "thinking": "Consultando los indicadores…",
+    "inputAria": "Pregunta a ELVIA",
+    "inputPlaceholder": "Escribe tu pregunta sobre el programa...",
+    "send": "Enviar",
+    "openSupportCta": "¿Necesitas apoyo directo del equipo ELVIA? Abrir solicitud de soporte",
+    "ticketDialogAria": "Solicitud de soporte",
+    "ticketDialogTitle": "Solicitud de soporte directo"
+  },
+  "support": {
+    "title": "Soporte",
+    "label": "Consulta para ELVIA",
+    "placeholder": "Describe la consulta sin incluir datos de participantes.",
+    "submit": "Confirmar y avisar a ELVIA",
+    "folioSent": "Folio {{folio}} · Aviso enviado a ELVIA.",
+    "folioPending": "Folio {{folio}} · Registrado. Aviso por correo pendiente.",
+    "goToSupportPage": "Ir a la página de Soporte actualizada →",
+    "loading": "Cargando consultas…",
+    "empty": "Sin consultas en esta página.",
+    "ticketFolio": "Folio {{folio}}",
+    "ticketStatus": {
+      "open": "Abierta",
+      "working": "En atención",
+      "resolved": "Resuelta"
+    },
+    "createdAt": "Registro {{date}}",
+    "attendedAt": " · Atención {{date}}",
+    "resolvedAt": " · Resolución {{date}}",
+    "attendAction": "Atender",
+    "resolveAction": "Resolver"
+  },
+  "feedback": {
+    "title": "Encuesta mensual del programa",
+    "satisfactionQuestion": "¿Qué tan satisfecho estás con el acompañamiento de ELVIA?",
+    "chooseScore": "Elige una puntuación",
+    "scoreVeryLow": " · Muy insatisfecho",
+    "scoreVeryHigh": " · Muy satisfecho",
+    "outcomeLabel": "Situación laboral (opcional)",
+    "outcomeSkip": "Prefiero omitirla",
+    "outcomeSearching": "En búsqueda activa",
+    "outcomePlaced": "Me he recolocado",
+    "outcomeOther": "Otra situación",
+    "submit": "Guardar respuesta",
+    "savedStatus": "Respuesta del mes guardada.",
+    "promptAria": "Encuesta breve de satisfacción",
+    "promptEyebrow": "Tu opinión importa",
+    "promptTitle": "¿Cómo ha sido tu experiencia con ELVIA hasta ahora?",
+    "promptSubtitle": "Tu retroalimentación es confidencial y nos ayuda a fortalecer el programa.",
+    "promptCta": "Responder breve encuesta (30 s)",
+    "promptSnooze": "Recordarme en 14 días",
+    "promptThankYou": "¡Gracias por compartir tu experiencia! Tu valoración nos ayuda a mejorar el acompañamiento de ELVIA.",
+    "hrBannerTitle": "¿Cómo evalúas el acompañamiento de ELVIA este mes?",
+    "hrBannerSubtitle": "Tu valoración mensual es opcional y nos ayuda a mejorar el servicio.",
+    "hrBannerCta": "Calificar acompañamiento de ELVIA",
+    "hrBannerSnooze": "Ocultar por 14 días"
+  },
+  "report": {
+    "periodLabel": "Período",
+    "areaLabelSr": "Área o departamento",
+    "areaFilterAria": "Filtrar por Área / Departamento",
+    "allAreas": "Todas las áreas",
+    "downloadPdf": "Descargar reporte PDF",
+    "generatingPdf": "Generando PDF…",
+    "pdfFilenamePrefix": "Reporte-Seguimiento-ELVIA-",
+    "loadingMetrics": "Cargando indicadores…",
+    "headerEyebrow": "ELVIA · Reporte de Seguimiento",
+    "headerPeriod": "Período:",
+    "headerArea": "Área:",
+    "periodOperations": {
+      "title": "Operación del período",
+      "summary": "{{activated}} altas en el mes · {{tickets}} consultas registradas.",
+      "today": "Al día de hoy: {{activated}} licencias activas · {{pending}} no activas · {{available}} disponibles · {{expired}} vencidas."
+    },
+    "kpi": {
+      "activationRate": "Tasa de activación",
+      "invitationsRatio": "{{activated}} de {{total}} invitaciones",
+      "activeLicenses": "Licencias activas",
+      "availableCount": "{{count}} disponibles",
+      "participantsWithModules": "Participantes con módulos",
+      "withRecordedProgress": "Con avance registrado",
+      "aiOperations": "Operaciones de IA del mes",
+      "strategicGuidance": "Asistencia estratégica"
+    },
+    "moduleProgress": {
+      "title": "Avance por módulo",
+      "activeFilter": "Filtro activo: {{area}}",
+      "allActiveSummary": "Consolidado general de participantes activos",
+      "viewAllAreas": "Ver todas las áreas",
+      "ofActiveParticipants": "{{count}} de {{total}} participantes activos"
+    },
+    "areaComparison": {
+      "title": "Comparativo por Área / Departamento",
+      "hint": "Haz clic en una fila para filtrar",
+      "columns": {
+        "area": "Área / Depto.",
+        "invited": "Invitados",
+        "active": "Activos",
+        "selfDiscovery": "Autoconocimiento",
+        "cv": "CV",
+        "linkedin": "LinkedIn® Pro"
+      },
+      "empty": "Aún no hay áreas registradas para este período."
+    },
+    "satisfaction": {
+      "participantsTitle": "Participantes",
+      "hrTeamTitle": "Equipo RR. HH.",
+      "response_one": "{{count}} respuesta",
+      "response_other": "{{count}} respuestas",
+      "starsAria": "{{score}} de 5 estrellas",
+      "empty": "Aún no se registran respuestas en este período"
+    },
+    "employability": {
+      "title": "Empleabilidad reportada en la encuesta",
+      "summary": "{{searching}} en búsqueda activa · {{placed}} recolocaciones · Tasa de recolocación {{rate}}% sobre {{total}} respuestas del mes.",
+      "empty": "Sin respuestas sobre situación laboral en este período."
+    }
+  },
+  "kam": {
+    "tabs": {
+      "report": "Informe",
+      "support": "Soporte",
+      "notes": "Seguimiento interno"
+    },
+    "noteLabel": "Acuerdo o siguiente acción",
+    "dueDateLabel": "Fecha compromiso",
+    "noteSaved": "Acuerdo registrado."
+  },
+  "login": {
+    "iamMember": "Soy colaborador →",
+    "subtitle": "Gestiona el programa, la cohorte y revisa métricas agregadas anónimas de {{subject}}.",
+    "justActivated": "Tu cuenta HR quedó activada. Inicia sesión con tu correo y la contraseña que acabas de crear.",
+    "wrongRolePrefix": "Tu cuenta es de {{member}}, no del equipo del programa. Ve a ",
+    "wrongRoleLink": "tu panel",
+    "wrongRoleSuffix": ".",
+    "emailLabel": "Correo institucional",
+    "passwordLabel": "Contraseña",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "turnstilePending": "Verificación de seguridad pendiente de configuración en este entorno.",
+    "submitting": "Validando acceso...",
+    "submit": "Acceder al {{panelTitle}}",
+    "forgotQuestion": "¿Olvidaste tu contraseña?",
+    "forgotLink": "Recuperar",
+    "supportPrefix": "Si necesitas acceso para este programa, contacta a ",
+    "notFound": {
+      "title": "Panel HR no disponible",
+      "description": "No encontramos un programa activo con el identificador",
+      "goHome": "Ir al inicio"
+    },
+    "mfa": {
+      "chooseAlert": "Este programa protege el panel con verificación en dos pasos. Elige cómo prefieres verificarte.",
+      "emailOptionTitle": "Recibir un código por correo",
+      "emailOptionDesc": "Más simple: no necesitas instalar nada. Te enviamos un código de 6 dígitos.",
+      "appOptionTitle": "App autenticadora",
+      "appOptionDesc": "Google Authenticator, Microsoft Authenticator o Authy. Recomendado para mayor seguridad.",
+      "preparing": "Preparando...",
+      "enrollAlert": "Escanea el código QR con Google Authenticator, Microsoft Authenticator o Authy y escribe el código de 6 dígitos.",
+      "qrAlt": "Código QR para tu app autenticadora",
+      "manualKeyPrompt": "¿No puedes escanear? Ingresa esta clave manualmente en tu app:",
+      "copied": "Copiada",
+      "copy": "Copiar",
+      "manualKeyHint": "Elige «Introducir clave de configuración», tipo «Basado en tiempo».",
+      "code6DigitsLabel": "Código de 6 dígitos",
+      "verifying": "Verificando...",
+      "activateAuthenticator": "Activar autenticador",
+      "preferEmailCode": "Prefiero recibir un código por correo",
+      "verifyAlert": "Ingresa el código de tu app autenticadora para acceder al panel.",
+      "verificationCodeLabel": "Código de verificación",
+      "verifyCode": "Verificar código",
+      "noAppUseEmail": "¿Sin acceso a tu app? Recibir código por correo",
+      "emailSentAlert": "Enviamos un código de 6 dígitos a <strong>{{email}}</strong>. Vence en {{minutes}} minutos. Revisa también tu carpeta de spam.",
+      "yourEmailFallback": "tu correo",
+      "emailCodeLabel": "Código recibido por correo",
+      "verifyAndEnter": "Verificar y entrar",
+      "resendIn": "Reenviar código en {{seconds}}s",
+      "resend": "Reenviar código",
+      "anotherMethod": "Otro método"
+    },
+    "errors": {
+      "enrollFailed": "No fue posible preparar la app autenticadora. Intenta de nuevo o usa el código por correo.",
+      "emailSendFailed": "No pudimos enviar el código. Intenta de nuevo.",
+      "challengeFailed": "No fue posible iniciar la verificación. Intenta de nuevo.",
+      "wrongTenant": "Esta cuenta HR no pertenece al programa de {{tenant}}. Cierra sesión y usa la cuenta correcta.",
+      "invalidCredentials": "Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.",
+      "notConfirmed": "Tu cuenta aún no está confirmada. Revisa tu correo o contacta a soporte@elvia.lat.",
+      "rateLimit": "Demasiados intentos. Espera unos minutos antes de volver a intentarlo.",
+      "genericSignIn": "No fue posible iniciar sesión. Intenta de nuevo o escribe a soporte@elvia.lat.",
+      "unexpected": "Error inesperado. Intenta de nuevo.",
+      "totpEnrollInvalid": "Código incorrecto. Revisa que el reloj de tu teléfono esté en hora automática e intenta con el código vigente.",
+      "invalidOrExpiredCode": "Código incorrecto o expirado.",
+      "verifyFailed": "Error al verificar. Intenta de nuevo."
+    },
+    "institutional": {
+      "eyebrow": "Operación del programa",
+      "title": "Todo lo que necesitas para {{mission}}.",
+      "subtitle": "Una plataforma diseñada para {{persona}}: visibilidad agregada, control de acceso y reportes institucionales. Sin ver datos individuales sensibles.",
+      "securityTitle": "Seguridad y cumplimiento",
+      "securityDesc": "Aislamiento por organización (Postgres RLS) · Verificación en dos pasos · GDPR · LGPD · Registro de auditoría completo · Cifrado en tránsito y en reposo."
+    },
+    "sectors": {
+      "corporate": {
+        "adminAccessBadge": "Acceso restringido a HR",
+        "adminPanelTitle": "Panel HR",
+        "member": "colaborador",
+        "programSubject": "tu equipo en transición",
+        "programMission": "acompañar la transición de tu equipo",
+        "adminPersona": "HR Directors de empresas grandes",
+        "contactEmailHint": "hr@empresa.com",
+        "bullet1Title": "Gestión de cohortes",
+        "bullet1Desc": "Carga listas por CSV, agrupa por área o promoción, controla quién accede.",
+        "bullet2Title": "Métricas anónimas",
+        "bullet2Desc": "Adopción, engagement, funnel del programa. Nunca contenido individual.",
+        "bullet3Title": "Confidencialidad total",
+        "bullet3Desc": "Tu equipo confía: nunca ves su CV, conversaciones ni postulaciones.",
+        "bullet4Title": "Reportes ejecutivos",
+        "bullet4Desc": "Exporta PDFs y CSVs listos para presentar al comité de Personas."
+      },
+      "university": {
+        "adminAccessBadge": "Acceso restringido al equipo del programa",
+        "adminPanelTitle": "Panel de Empleabilidad",
+        "member": "estudiante",
+        "programSubject": "tus estudiantes en búsqueda",
+        "programMission": "acompañar la inserción laboral de tus estudiantes",
+        "adminPersona": "coordinadores académicos y de empleabilidad",
+        "contactEmailHint": "empleabilidad@universidad.edu",
+        "bullet1Title": "Gestión de cohortes",
+        "bullet1Desc": "Carga listas por CSV, agrupa por carrera o semestre, controla quién accede.",
+        "bullet2Title": "Métricas anónimas",
+        "bullet2Desc": "Adopción, engagement, embudo de inserción. Nunca contenido individual.",
+        "bullet3Title": "Confidencialidad total",
+        "bullet3Desc": "Tus estudiantes confían: nunca ves su CV, conversaciones ni postulaciones.",
+        "bullet4Title": "Reportes institucionales",
+        "bullet4Desc": "Exporta PDFs y CSVs listos para presentar al comité académico."
+      },
+      "government": {
+        "adminAccessBadge": "Acceso restringido al equipo coordinador",
+        "adminPanelTitle": "Panel del Programa",
+        "member": "participante",
+        "programSubject": "los participantes del programa",
+        "programMission": "acompañar la inserción laboral de los participantes",
+        "adminPersona": "coordinadores de programa",
+        "contactEmailHint": "coordinacion@programa.gob",
+        "bullet1Title": "Gestión de cohortes",
+        "bullet1Desc": "Carga listas por CSV, agrupa por programa o territorio, controla quién accede.",
+        "bullet2Title": "Métricas anónimas",
+        "bullet2Desc": "Adopción, engagement, embudo de inserción. Nunca contenido individual.",
+        "bullet3Title": "Confidencialidad total",
+        "bullet3Desc": "Los participantes confían: nunca ves su CV ni conversaciones.",
+        "bullet4Title": "Reportes institucionales",
+        "bullet4Desc": "Exporta PDFs y CSVs listos para informes oficiales."
+      }
+    }
+  }
+}

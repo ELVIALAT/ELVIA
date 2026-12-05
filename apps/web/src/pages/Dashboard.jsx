@@ -1,6 +1,7 @@
 // Dashboard — Centro de Control Ejecutivo B2B & Bienestar Emocional (ELVIA)
 import { useEffect, useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { dashboardApi } from '../features/dashboard/api'
@@ -21,25 +22,26 @@ import { useTenant } from '../context/TenantContext'
 
 // ─── Constantes de Bienestar ──────────────────────────────────────────────────
 const EMOCIONES = {
-  confiado:   { label: 'Confiado',    bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-600', Icon: Smiley },
-  motivado:   { label: 'Motivado',    bg: 'bg-blue-50 border-blue-200',       text: 'text-blue-600',    Icon: Smiley },
-  tranquilo:  { label: 'Tranquilo',   bg: 'bg-teal-50 border-teal-200',       text: 'text-teal-600',    Icon: SmileyBlank },
-  cansado:    { label: 'Cansado',     bg: 'bg-slate-50 border-slate-200',     text: 'text-slate-600',   Icon: SmileyMeh },
-  ansioso:    { label: 'Ansioso',     bg: 'bg-amber-50 border-amber-200',     text: 'text-amber-600',   Icon: SmileyNervous },
-  frustrado:  { label: 'Frustrado',   bg: 'bg-orange-50 border-orange-200',   text: 'text-orange-600',  Icon: SmileyAngry },
-  triste:     { label: 'Triste',      bg: 'bg-rose-50 border-rose-200',       text: 'text-rose-600',    Icon: SmileySad },
+  confiado:   { labelKey: 'wellbeing.emotions.confiado',   bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-600', Icon: Smiley },
+  motivado:   { labelKey: 'wellbeing.emotions.motivado',   bg: 'bg-blue-50 border-blue-200',       text: 'text-blue-600',    Icon: Smiley },
+  tranquilo:  { labelKey: 'wellbeing.emotions.tranquilo',  bg: 'bg-teal-50 border-teal-200',       text: 'text-teal-600',    Icon: SmileyBlank },
+  cansado:    { labelKey: 'wellbeing.emotions.cansado',    bg: 'bg-slate-50 border-slate-200',     text: 'text-slate-600',   Icon: SmileyMeh },
+  ansioso:    { labelKey: 'wellbeing.emotions.ansioso',    bg: 'bg-amber-50 border-amber-200',     text: 'text-amber-600',   Icon: SmileyNervous },
+  frustrado:  { labelKey: 'wellbeing.emotions.frustrado',  bg: 'bg-orange-50 border-orange-200',   text: 'text-orange-600',  Icon: SmileyAngry },
+  triste:     { labelKey: 'wellbeing.emotions.triste',     bg: 'bg-rose-50 border-rose-200',       text: 'text-rose-600',    Icon: SmileySad },
 }
 
 const RADAR_EJES = [
-  { id: 'energia',     label: 'Energía',     color: 'text-amber-600',  bar: 'bg-amber-500'  },
-  { id: 'confianza',   label: 'Confianza',   color: 'text-emerald-600',bar: 'bg-emerald-500'},
-  { id: 'enfoque',     label: 'Enfoque',     color: 'text-blue-600',   bar: 'bg-blue-500'   },
-  { id: 'ansiedad',    label: 'Ansiedad',    color: 'text-orange-600', bar: 'bg-orange-500' },
-  { id: 'resiliencia', label: 'Resiliencia', color: 'text-violet-600', bar: 'bg-violet-500' },
+  { id: 'energia',     labelKey: 'wellbeing.radarAxes.energia',     color: 'text-amber-600',  bar: 'bg-amber-500'  },
+  { id: 'confianza',   labelKey: 'wellbeing.radarAxes.confianza',   color: 'text-emerald-600',bar: 'bg-emerald-500'},
+  { id: 'enfoque',     labelKey: 'wellbeing.radarAxes.enfoque',     color: 'text-blue-600',   bar: 'bg-blue-500'   },
+  { id: 'ansiedad',    labelKey: 'wellbeing.radarAxes.ansiedad',    color: 'text-orange-600', bar: 'bg-orange-500' },
+  { id: 'resiliencia', labelKey: 'wellbeing.radarAxes.resiliencia', color: 'text-violet-600', bar: 'bg-violet-500' },
 ]
 
 // ─── Componente Métrica de Actividad ──────────────────────────────────────────
 function MetricCard({ icon: Icon, iconBg, label, value, sub, to, isEmpty, ctaLabel, trend }) {
+  const { t } = useTranslation('dashboard')
   const content = (
     <div className="bg-white border border-slate-100/80 rounded-2xl p-5 flex flex-col justify-between h-full transition-all duration-300 hover:shadow-[0_12px_30px_rgba(0,0,0,0.03)] hover:-translate-y-0.5 group">
       <div className="flex justify-between items-center mb-2">
@@ -60,7 +62,7 @@ function MetricCard({ icon: Icon, iconBg, label, value, sub, to, isEmpty, ctaLab
       {to && (
         <div className="mt-3 pt-2 border-t border-slate-50 flex items-center justify-between">
           <span className="text-[10px] font-bold text-slate-500 group-hover:text-indigo-600 transition-colors">
-            {isEmpty && ctaLabel ? ctaLabel : 'Abrir'}
+            {isEmpty && ctaLabel ? ctaLabel : t('activity.open')}
           </span>
           <ArrowRight size={12} weight="bold" className="text-slate-400 group-hover:translate-x-0.5 group-hover:text-indigo-600 transition-all" />
         </div>
@@ -71,6 +73,7 @@ function MetricCard({ icon: Icon, iconBg, label, value, sub, to, isEmpty, ctaLab
 }
 
 export default function Dashboard() {
+  const { t, i18n } = useTranslation('dashboard')
   const { user, session } = useAuth()
   const { perfil, jpData, refreshUsage } = useProfile()
   const { tenant, isB2B } = useTenant()
@@ -95,17 +98,17 @@ export default function Dashboard() {
 
   const nombre = perfil?.nombre1
     ? `${perfil.nombre1}${perfil.apellido1 ? ' ' + perfil.apellido1 : ''}`
-    : user?.email?.split('@')[0] || 'Ejecutivo'
+    : user?.email?.split('@')[0] || t('header.defaultName')
 
   const iniciales = perfil?.nombre1 
     ? `${perfil.nombre1.substring(0, 1)}${perfil.apellido1 ? perfil.apellido1.substring(0, 1) : ''}`.toUpperCase()
-    : 'EJ'
+    : t('header.defaultInitials')
 
   const saludo = (() => {
     const h = new Date().getHours()
-    if (h < 12) return 'Buenos días'
-    if (h < 19) return 'Buenas tardes'
-    return 'Buenas noches'
+    if (h < 12) return t('header.greetingMorning')
+    if (h < 19) return t('header.greetingAfternoon')
+    return t('header.greetingEvening')
   })()
 
   // Calcular ID de la semana actual
@@ -169,10 +172,10 @@ export default function Dashboard() {
         matchTendencia = {
           dir:   diff > 0 ? 'up' : 'flat',
           delta: diff !== 0 ? `${diff > 0 ? '+' : ''}${diff}%` : null,
-          prev:  `vs ${avgPasada}% sem. anterior`,
+          prev:  t('performance.vsLastWeek', { pct: avgPasada }),
         }
       } else if (avgEsta !== null) {
-        matchTendencia = { dir: 'up', delta: `+${avgEsta}%`, prev: 'Primeros análisis' }
+        matchTendencia = { dir: 'up', delta: `+${avgEsta}%`, prev: t('performance.firstAnalyses') }
       }
 
       // Pipeline
@@ -215,12 +218,12 @@ export default function Dashboard() {
   const porPilar = calcularPorPilar(jp, perfil)
 
   const pilares = [
-    { label: 'Mi Perfil',           pct: porPilar.perfil,           completed: porPilar.perfil >= 100 },
-    { label: 'Competencias',         pct: porPilar.autoconocimiento, completed: porPilar.autoconocimiento >= 100 },
-    { label: 'Mi oferta de valor',   pct: porPilar.oferta,           completed: porPilar.oferta >= 100 },
-    { label: 'Horario semanal',      pct: porPilar.semana,           completed: porPilar.semana >= 100 },
-    { label: 'Gastos',               pct: porPilar.recursos,         completed: porPilar.recursos >= 100 },
-    { label: 'Optimizador de CV',    pct: porPilar.documentos,       completed: porPilar.documentos >= 100 },
+    { label: t('selfDiscovery.pillars.profile'),     pct: porPilar.perfil,           completed: porPilar.perfil >= 100 },
+    { label: t('selfDiscovery.pillars.skills'),      pct: porPilar.autoconocimiento, completed: porPilar.autoconocimiento >= 100 },
+    { label: t('selfDiscovery.pillars.valueProp'),   pct: porPilar.oferta,           completed: porPilar.oferta >= 100 },
+    { label: t('selfDiscovery.pillars.schedule'),    pct: porPilar.semana,           completed: porPilar.semana >= 100 },
+    { label: t('selfDiscovery.pillars.expenses'),    pct: porPilar.recursos,         completed: porPilar.recursos >= 100 },
+    { label: t('selfDiscovery.pillars.cvOptimizer'), pct: porPilar.documentos,       completed: porPilar.documentos >= 100 },
   ]
 
   // Notificaciones dinámicas basadas en progreso del usuario
@@ -228,8 +231,8 @@ export default function Dashboard() {
   if (proyectoPct !== null && proyectoPct < 100) {
     notificaciones.push({
       id: 'proyecto',
-      title: 'Autoconocimiento incompleto',
-      desc: 'Completa tus pilares estratégicos para habilitar todas las descargas.',
+      title: t('notifications.incompleteTitle'),
+      desc: t('notifications.incompleteDesc'),
       to: '/proyecto-laboral',
       type: 'warning'
     })
@@ -237,8 +240,8 @@ export default function Dashboard() {
   if (metricas.cvsOptimizados === 0) {
     notificaciones.push({
       id: 'cv_opt',
-      title: 'Crea tu CV Inicial',
-      desc: 'Construye tu CV con el estándar premium Harvard, guiado paso a paso por ELVIA.',
+      title: t('notifications.createCvTitle'),
+      desc: t('notifications.createCvDesc'),
       to: '/cv-desde-cero',
       type: 'info'
     })
@@ -246,19 +249,20 @@ export default function Dashboard() {
   if (isB2B) {
     notificaciones.push({
       id: 'notif_welcome',
-      title: 'Ecosistema corporativo',
-      desc: `Tu cuenta de ${tenant.name} está validada con acceso ejecutivo.`,
+      title: t('notifications.b2bTitle'),
+      desc: t('notifications.b2bDesc', { company: tenant.name }),
       to: '/perfil',
       type: 'success'
     })
   }
 
   // Calcular check-ins reales de las últimas 2 semanas (14 días)
+  const dateLocale = i18n.language === 'en' ? 'en-US' : 'es'
   const ultimos14Dias = Array.from({ length: 14 }, (_, i) => {
     const d = new Date()
     d.setDate(d.getDate() - i)
     const key = d.toISOString().slice(0, 10)
-    const label = i === 0 ? 'Hoy' : d.toLocaleDateString('es', { day: 'numeric', month: 'short' })
+    const label = i === 0 ? t('wellbeing.today') : d.toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })
     return { key, label, data: bienestar.checkins?.[key] || null }
   }).reverse()
 
@@ -301,7 +305,10 @@ export default function Dashboard() {
               <span className="no-print inline-block align-middle ml-2"><HelpBadge id="dashboard.main" /></span>
             </h1>
             <p className="text-[11px] text-slate-400 font-bold tracking-wide uppercase mt-1 flex items-center gap-1.5">
-              <ShieldCheck size={14} className="text-emerald-500" weight="fill" /> Ecosistema de Carrera · {isB2B ? `${tenant.name} Corporativo` : 'ELVIA Pro'}
+              <ShieldCheck size={14} className="text-emerald-500" weight="fill" />{' '}
+              {t('header.ecosystemPrefix', {
+                plan: isB2B ? t('header.corporatePlan', { name: tenant.name }) : t('header.proPlan'),
+              })}
             </p>
           </div>
         </div>
@@ -329,8 +336,8 @@ export default function Dashboard() {
             {showNotifications && (
               <div className="absolute right-0 mt-3 w-80 bg-white/98 backdrop-blur-md border border-slate-100 rounded-2xl shadow-xl shadow-slate-200/50 p-4 z-30 animate-in fade-in slide-in-from-top-4 duration-200">
                 <div className="flex justify-between items-center pb-2.5 border-b border-slate-100 mb-2.5">
-                  <h4 className="text-[10px] font-black text-slate-800 uppercase tracking-widest">Sugerencias Ejecutivas</h4>
-                  <span className="text-[8px] font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full uppercase">Foco</span>
+                  <h4 className="text-[10px] font-black text-slate-800 uppercase tracking-widest">{t('header.notificationsTitle')}</h4>
+                  <span className="text-[8px] font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full uppercase">{t('header.notificationsBadge')}</span>
                 </div>
                 <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                   {notificaciones.map((n, i) => (
@@ -366,20 +373,20 @@ export default function Dashboard() {
         <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
           <div>
             <p className="text-[10px] font-black uppercase text-indigo-600 tracking-[0.25em] flex items-center gap-1.5">
-              <Target size={14} weight="fill" /> Estatus Estratégico
+              <Target size={14} weight="fill" /> {t('selfDiscovery.eyebrow')}
             </p>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight mt-1">Status Autoconocimiento</h2>
-            <p className="text-xs text-slate-400 mt-1 font-medium">Este módulo consolida la claridad de tus metas y tu oferta de valor única en el mercado.</p>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight mt-1">{t('selfDiscovery.title')}</h2>
+            <p className="text-xs text-slate-400 mt-1 font-medium">{t('selfDiscovery.subtitle')}</p>
           </div>
           <Link to="/proyecto-laboral" className="self-start sm:self-center shrink-0 flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-5 py-3 rounded-2xl transition-all active:scale-95 shadow-sm">
-            {proyectoPct === 0 ? 'Iniciar' : 'Modificar Pilares'} <ArrowRight size={12} weight="bold" />
+            {proyectoPct === 0 ? t('selfDiscovery.ctaStart') : t('selfDiscovery.ctaEdit')} <ArrowRight size={12} weight="bold" />
           </Link>
         </div>
 
         {/* Barra de progreso estilo cristal templado */}
         <div className="mt-6 bg-slate-50 border border-slate-100/50 p-5 rounded-2xl relative">
           <div className="flex justify-between items-center mb-2.5">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Grado de Autoconocimiento</span>
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t('selfDiscovery.progressLabel')}</span>
             <span className="text-sm font-black text-indigo-600">{val(proyectoPct, '%')}</span>
           </div>
           <div className="w-full bg-slate-200/80 rounded-full h-3 overflow-hidden relative">
@@ -389,10 +396,10 @@ export default function Dashboard() {
             />
           </div>
           <p className="text-[10px] text-slate-400 font-semibold mt-2.5 italic leading-relaxed">
-            {proyectoPct === 100 ? '🎉 Autoconocimiento completado — Has estructurado tu oferta de valor y estás listo para postular con estrategia ejecutiva.' :
-             proyectoPct >= 70  ? 'Excelente avance de autoconocimiento. Revisa tus pilares para habilitar tu infografía.' :
-             proyectoPct >= 40  ? 'Buen progreso. Define tus bloques de horario y habilidades para avanzar.' :
-             'Define tus habilidades y aspiraciones para estructurar tu perfil estratégico.'}
+            {proyectoPct === 100 ? t('selfDiscovery.progressComplete') :
+             proyectoPct >= 70  ? t('selfDiscovery.progressHigh') :
+             proyectoPct >= 40  ? t('selfDiscovery.progressMid') :
+             t('selfDiscovery.progressLow')}
           </p>
         </div>
 
@@ -427,10 +434,10 @@ export default function Dashboard() {
           <section className="bg-white border border-slate-100 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.01)] flex flex-col justify-between min-h-[300px]">
             <div>
               <p className="text-[10px] font-black uppercase text-indigo-600 tracking-[0.25em] flex items-center gap-1.5">
-                <ChartLineUp size={14} weight="fill" /> Rendimiento de Carrera
+                <ChartLineUp size={14} weight="fill" /> {t('performance.eyebrow')}
               </p>
-              <h3 className="text-base font-black text-slate-800 tracking-tight mt-1">Historial de Match Promedio</h3>
-              <p className="text-[11px] text-slate-400 mt-1 font-medium">Compatibilidad de tu CV frente al mercado objetivo.</p>
+              <h3 className="text-base font-black text-slate-800 tracking-tight mt-1">{t('performance.title')}</h3>
+              <p className="text-[11px] text-slate-400 mt-1 font-medium">{t('performance.subtitle')}</p>
             </div>
 
             {/* Dial circular SVG Premium de Éxito */}
@@ -464,29 +471,29 @@ export default function Dashboard() {
 
                 {/* Meta discontinua exterior de Target (85%) */}
                 <circle cx="100" cy="100" r="66" fill="none" stroke="#cbd5e1" strokeWidth="1" strokeDasharray="3 3" />
-                <text x="100" y="27" textAnchor="middle" fill="#94a3b8" fontSize="6.5" fontWeight="black" letterSpacing="1" className="uppercase">Target 85%</text>
+                <text x="100" y="27" textAnchor="middle" fill="#94a3b8" fontSize="6.5" fontWeight="black" letterSpacing="1" className="uppercase">{t('performance.targetLabel')}</text>
 
                 {/* Texto Central */}
                 <text x="100" y="102" textAnchor="middle" fill="#1e293b" fontSize="24" fontWeight="900" letterSpacing="-1">
                   {val(isDemoGauge ? 0 : matchScore, '%')}
                 </text>
                 <text x="100" y="120" textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="black" letterSpacing="1" className="uppercase">
-                  {isDemoGauge ? 'Simulado' : 'Match Promedio'}
+                  {isDemoGauge ? t('performance.simulatedLabel') : t('performance.avgMatchLabel')}
                 </text>
               </svg>
 
               {/* Botón dinámico en el Gauge */}
               {isDemoGauge && (
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center mt-12 bg-white px-2 py-0.5 border border-slate-100 rounded-full shadow-sm">
-                  <span className="text-[8px] font-black tracking-widest text-slate-400 uppercase">Sin análisis aún</span>
+                  <span className="text-[8px] font-black tracking-widest text-slate-400 uppercase">{t('performance.noAnalysis')}</span>
                 </div>
               )}
             </div>
 
             <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold uppercase tracking-wider pt-3 border-t border-slate-50">
-              <span className="flex items-center gap-1"><Clock /> Frecuencia de compatibilidad</span>
+              <span className="flex items-center gap-1"><Clock /> {t('performance.footerLabel')}</span>
               <Link to="/cv-vs-job" className="text-indigo-600 hover:text-indigo-700 font-black">
-                Medir Match →
+                {t('performance.measureMatchArrow')}
               </Link>
             </div>
           </section>
@@ -496,22 +503,22 @@ export default function Dashboard() {
             <MetricCard
               icon={FileMagnifyingGlass}
               iconBg="bg-indigo-500"
-              label="CVs generados"
+              label={t('activity.cvsGenerated')}
               value={val(metricas.cvsOptimizados)}
-              sub={!loadingMetricas && (metricas.cvsOptimizados ?? 0) === 0 ? 'Sin generar' : 'estándar Harvard'}
+              sub={!loadingMetricas && (metricas.cvsOptimizados ?? 0) === 0 ? t('activity.noneGenerated') : t('activity.harvardStandard')}
               to={!loadingMetricas && (metricas.cvsOptimizados ?? 0) > 0 ? '/mis-cvs' : '/cv-desde-cero'}
               isEmpty={!loadingMetricas && (metricas.cvsOptimizados ?? 0) === 0}
-              ctaLabel="Crear mi CV"
+              ctaLabel={t('activity.createCv')}
             />
             <MetricCard
               icon={MagnifyingGlass}
               iconBg="bg-blue-500"
-              label="CVs vs Vacante"
+              label={t('activity.cvsVsJob')}
               value={val(metricas.cvsVsVacante)}
-              sub={!loadingMetricas && (metricas.cvsVsVacante ?? 0) === 0 ? 'Sin medir' : 'coincidencias de vacantes'}
+              sub={!loadingMetricas && (metricas.cvsVsVacante ?? 0) === 0 ? t('activity.notMeasured') : t('activity.jobMatches')}
               to="/cv-vs-job"
               isEmpty={!loadingMetricas && (metricas.cvsVsVacante ?? 0) === 0}
-              ctaLabel="Medir Match"
+              ctaLabel={t('activity.measureMatch')}
             />
           </section>
         </div>
@@ -522,21 +529,21 @@ export default function Dashboard() {
             <div className="flex justify-between items-center">
               <div>
                 <p className="text-[10px] font-black uppercase text-indigo-600 tracking-[0.25em] flex items-center gap-1.5">
-                  <Heart size={14} weight="fill" className="text-rose-500 animate-pulse" /> Soporte Emocional
+                  <Heart size={14} weight="fill" className="text-rose-500 animate-pulse" /> {t('wellbeing.eyebrow')}
                 </p>
-                <h3 className="text-lg font-black text-slate-800 tracking-tight mt-1">Bienestar de Búsqueda</h3>
-                <p className="text-xs text-slate-400 mt-1 font-medium">Monitorear tu salud mental influye directamente en tu confianza en entrevistas.</p>
+                <h3 className="text-lg font-black text-slate-800 tracking-tight mt-1">{t('wellbeing.title')}</h3>
+                <p className="text-xs text-slate-400 mt-1 font-medium">{t('wellbeing.subtitle')}</p>
               </div>
               <Link to="/bienestar" className="text-[10px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3.5 py-1.5 rounded-xl transition-all active:scale-95">
-                Ver Bienestar
+                {t('wellbeing.viewAll')}
               </Link>
             </div>
 
             {/* Sub-Bloque 1: Micro-Calendario Cromático de las últimas 2 semanas (14 días) */}
             <div className="mt-5 p-4 bg-slate-50 border border-slate-100/50 rounded-2xl">
               <div className="flex justify-between items-center mb-3">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1"><CalendarBlank /> Estado de Ánimo Diario</span>
-                <Link to="/bienestar" className="text-[9px] font-bold text-indigo-600 hover:underline">Check-in diario</Link>
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1"><CalendarBlank /> {t('wellbeing.dailyMoodTitle')}</span>
+                <Link to="/bienestar" className="text-[9px] font-bold text-indigo-600 hover:underline">{t('wellbeing.dailyCheckIn')}</Link>
               </div>
               
               <div className="grid grid-cols-7 gap-2">
@@ -544,7 +551,7 @@ export default function Dashboard() {
                   const em = d.data ? EMOCIONES[d.data.emocion] : null
                   const Icon = em ? em.Icon : null
                   return (
-                    <div key={d.key || i} className="flex flex-col items-center gap-1" title={em ? `Ánimo: ${em.label}` : 'Sin registro'}>
+                    <div key={d.key || i} className="flex flex-col items-center gap-1" title={em ? t('wellbeing.moodTitle', { mood: t(em.labelKey) }) : t('wellbeing.noEntry')}>
                       <div className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all ${
                         em ? em.bg + ' ' + em.text + ' ' + em.bg.replace('bg-', 'border-').split(' ')[0] : 'bg-white border-dashed border-slate-200'
                       }`}>
@@ -560,14 +567,14 @@ export default function Dashboard() {
             {/* Sub-Bloque 2: Radar de la Semana en Barras Horizontales */}
             <div className="mt-5 p-4 bg-slate-50 border border-slate-100/50 rounded-2xl">
               <div className="flex justify-between items-center mb-3">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1"><TrendUp /> Radar de Bienestar Semanal</span>
-                <Link to="/bienestar" className="text-[9px] font-bold text-indigo-600 hover:underline">Evaluar mi semana</Link>
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1"><TrendUp /> {t('wellbeing.weeklyRadarTitle')}</span>
+                <Link to="/bienestar" className="text-[9px] font-bold text-indigo-600 hover:underline">{t('wellbeing.rateWeek')}</Link>
               </div>
 
               <div className="space-y-3">
                 {radarValores.map(eje => (
                   <div key={eje.id} className="flex items-center gap-3">
-                    <span className="text-[10px] font-bold text-slate-600 w-16 truncate leading-none">{eje.label}</span>
+                    <span className="text-[10px] font-bold text-slate-600 w-16 truncate leading-none">{t(eje.labelKey)}</span>
                     <div className="flex-1 bg-slate-200 rounded-full h-2 overflow-hidden relative">
                       <div 
                         className={`h-full rounded-full transition-all duration-1000 ${eje.bar}`} 
@@ -581,9 +588,9 @@ export default function Dashboard() {
 
               {!radarCompleto && (
                 <div className="mt-4 pt-3 border-t border-slate-200/55 text-center">
-                  <p className="text-[9px] text-slate-400 font-semibold mb-2">Aún no has registrado tu radar emocional de esta semana.</p>
+                  <p className="text-[9px] text-slate-400 font-semibold mb-2">{t('wellbeing.noRadarThisWeek')}</p>
                   <Link to="/bienestar" className="inline-block text-[9px] font-black text-indigo-600 bg-white border border-indigo-100 px-3 py-1 rounded-xl shadow-sm hover:bg-indigo-50 transition-colors">
-                    Iniciar Evaluación Semanal
+                    {t('wellbeing.startWeeklyEval')}
                   </Link>
                 </div>
               )}
@@ -591,7 +598,7 @@ export default function Dashboard() {
           </div>
 
           <p className="text-[9.5px] text-slate-400 text-center leading-relaxed mt-4 italic font-medium">
-            💡 Mantener equilibrada tu salud emocional reduce la ansiedad en entrevistas de forma comprobada.
+            {t('wellbeing.footerTip')}
           </p>
         </section>
       </div>
@@ -604,19 +611,19 @@ export default function Dashboard() {
               <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shadow-sm">
                 <Kanban size={18} weight="duotone" />
               </div>
-              <h3 className="text-base font-black text-slate-800 tracking-tight">Estatus de Postulaciones</h3>
+              <h3 className="text-base font-black text-slate-800 tracking-tight">{t('pipeline.title')}</h3>
             </div>
             <Link to="/pipeline" className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1.5 active:scale-95 transition-transform">
-              Abrir Pipeline Completo <ArrowRight size={13} weight="bold" />
+              {t('pipeline.openFull')} <ArrowRight size={13} weight="bold" />
             </Link>
           </div>
           
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
-              { label: 'Postulaciones Activas', value: pipelineStats.total,       color: 'text-blue-600',  bg: 'bg-blue-50/50 border-blue-100/50' },
-              { label: 'En Entrevistas',       value: pipelineStats.entrevistas,  color: 'text-green-600', bg: 'bg-green-50/50 border-green-100/50' },
-              { label: 'Ofertas Recibidas',     value: pipelineStats.ofertas,      color: 'text-amber-600', bg: 'bg-amber-50/50 border-amber-100/50' },
-              { label: 'Descartados / Cerrados', value: pipelineStats.perdidas,     color: 'text-rose-500',   bg: 'bg-rose-50/50 border-rose-100/50' },
+              { label: t('pipeline.active'),     value: pipelineStats.total,       color: 'text-blue-600',  bg: 'bg-blue-50/50 border-blue-100/50' },
+              { label: t('pipeline.interviews'), value: pipelineStats.entrevistas,  color: 'text-green-600', bg: 'bg-green-50/50 border-green-100/50' },
+              { label: t('pipeline.offers'),     value: pipelineStats.ofertas,      color: 'text-amber-600', bg: 'bg-amber-50/50 border-amber-100/50' },
+              { label: t('pipeline.closed'),     value: pipelineStats.perdidas,     color: 'text-rose-500',   bg: 'bg-rose-50/50 border-rose-100/50' },
             ].map((s, idx) => (
               <div key={idx} className={`p-5 rounded-2xl border transition-all duration-300 hover:shadow-md ${s.bg}`}>
                 <p className={`text-3xl font-black ${s.color} tracking-tight`}>{s.value}</p>

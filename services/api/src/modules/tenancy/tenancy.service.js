@@ -302,6 +302,7 @@ async function createInvitation(db, companyId, actorUserId, payload) {
       primaryColor: company.primary_color,
       activarUrl: linkData.properties?.action_link || activarUrl,
       hrUrl: loginUrl,
+      locale: company.default_locale || 'es',
     })
   } catch (mailErr) {
     console.warn('[invite] Email falló (usuario creado igual):', mailErr.message)

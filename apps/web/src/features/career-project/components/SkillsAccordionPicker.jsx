@@ -1,14 +1,18 @@
 // features/career-project/components/SkillsAccordionPicker.jsx
 // Extraído verbatim desde pages/ProyectoLaboral.jsx (Fase 3, paso 3).
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CaretDown } from '@phosphor-icons/react'
 
-export default function SkillsAccordionPicker({ tema, categorias, seleccion, onToggle, icon, titulo, subtitulo }) {
+export default function SkillsAccordionPicker({ tema, categorias, categoryMap, itemMap, seleccion, onToggle, icon, titulo, subtitulo }) {
+  const { t } = useTranslation('career')
   const [query, setQuery] = useState('')
   // Mantenemos el estado abierto/cerrado en memoria por categoría para evitar que cerrar una
   // afecte a las demás. Por defecto todas inician cerradas para reducir saturación visual.
   const [abiertas, setAbiertas] = useState({})
   const esHard = tema === 'hard'
+  const trCat = (cat) => (categoryMap && typeof categoryMap === 'object' && categoryMap[cat]) || cat
+  const trItem = (it) => (itemMap && typeof itemMap === 'object' && itemMap[it]) || it
 
   const paleta = esHard
     ? { bg: 'bg-blue-50',    borde: 'border-blue-100',    chip: 'bg-blue-600',    chipText: 'text-blue-600',    badgeBg: 'bg-blue-100' }
@@ -45,14 +49,14 @@ export default function SkillsAccordionPicker({ tema, categorias, seleccion, onT
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Buscar habilidad..."
+        placeholder={t('skills.searchPlaceholder', 'Buscar habilidad...')}
         className="w-full mb-3 rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
       />
 
       {/* Si el usuario excede la recomendación, lo avisamos con tono suave (no bloqueamos). */}
       {excedido ? (
         <div className="mb-3 text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">
-          Llevas {total} seleccionadas. Lo ideal son 6 — prioriza las más alineadas a tu objetivo.
+          {t('skills.exceededWarning', { count: total, defaultValue: `Llevas ${total} seleccionadas. Lo ideal son 6 — prioriza las más alineadas a tu objetivo.` })}
         </div>
       ) : null}
 
@@ -60,7 +64,7 @@ export default function SkillsAccordionPicker({ tema, categorias, seleccion, onT
       <div className="space-y-2">
         {Object.entries(categorias).map(([cat, items]) => {
           const visibles = queryNorm
-            ? items.filter(it => it.toLowerCase().includes(queryNorm))
+            ? items.filter(it => it.toLowerCase().includes(queryNorm) || trItem(it).toLowerCase().includes(queryNorm))
             : items
           if (visibles.length === 0) return null
           const seleccionadasEnCat = items.filter(it => seleccion.includes(it)).length
@@ -73,7 +77,7 @@ export default function SkillsAccordionPicker({ tema, categorias, seleccion, onT
                 onClick={() => setAbiertas(prev => ({ ...prev, [cat]: !prev[cat] }))}
                 className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-slate-50 transition-colors"
               >
-                <span className="text-sm font-bold text-slate-800">{cat}</span>
+                <span className="text-sm font-bold text-slate-800">{trCat(cat)}</span>
                 <span className="flex items-center gap-3">
                   <span className={`text-[10px] font-bold uppercase tracking-widest ${seleccionadasEnCat > 0 ? paleta.chipText : 'text-slate-400'}`}>
                     {seleccionadasEnCat} / {items.length}
@@ -97,7 +101,7 @@ export default function SkillsAccordionPicker({ tema, categorias, seleccion, onT
                           className={`mt-0.5 w-4 h-4 rounded ${esHard ? 'accent-blue-600' : 'accent-emerald-600'} cursor-pointer`}
                         />
                         <span className={`text-xs leading-snug ${sel ? 'text-slate-900 font-semibold' : 'text-slate-600'}`}>
-                          {item}
+                          {trItem(item)}
                         </span>
                       </label>
                     )
@@ -107,9 +111,9 @@ export default function SkillsAccordionPicker({ tema, categorias, seleccion, onT
             </div>
           )
         })}
-        {queryNorm && Object.values(categorias).flat().filter(it => it.toLowerCase().includes(queryNorm)).length === 0 ? (
+        {queryNorm && Object.values(categorias).flat().filter(it => it.toLowerCase().includes(queryNorm) || trItem(it).toLowerCase().includes(queryNorm)).length === 0 ? (
           <div className="text-xs text-slate-400 italic text-center py-4">
-            Sin resultados para "{query}".
+            {t('skills.noResults', { query, defaultValue: `Sin resultados para "${query}".` })}
           </div>
         ) : null}
       </div>

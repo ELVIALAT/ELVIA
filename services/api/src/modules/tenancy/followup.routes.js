@@ -189,7 +189,7 @@ router.post('/hr/tickets',...hr,validate(z.object({id:z.string().uuid(),subject:
   if(ticket.notified_at) return ticket
   const [manager, companyRow] = await Promise.all([
     read(db.from('administrators').select('email').eq('id',contract.kam_id).eq('is_active',true).maybeSingle()),
-    read(db.from('companies').select('name').eq('id',req.companyId).maybeSingle()),
+    read(db.from('companies').select('name,default_locale').eq('id',req.companyId).maybeSingle()),
   ])
   const recipient=manager?.email || process.env.HR_SUPPORT_EMAIL
   if(!recipient || !resend) return ticket
@@ -198,6 +198,7 @@ router.post('/hr/tickets',...hr,validate(z.object({id:z.string().uuid(),subject:
       ticketId: id,
       companyName: companyRow?.name || 'Cliente Corporativo',
       subject,
+      locale: companyRow?.default_locale || 'es',
     })
     const result=await resend.emails.send({from:FROM_EMAIL,to:recipient,subject:mailTpl.subject,
       text:mailTpl.text,html:mailTpl.html},{idempotencyKey:'hr-ticket-'+id})

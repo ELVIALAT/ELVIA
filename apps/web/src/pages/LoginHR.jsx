@@ -9,6 +9,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams, useSearchParams, Link } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   ArrowRight, ArrowLeft, Briefcase, ChartLine, CheckCircle, CircleNotch, Copy, EnvelopeSimple, Export,
   Eye, EyeSlash, ShieldCheck, DeviceMobile, UsersThree, WarningCircle,
@@ -16,10 +17,11 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { useTenant, DEFAULT_TENANT } from '../context/TenantContext'
-import { useSectorLabels } from '../hooks/useSectorLabels'
 import { supabase } from '../services/authService'
 import { getEmailMfaStatus, sendEmailMfaCode, verifyEmailMfaCode } from '../features/mfa/api'
 import { Turnstile } from '@marsidev/react-turnstile'
+import LanguageSwitch from '../components/common/LanguageSwitch'
+import '../i18n'
 
 const NAVY = '#0B1F36'
 const ELVIA_CYAN = '#14B8C4'
@@ -83,7 +85,9 @@ export default function LoginHR() {
   const { login, logout, user } = useAuth()
   const { perfil, perfilCargado } = useProfile()
   const { tenant, loading: tenantLoading, isUniversity, showTenantLogo, showElviaLogo, elviaProminent } = useTenant()
-  const L = useSectorLabels()
+  const { t } = useTranslation(['hrPortal', 'common'])
+  const sectorKey = tenant?.sector === 'university' ? 'university' : tenant?.sector === 'government' ? 'government' : 'corporate'
+  const sectorT = useCallback((key) => t(`login.sectors.${sectorKey}.${key}`), [t, sectorKey])
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -138,7 +142,7 @@ export default function LoginHR() {
       }
       const { data: enroll, error: enrollErr } = await supabase.auth.mfa.enroll({ factorType: 'totp' })
       if (enrollErr || !enroll) {
-        setMfaError('No fue posible preparar la app autenticadora. Intenta de nuevo o usa el código por correo.')
+        setMfaError(t('login.errors.enrollFailed'))
         return
       }
       setMfaFactorId(enroll.id)
@@ -149,7 +153,7 @@ export default function LoginHR() {
     } finally {
       setMfaLoading(false)
     }
-  }, [])
+  }, [t])
 
   // Envío del código por correo.
   const startEmailMfa = useCallback(async () => {
@@ -162,11 +166,11 @@ export default function LoginHR() {
       setMfaCode('')
       setMfaScreen('email')
     } catch (err) {
-      setMfaError(err?.message || 'No pudimos enviar el código. Intenta de nuevo.')
+      setMfaError(err?.message || t('login.errors.emailSendFailed'))
     } finally {
       setMfaLoading(false)
     }
-  }, [])
+  }, [t])
 
   // Valida MFA (aal2 o código de correo verificado en esta sesión) o abre la pantalla de 2FA.
   // Protegido con ref anti-concurrencia para evitar enrolls duplicados.
@@ -187,7 +191,7 @@ export default function LoginHR() {
       if (verified) {
         const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId: verified.id })
         if (chErr || !ch) {
-          setError('No fue posible iniciar la verificación. Intenta de nuevo.')
+          setError(t('login.errors.challengeFailed'))
           setLoading(false)
           return false
         }
@@ -212,7 +216,7 @@ export default function LoginHR() {
     } finally {
       mfaInitInFlightRef.current = false
     }
-  }, [tenant?.require_mfa, startTotpEnroll])
+  }, [tenant?.require_mfa, startTotpEnroll, t])
 
   // Si ya está logueado, validar rol, tenant y MFA antes de redirigir.
   // CRÍTICO: nunca redirigir a /empresa-admin mientras mfaScreen esté activo o falte verificación.
@@ -230,7 +234,7 @@ export default function LoginHR() {
 
       if (perfil.role === 'company_admin') {
         if (!perfil.company_id || perfil.company_id !== tenant.id) {
-          setError(`Esta cuenta HR no pertenece al programa de ${tenant.name}. Cierra sesión y usa la cuenta correcta.`)
+          setError(t('login.errors.wrongTenant', { tenant: tenant.name }))
           setLoading(false)
           logout()
           return
@@ -245,12 +249,13 @@ export default function LoginHR() {
 
     evaluateSession()
     return () => { cancelled = true }
-  }, [user, perfil, perfilCargado, tenant, mfaScreen, ensureMfaOrPrompt, navigate, logout])
+  }, [user, perfil, perfilCargado, tenant, mfaScreen, ensureMfaOrPrompt, navigate, logout, t])
 
+  const adminPanelTitle = sectorT('adminPanelTitle')
   useEffect(() => {
-    if (tenant?.name) document.title = `${L.adminPanelTitle} · ${tenant.name} × ELVIA`
+    if (tenant?.name) document.title = `${adminPanelTitle} · ${tenant.name} × ELVIA`
     return () => { document.title = 'ELVIA' }
-  }, [tenant?.name, L.adminPanelTitle])
+  }, [tenant?.name, adminPanelTitle])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -262,17 +267,17 @@ export default function LoginHR() {
       )
       if (authErr) {
         const msg = (authErr.message || '').toLowerCase()
-        if (msg.includes('invalid')) setError('Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.')
-        else if (msg.includes('not confirmed')) setError('Tu cuenta aún no está confirmada. Revisa tu correo o contacta a soporte@elvia.lat.')
-        else if (msg.includes('rate') || authErr.status === 429) setError('Demasiados intentos. Espera unos minutos antes de volver a intentarlo.')
-        else setError('No fue posible iniciar sesión. Intenta de nuevo o escribe a soporte@elvia.lat.')
+        if (msg.includes('invalid')) setError(t('login.errors.invalidCredentials'))
+        else if (msg.includes('not confirmed')) setError(t('login.errors.notConfirmed'))
+        else if (msg.includes('rate') || authErr.status === 429) setError(t('login.errors.rateLimit'))
+        else setError(t('login.errors.genericSignIn'))
         turnstileRef.current?.reset?.()
         setTurnstileToken(null)
         setLoading(false)
       }
       // Sin error: el efecto de arriba valida rol/tenant y dispara 2FA (fuente única de verdad).
     } catch {
-      setError('Error inesperado. Intenta de nuevo.')
+      setError(t('login.errors.unexpected'))
       turnstileRef.current?.reset?.()
       setTurnstileToken(null)
       setLoading(false)
@@ -286,14 +291,14 @@ export default function LoginHR() {
     try {
       if (mfaScreen === 'enroll') {
         const { error: vErr } = await supabase.auth.mfa.challengeAndVerify({ factorId: mfaFactorId, code: mfaCode })
-        if (vErr) { setMfaError('Código incorrecto. Revisa que el reloj de tu teléfono esté en hora automática e intenta con el código vigente.'); return }
+        if (vErr) { setMfaError(t('login.errors.totpEnrollInvalid')); return }
       } else {
         const { error: vErr } = await supabase.auth.mfa.verify({ factorId: mfaFactorId, challengeId: mfaChallengeId, code: mfaCode })
-        if (vErr) { setMfaError('Código incorrecto o expirado.'); return }
+        if (vErr) { setMfaError(t('login.errors.invalidOrExpiredCode')); return }
       }
       setMfaScreen(null) // sesión sube a aal2; el efecto redirige
     } catch {
-      setMfaError('Error al verificar. Intenta de nuevo.')
+      setMfaError(t('login.errors.verifyFailed'))
     } finally {
       setMfaLoading(false)
     }
@@ -307,7 +312,7 @@ export default function LoginHR() {
       await verifyEmailMfaCode(mfaCode)
       setMfaScreen(null) // el efecto confirma con /status y redirige
     } catch (err) {
-      setMfaError(err?.message || 'Código incorrecto o expirado.')
+      setMfaError(err?.message || t('login.errors.invalidOrExpiredCode'))
     } finally {
       setMfaLoading(false)
     }
@@ -342,12 +347,12 @@ export default function LoginHR() {
       <div className="min-h-screen flex items-center justify-center bg-[#F5F8FC] px-6">
         <div className="max-w-md text-center bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
           <WarningCircle size={56} weight="duotone" className="text-amber-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">Panel HR no disponible</h1>
+          <h1 className="text-2xl font-bold text-slate-900 mb-2">{t('login.notFound.title')}</h1>
           <p className="text-sm text-slate-500 mb-6">
-            No encontramos un programa activo con el identificador <code className="px-2 py-0.5 bg-slate-100 rounded">{slug}</code>.
+            {t('login.notFound.description')} <code className="px-2 py-0.5 bg-slate-100 rounded">{slug}</code>.
           </p>
           <button onClick={() => navigate('/')} className="px-5 py-2.5 text-white text-sm font-semibold rounded-xl hover:opacity-90" style={{ background: NAVY }}>
-            Ir al inicio
+            {t('login.notFound.goHome')}
           </button>
         </div>
       </div>
@@ -364,7 +369,7 @@ export default function LoginHR() {
 
       {/* Header co-brandeado */}
       <header className="bg-white border-b border-slate-200/70">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-3.5 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-3.5 flex items-center justify-between gap-4">
           <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-4">
             {elviaProminent ? (
               <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-[36px] md:h-[44px] object-contain" />
@@ -377,7 +382,7 @@ export default function LoginHR() {
                   <>
                     <div className="h-6 w-px bg-slate-200" />
                     <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
-                      <span>operado por</span>
+                      <span>{t('common:brand.operatedBy')}</span>
                       <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-4 md:h-5 object-contain opacity-80" />
                     </div>
                   </>
@@ -385,9 +390,12 @@ export default function LoginHR() {
               </>
             )}
           </Link>
-          <Link to={`/${sectorPath}/${slug}`} className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
-            Soy colaborador →
-          </Link>
+          <div className="flex items-center gap-3">
+            <LanguageSwitch variant="light" />
+            <Link to={`/${sectorPath}/${slug}`} className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
+              {t('login.iamMember')}
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -401,31 +409,33 @@ export default function LoginHR() {
               style={{ background: `${primary}12`, color: primary }}
             >
               <ShieldCheck size={12} weight="bold" />
-              {L.adminAccessBadge}
+              {sectorT('adminAccessBadge')}
             </div>
 
             <h1 className="text-[28px] md:text-3xl font-bold text-slate-900 mb-2 leading-tight">
-              {L.adminPanelTitle}<br /><span style={{ color: primary }}>{tenant.name}</span>
+              {adminPanelTitle}<br /><span style={{ color: primary }}>{tenant.name}</span>
             </h1>
             <p className="text-sm text-slate-500 mb-7 leading-relaxed">
-              Gestiona el programa, la cohorte y revisa métricas agregadas anónimas de {L.programSubject}.
+              {t('login.subtitle', { subject: sectorT('programSubject') })}
             </p>
 
             <div className="space-y-4">
               {justActivated && !mfaScreen && (
-                <Alert tone="success">Tu cuenta HR quedó activada. Inicia sesión con tu correo y la contraseña que acabas de crear.</Alert>
+                <Alert tone="success">{t('login.justActivated')}</Alert>
               )}
 
               {isLoggedAsUser && (
                 <Alert tone="warn">
-                  Tu cuenta es de {L.member}, no del equipo del programa. Ve a <Link to={`/${sectorPath}/${slug}`} className="underline font-semibold">tu panel</Link>.
+                  {t('login.wrongRolePrefix', { member: sectorT('member') })}
+                  <Link to={`/${sectorPath}/${slug}`} className="underline font-semibold">{t('login.wrongRoleLink')}</Link>
+                  {t('login.wrongRoleSuffix')}
                 </Alert>
               )}
 
               {/* ── 2FA: elegir método ── */}
               {mfaScreen === 'choose' && (
                 <div className="space-y-4">
-                  <Alert tone="info">Este programa protege el panel con verificación en dos pasos. Elige cómo prefieres verificarte.</Alert>
+                  <Alert tone="info">{t('login.mfa.chooseAlert')}</Alert>
                   {mfaError && <Alert>{mfaError}</Alert>}
                   <button type="button" onClick={startEmailMfa} disabled={mfaLoading}
                     className="w-full text-left p-4 rounded-2xl border-2 hover:shadow-md transition disabled:opacity-60 flex items-start gap-3.5"
@@ -434,8 +444,8 @@ export default function LoginHR() {
                       <EnvelopeSimple size={22} weight="duotone" />
                     </span>
                     <span>
-                      <span className="block text-sm font-bold text-slate-900">Recibir un código por correo</span>
-                      <span className="block text-xs text-slate-500 mt-0.5">Más simple: no necesitas instalar nada. Te enviamos un código de 6 dígitos.</span>
+                      <span className="block text-sm font-bold text-slate-900">{t('login.mfa.emailOptionTitle')}</span>
+                      <span className="block text-xs text-slate-500 mt-0.5">{t('login.mfa.emailOptionDesc')}</span>
                     </span>
                   </button>
                   <button type="button" onClick={startTotpEnroll} disabled={mfaLoading}
@@ -444,31 +454,31 @@ export default function LoginHR() {
                       <DeviceMobile size={22} weight="duotone" />
                     </span>
                     <span>
-                      <span className="block text-sm font-bold text-slate-900">App autenticadora</span>
-                      <span className="block text-xs text-slate-500 mt-0.5">Google Authenticator, Microsoft Authenticator o Authy. Recomendado para mayor seguridad.</span>
+                      <span className="block text-sm font-bold text-slate-900">{t('login.mfa.appOptionTitle')}</span>
+                      <span className="block text-xs text-slate-500 mt-0.5">{t('login.mfa.appOptionDesc')}</span>
                     </span>
                   </button>
-                  {mfaLoading && <p className="text-xs text-slate-500 flex items-center gap-2">{Spinner('Preparando...')}</p>}
-                  <button type="button" onClick={cancelMfa} className={`${linkBtn} text-slate-500`}>Cerrar sesión</button>
+                  {mfaLoading && <p className="text-xs text-slate-500 flex items-center gap-2">{Spinner(t('login.mfa.preparing'))}</p>}
+                  <button type="button" onClick={cancelMfa} className={`${linkBtn} text-slate-500`}>{t('common.signOut')}</button>
                 </div>
               )}
 
               {/* ── 2FA: enrolar app autenticadora ── */}
               {mfaScreen === 'enroll' && (
                 <div className="space-y-4">
-                  <Alert tone="info">Escanea el código QR con Google Authenticator, Microsoft Authenticator o Authy y escribe el código de 6 dígitos.</Alert>
+                  <Alert tone="info">{t('login.mfa.enrollAlert')}</Alert>
 
                   {mfaTotpUri && (
                     <div className="flex justify-center">
                       <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-sm">
-                        <img src={mfaTotpUri} alt="Código QR para tu app autenticadora" className="w-52 h-52" />
+                        <img src={mfaTotpUri} alt={t('login.mfa.qrAlt')} className="w-52 h-52" />
                       </div>
                     </div>
                   )}
 
                   {mfaSecret && (
                     <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
-                      <p className="text-xs font-semibold text-slate-700 mb-1.5">¿No puedes escanear? Ingresa esta clave manualmente en tu app:</p>
+                      <p className="text-xs font-semibold text-slate-700 mb-1.5">{t('login.mfa.manualKeyPrompt')}</p>
                       <div className="flex items-center gap-2">
                         <code className="flex-1 min-w-0 break-all text-[13px] font-mono tracking-wider text-slate-900 select-all">
                           {mfaSecret.match(/.{1,4}/g)?.join(' ')}
@@ -476,28 +486,28 @@ export default function LoginHR() {
                         <button type="button" onClick={copySecret}
                           className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">
                           {secretCopied ? <CheckCircle size={14} weight="fill" className="text-emerald-600" /> : <Copy size={14} />}
-                          {secretCopied ? 'Copiada' : 'Copiar'}
+                          {secretCopied ? t('login.mfa.copied') : t('login.mfa.copy')}
                         </button>
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-2">Elige «Introducir clave de configuración», tipo «Basado en tiempo».</p>
+                      <p className="text-[11px] text-slate-500 mt-2">{t('login.mfa.manualKeyHint')}</p>
                     </div>
                   )}
 
-                  <CodeField id="mfa-enroll-code" label="Código de 6 dígitos" value={mfaCode} onChange={setMfaCode} ring={ring} />
+                  <CodeField id="mfa-enroll-code" label={t('login.mfa.code6DigitsLabel')} value={mfaCode} onChange={setMfaCode} ring={ring} />
                   {mfaError && <Alert>{mfaError}</Alert>}
 
                   <button type="button" onClick={handleTotpVerify} disabled={mfaCode.length !== 6 || mfaLoading}
                     className={primaryBtn} style={{ background: primary }}>
-                    {mfaLoading ? Spinner('Verificando...') : <>Activar autenticador <ArrowRight size={14} weight="bold" /></>}
+                    {mfaLoading ? Spinner(t('login.mfa.verifying')) : <>{t('login.mfa.activateAuthenticator')} <ArrowRight size={14} weight="bold" /></>}
                   </button>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     {emailMfaEnabled ? (
                       <button type="button" onClick={startEmailMfa} disabled={mfaLoading} className={linkBtn} style={{ color: primary }}>
-                        Prefiero recibir un código por correo
+                        {t('login.mfa.preferEmailCode')}
                       </button>
                     ) : <span />}
-                    <button type="button" onClick={cancelMfa} className={`${linkBtn} text-slate-500`}>Cerrar sesión</button>
+                    <button type="button" onClick={cancelMfa} className={`${linkBtn} text-slate-500`}>{t('common.signOut')}</button>
                   </div>
                 </div>
               )}
@@ -505,20 +515,20 @@ export default function LoginHR() {
               {/* ── 2FA: verificar con app autenticadora ── */}
               {mfaScreen === 'verify' && (
                 <div className="space-y-4">
-                  <Alert tone="info">Ingresa el código de tu app autenticadora para acceder al panel.</Alert>
-                  <CodeField id="mfa-verify-code" label="Código de verificación" value={mfaCode} onChange={setMfaCode} ring={ring} autoFocus />
+                  <Alert tone="info">{t('login.mfa.verifyAlert')}</Alert>
+                  <CodeField id="mfa-verify-code" label={t('login.mfa.verificationCodeLabel')} value={mfaCode} onChange={setMfaCode} ring={ring} autoFocus />
                   {mfaError && <Alert>{mfaError}</Alert>}
                   <button type="button" onClick={handleTotpVerify} disabled={mfaCode.length !== 6 || mfaLoading}
                     className={primaryBtn} style={{ background: primary }}>
-                    {mfaLoading ? Spinner('Verificando...') : <>Verificar código <ArrowRight size={14} weight="bold" /></>}
+                    {mfaLoading ? Spinner(t('login.mfa.verifying')) : <>{t('login.mfa.verifyCode')} <ArrowRight size={14} weight="bold" /></>}
                   </button>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     {emailMfaEnabled ? (
                       <button type="button" onClick={startEmailMfa} disabled={mfaLoading} className={linkBtn} style={{ color: primary }}>
-                        ¿Sin acceso a tu app? Recibir código por correo
+                        {t('login.mfa.noAppUseEmail')}
                       </button>
                     ) : <span />}
-                    <button type="button" onClick={cancelMfa} className={`${linkBtn} text-slate-500`}>Cerrar sesión</button>
+                    <button type="button" onClick={cancelMfa} className={`${linkBtn} text-slate-500`}>{t('common.signOut')}</button>
                   </div>
                 </div>
               )}
@@ -527,21 +537,29 @@ export default function LoginHR() {
               {mfaScreen === 'email' && (
                 <div className="space-y-4">
                   <Alert tone="info">
-                    Enviamos un código de 6 dígitos a <strong>{emailInfo?.emailMasked || 'tu correo'}</strong>. Vence en {Math.round((emailInfo?.expiresInSec || 600) / 60)} minutos. Revisa también tu carpeta de spam.
+                    <Trans
+                      i18nKey="login.mfa.emailSentAlert"
+                      ns="hrPortal"
+                      values={{
+                        email: emailInfo?.emailMasked || t('login.mfa.yourEmailFallback'),
+                        minutes: Math.round((emailInfo?.expiresInSec || 600) / 60),
+                      }}
+                      components={{ strong: <strong /> }}
+                    />
                   </Alert>
-                  <CodeField id="mfa-email-code" label="Código recibido por correo" value={mfaCode} onChange={setMfaCode} ring={ring} autoFocus />
+                  <CodeField id="mfa-email-code" label={t('login.mfa.emailCodeLabel')} value={mfaCode} onChange={setMfaCode} ring={ring} autoFocus />
                   {mfaError && <Alert>{mfaError}</Alert>}
                   <button type="button" onClick={handleEmailVerify} disabled={mfaCode.length !== 6 || mfaLoading}
                     className={primaryBtn} style={{ background: primary }}>
-                    {mfaLoading ? Spinner('Verificando...') : <>Verificar y entrar <ArrowRight size={14} weight="bold" /></>}
+                    {mfaLoading ? Spinner(t('login.mfa.verifying')) : <>{t('login.mfa.verifyAndEnter')} <ArrowRight size={14} weight="bold" /></>}
                   </button>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <button type="button" onClick={startEmailMfa} disabled={cooldown > 0 || mfaLoading} className={linkBtn} style={{ color: primary }}>
-                      {cooldown > 0 ? `Reenviar código en ${cooldown}s` : 'Reenviar código'}
+                      {cooldown > 0 ? t('login.mfa.resendIn', { seconds: cooldown }) : t('login.mfa.resend')}
                     </button>
                     <button type="button" onClick={() => { resetMfaInputs(); setMfaScreen('choose') }}
                       className={`${linkBtn} text-slate-500 inline-flex items-center gap-1`}>
-                      <ArrowLeft size={12} weight="bold" /> Otro método
+                      <ArrowLeft size={12} weight="bold" /> {t('login.mfa.anotherMethod')}
                     </button>
                   </div>
                 </div>
@@ -551,16 +569,16 @@ export default function LoginHR() {
               {!mfaScreen && (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label htmlFor="hr-email" className="block text-xs font-semibold text-slate-700 mb-1.5">Correo institucional</label>
+                    <label htmlFor="hr-email" className="block text-xs font-semibold text-slate-700 mb-1.5">{t('login.emailLabel')}</label>
                     <input
                       id="hr-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
-                      placeholder={L.contactEmailHint} autoComplete="email"
+                      placeholder={sectorT('contactEmailHint')} autoComplete="email"
                       className={inputCls} style={{ '--tw-ring-color': ring }}
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="hr-password" className="block text-xs font-semibold text-slate-700 mb-1.5">Contraseña</label>
+                    <label htmlFor="hr-password" className="block text-xs font-semibold text-slate-700 mb-1.5">{t('login.passwordLabel')}</label>
                     <div className="relative">
                       <input
                         id="hr-password" type={showPwd ? 'text' : 'password'}
@@ -568,7 +586,7 @@ export default function LoginHR() {
                         placeholder="••••••••" autoComplete="current-password"
                         className={`${inputCls} pr-12`} style={{ '--tw-ring-color': ring }}
                       />
-                      <button type="button" onClick={() => setShowPwd((v) => !v)} aria-label={showPwd ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      <button type="button" onClick={() => setShowPwd((v) => !v)} aria-label={showPwd ? t('login.hidePassword') : t('login.showPassword')}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
                         {showPwd ? <EyeSlash size={18} /> : <Eye size={18} />}
                       </button>
@@ -590,18 +608,18 @@ export default function LoginHR() {
                         }}
                       />
                     ) : (
-                      <Alert tone="warn">Verificación de seguridad pendiente de configuración en este entorno.</Alert>
+                      <Alert tone="warn">{t('login.turnstilePending')}</Alert>
                     )}
                   </div>
 
                   <button type="submit" disabled={loading || !email || !password || (requireCaptcha && !turnstileToken)}
                     className={primaryBtn} style={{ background: primary, boxShadow: `0 10px 24px -10px ${primary}99` }}>
-                    {loading ? Spinner('Validando acceso...') : <>Acceder al {L.adminPanelTitle} <ArrowRight size={14} weight="bold" /></>}
+                    {loading ? Spinner(t('login.submitting')) : <>{t('login.submit', { panelTitle: adminPanelTitle })} <ArrowRight size={14} weight="bold" /></>}
                   </button>
 
                   <p className="text-center text-xs text-slate-500">
-                    ¿Olvidaste tu contraseña?{' '}
-                    <Link to="/auth?forgot=1" className="font-semibold hover:underline" style={{ color: primary }}>Recuperar</Link>
+                    {t('login.forgotQuestion')}{' '}
+                    <Link to="/auth?forgot=1" className="font-semibold hover:underline" style={{ color: primary }}>{t('login.forgotLink')}</Link>
                   </p>
                 </form>
               )}
@@ -609,7 +627,7 @@ export default function LoginHR() {
 
             <div className="mt-8 pt-5 border-t border-slate-100">
               <p className="text-[11px] text-slate-500 leading-relaxed text-center">
-                Si necesitas acceso para este programa, contacta a{' '}
+                {t('login.supportPrefix')}
                 <a href={`mailto:${tenant.support_email || 'soporte@elvia.lat'}`} className="font-semibold" style={{ color: primary }}>
                   {tenant.support_email || 'soporte@elvia.lat'}
                 </a>.
@@ -634,21 +652,21 @@ export default function LoginHR() {
             <div>
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-widest mb-6 text-white">
                 <Briefcase size={12} weight="duotone" style={{ color: accent }} />
-                Operación del programa
+                {t('login.institutional.eyebrow')}
               </div>
               <h2 className="text-3xl md:text-4xl font-bold leading-tight mb-4 text-white" style={{ color: '#ffffff' }}>
-                Todo lo que necesitas para {L.programMission}.
+                {t('login.institutional.title', { mission: sectorT('programMission') })}
               </h2>
               <p className="text-base text-slate-300 leading-relaxed mb-10 max-w-lg">
-                Una plataforma diseñada para {L.adminPersona}: visibilidad agregada, control de acceso y reportes institucionales. Sin ver datos individuales sensibles.
+                {t('login.institutional.subtitle', { persona: sectorT('adminPersona') })}
               </p>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 {[
-                  { icon: UsersThree, title: L.bullet1Title, desc: L.bullet1Desc },
-                  { icon: ChartLine, title: L.bullet2Title, desc: L.bullet2Desc },
-                  { icon: ShieldCheck, title: L.bullet3Title, desc: L.bullet3Desc },
-                  { icon: Export, title: L.bullet4Title, desc: L.bullet4Desc },
+                  { icon: UsersThree, title: sectorT('bullet1Title'), desc: sectorT('bullet1Desc') },
+                  { icon: ChartLine, title: sectorT('bullet2Title'), desc: sectorT('bullet2Desc') },
+                  { icon: ShieldCheck, title: sectorT('bullet3Title'), desc: sectorT('bullet3Desc') },
+                  { icon: Export, title: sectorT('bullet4Title'), desc: sectorT('bullet4Desc') },
                 ].map((f, i) => (
                   <div key={i} className="bg-white/[0.07] border border-white/15 rounded-2xl p-5 backdrop-blur-sm hover:bg-white/[0.10] transition-colors">
                     <span className="inline-flex w-10 h-10 rounded-xl items-center justify-center mb-3" style={{ background: `${accent}26` }}>
@@ -662,9 +680,9 @@ export default function LoginHR() {
             </div>
 
             <div className="pt-6 border-t border-white/15 mt-10">
-              <p className="text-xs font-bold text-white mb-1">Seguridad y cumplimiento</p>
+              <p className="text-xs font-bold text-white mb-1">{t('login.institutional.securityTitle')}</p>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Aislamiento por organización (Postgres RLS) · Verificación en dos pasos · GDPR · LGPD · Registro de auditoría completo · Cifrado en tránsito y en reposo.
+                {t('login.institutional.securityDesc')}
               </p>
             </div>
           </div>

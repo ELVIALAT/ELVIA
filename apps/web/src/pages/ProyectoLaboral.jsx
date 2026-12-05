@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import toast from 'react-hot-toast'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
+import '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { usePlan } from '../context/usePlan'
@@ -67,6 +69,7 @@ const calcularProgreso = calcProgreso
 // ─── Componente Principal ────────────────────────────────────────────────────
 
 export default function ProyectoLaboral() {
+  const { t } = useTranslation('career')
   const { user } = useAuth()
   const { perfil, refreshPerfil, onboardingPendiente, refreshJpData } = useProfile()
   const { isPaidPlan } = usePlan()
@@ -82,36 +85,41 @@ export default function ProyectoLaboral() {
   const [modalOfertaIncompleta, setModalOfertaIncompleta] = useState(null) // null | { items, nextPilar }
   const [modalSeccionDesbloqueda, setModalSeccionDesbloqueda] = useState(null) // null | { nextPilarLabel, currentPilarLabel }
 
+  const getPilarLabel = (id, fallback) => t(`pillars.${id}.label`, fallback || id)
+
   function ofertaIncompletos(oferta) {
     const o = oferta || {}
     const LABELS = {
-      ikigai_amas:'¿Qué es lo que AMAS?', ikigai_bueno:'¿Para qué eres BUENO/A?',
-      ikigai_necesita:'¿Qué NECESITA el mundo de ti?', ikigai_pagar:'¿Por qué podrían PAGARTE?'
+      ikigai_amas:     t('offer.questions.ikigai_amas.validationLabel', '¿Qué es lo que AMAS?'),
+      ikigai_bueno:    t('offer.questions.ikigai_bueno.validationLabel', '¿Para qué eres BUENO/A?'),
+      ikigai_necesita: t('offer.questions.ikigai_necesita.validationLabel', '¿Qué NECESITA el mundo de ti?'),
+      ikigai_pagar:    t('offer.questions.ikigai_pagar.validationLabel', '¿Por qué podrían PAGARTE?'),
     }
     const items = []
-    if (String(o.oferta_valor||'').trim().length<20) items.push('Tu oferta de valor (mínimo 20 caracteres)')
-    Object.keys(LABELS).forEach(function(k){ if (String(o[k]||'').trim().length<50) items.push(LABELS[k]+' (mínimo 50 caracteres)') })
+    if (String(o.oferta_valor||'').trim().length<20) items.push(t('page.validation.offerMin20', 'Tu oferta de valor (mínimo 20 caracteres)'))
+    Object.keys(LABELS).forEach(function(k){
+      if (String(o[k]||'').trim().length<50) items.push(t('page.validation.ikigaiMin50', { label: LABELS[k], defaultValue: `${LABELS[k]} (mínimo 50 caracteres)` }))
+    })
     return items
   }
 
   function pilarIncompletos(pilar, d) {
-    const IKIGAI_LABELS = {ikigai_amas:'¿Qué AMAS?',ikigai_bueno:'¿Para qué eres BUENO/A?',ikigai_necesita:'¿Qué NECESITA el mundo?',ikigai_pagar:'¿Por qué te PAGARÍAN?'}
     if (pilar==='autoconocimiento') {
       const a = d.autoconocimiento||{}
       const items=[]
-      if (!Array.isArray(a.hard_skills)||a.hard_skills.length<2)   items.push('Hard Skills — selecciona al menos 2')
-      if (!Array.isArray(a.soft_skills)||a.soft_skills.length<2)   items.push('Power Skills — selecciona al menos 2')
+      if (!Array.isArray(a.hard_skills)||a.hard_skills.length<2)   items.push(t('page.validation.hardSkillsMin2', 'Hard Skills — selecciona al menos 2'))
+      if (!Array.isArray(a.soft_skills)||a.soft_skills.length<2)   items.push(t('page.validation.powerSkillsMin2', 'Power Skills — selecciona al menos 2'))
       return items
     }
     if (pilar==='recursos') {
       if (d.finanzas?.completado || d.finanzas?.optOut) return []
       const rawArr = d.recursos ? (Array.isArray(d.recursos)?d.recursos:(d.recursos.recursos||[])) : []
       const activos = rawArr.filter(function(r){return r.tengo===true}).length
-      return activos<1 ? ['Guarda tus Finanzas Personales (o elige omitirlas por privacidad)'] : []
+      return activos<1 ? [t('page.validation.financeRequired', 'Guarda tus Finanzas Personales (o elige omitirlas por privacidad)')] : []
     }
     if (pilar==='semana') {
       const bN = Object.values((d.semana&&d.semana.bloques)||{}).filter(Boolean).length
-      return bN<1 ? ['Agrega al menos 1 bloque de horas en tu horario semanal'] : []
+      return bN<1 ? [t('page.validation.scheduleMin1', 'Agrega al menos 1 bloque de horas en tu horario semanal')] : []
     }
     if (pilar==='oferta') { return ofertaIncompletos(d.oferta) }
     return []
@@ -121,7 +129,8 @@ export default function ProyectoLaboral() {
     if (id!==pilarId) {
       const faltantes = pilarIncompletos(pilarId, data)
       if (faltantes.length>0) {
-        const pilarLabel = PILARES.find(function(p){ return p.id===pilarId })?.label || pilarId
+        const pilarObjCur = PILARES.find(function(p){ return p.id===pilarId })
+        const pilarLabel = getPilarLabel(pilarId, pilarObjCur?.label || pilarId)
         setModalOfertaIncompleta({items:faltantes, nextPilar:id, pilarLabel})
         return
       }
@@ -143,7 +152,7 @@ export default function ProyectoLaboral() {
   const handleClickGenerarInfografia = async () => {
     const ofertaCompleta = porPilar?.oferta === 100
     if (pct < 50 && !ofertaCompleta) {
-      toast.error('Completa al menos el 50% de tu Proyecto Laboral o el 100% de tu Oferta de Valor para generar tu infografía.')
+      toast.error(t('page.errors.infographicRequirement', 'Completa al menos el 50% de tu Proyecto Laboral o el 100% de tu Oferta de Valor para generar tu infografía.'))
       return
     }
     await generarInfografia()
@@ -155,7 +164,7 @@ export default function ProyectoLaboral() {
       const { id } = await careerProjectApi.generarInfografia(user.id)
       navigate(`/reporte-visual/${id}`)
     } catch(e) {
-      toast.error(e.message || 'No pudimos generar la infografía en este momento.')
+      toast.error(e.message || t('page.errors.infographicFailed', 'No pudimos generar la infografía en este momento.'))
     } finally {
       setGenerandoPdf(false)
     }
@@ -163,7 +172,7 @@ export default function ProyectoLaboral() {
 
   // Renderiza un snapshot determinista de ReporteCompensacion offscreen y lo guarda en cv_results
   const renderizarYGuardarReporteComp = async ({ snapshot, subtipo, filename, titulo }) => {
-    const nombreReporte = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || 'Ejecutivo'
+    const nombreReporte = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || t('page.defaultCandidate', 'Ejecutivo')
     const contenedor = document.createElement('div')
     contenedor.style.position = 'fixed'
     contenedor.style.left = '-9999px'
@@ -233,7 +242,7 @@ export default function ProyectoLaboral() {
         snapshot,
         subtipo: 'reporte_compensacion',
         filename: 'Reporte de Compensacion.pdf',
-        titulo: 'Reporte de Compensación',
+        titulo: t('page.reports.compensation', 'Reporte de Compensación'),
       })
     } catch (e) {
       console.error('Error generando Reporte de Compensación:', e)
@@ -247,7 +256,7 @@ export default function ProyectoLaboral() {
   const generarReporteGastos = async (currentData) => {
     if (!user) return
     try {
-      const nombreReporte = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || 'Participante'
+      const nombreReporte = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || t('page.defaultParticipant', 'Participante')
       if (currentData?.finanzas && !currentData.finanzas.optOut) {
         await renderizarYGuardarReporteFinanzasPDF({
           userId: user.id,
@@ -260,7 +269,7 @@ export default function ProyectoLaboral() {
         snapshot,
         subtipo: 'reporte_compensacion',
         filename: 'Reporte de Compensacion.pdf',
-        titulo: 'Reporte de Compensación',
+        titulo: t('page.reports.compensation', 'Reporte de Compensación'),
       })
     } catch (e) {
       console.error('Error actualizando reportes financieros:', e)
@@ -298,7 +307,7 @@ export default function ProyectoLaboral() {
       } catch (err) {
         console.error('Error cargando job_search_profile:', err)
         if (mounted) {
-          setErrorCarga('Error al cargar tus datos. Por favor recarga la página.')
+          setErrorCarga(t('page.errors.loadFailed', 'Error al cargar tus datos. Por favor recarga la página.'))
           setCargando(false)
         }
       }
@@ -399,7 +408,7 @@ export default function ProyectoLaboral() {
       .catch(function(err){
         console.error('Error guardando datos:', err)
         setSaving(false)
-        setErrorCarga('Error al guardar. Intenta nuevamente.')
+        setErrorCarga(t('page.errors.saveFailed', 'Error al guardar. Intenta nuevamente.'))
         setTimeout(function(){setErrorCarga(null)},5000)
         return false
       })
@@ -463,7 +472,7 @@ export default function ProyectoLaboral() {
     if (error) {
       console.error('Error guardando columnas de perfil:', error)
       if (!silent) {
-        toast.error('No pudimos guardar algunos campos del perfil. Intenta nuevamente.')
+        toast.error(t('page.errors.saveProfileFailed', 'No pudimos guardar algunos campos del perfil. Intenta nuevamente.'))
       }
       return
     }
@@ -487,12 +496,12 @@ export default function ProyectoLaboral() {
       if (porPilarNew.perfil === 100 && nextPilar) {
         window.scrollTo({ top: 0, behavior: 'smooth' })
         setModalSeccionDesbloqueda({
-          currentPilarLabel: 'Mi Perfil',
-          nextPilarLabel: nextPilar.label,
+          currentPilarLabel: getPilarLabel('perfil', 'Mi Perfil'),
+          nextPilarLabel: getPilarLabel(nextPilar.id, nextPilar.label),
           nextPilarId: nextPilar.id,
         })
       } else if (!silent) {
-        toast.success('Perfil guardado', { duration: 2000 })
+        toast.success(t('page.toasts.profileSaved', 'Perfil guardado'), { duration: 2000 })
       }
     }
   },[user, refreshPerfil, data, perfil])
@@ -517,10 +526,10 @@ export default function ProyectoLaboral() {
     if (nextPilar) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       setModalSeccionDesbloqueda({
-        currentPilarLabel: 'Mi Perfil — Compensación',
-        nextPilarLabel: nextPilar.label,
+        currentPilarLabel: t('modals.unlocked.compLabel', 'Mi Perfil — Compensación'),
+        nextPilarLabel: getPilarLabel(nextPilar.id, nextPilar.label),
         nextPilarId: nextPilar.id,
-        reporteGenerado: 'Reporte de Compensación',
+        reporteGenerado: t('page.reports.compensation', 'Reporte de Compensación'),
       })
     }
   },[data, perfil])
@@ -550,17 +559,17 @@ export default function ProyectoLaboral() {
       const esFinanzas = pilarId === 'recursos'
       if (esFinanzas) setTimeout(() => generarReporteGastos(updatedData), 300)
       setModalSeccionDesbloqueda({
-        currentPilarLabel: PILARES[currentIdx].label,
-        nextPilarLabel: nextPilar.label,
+        currentPilarLabel: getPilarLabel(PILARES[currentIdx].id, PILARES[currentIdx].label),
+        nextPilarLabel: getPilarLabel(nextPilar.id, nextPilar.label),
         nextPilarId: nextPilar.id,
-        reporteGenerado: (esFinanzas && !updatedData?.finanzas?.optOut) ? 'Reporte de Finanzas Personales ELVIA' : null,
+        reporteGenerado: (esFinanzas && !updatedData?.finanzas?.optOut) ? t('page.reports.personalFinance', 'Reporte de Finanzas Personales ELVIA') : null,
       })
     } else if (porPilarNew[pilarId] === 100) {
       // Último pilar — toast de felicitaciones
-      toast.success('¡Sección completada al 100%! 🎉', { duration: 3000 })
+      toast.success(t('page.toasts.section100', '¡Sección completada al 100%! 🎉'), { duration: 3000 })
     } else {
       // Guardado parcial — toast simple
-      toast.success('Guardado correctamente', { duration: 2000 })
+      toast.success(t('page.toasts.saved', 'Guardado correctamente'), { duration: 2000 })
     }
   },[data, saveData, perfil])
 
@@ -587,13 +596,13 @@ export default function ProyectoLaboral() {
       <div className="min-h-screen bg-slate-50 p-6 flex items-center justify-center">
         <div className="max-w-md bg-white rounded-2xl shadow-lg p-6 border border-red-200 bg-red-50">
           <WarningCircle size={48} weight="fill" className="text-red-600 mx-auto mb-3" />
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Error al cargar tus datos</h2>
+          <h2 className="text-xl font-bold text-slate-800 mb-2">{t('page.errors.loadTitle', 'Error al cargar tus datos')}</h2>
           <p className="text-sm text-slate-600 mb-4">{errorCarga}</p>
           <button
             onClick={() => window.location.reload()}
             className="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-bold transition-colors"
           >
-            Recargar página
+            {t('page.errors.reload', 'Recargar página')}
           </button>
         </div>
       </div>
@@ -606,7 +615,7 @@ export default function ProyectoLaboral() {
       <div className="min-h-screen bg-slate-50 p-6 flex items-center justify-center">
         <div className="text-center">
           <SpinnerGap size={48} className="text-violet-600 animate-spin mx-auto mb-4" />
-          <p className="text-slate-600 font-semibold">Cargando tu información...</p>
+          <p className="text-slate-600 font-semibold">{t('page.loading', 'Cargando tu información...')}</p>
         </div>
       </div>
     )
@@ -621,7 +630,13 @@ export default function ProyectoLaboral() {
           <div className="max-w-5xl mx-auto px-6 md:px-10 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm text-emerald-800">
               <CheckCircle size={18} weight="fill" className="text-emerald-600 shrink-0" />
-              <span><strong>¡Tu CV fue guardada!</strong> Hemos pre-llenado tu perfil con la información detectada. Revisa y completa los campos en Mi Perfil.</span>
+              <span>
+                <Trans
+                  i18nKey="career:page.cvBanner"
+                  defaults="<b>¡Tu CV fue guardada!</b> Hemos pre-llenado tu perfil con la información detectada. Revisa y completa los campos en Mi Perfil."
+                  components={{ b: <strong /> }}
+                />
+              </span>
             </div>
             <button onClick={()=>setBannerCvCreada(false)} className="text-emerald-600 hover:text-emerald-800 shrink-0 cursor-pointer">
               <X size={18} weight="bold" />
@@ -662,14 +677,14 @@ export default function ProyectoLaboral() {
           <div className={'flex items-center gap-3 px-6 py-5 border-b border-slate-100 '+col.header}>
             <PilarIcon size={22} weight="duotone" className={col.icon}/>
             <div>
-              <h2 className="font-black text-slate-800 text-lg">{pilarObj.label}</h2>
+              <h2 className="font-black text-slate-800 text-lg">{getPilarLabel(pilarObj.id, pilarObj.label)}</h2>
               <p className="text-xs text-slate-500 font-medium">
-                {pilarId==='perfil'          &&'Tu identidad profesional · Datos, compensación y aspiraciones'}
-                {pilarId==='autoconocimiento'&&'Competencias · Hard Skills y Power Skills que te definen'}
-                {pilarId==='recursos'        &&'Finanzas Personales · Liquidación, P&L personal, gastos de búsqueda y meses de oxígeno'}
-                {pilarId==='semana'          &&'Ejecución · Comprométete con el tiempo que dedicarás'}
-                {pilarId==='oferta'          &&'Tu propuesta diferencial ★ · Input principal para tu CV de élite'}
-                {pilarId==='documentos'      &&'Optimizador de CV · Genera tu CV Inicial en formato Harvard ATS-friendly'}
+                {pilarId==='perfil'          && t('pillars.perfil.subtitle', 'Tu identidad profesional · Datos, compensación y aspiraciones')}
+                {pilarId==='autoconocimiento'&& t('pillars.autoconocimiento.subtitle', 'Competencias · Hard Skills y Power Skills que te definen')}
+                {pilarId==='recursos'        && t('pillars.recursos.subtitle', 'Finanzas Personales · Liquidación, P&L personal, gastos de búsqueda y meses de oxígeno')}
+                {pilarId==='semana'          && t('pillars.semana.subtitle', 'Ejecución · Comprométete con el tiempo que dedicarás')}
+                {pilarId==='oferta'          && t('pillars.oferta.subtitle', 'Tu propuesta diferencial ★ · Input principal para tu CV de élite')}
+                {pilarId==='documentos'      && t('pillars.documentos.subtitle', 'Optimizador de CV · Genera tu CV Inicial en formato Harvard ATS-friendly')}
               </p>
             </div>
           </div>
@@ -702,12 +717,12 @@ export default function ProyectoLaboral() {
             <div className="px-6 py-5 bg-gradient-to-r from-rose-500 to-rose-600 rounded-t-3xl flex items-center gap-3">
               <WarningCircle size={24} className="text-white" weight="fill"/>
               <div>
-                <h2 className="text-white font-bold text-base leading-tight">Sección incompleta</h2>
-                <p className="text-rose-100 text-xs mt-0.5">{modalOfertaIncompleta.pilarLabel} tiene campos sin completar</p>
+                <h2 className="text-white font-bold text-base leading-tight">{t('page.modals.incomplete.title', 'Sección incompleta')}</h2>
+                <p className="text-rose-100 text-xs mt-0.5">{t('page.modals.incomplete.subtitle', { label: modalOfertaIncompleta.pilarLabel, defaultValue: `${modalOfertaIncompleta.pilarLabel} tiene campos sin completar` })}</p>
               </div>
             </div>
             <div className="px-6 py-5">
-              <p className="text-sm text-slate-600 mb-4">Si sales ahora, tu progreso no llegará al 100%. Faltan:</p>
+              <p className="text-sm text-slate-600 mb-4">{t('page.modals.incomplete.body', 'Si sales ahora, tu progreso no llegará al 100%. Faltan:')}</p>
               <ul className="space-y-2 mb-6">
                 {modalOfertaIncompleta.items.map(function(item, i){
                   return (
@@ -723,7 +738,7 @@ export default function ProyectoLaboral() {
                   onClick={function(){ setModalOfertaIncompleta(null) }}
                   className="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition-colors cursor-pointer"
                 >
-                  Volver a completar
+                  {t('page.modals.incomplete.back', 'Volver a completar')}
                 </button>
                 <button
                   onClick={function(){
@@ -734,7 +749,7 @@ export default function ProyectoLaboral() {
                   }}
                   className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer"
                 >
-                  Salir de todas formas
+                  {t('page.modals.incomplete.leaveAnyway', 'Salir de todas formas')}
                 </button>
               </div>
             </div>
@@ -754,7 +769,7 @@ export default function ProyectoLaboral() {
                 <Trophy size={20} className="text-white" weight="fill"/>
               </div>
               <div>
-                <h2 className="text-white font-bold text-base leading-tight">¡Sección completada!</h2>
+                <h2 className="text-white font-bold text-base leading-tight">{t('page.modals.unlocked.title', '¡Sección completada!')}</h2>
                 <p className="text-indigo-200 text-xs mt-0.5">{modalSeccionDesbloqueda.currentPilarLabel}</p>
               </div>
             </div>
@@ -763,19 +778,25 @@ export default function ProyectoLaboral() {
                 <div className="flex gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 mb-4">
                   <span className="text-emerald-500 shrink-0 mt-0.5">📄</span>
                   <div>
-                    <p className="text-xs font-bold text-emerald-800">Tu {modalSeccionDesbloqueda.reporteGenerado} fue generado</p>
-                    <p className="text-xs text-emerald-700 mt-0.5 leading-relaxed">Lo encontrarás en <strong>Mis Documentos → Reportes</strong>. Puedes regresar a actualizar esta sección cuando quieras.</p>
+                    <p className="text-xs font-bold text-emerald-800">{t('page.modals.unlocked.reportGenerated', { report: modalSeccionDesbloqueda.reporteGenerado, defaultValue: `Tu ${modalSeccionDesbloqueda.reporteGenerado} fue generado` })}</p>
+                    <p className="text-xs text-emerald-700 mt-0.5 leading-relaxed">
+                      <Trans
+                        i18nKey="career:page.modals.unlocked.reportLocation"
+                        defaults="Lo encontrarás en <b>Mis Documentos → Reportes</b>. Puedes regresar a actualizar esta sección cuando quieras."
+                        components={{ b: <strong /> }}
+                      />
+                    </p>
                   </div>
                 </div>
               )}
               <p className="text-sm text-slate-600 mb-4 leading-relaxed">
-                Ahora dirígete a la siguiente sección desbloqueada:
+                {t('page.modals.unlocked.nextPrompt', 'Ahora dirígete a la siguiente sección desbloqueada:')}
               </p>
               <div className="bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-3 mb-4">
                 <p className="text-indigo-700 font-bold text-sm">→ {modalSeccionDesbloqueda.nextPilarLabel}</p>
               </div>
               <p className="text-xs text-slate-400 mb-5">
-                No podemos perder tiempo. ¡Vamos con el mínimo viable profesional!
+                {t('page.modals.unlocked.motto', 'No podemos perder tiempo. ¡Vamos con el mínimo viable profesional!')}
               </p>
               <button
                 onClick={function(){
@@ -785,7 +806,7 @@ export default function ProyectoLaboral() {
                 }}
                 className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition-colors cursor-pointer"
               >
-                Ir a {modalSeccionDesbloqueda.nextPilarLabel} →
+                {t('page.modals.unlocked.goTo', { label: modalSeccionDesbloqueda.nextPilarLabel, defaultValue: `Ir a ${modalSeccionDesbloqueda.nextPilarLabel} →` })}
               </button>
             </div>
           </div>
@@ -797,7 +818,7 @@ export default function ProyectoLaboral() {
         <ReporteCompensacion
           reporteRef={reporteCompRef}
           data={mergeCompensacionData(perfil || {}, data || {})}
-          nombre={perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || 'Ejecutivo'}
+          nombre={perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || t('page.defaultCandidate', 'Ejecutivo')}
         />
       </div>
 

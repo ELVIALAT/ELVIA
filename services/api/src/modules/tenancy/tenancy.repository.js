@@ -85,7 +85,7 @@ async function getCompanyGatesBySlug(db, slug) {
 async function getCompanyForInviteById(db, companyId) {
   const { data, error } = await db
     .from('companies')
-    .select('id, name, slug, primary_color, sector')
+    .select('id, name, slug, primary_color, sector, default_locale')
     .eq('id', companyId)
     .single()
   if (error || !data) return null
@@ -96,7 +96,7 @@ async function getCompanyForInviteById(db, companyId) {
 async function getCompanyBrandingById(db, companyId) {
   const { data } = await db
     .from('companies')
-    .select('name, primary_color, slug, sector')
+    .select('name, primary_color, slug, sector, default_locale')
     .eq('id', companyId)
     .maybeSingle()
   return data || null

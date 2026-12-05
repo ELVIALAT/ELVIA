@@ -2,6 +2,7 @@
 // Font: Plus Jakarta Sans (app standard) · Large type · All-ages friendly
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '../services/authService'
 import {
   ArrowRight, MapPin, MusicNote, Coffee, Lightbulb, ShieldCheck
@@ -62,13 +63,14 @@ function AmbientCanvas() {
 }
 
 const RECS = [
-  { Icon: MapPin,    text: 'Un lugar tranquilo y sin interrupciones' },
-  { Icon: MusicNote, text: 'Música relajante de fondo' },
-  { Icon: Coffee,    text: 'Tu información laboral disponible' },
-  { Icon: Lightbulb, text: 'Toda la actitud de quien está listo para el cambio' },
+  { Icon: MapPin,    textKey: 'onboarding.recs.quietPlace' },
+  { Icon: MusicNote, textKey: 'onboarding.recs.relaxingMusic' },
+  { Icon: Coffee,    textKey: 'onboarding.recs.workHistory' },
+  { Icon: Lightbulb, textKey: 'onboarding.recs.readyMindset' },
 ]
 
 export default function BienvenidaOnboarding() {
+  const { t } = useTranslation('navigation')
   const navigate = useNavigate()
   const [vis, setVis] = useState(false)
   useEffect(() => { const t = setTimeout(() => setVis(true), 80); return () => clearTimeout(t) }, [])
@@ -111,7 +113,7 @@ export default function BienvenidaOnboarding() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#10B981', boxShadow: '0 0 8px rgba(16,185,129,0.5)', animation: 'pulse 2s infinite' }} />
             <span style={{ fontSize: 11, letterSpacing: '0.12em', color: '#86868B', fontWeight: 600, textTransform: 'uppercase' }}>
-              Onboarding
+              {t('onboarding.statusLabel')}
             </span>
           </div>
         </div>
@@ -125,7 +127,7 @@ export default function BienvenidaOnboarding() {
           }}>
             <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#0071E3', boxShadow: '0 0 6px rgba(0,113,227,0.4)' }} />
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: '#0071E3', textTransform: 'uppercase' }}>
-              Tu punto de partida
+              {t('onboarding.badge')}
             </span>
           </div>
         </div>
@@ -142,12 +144,12 @@ export default function BienvenidaOnboarding() {
           letterSpacing: '-0.03em',
           margin: '20px 0 16px',
         }}>
-          Este es el inicio de tu proceso<br />de{' '}
+          {t('onboarding.headlineLine1')}<br />{t('onboarding.headlineLine2Prefix')}{' '}
           <span style={{
             background: 'linear-gradient(135deg, #0071E3 0%, #14B8A6 100%)',
             WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text',
           }}>
-            autodescubrimiento profesional
+            {t('onboarding.headlineHighlight')}
           </span>
         </h1>
 
@@ -156,15 +158,15 @@ export default function BienvenidaOnboarding() {
 
         {/* ── Motivational copy — full, large ── */}
         <div style={{ ...fade(200), fontSize: '1.1rem', lineHeight: 1.85, color: '#434347', marginBottom: 18 }}>
-          El tiempo que te tomes <strong style={{ color: '#1D1D1F', fontWeight: 700 }}>no importa</strong> — lo que importa es conocerte. Por muy trivial que parezca una pregunta, todo nos sirve para sacar el mayor potencial de ELVIA y acompañarte durante todo el proceso. Sean 5, 15 o 45 minutos, lo que realmente importa es que el tiempo que le dediques <strong style={{ color: '#1D1D1F', fontWeight: 700 }}>sea el de mayor valor posible</strong>.
+          {t('onboarding.p1Start')}<strong style={{ color: '#1D1D1F', fontWeight: 700 }}>{t('onboarding.p1Bold1')}</strong>{t('onboarding.p1Mid')}<strong style={{ color: '#1D1D1F', fontWeight: 700 }}>{t('onboarding.p1Bold2')}</strong>{t('onboarding.p1End')}
         </div>
 
         <div style={{ ...fade(260), fontSize: '1.1rem', lineHeight: 1.85, color: '#434347', marginBottom: 18 }}>
-          Este momento es <strong style={{ color: '#1D1D1F', fontWeight: 700 }}>único, y es tuyo</strong>. Es el momento de entender para lo que eres increíble, lo que no, y enfocarte en lo que realmente quieres para tu próxima etapa laboral, profesional y personal.
+          {t('onboarding.p2Start')}<strong style={{ color: '#1D1D1F', fontWeight: 700 }}>{t('onboarding.p2Bold')}</strong>{t('onboarding.p2End')}
         </div>
 
         <div style={{ ...fade(320), fontSize: '1.05rem', lineHeight: 1.85, color: '#86868B', marginBottom: 36 }}>
-          En caso de que lo inicies y debas interrumpir, no te preocupes — quedará guardado en tu sección de Gerente de Búsqueda.
+          {t('onboarding.p3')}
         </div>
 
         {/* ── Recommendations card ── */}
@@ -180,10 +182,10 @@ export default function BienvenidaOnboarding() {
           boxShadow: '0 20px 44px rgba(0, 0, 0, 0.03)',
         }}>
           <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: '#86868B', textTransform: 'uppercase', marginBottom: 18 }}>
-            Te recomendamos estar con…
+            {t('onboarding.recsTitle')}
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
-            {RECS.map(({ Icon, text }, i) => (
+            {RECS.map(({ Icon, textKey }, i) => (
               <div key={i} style={{
                 display: 'flex', alignItems: 'flex-start', gap: 12,
                 padding: '14px 16px',
@@ -211,7 +213,7 @@ export default function BienvenidaOnboarding() {
                 }}>
                   <Icon size={15} weight="duotone" style={{ color: '#0071E3' }} />
                 </div>
-                <span style={{ fontSize: '0.9rem', color: '#434347', fontWeight: 500, lineHeight: 1.5 }}>{text}</span>
+                <span style={{ fontSize: '0.9rem', color: '#434347', fontWeight: 500, lineHeight: 1.5 }}>{t(textKey)}</span>
               </div>
             ))}
           </div>
@@ -251,14 +253,14 @@ export default function BienvenidaOnboarding() {
               background: 'linear-gradient(105deg,transparent 20%,rgba(255,255,255,0.1) 50%,transparent 80%)',
               transform: 'translateX(-100%)', animation: 'shimmer 2.8s infinite',
             }} />
-            Comenzar mi proceso
+            {t('onboarding.cta')}
             <ArrowRight size={18} weight="bold" />
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14 }}>
             <ShieldCheck size={14} weight="duotone" style={{ color: '#86868B' }} />
             <span style={{ fontSize: '0.82rem', color: '#86868B', fontWeight: 400 }}>
-              Guardado automáticamente — puedes retomar donde lo dejaste en cualquier momento
+              {t('onboarding.autoSaved')}
             </span>
           </div>
         </div>

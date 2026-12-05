@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { programRequest } from './programApi'
 import { generarPdf } from '../../utils/pdf'
+import { useLocale } from '../../context/LocaleStore'
+import '../../i18n'
 
 export const programSections = [
   ['resumen', 'Resumen'],
@@ -19,16 +22,12 @@ const HR_FEEDBACK_SNOOZE_KEY = 'elvia_hr_feedback_snooze'
 const PARTICIPANT_FEEDBACK_SNOOZE_KEY = 'elvia_participant_feedback_snooze'
 const SNOOZE_MS = 14 * 86400000
 
-const SUGGESTED_QUESTIONS = [
-  '¿Cómo va la adopción por módulo?',
-  '¿Cuántas licencias disponibles tenemos?',
-  '¿Qué áreas tienen mayor avance?',
-]
+const SUGGESTED_QUESTION_KEYS = ['adoption', 'availableLicenses', 'topAreas']
 
 const MODULE_METRICS = [
-  ['autoconocimiento', 'Autoconocimiento', 'bg-teal-700'],
-  ['cv', 'CV Ejecutivo Harvard', 'bg-indigo-600'],
-  ['linkedin', 'LinkedIn® Pro', 'bg-sky-600'],
+  ['autoconocimiento', 'bg-teal-700'],
+  ['cv', 'bg-indigo-600'],
+  ['linkedin', 'bg-sky-600'],
 ]
 
 function isSnoozed(key) {
@@ -116,6 +115,7 @@ function useLoad(token, path, revision) {
 }
 
 export function Feedback({ token, participant = false, onSaved }) {
+  const { t } = useTranslation('hrPortal')
   const [score, setScore] = useState('')
   const [outcome, setOutcome] = useState('')
   const [status, setStatus] = useState('')
@@ -129,7 +129,7 @@ export function Feedback({ token, participant = false, onSaved }) {
         score: Number(score),
         outcome: outcome || null,
       })
-      setStatus('Respuesta del mes guardada.')
+      setStatus(t('feedback.savedStatus'))
       onSaved?.()
     } catch (err) {
       setStatus(err.message)
@@ -140,36 +140,37 @@ export function Feedback({ token, participant = false, onSaved }) {
 
   return (
     <form className={card + ' space-y-3 print:hidden'} onSubmit={submit}>
-      <h3 className="font-semibold text-slate-900">Encuesta mensual del programa</h3>
+      <h3 className="font-semibold text-slate-900">{t('feedback.title')}</h3>
       <label className="block text-sm text-slate-700">
-        ¿Qué tan satisfecho estás con el acompañamiento de ELVIA?
+        {t('feedback.satisfactionQuestion')}
         <select className={field + ' mt-1'} required value={score} onChange={(e) => setScore(e.target.value)}>
-          <option value="">Elige una puntuación</option>
+          <option value="">{t('feedback.chooseScore')}</option>
           {[1, 2, 3, 4, 5].map((n) => (
             <option key={n} value={n}>
-              {n}{n === 1 ? ' · Muy insatisfecho' : n === 5 ? ' · Muy satisfecho' : ''}
+              {n}{n === 1 ? t('feedback.scoreVeryLow') : n === 5 ? t('feedback.scoreVeryHigh') : ''}
             </option>
           ))}
         </select>
       </label>
       {participant && (
         <label className="block text-sm text-slate-700">
-          Situación laboral (opcional)
+          {t('feedback.outcomeLabel')}
           <select className={field + ' mt-1'} value={outcome} onChange={(e) => setOutcome(e.target.value)}>
-            <option value="">Prefiero omitirla</option>
-            <option value="searching">En búsqueda activa</option>
-            <option value="placed">Me he recolocado</option>
-            <option value="other">Otra situación</option>
+            <option value="">{t('feedback.outcomeSkip')}</option>
+            <option value="searching">{t('feedback.outcomeSearching')}</option>
+            <option value="placed">{t('feedback.outcomePlaced')}</option>
+            <option value="other">{t('feedback.outcomeOther')}</option>
           </select>
         </label>
       )}
-      <button className={button} disabled={busy}>Guardar respuesta</button>
+      <button className={button} disabled={busy}>{t('feedback.submit')}</button>
       {status && <p role="status" className="text-sm text-teal-800">{status}</p>}
     </form>
   )
 }
 
 export function PeriodicFeedbackPrompt({ token }) {
+  const { t } = useTranslation('hrPortal')
   const [snoozed, setSnoozed] = useState(() => isSnoozed(PARTICIPANT_FEEDBACK_SNOOZE_KEY))
   const [statusData, setStatusData] = useState(null)
   const [expanded, setExpanded] = useState(false)
@@ -197,9 +198,9 @@ export function PeriodicFeedbackPrompt({ token }) {
     return (
       <aside className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-4 text-sm text-emerald-900 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="font-medium">¡Gracias por compartir tu experiencia! Tu valoración nos ayuda a mejorar el acompañamiento de ELVIA.</p>
+          <p className="font-medium">{t('feedback.promptThankYou')}</p>
           <button type="button" onClick={() => setStatusData((prev) => ({ ...prev, submitted: true }))} className="text-xs font-semibold text-emerald-800 underline">
-            Cerrar
+            {t('common.close')}
           </button>
         </div>
       </aside>
@@ -207,21 +208,21 @@ export function PeriodicFeedbackPrompt({ token }) {
   }
 
   return (
-    <aside aria-label="Encuesta breve de satisfacción" className="rounded-2xl border border-teal-200/80 bg-gradient-to-r from-teal-50/80 via-white to-slate-50 p-5 shadow-sm">
+    <aside aria-label={t('feedback.promptAria')} className="rounded-2xl border border-teal-200/80 bg-gradient-to-r from-teal-50/80 via-white to-slate-50 p-5 shadow-sm">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-teal-800">Tu opinión importa</p>
-          <p className="mt-0.5 text-sm font-semibold text-slate-900">¿Cómo ha sido tu experiencia con ELVIA hasta ahora?</p>
-          <p className="mt-0.5 text-xs text-slate-600">Tu retroalimentación es confidencial y nos ayuda a fortalecer el programa.</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-teal-800">{t('feedback.promptEyebrow')}</p>
+          <p className="mt-0.5 text-sm font-semibold text-slate-900">{t('feedback.promptTitle')}</p>
+          <p className="mt-0.5 text-xs text-slate-600">{t('feedback.promptSubtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {!expanded && (
             <button type="button" onClick={() => setExpanded(true)} className={button + ' text-xs'}>
-              Responder breve encuesta (30 s)
+              {t('feedback.promptCta')}
             </button>
           )}
           <button type="button" onClick={handleSnooze} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50">
-            Recordarme en 14 días
+            {t('feedback.promptSnooze')}
           </button>
         </div>
       </div>
@@ -235,6 +236,7 @@ export function PeriodicFeedbackPrompt({ token }) {
 }
 
 export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavigateSupport }) {
+  const { t } = useTranslation('hrPortal')
   const [subject, setSubject] = useState(initial)
   const [id, setId] = useState(() => crypto.randomUUID())
   const [status, setStatus] = useState('')
@@ -248,7 +250,8 @@ export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavi
     try {
       const ticket = await programRequest(token, scope + '/tickets', { subject, id })
       setCreatedTicket(ticket)
-      setStatus('Folio ' + ticket.id.slice(0, 8) + (ticket.notified_at ? ' · Aviso enviado a ELVIA.' : ' · Registrado. Aviso por correo pendiente.'))
+      const folio = ticket.id.slice(0, 8)
+      setStatus(ticket.notified_at ? t('support.folioSent', { folio }) : t('support.folioPending', { folio }))
       if (ticket.notified_at) {
         setSubject('')
         setId(crypto.randomUUID())
@@ -264,7 +267,7 @@ export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavi
   return (
     <form onSubmit={submit} className="space-y-3">
       <label className="block text-sm font-medium text-slate-700">
-        Consulta para ELVIA
+        {t('support.label')}
         <textarea
           required
           minLength={5}
@@ -272,14 +275,14 @@ export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavi
           rows={3}
           className={field + ' mt-1'}
           value={subject}
-          placeholder="Describe la consulta sin incluir datos de participantes."
+          placeholder={t('support.placeholder')}
           onChange={(e) => {
             setSubject(e.target.value)
             setId(crypto.randomUUID())
           }}
         />
       </label>
-      <button className={button} disabled={busy}>Confirmar y avisar a ELVIA</button>
+      <button className={button} disabled={busy}>{t('support.submit')}</button>
       {status && <p role="status" className="text-sm text-slate-700">{status}</p>}
       {createdTicket && onNavigateSupport && (
         <button
@@ -287,7 +290,7 @@ export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavi
           onClick={onNavigateSupport}
           className="inline-flex items-center text-sm font-semibold text-teal-800 underline underline-offset-2 transition hover:text-teal-900"
         >
-          Ir a la página de Soporte actualizada →
+          {t('support.goToSupportPage')}
         </button>
       )}
     </form>
@@ -295,6 +298,7 @@ export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavi
 }
 
 export function ProgramAssistant({ token, onOpenSupport }) {
+  const { t } = useTranslation('hrPortal')
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([])
   const [question, setQuestion] = useState('')
@@ -313,19 +317,19 @@ export function ProgramAssistant({ token, onOpenSupport }) {
       .filter((m) => !m.isError)
       .slice(-6)
       .map((m) => ({
-        role: m.from === 'Tú' ? 'user' : 'assistant',
+        role: m.from === 'user' ? 'user' : 'assistant',
         content: String(m.text || '').trim().slice(0, 1200),
       }))
       .filter((m) => m.content.length > 0)
 
     setQuestion('')
     setBusy(true)
-    setMessages((prev) => [...prev, { from: 'Tú', text: trimmed }])
+    setMessages((prev) => [...prev, { from: 'user', text: trimmed }])
     try {
       const { reply } = await programRequest(token, 'hr/assistant', { question: trimmed, history })
-      setMessages((prev) => [...prev, { from: 'ELVIA', text: reply }])
+      setMessages((prev) => [...prev, { from: 'assistant', text: reply }])
     } catch (err) {
-      setMessages((prev) => [...prev, { from: 'ELVIA', text: err.message, isError: true }])
+      setMessages((prev) => [...prev, { from: 'assistant', text: err.message, isError: true }])
     } finally {
       setBusy(false)
     }
@@ -335,7 +339,7 @@ export function ProgramAssistant({ token, onOpenSupport }) {
     <div className="fixed bottom-5 right-5 z-40 print:hidden">
       {open && (
         <section
-          aria-label="Asistente ELVIA"
+          aria-label={t('assistant.ariaLabel')}
           className="relative mb-3 flex h-[min(34rem,78vh)] w-[min(26rem,92vw)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         >
           <header className="flex items-center gap-3 bg-[#082c34] px-4 py-3.5 text-white">
@@ -344,12 +348,12 @@ export function ProgramAssistant({ token, onOpenSupport }) {
               <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#082c34]" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold leading-tight text-white">ELVIA</h3>
-              <p className="text-xs text-teal-100/90">Asesora del programa · En línea</p>
+              <h3 className="text-sm font-semibold leading-tight text-white">{t('assistant.title')}</h3>
+              <p className="text-xs text-teal-100/90">{t('assistant.subtitle')}</p>
             </div>
             <button
               type="button"
-              aria-label="Cerrar asistente"
+              aria-label={t('assistant.closeAria')}
               className="ml-auto flex h-8 w-8 items-center justify-center rounded-full text-lg text-white/80 transition hover:bg-white/10 hover:text-white"
               onClick={() => setOpen(false)}
             >
@@ -364,27 +368,30 @@ export function ProgramAssistant({ token, onOpenSupport }) {
                   <img alt="" src="/Avatar-Elvia-HD.webp" className="mt-0.5 h-6 w-6 shrink-0 rounded-full object-cover" />
                   <div className="max-w-[88%] rounded-2xl rounded-bl-sm bg-slate-100 px-3.5 py-2.5 text-slate-800">
                     <p className="text-[13.5px] leading-relaxed">
-                      Hola, soy ELVIA. Pregúntame sobre el avance de tus colaboradores, licencias disponibles o métricas por área.
+                      {t('assistant.greeting')}
                     </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 pl-8">
-                  {SUGGESTED_QUESTIONS.map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => ask(q)}
-                      className="rounded-full border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-left text-xs font-medium text-teal-900 transition hover:border-teal-300 hover:bg-teal-100/70"
-                    >
-                      {q}
-                    </button>
-                  ))}
+                  {SUGGESTED_QUESTION_KEYS.map((qKey) => {
+                    const qText = t(`assistant.suggestedQuestions.${qKey}`)
+                    return (
+                      <button
+                        key={qKey}
+                        type="button"
+                        onClick={() => ask(qText)}
+                        className="rounded-full border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-left text-xs font-medium text-teal-900 transition hover:border-teal-300 hover:bg-teal-100/70"
+                      >
+                        {qText}
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
             )}
 
             {messages.map((m, i) =>
-              m.from === 'Tú' ? (
+              m.from === 'user' ? (
                 <div key={i} className="flex justify-end">
                   <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-[#082c34] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-white shadow-sm">
                     {m.text}
@@ -404,7 +411,7 @@ export function ProgramAssistant({ token, onOpenSupport }) {
               <div className="flex items-start gap-2">
                 <img alt="" src="/Avatar-Elvia-HD.webp" className="mt-0.5 h-6 w-6 shrink-0 rounded-full object-cover" />
                 <div className="rounded-2xl rounded-bl-sm bg-slate-100 px-3.5 py-2.5 text-xs text-slate-500">
-                  Consultando los indicadores…
+                  {t('assistant.thinking')}
                 </div>
               </div>
             )}
@@ -414,23 +421,23 @@ export function ProgramAssistant({ token, onOpenSupport }) {
           {ticket && (
             <div
               role="dialog"
-              aria-label="Solicitud de soporte"
+              aria-label={t('assistant.ticketDialogAria')}
               className="absolute inset-0 z-10 flex flex-col bg-white/95 backdrop-blur-sm"
             >
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
-                <h4 className="text-sm font-semibold text-slate-900">Solicitud de soporte directo</h4>
+                <h4 className="text-sm font-semibold text-slate-900">{t('assistant.ticketDialogTitle')}</h4>
                 <button
                   type="button"
                   onClick={() => setTicket(false)}
                   className="rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200/70"
                 >
-                  Cerrar
+                  {t('common.close')}
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4">
                 <SupportBox
                   token={token}
-                  initial={messages.filter((m) => m.from === 'Tú').at(-1)?.text || ''}
+                  initial={messages.filter((m) => m.from === 'user').at(-1)?.text || ''}
                   onNavigateSupport={() => { setTicket(false); setOpen(false); onOpenSupport?.() }}
                 />
               </div>
@@ -446,15 +453,15 @@ export function ProgramAssistant({ token, onOpenSupport }) {
               }}
             >
               <input
-                aria-label="Pregunta a ELVIA"
+                aria-label={t('assistant.inputAria')}
                 className={field}
                 value={question}
                 maxLength={600}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="Escribe tu pregunta sobre el programa..."
+                placeholder={t('assistant.inputPlaceholder')}
               />
               <button className={button + ' shrink-0 text-sm'} disabled={busy || question.trim().length < 2}>
-                Enviar
+                {t('assistant.send')}
               </button>
             </form>
             <div className="mt-2 text-center">
@@ -463,7 +470,7 @@ export function ProgramAssistant({ token, onOpenSupport }) {
                 onClick={() => setTicket(true)}
                 className="text-[11px] text-slate-500 transition hover:text-teal-800 hover:underline"
               >
-                ¿Necesitas apoyo directo del equipo ELVIA? Abrir solicitud de soporte
+                {t('assistant.openSupportCta')}
               </button>
             </div>
           </div>
@@ -476,13 +483,16 @@ export function ProgramAssistant({ token, onOpenSupport }) {
         className="ml-auto flex items-center gap-2 rounded-full bg-[#082c34] px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-teal-900"
       >
         <img src="/Avatar-Elvia-HD.webp" alt="" className="h-8 w-8 rounded-full object-cover" />
-        ELVIA
+        {t('brand.elvia')}
       </button>
     </div>
   )
 }
 
 function Tickets({ token, scope, externalRevision = 0 }) {
+  const { t } = useTranslation('hrPortal')
+  const { locale } = useLocale()
+  const dateLocale = locale === 'en' ? 'en-US' : 'es-MX'
   const [revision, refresh] = useState(0)
   const [offset, setOffset] = useState(0)
   const [error, setError] = useState('')
@@ -499,32 +509,33 @@ function Tickets({ token, scope, externalRevision = 0 }) {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-bold">Soporte</h2>
+      <h2 className="text-xl font-bold">{t('support.title')}</h2>
       {scope === 'hr' && <SupportBox token={token} onChange={() => refresh((v) => v + 1)} />}
-      <p role="status">{error || loadError || (!data ? 'Cargando consultas…' : !data.length ? 'Sin consultas en esta página.' : '')}</p>
-      {data?.map((t) => (
-        <article key={t.id} className={card}>
-          <b>Folio {t.id.slice(0, 8)}</b> · {({ open: 'Abierta', working: 'En atención', resolved: 'Resuelta' })[t.status]}
-          <p className="mt-1">{t.subject}</p>
+      <p role="status">{error || loadError || (!data ? t('support.loading') : !data.length ? t('support.empty') : '')}</p>
+      {data?.map((ticketItem) => (
+        <article key={ticketItem.id} className={card}>
+          <b>{t('support.ticketFolio', { folio: ticketItem.id.slice(0, 8) })}</b> · {t(`support.ticketStatus.${ticketItem.status}`, { defaultValue: ticketItem.status })}
+          <p className="mt-1">{ticketItem.subject}</p>
           <p className="mt-1 text-sm text-slate-500">
-            Registro {new Date(t.created_at).toLocaleString('es-MX')}
-            {t.attended_at ? ' · Atención ' + new Date(t.attended_at).toLocaleString('es-MX') : ''}
-            {t.resolved_at ? ' · Resolución ' + new Date(t.resolved_at).toLocaleString('es-MX') : ''}
+            {t('support.createdAt', { date: new Date(ticketItem.created_at).toLocaleString(dateLocale) })}
+            {ticketItem.attended_at ? t('support.attendedAt', { date: new Date(ticketItem.attended_at).toLocaleString(dateLocale) }) : ''}
+            {ticketItem.resolved_at ? t('support.resolvedAt', { date: new Date(ticketItem.resolved_at).toLocaleString(dateLocale) }) : ''}
           </p>
-          {scope !== 'hr' && t.status !== 'resolved' && (
-            <button className={button + ' mt-3'} onClick={() => update(t.id, t.status === 'open' ? 'working' : 'resolved')}>
-              {t.status === 'open' ? 'Atender' : 'Resolver'}
+          {scope !== 'hr' && ticketItem.status !== 'resolved' && (
+            <button className={button + ' mt-3'} onClick={() => update(ticketItem.id, ticketItem.status === 'open' ? 'working' : 'resolved')}>
+              {ticketItem.status === 'open' ? t('support.attendAction') : t('support.resolveAction')}
             </button>
           )}
         </article>
       ))}
-      {offset > 0 && <button onClick={() => setOffset(offset - 50)}>Anterior</button>}{' '}
-      {data?.length === 50 && <button onClick={() => setOffset(offset + 50)}>Siguiente</button>}
+      {offset > 0 && <button onClick={() => setOffset(offset - 50)}>{t('common.previous')}</button>}{' '}
+      {data?.length === 50 && <button onClick={() => setOffset(offset + 50)}>{t('common.next')}</button>}
     </section>
   )
 }
 
 function SatisfactionCard({ title, entry }) {
+  const { t } = useTranslation('hrPortal')
   const hasResponses = Boolean(entry && Number(entry.responses) > 0)
   const score = hasResponses ? Number(entry.score || 0) : 0
   const filledStars = Math.round(score)
@@ -535,7 +546,7 @@ function SatisfactionCard({ title, entry }) {
         <h4 className="text-sm font-semibold text-slate-900">{title}</h4>
         {hasResponses && (
           <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
-            {entry.responses} {entry.responses === 1 ? 'respuesta' : 'respuestas'}
+            {t('report.satisfaction.response', { count: entry.responses })}
           </span>
         )}
       </div>
@@ -544,7 +555,7 @@ function SatisfactionCard({ title, entry }) {
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold text-slate-900">{score.toFixed(1)}</span>
             <span className="text-sm font-medium text-slate-500">/ 5</span>
-            <span className="ml-auto text-base tracking-wide text-amber-500" aria-label={`${score.toFixed(1)} de 5 estrellas`}>
+            <span className="ml-auto text-base tracking-wide text-amber-500" aria-label={t('report.satisfaction.starsAria', { score: score.toFixed(1) })}>
               {[1, 2, 3, 4, 5].map((n) => (n <= filledStars ? '★' : '☆')).join('')}
             </span>
           </div>
@@ -553,13 +564,14 @@ function SatisfactionCard({ title, entry }) {
           </div>
         </div>
       ) : (
-        <p className="mt-3 text-sm text-slate-500">Aún no se registran respuestas en este período</p>
+        <p className="mt-3 text-sm text-slate-500">{t('report.satisfaction.empty')}</p>
       )}
     </article>
   )
 }
 
 export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', externalRevision = 0 }) {
+  const { t } = useTranslation('hrPortal')
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7))
   const [revision, refresh] = useState(0)
   const [selectedArea, setSelectedArea] = useState('all')
@@ -591,7 +603,7 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
     setExporting(true)
     try {
       await generarPdf(reportRef.current, {
-        filename: 'Reporte-Seguimiento-ELVIA-' + month + '.pdf',
+        filename: t('report.pdfFilenamePrefix') + month + '.pdf',
         margin: 8,
       })
     } finally {
@@ -605,15 +617,17 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
     setShowHrFeedback(false)
   }
 
+  const areaColumns = ['area', 'invited', 'active', 'selfDiscovery', 'cv', 'linkedin']
+
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <h2 className="text-xl font-bold text-slate-900">
-          {all ? 'Informe de implementación' : programSections.find(([k]) => k === section)?.[1]}
+          {all ? t('sections.informe') : t(`sections.${section}`)}
         </h2>
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm text-slate-700">
-            <span>Período</span>
+            <span>{t('report.periodLabel')}</span>
             <input
               required
               type="month"
@@ -625,14 +639,14 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
           {showAdoption && data && (
             <>
               <label className="flex items-center gap-2 text-sm text-slate-700">
-                <span className="sr-only">Área o departamento</span>
+                <span className="sr-only">{t('report.areaLabelSr')}</span>
                 <select
-                  aria-label="Filtrar por Área / Departamento"
+                  aria-label={t('report.areaFilterAria')}
                   value={activeArea}
                   onChange={(e) => setSelectedArea(e.target.value)}
                   className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800"
                 >
-                  <option value="all">Todas las áreas</option>
+                  <option value="all">{t('report.allAreas')}</option>
                   {areas.map((row) => (
                     <option key={row.area} value={row.area}>{row.area}</option>
                   ))}
@@ -644,7 +658,7 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
                 disabled={exporting}
                 className={button + ' text-sm'}
               >
-                {exporting ? 'Generando PDF…' : 'Descargar reporte PDF'}
+                {exporting ? t('report.generatingPdf') : t('report.downloadPdf')}
               </button>
             </>
           )}
@@ -654,61 +668,66 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
       {error ? (
         <p role="alert" className="text-sm text-red-700">{error}</p>
       ) : !data ? (
-        <p role="status" className="text-sm text-slate-600">Cargando indicadores…</p>
+        <p role="status" className="text-sm text-slate-600">{t('report.loadingMetrics')}</p>
       ) : (
         <>
           {showAdoption && (
             <div ref={reportRef} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <header className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-teal-800">ELVIA · Reporte de Seguimiento</p>
-                  <h3 className="mt-1 text-2xl font-bold text-slate-900">{companyName || 'ELVIA'}</h3>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-teal-800">{t('report.headerEyebrow')}</p>
+                  <h3 className="mt-1 text-2xl font-bold text-slate-900">{companyName || t('brand.elvia')}</h3>
                 </div>
                 <div className="text-right text-xs text-slate-600">
-                  <p><span className="font-semibold text-slate-800">Período:</span> {month}</p>
-                  <p className="mt-1"><span className="font-semibold text-slate-800">Área:</span> {activeArea === 'all' ? 'Todas las áreas' : activeArea}</p>
+                  <p><span className="font-semibold text-slate-800">{t('report.headerPeriod')}</span> {month}</p>
+                  <p className="mt-1"><span className="font-semibold text-slate-800">{t('report.headerArea')}</span> {activeArea === 'all' ? t('report.allAreas') : activeArea}</p>
                 </div>
               </header>
 
               {all && (
                 <article className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm text-slate-700">
-                  <h4 className="font-semibold text-slate-900">Operación del período</h4>
-                  <p className="mt-1">{data.activated ?? 0} altas en el mes · {data.tickets ?? 0} consultas registradas.</p>
+                  <h4 className="font-semibold text-slate-900">{t('report.periodOperations.title')}</h4>
+                  <p className="mt-1">{t('report.periodOperations.summary', { activated: data.activated ?? 0, tickets: data.tickets ?? 0 })}</p>
                   <p className="mt-1 text-xs text-slate-600">
-                    Al día de hoy: {summary.activated ?? 0} licencias activas · {summary.pending ?? 0} no activas · {summary.available ?? 0} disponibles · {summary.expired ?? 0} vencidas.
+                    {t('report.periodOperations.today', {
+                      activated: summary.activated ?? 0,
+                      pending: summary.pending ?? 0,
+                      available: summary.available ?? 0,
+                      expired: summary.expired ?? 0,
+                    })}
                   </p>
                 </article>
               )}
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <article className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                  <p className="text-xs font-medium text-slate-500">Tasa de activación</p>
+                  <p className="text-xs font-medium text-slate-500">{t('report.kpi.activationRate')}</p>
                   <p className="mt-1.5 text-3xl font-bold text-teal-900">{activationRate}%</p>
-                  <p className="mt-1 text-xs text-slate-500">{activatedCount} de {invitedBase} invitaciones</p>
+                  <p className="mt-1 text-xs text-slate-500">{t('report.kpi.invitationsRatio', { activated: activatedCount, total: invitedBase })}</p>
                 </article>
                 <article className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                  <p className="text-xs font-medium text-slate-500">Licencias activas</p>
+                  <p className="text-xs font-medium text-slate-500">{t('report.kpi.activeLicenses')}</p>
                   <p className="mt-1.5 text-3xl font-bold text-slate-900">{activatedCount}</p>
-                  <p className="mt-1 text-xs text-slate-500">{summary.available ?? 0} disponibles</p>
+                  <p className="mt-1 text-xs text-slate-500">{t('report.kpi.availableCount', { count: summary.available ?? 0 })}</p>
                 </article>
                 <article className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                  <p className="text-xs font-medium text-slate-500">Participantes con módulos</p>
+                  <p className="text-xs font-medium text-slate-500">{t('report.kpi.participantsWithModules')}</p>
                   <p className="mt-1.5 text-3xl font-bold text-slate-900">{data.modules?.total ?? 0}</p>
-                  <p className="mt-1 text-xs text-slate-500">Con avance registrado</p>
+                  <p className="mt-1 text-xs text-slate-500">{t('report.kpi.withRecordedProgress')}</p>
                 </article>
                 <article className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                  <p className="text-xs font-medium text-slate-500">Operaciones de IA del mes</p>
+                  <p className="text-xs font-medium text-slate-500">{t('report.kpi.aiOperations')}</p>
                   <p className="mt-1.5 text-3xl font-bold text-slate-900">{data.ai ?? 0}</p>
-                  <p className="mt-1 text-xs text-slate-500">Asistencia estratégica</p>
+                  <p className="mt-1 text-xs text-slate-500">{t('report.kpi.strategicGuidance')}</p>
                 </article>
               </div>
 
               <article className="space-y-4 rounded-xl border border-slate-200 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className="font-semibold text-slate-900">Avance por módulo</h4>
+                    <h4 className="font-semibold text-slate-900">{t('report.moduleProgress.title')}</h4>
                     <p className="text-xs text-slate-500">
-                      {areaObj ? `Filtro activo: ${areaObj.area}` : 'Consolidado general de participantes activos'}
+                      {areaObj ? t('report.moduleProgress.activeFilter', { area: areaObj.area }) : t('report.moduleProgress.allActiveSummary')}
                     </p>
                   </div>
                   {areaObj && (
@@ -717,22 +736,22 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
                       onClick={() => setSelectedArea('all')}
                       className="text-xs font-medium text-teal-800 underline print:hidden"
                     >
-                      Ver todas las áreas
+                      {t('report.moduleProgress.viewAllAreas')}
                     </button>
                   )}
                 </div>
 
                 <div className="space-y-4">
-                  {MODULE_METRICS.map(([key, name, barClass]) => {
+                  {MODULE_METRICS.map(([key, barClass]) => {
                     const total = areaObj ? (areaObj.activated ?? 0) : (data.modules?.total ?? 0)
                     const count = areaObj ? (areaObj[key] ?? 0) : (data.modules?.[key] ?? 0)
                     const pct = total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0
                     return (
                       <div key={key} className="space-y-1.5">
                         <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                          <span className="font-medium text-slate-800">{name}</span>
+                          <span className="font-medium text-slate-800">{t(`modules.${key}`)}</span>
                           <span className="text-xs text-slate-600">
-                            <strong className="text-slate-900">{pct}%</strong> · {count} de {total} participantes activos
+                            <strong className="text-slate-900">{pct}%</strong> · {t('report.moduleProgress.ofActiveParticipants', { count, total })}
                           </span>
                         </div>
                         <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -746,16 +765,16 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
 
               <article className="overflow-hidden rounded-xl border border-slate-200">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-5 py-3">
-                  <h4 className="font-semibold text-slate-900">Comparativo por Área / Departamento</h4>
-                  <span className="text-xs text-slate-500 print:hidden">Haz clic en una fila para filtrar</span>
+                  <h4 className="font-semibold text-slate-900">{t('report.areaComparison.title')}</h4>
+                  <span className="text-xs text-slate-500 print:hidden">{t('report.areaComparison.hint')}</span>
                 </div>
                 {areas.length > 0 ? (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead className="border-b border-slate-200 bg-slate-50/70 text-xs uppercase text-slate-500">
                         <tr>
-                          {['Área / Depto.', 'Invitados', 'Activos', 'Autoconocimiento', 'CV', 'LinkedIn® Pro'].map((col) => (
-                            <th key={col} className="px-4 py-3 font-semibold">{col}</th>
+                          {areaColumns.map((col) => (
+                            <th key={col} className="px-4 py-3 font-semibold">{t(`report.areaComparison.columns.${col}`)}</th>
                           ))}
                         </tr>
                       </thead>
@@ -781,25 +800,29 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
                     </table>
                   </div>
                 ) : (
-                  <p className="px-5 py-4 text-sm text-slate-500">Aún no hay áreas registradas para este período.</p>
+                  <p className="px-5 py-4 text-sm text-slate-500">{t('report.areaComparison.empty')}</p>
                 )}
               </article>
 
               {all && (
                 <>
                   <div className="grid gap-4 md:grid-cols-2">
-                    <SatisfactionCard title="Participantes" entry={participant} />
-                    <SatisfactionCard title="Equipo RR. HH." entry={hrFeedback} />
+                    <SatisfactionCard title={t('report.satisfaction.participantsTitle')} entry={participant} />
+                    <SatisfactionCard title={t('report.satisfaction.hrTeamTitle')} entry={hrFeedback} />
                   </div>
                   <article className={card}>
-                    <h4 className="font-semibold text-slate-900">Empleabilidad reportada en la encuesta</h4>
+                    <h4 className="font-semibold text-slate-900">{t('report.employability.title')}</h4>
                     {participant?.outcome_responses > 0 ? (
                       <p className="mt-2 text-sm text-slate-700">
-                        {participant.searching} en búsqueda activa · {participant.placed} recolocaciones · Tasa de recolocación{' '}
-                        {Math.round((100 * participant.placed) / participant.outcome_responses)}% sobre {participant.outcome_responses} respuestas del mes.
+                        {t('report.employability.summary', {
+                          searching: participant.searching,
+                          placed: participant.placed,
+                          rate: Math.round((100 * participant.placed) / participant.outcome_responses),
+                          total: participant.outcome_responses,
+                        })}
                       </p>
                     ) : (
-                      <p className="mt-2 text-sm text-slate-500">Sin respuestas sobre situación laboral en este período.</p>
+                      <p className="mt-2 text-sm text-slate-500">{t('report.employability.empty')}</p>
                     )}
                   </article>
                 </>
@@ -810,21 +833,21 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
           {section === 'satisfaccion' && (
             <div className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
-                <SatisfactionCard title="Participantes" entry={participant} />
-                <SatisfactionCard title="Equipo RR. HH." entry={hrFeedback} />
+                <SatisfactionCard title={t('report.satisfaction.participantsTitle')} entry={participant} />
+                <SatisfactionCard title={t('report.satisfaction.hrTeamTitle')} entry={hrFeedback} />
               </div>
 
               {scope === 'hr' && !data.myFeedbackSubmitted && !hrSnoozed && (
                 <aside className="rounded-xl border border-teal-200 bg-teal-50/60 p-4 print:hidden">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-slate-900">¿Cómo evalúas el acompañamiento de ELVIA este mes?</p>
-                      <p className="text-xs text-slate-600">Tu valoración mensual es opcional y nos ayuda a mejorar el servicio.</p>
+                      <p className="text-sm font-semibold text-slate-900">{t('feedback.hrBannerTitle')}</p>
+                      <p className="text-xs text-slate-600">{t('feedback.hrBannerSubtitle')}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {!showHrFeedback && (
                         <button type="button" onClick={() => setShowHrFeedback(true)} className={button + ' text-xs'}>
-                          Calificar acompañamiento de ELVIA
+                          {t('feedback.hrBannerCta')}
                         </button>
                       )}
                       <button
@@ -832,7 +855,7 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
                         onClick={handleSnoozeHr}
                         className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
                       >
-                        Ocultar por 14 días
+                        {t('feedback.hrBannerSnooze')}
                       </button>
                     </div>
                   </div>
@@ -854,14 +877,18 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
 
           {section === 'empleabilidad' && (
             <article className={card}>
-              <h3 className="font-semibold text-slate-900">Empleabilidad reportada en la encuesta</h3>
+              <h3 className="font-semibold text-slate-900">{t('report.employability.title')}</h3>
               {participant?.outcome_responses > 0 ? (
                 <p className="mt-2 text-sm text-slate-700">
-                  {participant.searching} en búsqueda activa · {participant.placed} recolocaciones · Tasa de recolocación{' '}
-                  {Math.round((100 * participant.placed) / participant.outcome_responses)}% sobre {participant.outcome_responses} respuestas del mes.
+                  {t('report.employability.summary', {
+                    searching: participant.searching,
+                    placed: participant.placed,
+                    rate: Math.round((100 * participant.placed) / participant.outcome_responses),
+                    total: participant.outcome_responses,
+                  })}
                 </p>
               ) : (
-                <p className="mt-2 text-sm text-slate-500">Sin respuestas sobre situación laboral en este período.</p>
+                <p className="mt-2 text-sm text-slate-500">{t('report.employability.empty')}</p>
               )}
             </article>
           )}
@@ -872,6 +899,7 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
 }
 
 export function KamFollowup({ token, account }) {
+  const { t } = useTranslation('hrPortal')
   const [tab, setTab] = useState('informe')
   const [note, setNote] = useState('')
   const [due, setDue] = useState('')
@@ -887,7 +915,7 @@ export function KamFollowup({ token, account }) {
       setNote('')
       setDue('')
       refresh((v) => v + 1)
-      setMessage('Acuerdo registrado.')
+      setMessage(t('kam.noteSaved'))
     } catch (err) {
       setMessage(err.message)
     }
@@ -896,7 +924,7 @@ export function KamFollowup({ token, account }) {
   return (
     <div className="mt-4 space-y-4">
       <nav className="flex gap-4 print:hidden">
-        {[['informe', 'Informe'], ['soporte', 'Soporte'], ['notas', 'Seguimiento interno']].map(([k, label]) => (
+        {[['informe', t('kam.tabs.report')], ['soporte', t('kam.tabs.support')], ['notas', t('kam.tabs.notes')]].map(([k, label]) => (
           <button className={tab === k ? 'font-bold underline' : ''} key={k} onClick={() => setTab(k)}>
             {label}
           </button>
@@ -906,13 +934,13 @@ export function KamFollowup({ token, account }) {
         <section className="space-y-3 print:hidden">
           <form className="space-y-2" onSubmit={save}>
             <label className="block text-sm font-medium">
-              Acuerdo o siguiente acción
+              {t('kam.noteLabel')}
               <textarea className={field + ' mt-1'} required maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
             </label>
             <label className="text-sm font-medium">
-              Fecha compromiso <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="rounded border p-1" />
+              {t('kam.dueDateLabel')} <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="rounded border p-1" />
             </label>{' '}
-            <button className={button}>Guardar</button>
+            <button className={button}>{t('common.save')}</button>
           </form>
           <p role="status">{error || message}</p>
           {notes?.map((n) => (

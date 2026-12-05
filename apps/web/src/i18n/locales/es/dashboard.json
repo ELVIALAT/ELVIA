@@ -1,0 +1,106 @@
+{
+  "header": {
+    "defaultName": "Ejecutivo",
+    "defaultInitials": "EJ",
+    "greetingMorning": "Buenos días",
+    "greetingAfternoon": "Buenas tardes",
+    "greetingEvening": "Buenas noches",
+    "ecosystemPrefix": "Ecosistema de Carrera · {{plan}}",
+    "corporatePlan": "{{name}} Corporativo",
+    "proPlan": "ELVIA Pro",
+    "notificationsTitle": "Sugerencias Ejecutivas",
+    "notificationsBadge": "Foco"
+  },
+  "notifications": {
+    "incompleteTitle": "Autoconocimiento incompleto",
+    "incompleteDesc": "Completa tus pilares estratégicos para habilitar todas las descargas.",
+    "createCvTitle": "Crea tu CV Inicial",
+    "createCvDesc": "Construye tu CV con el estándar premium Harvard, guiado paso a paso por ELVIA.",
+    "b2bTitle": "Ecosistema corporativo",
+    "b2bDesc": "Tu cuenta de {{company}} está validada con acceso ejecutivo."
+  },
+  "selfDiscovery": {
+    "eyebrow": "Estatus Estratégico",
+    "title": "Status Autoconocimiento",
+    "subtitle": "Este módulo consolida la claridad de tus metas y tu oferta de valor única en el mercado.",
+    "ctaStart": "Iniciar",
+    "ctaEdit": "Modificar Pilares",
+    "progressLabel": "Grado de Autoconocimiento",
+    "progressComplete": "🎉 Autoconocimiento completado — Has estructurado tu oferta de valor y estás listo para postular con estrategia ejecutiva.",
+    "progressHigh": "Excelente avance de autoconocimiento. Revisa tus pilares para habilitar tu infografía.",
+    "progressMid": "Buen progreso. Define tus bloques de horario y habilidades para avanzar.",
+    "progressLow": "Define tus habilidades y aspiraciones para estructurar tu perfil estratégico.",
+    "pillars": {
+      "profile": "Mi Perfil",
+      "skills": "Competencias",
+      "valueProp": "Mi oferta de valor",
+      "schedule": "Horario semanal",
+      "expenses": "Gastos",
+      "cvOptimizer": "Optimizador de CV"
+    }
+  },
+  "performance": {
+    "eyebrow": "Rendimiento de Carrera",
+    "title": "Historial de Match Promedio",
+    "subtitle": "Compatibilidad de tu CV frente al mercado objetivo.",
+    "targetLabel": "Target 85%",
+    "simulatedLabel": "Simulado",
+    "avgMatchLabel": "Match Promedio",
+    "noAnalysis": "Sin análisis aún",
+    "footerLabel": "Frecuencia de compatibilidad",
+    "measureMatchArrow": "Medir Match →",
+    "vsLastWeek": "vs {{pct}}% sem. anterior",
+    "firstAnalyses": "Primeros análisis"
+  },
+  "activity": {
+    "open": "Abrir",
+    "cvsGenerated": "CVs generados",
+    "noneGenerated": "Sin generar",
+    "harvardStandard": "estándar Harvard",
+    "createCv": "Crear mi CV",
+    "cvsVsJob": "CVs vs Vacante",
+    "notMeasured": "Sin medir",
+    "jobMatches": "coincidencias de vacantes",
+    "measureMatch": "Medir Match"
+  },
+  "wellbeing": {
+    "eyebrow": "Soporte Emocional",
+    "title": "Bienestar de Búsqueda",
+    "subtitle": "Monitorear tu salud mental influye directamente en tu confianza en entrevistas.",
+    "viewAll": "Ver Bienestar",
+    "dailyMoodTitle": "Estado de Ánimo Diario",
+    "dailyCheckIn": "Check-in diario",
+    "today": "Hoy",
+    "moodTitle": "Ánimo: {{mood}}",
+    "noEntry": "Sin registro",
+    "weeklyRadarTitle": "Radar de Bienestar Semanal",
+    "rateWeek": "Evaluar mi semana",
+    "noRadarThisWeek": "Aún no has registrado tu radar emocional de esta semana.",
+    "startWeeklyEval": "Iniciar Evaluación Semanal",
+    "footerTip": "💡 Mantener equilibrada tu salud emocional reduce la ansiedad en entrevistas de forma comprobada.",
+    "emotions": {
+      "confiado": "Confiado",
+      "motivado": "Motivado",
+      "tranquilo": "Tranquilo",
+      "cansado": "Cansado",
+      "ansioso": "Ansioso",
+      "frustrado": "Frustrado",
+      "triste": "Triste"
+    },
+    "radarAxes": {
+      "energia": "Energía",
+      "confianza": "Confianza",
+      "enfoque": "Enfoque",
+      "ansiedad": "Ansiedad",
+      "resiliencia": "Resiliencia"
+    }
+  },
+  "pipeline": {
+    "title": "Estatus de Postulaciones",
+    "openFull": "Abrir Pipeline Completo",
+    "active": "Postulaciones Activas",
+    "interviews": "En Entrevistas",
+    "offers": "Ofertas Recibidas",
+    "closed": "Descartados / Cerrados"
+  }
+}

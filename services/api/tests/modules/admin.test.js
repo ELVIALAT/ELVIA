@@ -8,7 +8,11 @@ const path = require('path')
 
 // Mock del repository de tenants — inyectado vía jest.mock.
 jest.mock('../../src/modules/admin/tenants/tenants.repository')
+jest.mock('../../src/services/resendService', () => ({
+  sendHRWelcomeEmail: jest.fn().mockResolvedValue(undefined),
+}))
 const repo = require('../../src/modules/admin/tenants/tenants.repository')
+const { sendHRWelcomeEmail } = require('../../src/services/resendService')
 const service = require('../../src/modules/admin/tenants/tenants.service')
 
 beforeEach(() => {
@@ -104,6 +108,25 @@ describe('tenants.service — createTenant (wizard saga)', () => {
     expect(repo.upsertHrProfile).toHaveBeenCalledTimes(1)
     expect(repo.upsertHrProfile).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'hr-new', company_id: 'co-new', role: 'company_admin' })
+    )
+    expect(sendHRWelcomeEmail).toHaveBeenCalledWith(
+      'ana@acme.com',
+      expect.objectContaining({ locale: 'es' })
+    )
+  })
+
+  test('createTenant con default_locale "en" envía sendHRWelcomeEmail con locale "en"', async () => {
+    repo.findCompanyBySlug.mockResolvedValue(null)
+    repo.insertCompany.mockResolvedValue({ id: 'co-en', slug: 'acme-en', default_locale: 'en' })
+    repo.createHrAuthUser.mockResolvedValue({ data: { user: { id: 'hr-en' } }, error: null })
+    repo.upsertHrProfile.mockResolvedValue(undefined)
+    repo.generateRecoveryLink.mockResolvedValue({ data: { properties: { action_link: 'https://link' } }, error: null })
+
+    await service.createTenant({ ...validBody, slug: 'acme-en', default_locale: 'en' }, 'admin1')
+
+    expect(sendHRWelcomeEmail).toHaveBeenCalledWith(
+      'ana@acme.com',
+      expect.objectContaining({ locale: 'en' })
     )
   })
 

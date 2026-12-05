@@ -1,18 +1,24 @@
 // features/career-project/components/PilarAutoconocimiento.jsx
 // Extraído verbatim desde pages/ProyectoLaboral.jsx (Fase 3, paso 3).
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Brain, Toolbox, Heart, Kanban, CheckFat, WarningCircle } from '@phosphor-icons/react'
 import SkillsAccordionPicker from './SkillsAccordionPicker'
 
 export default function PilarAutoconocimiento({ data, onChange, onSave, justSaved }) {
+  const { t } = useTranslation('career')
   const d = data || {}
   const up = function(key, val) { onChange(Object.assign({}, d, {[key]:val})) }
   const [modalIncompleto, setModalIncompleto] = useState(null)
 
+  const hardCategoryMap = t('skills.hardCategories', { returnObjects: true, defaultValue: {} })
+  const powerCategoryMap = t('skills.powerCategories', { returnObjects: true, defaultValue: {} })
+  const skillItemMap = t('skills.items', { returnObjects: true, defaultValue: {} })
+
   function getIncompletos() {
     const items = []
-    if (!Array.isArray(d.hard_skills)||d.hard_skills.length<2)   items.push('Hard Skills — selecciona al menos 2')
-    if (!Array.isArray(d.soft_skills)||d.soft_skills.length<2)   items.push('Power Skills — selecciona al menos 2')
+    if (!Array.isArray(d.hard_skills)||d.hard_skills.length<2)   items.push(t('page.validation.hardSkillsMin2', 'Hard Skills — selecciona al menos 2'))
+    if (!Array.isArray(d.soft_skills)||d.soft_skills.length<2)   items.push(t('page.validation.powerSkillsMin2', 'Power Skills — selecciona al menos 2'))
     return items
   }
   function handleSave() {
@@ -115,16 +121,19 @@ export default function PilarAutoconocimiento({ data, onChange, onSave, justSave
     <div className="space-y-8">
       <div className="space-y-4">
         <div>
-          <h3 className="font-bold text-slate-800 mb-1 flex items-center gap-2"><Brain size={16} className="text-violet-600" weight="duotone"/>¿En qué eres genuinamente bueno?</h3>
-          <p className="text-xs text-slate-500">Selecciona tus habilidades reales en cada categoría.</p>
+          <h3 className="font-bold text-slate-800 mb-1 flex items-center gap-2"><Brain size={16} className="text-violet-600" weight="duotone"/>{t('skills.title', '¿En qué eres genuinamente bueno?')}</h3>
+          <p className="text-xs text-slate-500">{t('skills.subtitle', 'Selecciona tus habilidades reales en cada categoría.')}</p>
         </div>
 
         {/* Tip recomendado por mentores ELVIA */}
         <div className="bg-amber-50 border-l-4 border-amber-400 rounded-r-xl px-4 py-3">
-          <div className="text-xs font-black text-amber-900 uppercase tracking-wider mb-1">Recomendación de mentoría</div>
+          <div className="text-xs font-black text-amber-900 uppercase tracking-wider mb-1">{t('skills.mentorTitle', 'Recomendación de mentoría')}</div>
           <p className="text-xs text-amber-900 leading-relaxed">
-            Lo ideal es seleccionar <strong>máximo 6 Hard Skills + 6 Power Skills</strong> — las que mejor te
-            representen y estén alineadas a tu objetivo. Menos es más: 6 + 6 enfocadas comunican más que 20 dispersas.
+            <Trans
+              i18nKey="career:skills.mentorBody"
+              defaults="Lo ideal es seleccionar <b>máximo 6 Hard Skills + 6 Power Skills</b> — las que mejor te representen y estén alineadas a tu objetivo. Menos es más: 6 + 6 enfocadas comunican más que 20 dispersas."
+              components={{ b: <strong /> }}
+            />
           </p>
         </div>
 
@@ -132,22 +141,26 @@ export default function PilarAutoconocimiento({ data, onChange, onSave, justSave
         <SkillsAccordionPicker
           tema="hard"
           categorias={HARD_SKILLS_CATEGORIAS}
+          categoryMap={hardCategoryMap}
+          itemMap={skillItemMap}
           seleccion={Array.isArray(d.hard_skills) ? d.hard_skills : []}
           onToggle={(val) => toggle('hard_skills', val)}
           icon={<Toolbox size={15} className="text-blue-600" weight="duotone"/>}
-          titulo="Hard Skills"
-          subtitulo='El “Saber hacer” · Competencias técnicas medibles · Recomendado máximo 6'
+          titulo={t('skills.hardTitle', 'Hard Skills')}
+          subtitulo={t('skills.hardSubtitle', 'El “Saber hacer” · Competencias técnicas medibles · Recomendado máximo 6')}
         />
 
         {/* Power Skills — mismo patrón visual, paleta esmeralda */}
         <SkillsAccordionPicker
           tema="power"
           categorias={POWER_SKILLS_CATEGORIAS}
+          categoryMap={powerCategoryMap}
+          itemMap={skillItemMap}
           seleccion={Array.isArray(d.soft_skills) ? d.soft_skills : []}
           onToggle={(val) => toggle('soft_skills', val)}
           icon={<Heart size={15} className="text-emerald-600" weight="duotone"/>}
-          titulo="Power Skills"
-          subtitulo='El “Saber lograr” · Habilidades humanas de impacto · Recomendado máximo 6'
+          titulo={t('skills.powerTitle', 'Power Skills')}
+          subtitulo={t('skills.powerSubtitle', 'El “Saber lograr” · Habilidades humanas de impacto · Recomendado máximo 6')}
         />
 
 
@@ -156,7 +169,7 @@ export default function PilarAutoconocimiento({ data, onChange, onSave, justSave
       <div className="mt-8 pt-6 border-t border-slate-200 flex justify-end">
         <button onClick={handleSave}
           className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all cursor-pointer ${justSaved?'bg-emerald-600 text-white':'bg-violet-600 hover:bg-violet-700 text-white'}`}>
-          {justSaved ? (<><CheckFat size={16} weight="fill"/> Guardado</>) : 'Guardar'}
+          {justSaved ? (<><CheckFat size={16} weight="fill"/> {t('skills.saved', 'Guardado')}</>) : t('skills.save', 'Guardar')}
         </button>
       </div>
 
@@ -165,14 +178,14 @@ export default function PilarAutoconocimiento({ data, onChange, onSave, justSave
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
             <div className="px-6 py-5 bg-gradient-to-r from-violet-500 to-violet-600 rounded-t-3xl flex items-center gap-3">
               <WarningCircle size={24} className="text-white" weight="fill"/>
-              <div><h2 className="text-white font-bold text-base leading-tight">Sección incompleta</h2><p className="text-violet-100 text-xs mt-0.5">Autoconocimiento tiene campos sin completar</p></div>
+              <div><h2 className="text-white font-bold text-base leading-tight">{t('page.modals.incomplete.title', 'Sección incompleta')}</h2><p className="text-violet-100 text-xs mt-0.5">{t('skills.modalSubtitle', 'Autoconocimiento tiene campos sin completar')}</p></div>
             </div>
             <div className="px-6 py-5">
-              <p className="text-sm text-slate-600 mb-4">Para guardar correctamente y reflejar tu progreso, completa:</p>
+              <p className="text-sm text-slate-600 mb-4">{t('skills.modalBody', 'Para guardar correctamente y reflejar tu progreso, completa:')}</p>
               <ul className="space-y-2 mb-6">{modalIncompleto.map(function(item,i){return(<li key={i} className="flex items-start gap-2 text-sm text-slate-700"><span className="w-5 h-5 rounded-full bg-violet-100 text-violet-600 text-xs font-black flex items-center justify-center shrink-0 mt-0.5">!</span>{item}</li>)})}</ul>
               <div className="flex gap-3">
-                <button onClick={function(){setModalIncompleto(null)}} className="flex-1 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm transition-colors cursor-pointer">Volver a completar</button>
-                <button onClick={function(){setModalIncompleto(null);onSave(d)}} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer">Guardar así</button>
+                <button onClick={function(){setModalIncompleto(null)}} className="flex-1 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm transition-colors cursor-pointer">{t('skills.modalBack', 'Volver a completar')}</button>
+                <button onClick={function(){setModalIncompleto(null);onSave(d)}} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer">{t('skills.modalSaveAnyway', 'Guardar así')}</button>
               </div>
             </div>
           </div>

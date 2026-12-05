@@ -2,7 +2,7 @@ jest.mock('../../src/platform/email/client', () => ({
   resend: {emails:{send:jest.fn()}}, FROM_EMAIL:'test@example.org', escapeHtml: s => String(s ?? ''),
 }))
 const {send} = require('../../src/platform/email/client').resend.emails
-const { signedToken, parseToken, invite, remainingDays, activate } = require('../../src/modules/tenancy/managedLicenses.service')
+const { signedToken, parseToken, invite, remainingDays, activate, remind } = require('../../src/modules/tenancy/managedLicenses.service')
 const companyId='00000000-0000-4000-8000-000000000001'
 const id='00000000-0000-4000-8000-000000000002'
 const generation='00000000-0000-4000-8000-000000000003'
@@ -139,4 +139,74 @@ test('activate continúa ok si falla el update opcional de preferred_locale', as
   }
   await expect(activate(db, token, 'user-1', 'en')).resolves.toEqual({ ok: true })
   expect(profileUpdate.update).toHaveBeenCalledWith({ preferred_locale: 'en' })
+})
+
+test('invite envía email en inglés cuando la empresa tiene default_locale "en" y en español por defecto', async () => {
+  const companyEn = () => chain({ data: { name: 'Acme Corp', slug: 'acme', sector: 'corporate', default_locale: 'en' } })
+  const rpcEn = jest.fn()
+    .mockReturnValueOnce(chain({ data: row }))
+    .mockReturnValueOnce(chain({ data: null }))
+  send.mockResolvedValue({ data: { id: 'ok-en' } })
+
+  const resEn = await invite({ from: companyEn, rpc: rpcEn }, companyId, 'admin', [{ email: row.email, nombre: 'Jane' }])
+  expect(resEn.results[0].status).toBe('sent')
+  expect(send.mock.calls[0][0].subject).toContain('Activate your career transition program')
+  expect(send.mock.calls[0][0].html).toContain('10 calendar days')
+  expect(send.mock.calls[0][0].html).toContain('Activate my ELVIA account')
+
+  jest.clearAllMocks()
+  const companyEs = () => chain({ data: { name: 'Acme Corp', slug: 'acme', sector: 'corporate' } })
+  const rpcEs = jest.fn()
+    .mockReturnValueOnce(chain({ data: row }))
+    .mockReturnValueOnce(chain({ data: null }))
+  send.mockResolvedValue({ data: { id: 'ok-es' } })
+
+  const resEs = await invite({ from: companyEs, rpc: rpcEs }, companyId, 'admin', [{ email: row.email, nombre: 'Ana' }])
+  expect(resEs.results[0].status).toBe('sent')
+  expect(send.mock.calls[0][0].subject).toContain('Activa tu programa de transición profesional')
+  expect(send.mock.calls[0][0].html).toContain('10 días calendario')
+})
+
+test('remind respeta default_locale "en" en los recordatorios de vencimiento', async () => {
+  const deadlineSoon = new Date(Date.now() + 2 * 86400000).toISOString()
+  const contractsPage = [{
+    company_id: companyId,
+    companies: { name: 'Global Co', slug: 'global', sector: 'corporate', default_locale: 'en', is_active: true },
+  }]
+  const allowlistRows = [{
+    id,
+    company_id: companyId,
+    email: 'remind@example.org',
+    invitation_generation: generation,
+    invitation_timezone: 'America/Mexico_City',
+    activation_deadline: deadlineSoon,
+    reminder_days: null,
+    activation_days: 10,
+  }]
+  const updateChain = chain({ data: null, error: null })
+  const db = {
+    from: jest.fn((table) => {
+      if (table === 'company_contracts') {
+        const q = chain({ data: contractsPage, error: null })
+        q.gt = jest.fn(() => q)
+        q.order = jest.fn(() => q)
+        q.range = jest.fn(() => q)
+        return q
+      }
+      if (table === 'company_allowlist') {
+        const q = chain({ data: allowlistRows, error: null })
+        for (const m of ['gt', 'lt', 'order', 'range']) q[m] = jest.fn(() => q)
+        q.update = jest.fn(() => updateChain)
+        return q
+      }
+      return chain({ data: null, error: null })
+    }),
+  }
+  send.mockResolvedValue({ data: { id: 'rem-en' } })
+
+  const result = await remind(db)
+  expect(result).toEqual({ sent: 1, errors: 0 })
+  expect(send).toHaveBeenCalledTimes(1)
+  expect(send.mock.calls[0][0].subject).toContain('Reminder: activate your ELVIA career support license')
+  expect(send.mock.calls[0][0].html).toContain('calendar days')
 })

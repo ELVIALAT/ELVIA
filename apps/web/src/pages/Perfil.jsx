@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
+import '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { usePlan } from '../context/usePlan'
@@ -14,7 +15,7 @@ import TabAspiraciones from '../features/profile/components/TabAspiraciones'
 // ─── Componente ───────────────────────────────────────────────────────────────
 
 export default function Perfil() {
-  const { t } = useTranslation('profile')
+  const { t, i18n } = useTranslation('profile')
   const { user, loading: authLoading } = useAuth()
   const { perfil, refreshPerfil } = useProfile()
   const { isPaidPlan } = usePlan()
@@ -217,20 +218,20 @@ export default function Perfil() {
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 mb-6">
           <span className="text-amber-500 text-xl shrink-0 mt-0.5">⚠</span>
           <div>
-            <p className="text-sm font-semibold text-amber-800">Completa tu configuración inicial</p>
-            <p className="text-xs text-amber-700 mt-0.5">Para acceder a todas las funciones necesitas completar el onboarding.</p>
-            <Link to="/onboarding" className="text-xs font-semibold text-primary underline mt-2 inline-block">Ir al onboarding →</Link>
+            <p className="text-sm font-semibold text-amber-800">{t('onboardingAlert.title')}</p>
+            <p className="text-xs text-amber-700 mt-0.5">{t('onboardingAlert.description')}</p>
+            <Link to="/onboarding" className="text-xs font-semibold text-primary underline mt-2 inline-block">{t('onboardingAlert.cta')}</Link>
           </div>
         </div>
       )}
 
       {/* Tab bar */}
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-6 overflow-x-auto">
-        {TABS.map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)}
+        {TABS.map(item => (
+          <button key={item.id} onClick={() => setTab(item.id)}
             className={`flex-1 text-xs sm:text-sm font-semibold py-2 px-3 rounded-lg whitespace-nowrap transition-colors
-              ${tab === t.id ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
-            {t.label}
+              ${tab === item.id ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
+            {item.label}
           </button>
         ))}
       </div>
@@ -266,34 +267,34 @@ export default function Perfil() {
           <div className="bg-white rounded-2xl border border-gray-200 p-6">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
               <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
-                Licencia de Programa ELVIA®
+                {t('plan.title')}
                 <HelpBadge id="perfil.plan" />
               </h2>
             </div>
             {(() => {
               const expiresAt = perfil?.plan_expires_at ? new Date(perfil.plan_expires_at) : null
               const diasRest  = expiresAt ? Math.max(0, Math.ceil((expiresAt - new Date()) / (1000 * 60 * 60 * 24))) : null
-              const programaLabel = perfil?.company_id ? 'Licencia Corporativa B2B' : 'Programa ELVIA®'
+              const programaLabel = perfil?.company_id ? t('plan.corporateLabel') : t('plan.programLabel')
+              const dateLocale = i18n.language === 'en' ? 'en-US' : 'es-MX'
               return (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <span className="text-2xl font-black text-primary">{programaLabel}</span>
                     <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-2.5 py-0.5 rounded-full">
-                      {isPaidPlan || perfil?.company_id ? 'Activa' : 'Acceso Habilitado'}
+                      {isPaidPlan || perfil?.company_id ? t('plan.statusActive') : t('plan.statusEnabled')}
                     </span>
                   </div>
                   {expiresAt && (
                     <p className={`text-sm font-medium ${diasRest <= 7 ? 'text-amber-600' : 'text-gray-600'}`}>
-                      Vigente hasta: <strong>{expiresAt.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' })}</strong>
-                      {diasRest !== null && <span className="ml-2 text-xs text-gray-400">({diasRest} días restantes)</span>}
+                      {t('plan.validUntil')} <strong>{expiresAt.toLocaleDateString(dateLocale, { day: '2-digit', month: 'long', year: 'numeric' })}</strong>
+                      {diasRest !== null && <span className="ml-2 text-xs text-gray-400">{t('plan.daysRemaining', { count: diasRest })}</span>}
                     </p>
                   )}
                   <p className="text-sm text-gray-600 leading-relaxed">
-                    Tu acceso incluye la suite completa de acompañamiento en transición laboral de <strong>ELVIA®</strong>:
-                    Gerente de Proyecto Laboral, Factoría de CV Harvard ATS-Friendly, LinkedIn® Pro, Simulador de Entrevistas y herramientas de carrera.
+                    <Trans i18nKey="profile:plan.description" components={{ b: <strong /> }} />
                   </p>
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-600 leading-relaxed">
-                    ¿Necesitas extender la vigencia de tu licencia o soporte técnico? Contacta al responsable de tu programa de transición laboral o escríbenos desde el centro de ayuda.
+                    {t('plan.supportNotice')}
                   </div>
                 </div>
               )

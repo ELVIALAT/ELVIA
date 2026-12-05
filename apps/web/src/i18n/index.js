@@ -11,6 +11,14 @@ import adminEs from './locales/es/admin.json'
 import adminEn from './locales/en/admin.json'
 import profileEs from './locales/es/profile.json'
 import profileEn from './locales/en/profile.json'
+import navigationEs from './locales/es/navigation.json'
+import navigationEn from './locales/en/navigation.json'
+import dashboardEs from './locales/es/dashboard.json'
+import dashboardEn from './locales/en/dashboard.json'
+import careerEs from './locales/es/career.json'
+import careerEn from './locales/en/career.json'
+import hrPortalEs from './locales/es/hrPortal.json'
+import hrPortalEn from './locales/en/hrPortal.json'
 
 export const RESOURCES = {
   es: {
@@ -19,6 +27,10 @@ export const RESOURCES = {
     activation: activationEs,
     admin: adminEs,
     profile: profileEs,
+    navigation: navigationEs,
+    dashboard: dashboardEs,
+    career: careerEs,
+    hrPortal: hrPortalEs,
   },
   en: {
     common: commonEn,
@@ -26,6 +38,10 @@ export const RESOURCES = {
     activation: activationEn,
     admin: adminEn,
     profile: profileEn,
+    navigation: navigationEn,
+    dashboard: dashboardEn,
+    career: careerEn,
+    hrPortal: hrPortalEn,
   },
 }
 
@@ -38,7 +54,7 @@ if (!i18n.isInitialized) {
       fallbackLng: 'es',
       supportedLngs: ['es', 'en'],
       defaultNS: 'common',
-      ns: ['common', 'auth', 'activation', 'admin', 'profile'],
+      ns: ['common', 'auth', 'activation', 'admin', 'profile', 'navigation', 'dashboard', 'career', 'hrPortal'],
       interpolation: {
         escapeValue: false,
       },
