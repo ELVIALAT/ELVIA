@@ -106,7 +106,7 @@ Detalle completo en [`HANDOFF_ACTUAL.md`](HANDOFF_ACTUAL.md):
 
 ## Cómo correr los tests (paths actualizados al monorepo)
 ```powershell
-cd services/api ; npm run check ; npm test       # unitarios + módulos (44 suites, 380 tests)
+cd services/api ; npm run check ; npm test       # unitarios + módulos (44 suites, 381 tests)
 cd services/api ; npm run test:isolation         # aislamiento BD (requiere services/api/.env.staging)
 cd apps/web ; npx vitest run ; npm run build     # frontend (36 archivos, 195 tests) + build Vite
 cd e2e ; npm test                                # E2E Playwright (requiere e2e/.env)

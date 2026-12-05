@@ -141,7 +141,7 @@ function resolveActiveSlaBaseIso(ticket, fallbackIso = new Date().toISOString())
 
 function sanitizeHrRequesterName(raw) {
   const cleaned = String(raw || '')
-    .replace(/elvia|soporte|support|super\s*admin/gi, '')
+    .replace(/equipo\s+de\s+soporte(\s+elvia)?|soporte\s+elvia|elvia\s+support(\s+team)?|super\s*admin/gi, '')
     .replace(/\s+/g, ' ')
     .trim()
   return cleaned.slice(0, 80) || null
@@ -182,9 +182,7 @@ function decorateTicketForAdmin(ticket, staffRole, nowMs = Date.now()) {
 
   const remMs = dueMs - nowMs
   out.sla_remaining_minutes = Math.round(remMs / 60000)
-  const windowMs = Number.isFinite(createdMs) && dueMs > createdMs
-    ? dueMs - createdMs
-    : (SLA_HOURS_BY_PRIORITY[ticket.priority] || 24) * 3600000
+  const windowMs = (SLA_HOURS_BY_PRIORITY[ticket.priority] || 24) * 3600000
   if (remMs < 0) {
     out.sla_state = 'breached'
   } else if (remMs <= windowMs * 0.25) {

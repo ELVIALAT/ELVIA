@@ -5,7 +5,11 @@ jest.mock('../../src/middleware/auth', () => (req, _res, next) => {
   req.user = {
     id: req.headers['x-test-user-id'] || '00000000-0000-4000-8000-000000000099',
     email: req.headers['x-test-user-email'] || 'laura.hr@acme.com',
-    user_metadata: { nombre: 'Laura Gómez' },
+    user_metadata: {
+      nombre: req.headers['x-test-user-name']
+        ? decodeURIComponent(req.headers['x-test-user-name'])
+        : 'Laura Gómez',
+    },
   }
   req.token = 'mock.jwt.token'
   next()
@@ -734,5 +738,77 @@ describe('Super Admin v2 Fase 4 — Soporte Inteligente L1 + Helpdesk L2', () =>
     expect(updateTicketOp[1].status).toBe('open')
     expect(updateTicketOp[1].resolved_at).toBeNull()
     expect(Date.parse(updateTicketOp[1].sla_due_at)).toBeGreaterThan(beforeHrMs + 23.8 * 3600000)
+  })
+
+  test('N1 + N2: ticket reabierto (created_at hace 10 días, sla_due_at +22h) permanece en estado ok (no at_risk prematuro) y nombre real "Elvia Ramírez" se conserva íntegro', async () => {
+    const ticketId = '55696e20-9adb-4e82-99bd-737b253b60e5'
+    const nowMs = Date.now()
+    const createdTenDaysAgo = new Date(nowMs - 10 * 24 * 3600000).toISOString()
+    const dueIn22Hours = new Date(nowMs + 22 * 3600000).toISOString()
+
+    // N1: ticket normal (ventana 24h) con +22h restantes tiene sla_state='ok' tanto en listado como en summary
+    getClient.mockReturnValue(mockDb([
+      {
+        data: [
+          {
+            id: ticketId,
+            company_id: '00000000-0000-4000-8000-000000000001',
+            subject: 'Reabierto hace 2h',
+            status: 'open',
+            priority: 'normal',
+            created_at: createdTenDaysAgo,
+            sla_due_at: dueIn22Hours,
+          },
+        ],
+        error: null,
+      },
+      {
+        data: [
+          {
+            status: 'open',
+            priority: 'normal',
+            created_at: createdTenDaysAgo,
+            sla_due_at: dueIn22Hours,
+            assigned_to: null,
+          },
+        ],
+        error: null,
+      },
+    ]))
+
+    const listRes = await request(app).get('/program/admin/tickets').set('x-test-role', 'support').expect(200)
+    expect(listRes.body[0].sla_state).toBe('ok')
+
+    const summaryRes = await request(app).get('/program/admin/tickets-summary').set('x-test-role', 'support').expect(200)
+    expect(summaryRes.body.slaRiskCount).toBe(0)
+
+    // N2: líder HR llamada "Elvia Ramírez" conserva su nombre real sin truncar "Elvia"
+    const elviaNameDb = mockDb([
+      { data: { id: ticketId, subject: 'Duda', status: 'open', priority: 'normal' }, error: null },
+      {
+        data: {
+          id: 'msg-elvia-name',
+          ticket_id: ticketId,
+          author_type: 'hr_requester',
+          author_label: 'Elvia Ramírez · RR. HH.',
+          body: 'Gracias por el seguimiento.',
+          created_at: '2026-12-05T09:05:00.000Z',
+        },
+        error: null,
+      },
+      { data: { id: ticketId, subject: 'Duda', status: 'open', priority: 'normal' }, error: null },
+    ])
+    getClient.mockReturnValue(elviaNameDb)
+
+    await request(app)
+      .post(`/program/hr/tickets/${ticketId}/messages`)
+      .set('x-test-role', 'company_admin')
+      .set('x-test-user-name', encodeURIComponent('Elvia Ramírez'))
+      .send({ body: 'Gracias por el seguimiento.' })
+      .expect(200)
+
+    const insertOp = elviaNameDb.calls[1].ops.find((op) => op[0] === 'insert')
+    const inserted = Array.isArray(insertOp[1]) ? insertOp[1][0] : insertOp[1]
+    expect(inserted.author_label).toBe('Elvia Ramírez · RR. HH.')
   })
 })
