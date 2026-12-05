@@ -147,6 +147,7 @@ describe('Phase 1 Admin Endpoints — Audit Log & CSV Export', () => {
     })
 
     await request(app).get('/api/admin/audit-log?from=invalid-date').expect(400)
+    await request(app).get('/api/admin/audit-log?from=2026-02-31').expect(400)
     await request(app).get('/api/admin/audit-log/export?to=2026-99-99').expect(400)
   })
 
@@ -530,7 +531,7 @@ describe('Phase 1 Admin Endpoints — Marketing Campaigns, Users, Cohorts & Cros
       default_locale: 'es',
     }
 
-    // 1. marketing -> anonimizado
+    // 1. marketing -> fila global consolidada (cero riesgo de re-identificación por orden o cupos individuales)
     mockSupabaseAdmin.from.mockImplementation((table) => {
       if (table === 'administrators') return makeChain({ data: { role: 'marketing', is_active: true }, error: null })
       if (table === 'company_portfolio') return makeChain({ data: [rawRow], error: null })
@@ -540,8 +541,8 @@ describe('Phase 1 Admin Endpoints — Marketing Campaigns, Users, Cohorts & Cros
     expect(mktRes.body.canManageMarketing).toBe(true)
     expect(mktRes.body.campaigns).toEqual([
       {
-        company_id: 'anon-1',
-        name: 'Programa Corporativo #1',
+        company_id: 'global-b2b-aggregate',
+        name: 'Consolidado Global Programas B2B',
         slug: null,
         is_active: true,
         has_contract: true,
@@ -551,7 +552,7 @@ describe('Phase 1 Admin Endpoints — Marketing Campaigns, Users, Cohorts & Cros
         pending: 15,
         expired: 0,
         available: 5,
-        default_locale: 'es',
+        default_locale: null,
       },
     ])
 
@@ -654,11 +655,16 @@ describe('Phase 1 Admin Endpoints — Marketing Campaigns, Users, Cohorts & Cros
     await request(app).post('/api/admin/codes').send({ code: 'FIN2026', plan: 'mensual' }).expect(403)
     await request(app).patch('/api/admin/codes/c1/deactivate').expect(403)
 
-    // marketing posee codes:manage -> 201 y 200 con eventos de auditoría
+    // marketing posee codes:manage -> 201 y 200 con UUID válido, 400 en no-UUID y 404 si no existe
+    const validCodeId = '00000000-0000-4000-8000-0000000000c2'
+    const missingCodeId = '00000000-0000-4000-8000-000000000404'
     const codeAudits = []
     mockSupabaseAdmin.from.mockImplementation((table) => {
       if (table === 'administrators') return makeChain({ data: { role: 'marketing', is_active: true }, error: null })
-      if (table === 'access_codes') return makeChain({ data: { id: 'c2', code: 'MKT2026', plan: 'mensual' }, error: null })
+      if (table === 'access_codes') {
+        const q = makeChain({ data: { id: validCodeId, code: 'MKT2026', plan: 'mensual' }, error: null })
+        return q
+      }
       if (table === 'platform_audit_logs') {
         const q = makeChain()
         q.insert = jest.fn(async (entry) => {
@@ -670,8 +676,16 @@ describe('Phase 1 Admin Endpoints — Marketing Campaigns, Users, Cohorts & Cros
       return makeChain()
     })
 
+    await request(app).patch('/api/admin/codes/not-a-uuid/deactivate').expect(400)
     await request(app).post('/api/admin/codes').send({ code: 'mkt2026', plan: 'mensual', max_uses: 10 }).expect(201)
-    await request(app).patch('/api/admin/codes/c2/deactivate').expect(200)
+    await request(app).patch(`/api/admin/codes/${validCodeId}/deactivate`).expect(200)
     expect(codeAudits.map((a) => a.action)).toEqual(['codes.created', 'codes.deactivated'])
+
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') return makeChain({ data: { role: 'marketing', is_active: true }, error: null })
+      if (table === 'access_codes') return makeChain({ data: null, error: null })
+      return makeChain()
+    })
+    await request(app).patch(`/api/admin/codes/${missingCodeId}/deactivate`).expect(404)
   })
 })

@@ -4,18 +4,33 @@ const { supabaseAdmin } = require('../../lib/supabase')
 const SECRET_KEY_RE = /(password|secret|token|authorization|api_key|apikey|cookie|otp|mfa_code)/i
 const EMAIL_GLOBAL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
 
+let warnedMissingPepper = false
+
+function resolveAuditPepper() {
+  const configured = process.env.AUDIT_HASH_PEPPER && process.env.AUDIT_HASH_PEPPER.trim()
+  if (configured) return configured
+  if (process.env.NODE_ENV === 'test') return 'jest-ephemeral-audit-pepper-only'
+  if (!warnedMissingPepper) {
+    warnedMissingPepper = true
+    console.warn('[audit.service] AUDIT_HASH_PEPPER no configurada: se omite ip_hash y se redactan emails sin clave pública de reserva.')
+  }
+  return null
+}
+
 /**
- * Hashea un identificador sensible (email, IP) con HMAC-SHA256 con pepper (96 bits) para trazabilidad sin PII.
+ * Hashea un identificador sensible (email, IP) con HMAC-SHA256 con pepper exclusivo (96 bits).
+ * Sin AUDIT_HASH_PEPPER fuera de tests devuelve null (jamás usa constantes públicas ni CRON_SECRET).
  */
 function hashIdentifier(raw) {
   if (!raw || typeof raw !== 'string' || !raw.trim()) return null
-  const pepper = process.env.AUDIT_HASH_PEPPER || process.env.CRON_SECRET || 'elvia-audit-pepper-v1'
+  const pepper = resolveAuditPepper()
+  if (!pepper) return null
   const hex = crypto.createHmac('sha256', pepper).update(raw.trim().toLowerCase()).digest('hex')
-  return `sha256:${hex.slice(0, 24)}`
+  return `hmac:${hex.slice(0, 24)}`
 }
 
 function maskEmailsInString(str) {
-  return str.replace(EMAIL_GLOBAL_RE, (match) => hashIdentifier(match))
+  return str.replace(EMAIL_GLOBAL_RE, (match) => hashIdentifier(match) || '[EMAIL_REDACTED]')
 }
 
 /**

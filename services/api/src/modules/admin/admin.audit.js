@@ -2,6 +2,7 @@
 // Requiere permiso granular `audit:view` (exclusivo super_admin).
 
 const express = require('express')
+const { z } = require('zod')
 const auth = require('../../middleware/auth')
 const requireStaffPermission = require('../../middleware/requireStaffPermission')
 const { supabaseAdmin } = require('../../lib/supabase')
@@ -10,15 +11,14 @@ const { recordAuditEvent, sanitizeAuditMetadata } = require('./audit.service')
 const router = express.Router()
 
 const FORMULA_INJECTION_RE = /^[\s]*[=+\-@]/
-const ISO_DATE_FILTER_RE = /^\d{4}-\d{2}-\d{2}(T[\d:.+Z-]+)?$/
+const auditDateSchema = z.union([
+  z.string().date(),
+  z.string().datetime({ offset: true }),
+])
 
 function isValidDateFilter(raw) {
   if (raw === undefined || raw === null || raw === '') return true
-  const val = String(raw).trim()
-  if (!ISO_DATE_FILTER_RE.test(val) || Number.isNaN(Date.parse(val))) {
-    return false
-  }
-  return true
+  return auditDateSchema.safeParse(String(raw).trim()).success
 }
 
 function applyAuditFilters(query, queryParams = {}) {

@@ -67,20 +67,34 @@ router.get('/campaigns-summary', requireStaffPermission('marketing:view_assigned
     const rawCampaigns = data || []
     const campaigns = canViewClientIdentity
       ? rawCampaigns
-      : rawCampaigns.map((c, idx) => ({
-          company_id: `anon-${idx + 1}`,
-          name: `Programa Corporativo #${idx + 1}`,
-          slug: null,
-          is_active: c.is_active,
-          has_contract: c.has_contract,
-          kam_id: null,
-          seat_count: c.seat_count,
-          activated: c.activated,
-          pending: c.pending,
-          expired: c.expired,
-          available: c.available,
-          default_locale: c.default_locale,
-        }))
+      : rawCampaigns.length === 0
+        ? []
+        : [
+            rawCampaigns.reduce(
+              (acc, c) => ({
+                ...acc,
+                seat_count: acc.seat_count + (Number(c.seat_count) || 0),
+                activated: acc.activated + (Number(c.activated) || 0),
+                pending: acc.pending + (Number(c.pending) || 0),
+                expired: acc.expired + (Number(c.expired) || 0),
+                available: acc.available + (Number(c.available) || 0),
+              }),
+              {
+                company_id: 'global-b2b-aggregate',
+                name: 'Consolidado Global Programas B2B',
+                slug: null,
+                is_active: true,
+                has_contract: true,
+                kam_id: null,
+                seat_count: 0,
+                activated: 0,
+                pending: 0,
+                expired: 0,
+                available: 0,
+                default_locale: null,
+              }
+            ),
+          ]
 
     res.json({
       campaigns,

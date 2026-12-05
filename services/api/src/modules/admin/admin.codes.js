@@ -4,6 +4,7 @@
 //   PATCH /codes/:id/deactivate → `codes:manage` (super_admin, kam, marketing)
 
 const express = require('express')
+const { z } = require('zod')
 const auth = require('../../middleware/auth')
 const requireStaffPermission = require('../../middleware/requireStaffPermission')
 const { supabaseAdmin } = require('../../lib/supabase')
@@ -117,17 +118,22 @@ router.patch('/codes/:id/deactivate', auth, requireStaffPermission('codes:manage
   }
 
   const targetId = String(req.params.id || '').trim()
-  if (!targetId) {
+  if (!z.string().uuid().safeParse(targetId).success) {
     return res.status(400).json({ error: 'Identificador de código inválido.' })
   }
 
   try {
-    const { error } = await supabaseAdmin
+    const { data: updated, error } = await supabaseAdmin
       .from('access_codes')
       .update({ is_active: false })
       .eq('id', targetId)
+      .select('id')
+      .maybeSingle()
 
     if (error) throw error
+    if (!updated) {
+      return res.status(404).json({ error: 'Código promocional no encontrado.' })
+    }
 
     await recordAuditEvent(
       {

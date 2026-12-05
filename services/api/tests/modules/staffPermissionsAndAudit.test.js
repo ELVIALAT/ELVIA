@@ -95,16 +95,30 @@ describe('audit.service — sanitización PII, HMAC-SHA256 con pepper e IP anti-
       api_token: 'sk-secret-123',
       nested: { note: 'Contacto ana@cliente.mx actualizado', count: 3 },
     })
-    expect(clean.targetEmail).toMatch(/^sha256:[0-9a-f]{16,24}$/)
+    expect(clean.targetEmail).toMatch(/^hmac:[0-9a-f]{24}$/)
     expect(clean.api_token).toBe('[REDACTED]')
     expect(clean.nested.note).not.toContain('ana@cliente.mx')
-    expect(clean.nested.note).toContain('sha256:')
+    expect(clean.nested.note).toContain('hmac:')
     expect(clean.nested.count).toBe(3)
   })
 
-  test('hashIdentifier devuelve null para entradas vacías, 24 chars hex con HMAC pepper e ignora headers IP falsificables', () => {
+  test('hashIdentifier devuelve null sin AUDIT_HASH_PEPPER en producción (sin constante pública) e ignora headers IP falsificables', () => {
     expect(hashIdentifier('')).toBeNull()
-    expect(hashIdentifier('192.168.1.50')).toMatch(/^sha256:[0-9a-f]{24}$/)
+    expect(hashIdentifier('192.168.1.50')).toMatch(/^hmac:[0-9a-f]{24}$/)
+
+    const prevNodeEnv = process.env.NODE_ENV
+    const prevPepper = process.env.AUDIT_HASH_PEPPER
+    try {
+      process.env.NODE_ENV = 'production'
+      delete process.env.AUDIT_HASH_PEPPER
+      expect(hashIdentifier('192.168.1.50')).toBeNull()
+      const redacted = sanitizeAuditMetadata({ email: 'ana@empresa.com' })
+      expect(redacted.email).toBe('[EMAIL_REDACTED]')
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv
+      if (prevPepper !== undefined) process.env.AUDIT_HASH_PEPPER = prevPepper
+    }
+
     expect(
       extractClientIp({
         ip: '10.0.0.5',
@@ -129,7 +143,7 @@ describe('audit.service — sanitización PII, HMAC-SHA256 con pepper e IP anti-
     )
     expect(fakeDb.from).toHaveBeenCalledWith('platform_audit_logs')
     const arg = insert.mock.calls[0][0]
-    expect(arg.metadata.email).toMatch(/^sha256:/)
+    expect(arg.metadata.email).toMatch(/^hmac:/)
     expect(arg.metadata.role).toBe('customer_success')
   })
 })
