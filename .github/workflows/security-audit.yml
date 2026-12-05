@@ -1,9 +1,9 @@
-name: Security Audit (report-only)
+name: Security Audit
 
-# npm audit en ambos servicios, en cada PR. NO bloquea el merge: hay deuda de
-# dependencias pre-existente (medida 2026-07-02, no introducida por este workflow)
-# y convertir esto en gate ahora pondría main en rojo por deuda ajena a cada cambio.
-# Sirve como visibilidad — subir a bloqueante una vez que la deuda esté resuelta.
+# Gate bloqueante de auditoría de dependencias de producción (npm audit --omit=dev)
+# en ambos servicios en cada Pull Request. Resuelta la deuda heredada de dependencias
+# runtime (qs en API y react-router-dom en Web), cualquier nueva vulnerabilidad
+# en paquetes de producción falla el job para proteger main.
 
 on:
   pull_request:
@@ -29,8 +29,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: npm audit (informativo, no falla el job)
-        run: npm audit --omit=dev || true
+      - name: npm audit (bloqueante en dependencias de producción)
+        run: npm audit --omit=dev
 
   audit-web:
     name: npm audit — Web
@@ -51,5 +51,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: npm audit (informativo, no falla el job)
-        run: npm audit --omit=dev || true
+      - name: npm audit (bloqueante en dependencias de producción)
+        run: npm audit --omit=dev

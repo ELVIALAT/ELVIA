@@ -74,9 +74,9 @@ ELVIA es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transici
 
 ### Verificación antes de cualquier PR o merge
 - Backend (`services/api`, Node 22):
-  - `cd services/api ; npm run check ; npm test`
+  - `cd services/api ; npm run check ; npm test ; npm audit --omit=dev`
 - Frontend (`apps/web`, Node 24 en CI):
-  - `cd apps/web ; $env:VITE_SUPABASE_URL=''; $env:VITE_SUPABASE_ANON_KEY=''; npx vitest run ; npm run build`
+  - `cd apps/web ; $env:VITE_SUPABASE_URL=''; $env:VITE_SUPABASE_ANON_KEY=''; npx vitest run ; npm run build ; npm audit --omit=dev`
 - Aislamiento multi-tenant (solo manual contra staging, nunca en CI):
   - `cd services/api ; npm run test:isolation`
 
