@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import React from 'react'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react'
 import SystemTab from './SystemTab'
 import MarketingTab from './MarketingTab'
 import AuditTab from './AuditTab'
+import CodesTab from './CodesTab'
 
 const makeDb = () => ({
   auth: {
@@ -60,6 +61,18 @@ function mockFetchRouter(overrides = {}) {
         ok: true,
         status: 200,
         json: async () => [],
+      }
+    }
+    if (u.includes('/api/admin/codes')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          codes: [
+            { id: 'c-1', code: 'ELVIA2026', plan: 'mensual', max_uses: 10, uses_count: 2, is_active: true, notes: 'GTM' },
+          ],
+          redemptions: [{ id: 'r-1', code_id: 'c-1', plan_granted: 'mensual', access_codes: { code: 'ELVIA2026', plan: 'mensual' } }],
+        }),
       }
     }
     if (u.includes('/api/admin/marketing/campaigns-summary')) {
@@ -163,11 +176,21 @@ describe('SystemTab, MarketingTab & AuditTab (Super Admin 2.0)', () => {
       expect(screen.getByRole('button', { name: /Conocimiento IA/i })).toBeTruthy()
     })
 
-    it('cuando role="customer_success", renderiza únicamente Conocimiento IA y oculta Parámetros/Salud', async () => {
+    it('cuando role="customer_success", renderiza únicamente Conocimiento IA en modo solo lectura sin formulario de subida', async () => {
       render(<SystemTab db={makeDb()} API_URL="http://localhost:3001" role="customer_success" theme="dark" />)
       expect(screen.getByRole('button', { name: /Conocimiento IA/i })).toBeTruthy()
       expect(screen.queryByRole('button', { name: /Salud y Tareas/i })).toBeNull()
       expect(screen.queryByRole('button', { name: /Parámetros y Seguridad MFA/i })).toBeNull()
+      expect(
+        screen.getByText(/Modo consulta: solo Super Admin puede publicar nuevos documentos en la base de conocimiento global\./i)
+      ).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Indexar en ELVIA/i })).toBeNull()
+    })
+
+    it('cuando role="super_admin" abre Conocimiento IA, sí muestra el formulario de subida RAG', async () => {
+      render(<SystemTab db={makeDb()} API_URL="http://localhost:3001" role="super_admin" theme="dark" />)
+      fireEvent.click(screen.getByRole('button', { name: /Conocimiento IA/i }))
+      expect(screen.getByRole('button', { name: /Indexar en ELVIA/i })).toBeTruthy()
     })
   })
 
@@ -226,6 +249,26 @@ describe('SystemTab, MarketingTab & AuditTab (Super Admin 2.0)', () => {
       expect(screen.getByLabelText(/Categoría/i)).toBeTruthy()
       expect(screen.getByLabelText(/Severidad/i)).toBeTruthy()
       expect(screen.getByRole('button', { name: /Exportar CSV/i })).toBeTruthy()
+    })
+  })
+
+  describe('CodesTab', () => {
+    it('consume /api/admin/codes sin llamadas directas db.from(...) y oculta acciones de escritura a finance', async () => {
+      const db = makeDb()
+      const { unmount } = render(<CodesTab db={db} API_URL="http://localhost:3001" role="finance" />)
+      await waitFor(() => {
+        expect(screen.getByText('ELVIA2026')).toBeTruthy()
+      })
+      expect(screen.queryByRole('button', { name: /Nuevo Código/i })).toBeNull()
+      expect(screen.queryByRole('button', { name: /Baja/i })).toBeNull()
+      unmount()
+
+      render(<CodesTab db={db} API_URL="http://localhost:3001" role="marketing" />)
+      await waitFor(() => {
+        expect(screen.getByText('ELVIA2026')).toBeTruthy()
+      })
+      expect(screen.getByRole('button', { name: /Nuevo Código/i })).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Baja/i })).toBeTruthy()
     })
   })
 })

@@ -51,7 +51,7 @@ const SystemTab = ({
     if (hasStaffPermission(role, 'platform:config_manage')) {
       tabs.push({ id: 'security', label: 'Parámetros y Seguridad MFA', icon: ShieldCheck })
     }
-    if (hasStaffPermission(role, 'platform:knowledge_manage')) {
+    if (hasStaffPermission(role, ['platform:knowledge_view', 'platform:knowledge_manage'])) {
       tabs.push({ id: 'knowledge', label: 'Conocimiento IA', icon: Brain })
     }
     return tabs
@@ -406,7 +406,7 @@ const SystemTab = ({
 
       {/* Sub-tab 3: Conocimiento IA */}
       {activeSubTab === 'knowledge' && (
-        <KnowledgeTab API_URL={API_URL} db={db} theme={theme} />
+        <KnowledgeTab API_URL={API_URL} db={db} theme={theme} role={role} />
       )}
     </div>
   )

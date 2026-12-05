@@ -5,12 +5,13 @@ const SECRET_KEY_RE = /(password|secret|token|authorization|api_key|apikey|cooki
 const EMAIL_GLOBAL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
 
 /**
- * Hashea un identificador sensible (email, IP) con SHA-256 truncado para trazabilidad sin PII.
+ * Hashea un identificador sensible (email, IP) con HMAC-SHA256 con pepper (96 bits) para trazabilidad sin PII.
  */
 function hashIdentifier(raw) {
   if (!raw || typeof raw !== 'string' || !raw.trim()) return null
-  const hex = crypto.createHash('sha256').update(raw.trim().toLowerCase()).digest('hex')
-  return `sha256:${hex.slice(0, 16)}`
+  const pepper = process.env.AUDIT_HASH_PEPPER || process.env.CRON_SECRET || 'elvia-audit-pepper-v1'
+  const hex = crypto.createHmac('sha256', pepper).update(raw.trim().toLowerCase()).digest('hex')
+  return `sha256:${hex.slice(0, 24)}`
 }
 
 function maskEmailsInString(str) {
@@ -40,12 +41,7 @@ function sanitizeAuditMetadata(value, depth = 0) {
 }
 
 function extractClientIp(req) {
-  if (!req) return null
-  const forwarded = req.headers?.['cf-connecting-ip'] || req.headers?.['x-forwarded-for']
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0].trim()
-  }
-  return req.ip || null
+  return req?.ip || null
 }
 
 /**
@@ -96,6 +92,7 @@ async function recordAuditEvent(
 
 module.exports = {
   hashIdentifier,
+  extractClientIp,
   sanitizeAuditMetadata,
   recordAuditEvent,
 }

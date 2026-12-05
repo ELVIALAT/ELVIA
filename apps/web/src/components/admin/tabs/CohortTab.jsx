@@ -225,53 +225,64 @@ export default function CohortTab({
           </div>
         ) : (
           usuarios.map((u) => {
-            const email = u.email_principal || u.id
-            const jp = u?.job_search_profile || {}
+            const emailLabel = u.email_principal || ''
             const pctPilar = {}
-            PILARES.forEach((p) => {
-              const d = jp[p]
-              if (p === 'perfil') {
-                const campos = ['nombre1', 'apellido1', 'pais', 'ciudad', 'salario_monto']
-                const filled = campos.filter((c) => u?.[c] || d?.[c]).length
-                pctPilar[p] = Math.round((filled / campos.length) * 100)
-              } else if (p === 'autoconocimiento') {
-                const hs = (d?.hard_skills || []).length
-                const ss = (d?.soft_skills || []).length
-                pctPilar[p] = Math.min(100, Math.round((hs >= 2 ? 50 : hs * 25) + (ss >= 2 ? 50 : ss * 25)))
-              } else if (p === 'oferta') {
-                const ok = d?.oferta_valor?.length > 20
-                pctPilar[p] = ok ? 100 : 0
-              } else if (p === 'recursos') {
-                const activos = (d?.recursos || []).filter((r) => r.tengo).length
-                pctPilar[p] = activos >= 1 ? 100 : 0
-              } else if (p === 'semana') {
-                const bloques = Object.values(d?.bloques || {}).filter(Boolean).length
-                pctPilar[p] = bloques >= 1 ? 100 : 0
-              } else if (p === 'documentos') {
-                const hasCv = documentos.some(
-                  (doc) => doc.user_id === u?.id && (doc.tipo === 'optimize' || doc.tipo === 'original')
-                )
-                pctPilar[p] = hasCv ? 100 : 0
-              }
-            })
+            if (u?.pillarProgress && typeof u.pillarProgress === 'object') {
+              PILARES.forEach((p) => {
+                pctPilar[p] = Number(u.pillarProgress[p]) || 0
+              })
+            } else {
+              const jp = u?.job_search_profile || {}
+              PILARES.forEach((p) => {
+                const d = jp[p]
+                if (p === 'perfil') {
+                  const campos = ['nombre1', 'apellido1', 'pais', 'ciudad', 'salario_monto']
+                  const filled = campos.filter((c) => u?.[c] || d?.[c]).length
+                  pctPilar[p] = Math.round((filled / campos.length) * 100)
+                } else if (p === 'autoconocimiento') {
+                  const hs = (d?.hard_skills || []).length
+                  const ss = (d?.soft_skills || []).length
+                  pctPilar[p] = Math.min(100, Math.round((hs >= 2 ? 50 : hs * 25) + (ss >= 2 ? 50 : ss * 25)))
+                } else if (p === 'oferta') {
+                  const ok = d?.oferta_valor?.length > 20
+                  pctPilar[p] = ok ? 100 : 0
+                } else if (p === 'recursos') {
+                  const activos = (d?.recursos || []).filter((r) => r.tengo).length
+                  pctPilar[p] = activos >= 1 ? 100 : 0
+                } else if (p === 'semana') {
+                  const bloques = Object.values(d?.bloques || {}).filter(Boolean).length
+                  pctPilar[p] = bloques >= 1 ? 100 : 0
+                } else if (p === 'documentos') {
+                  const hasCv = documentos.some(
+                    (doc) => doc.user_id === u?.id && (doc.tipo === 'optimize' || doc.tipo === 'original')
+                  )
+                  pctPilar[p] = hasCv ? 100 : 0
+                }
+              })
+            }
             const pctTotal = Math.round(Object.values(pctPilar).reduce((s, v) => s + v, 0) / PILARES.length)
             const userEvents = eventos.filter((e) => e.user_id === u.id)
             const lastEvent = userEvents[0]
             const userDocs = documentos.filter((d) => d.user_id === u.id)
+            const displayName =
+              `${u.nombre1 || ''} ${u.apellido1 || ''}`.trim() ||
+              (emailLabel ? emailLabel.split('@')[0] : 'Participante B2B')
+            const subtitleLabel = u.email_principal
+              ? `${u.companies?.name ? `${u.companies.name} · ` : ''}${u.email_principal}`
+              : (u.companies?.name || 'Participante B2B')
 
             return (
-              <div key={u.id || email} className={`rounded-2xl p-5 ${bg} space-y-4`}>
+              <div key={u.id || emailLabel} className={`rounded-2xl p-5 ${bg} space-y-4`}>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-black text-sm shrink-0">
                     {`${u.nombre1?.[0] || ''}${u.apellido1?.[0] || ''}`.toUpperCase() || '?'}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className={`text-sm font-black truncate ${txt}`}>
-                      {`${u.nombre1 || ''} ${u.apellido1 || ''}`.trim() || email.split('@')[0]}
+                      {displayName}
                     </p>
                     <p className={`text-[10px] truncate ${muted}`}>
-                      {u.companies?.name ? `${u.companies.name} · ` : ''}
-                      {email}
+                      {subtitleLabel}
                     </p>
                   </div>
                   <span className="text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -382,7 +393,7 @@ export default function CohortTab({
             {timeline.map((ev) => {
               const u = usuarios.find((usr) => usr.id === ev.user_id)
               const email = u?.email_principal || ''
-              const firstName = u?.nombre1 || email.split('@')[0]
+              const firstName = u?.nombre1 || (email ? email.split('@')[0] : 'Participante')
               const cfg = FEATURE_LABELS[ev.feature] || { label: ev.feature, color: '#94a3b8' }
               const isPageView = ev.event === 'page_view'
               return (

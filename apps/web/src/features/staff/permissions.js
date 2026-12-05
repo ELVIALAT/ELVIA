@@ -38,6 +38,7 @@ export const ALL_CAPABILITIES = [
   'team:manage',
   'audit:view',
   'platform:health_view',
+  'platform:knowledge_view',
   'platform:knowledge_manage',
   'platform:config_manage',
 ]
@@ -63,7 +64,7 @@ export const STAFF_PERMISSIONS = {
     'users:view',
     'support:view',
     'marketing:view_assigned',
-    'platform:knowledge_manage',
+    'platform:knowledge_view',
   ],
   support: [
     'dashboard:view',
@@ -74,7 +75,7 @@ export const STAFF_PERMISSIONS = {
     'support:view',
     'support:manage',
     'platform:health_view',
-    'platform:knowledge_manage',
+    'platform:knowledge_view',
   ],
   marketing: [
     'dashboard:view',
@@ -106,7 +107,7 @@ export const STAFF_ROLE_LABELS = {
 export const STAFF_ROLE_DESCRIPTIONS = {
   kam: 'Gestiona sus cuentas B2B asignadas, seguimiento de cohortes, soporte, campañas de clientes y códigos promocionales.',
   customer_success: 'Supervisa la cartera B2B completa, adopción de cohortes, soporte, campañas y base de conocimiento IA.',
-  support: 'Atiende tickets corporativos, administra usuarios, consulta salud de plataforma y gestiona conocimiento IA.',
+  support: 'Atiende tickets corporativos, administra usuarios, consulta salud de plataforma y base de conocimiento IA.',
   marketing: 'Administra campañas de crecimiento, posicionamiento SEO global y códigos promocionales.',
   finance: 'Consulta cartera B2B, códigos, ingresos, rentabilidad P&L y métricas de consumo FinOps IA.',
 }
@@ -221,7 +222,7 @@ export const ADMIN_NAV_GROUPS = [
         id: 'sistema',
         label: 'Plataforma',
         title: 'Salud de Plataforma, Seguridad y Conocimiento IA',
-        permission: ['platform:health_view', 'platform:knowledge_manage', 'platform:config_manage'],
+        permission: ['platform:health_view', 'platform:knowledge_view', 'platform:knowledge_manage', 'platform:config_manage'],
         iconName: 'Gear',
       },
     ],

@@ -127,6 +127,94 @@ test('KAM filtra /admin/tickets por cartera asignada y no puede resolver tickets
   expect(csNotes.body).toEqual([{ id: 'n1', note: 'Seguimiento CS', due_on: null }])
 })
 
+test('Customer Success puede leer /kam/:companyId/report en empresa no asignada (200), pero recibe 403 en POST /notes y PATCH /tickets/:id ajenos', async () => {
+  const unassignedCompany = '00000000-0000-4000-8000-000000000020'
+  const ticketId = '55696e20-9adb-4e82-99bd-737b253b60bf'
+
+  // 1. GET /kam/:companyId/report -> 200
+  getClient.mockReturnValue(mockDb([
+    { data: { role: 'customer_success' }, error: null },
+    { data: { kam_id: 'otro-kam-id', companies: { is_active: true } }, error: null },
+    { data: [], error: null }, // feedback_summary
+    { count: 1, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { data: [], error: null },
+    { data: [], error: null },
+    { data: null, error: null },
+  ]))
+  await request(app).get(`/program/kam/${unassignedCompany}/report?period=2026-12`).expect(200)
+
+  // 2. POST /kam/:companyId/notes en empresa ajena -> 403
+  getClient.mockReturnValue(mockDb([
+    { data: { role: 'customer_success' }, error: null },
+    { data: null, error: null }, // filtrado por kam_id = req.user.id
+  ]))
+  await request(app)
+    .post(`/program/kam/${unassignedCompany}/notes`)
+    .send({ note: 'Intento CS no asignado', due_on: null })
+    .expect(403)
+
+  // 3. PATCH /kam/:companyId/tickets/:id en empresa ajena -> 403
+  getClient.mockReturnValue(mockDb([
+    { data: { role: 'customer_success' }, error: null },
+    { data: { kam_id: 'otro-kam-id', companies: { is_active: true } }, error: null },
+  ]))
+  await request(app)
+    .patch(`/program/kam/${unassignedCompany}/tickets/${ticketId}`)
+    .send({ status: 'working' })
+    .expect(403)
+})
+
+test('Support puede leer GET /kam/:companyId/report (200) y resolver PATCH /tickets/:id (200) en cualquier contrato activo, pero recibe 403 en POST /notes', async () => {
+  const anyCompany = '00000000-0000-4000-8000-000000000030'
+  const ticketId = '55696e20-9adb-4e82-99bd-737b253b60bf'
+
+  // 1. GET /kam/:companyId/report -> 200
+  getClient.mockReturnValue(mockDb([
+    { data: { role: 'support' }, error: null },
+    { data: { kam_id: 'otro-kam-id', companies: { is_active: true } }, error: null },
+    { data: [], error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { data: [], error: null },
+    { data: [], error: null },
+    { data: null, error: null },
+  ]))
+  await request(app).get(`/program/kam/${anyCompany}/report?period=2026-12`).expect(200)
+
+  // 2. POST /kam/:companyId/notes -> 403 (support carece de companies:manage_assigned)
+  getClient.mockReturnValue(mockDb([
+    { data: { role: 'support' }, error: null },
+  ]))
+  await request(app)
+    .post(`/program/kam/${anyCompany}/notes`)
+    .send({ note: 'Nota de soporte no permitida', due_on: null })
+    .expect(403)
+
+  // 3. PATCH /kam/:companyId/tickets/:id -> 200 (support posee support:manage)
+  getClient.mockReturnValue(mockDb([
+    { data: { role: 'support' }, error: null },
+    { data: { kam_id: 'otro-kam-id', companies: { is_active: true } }, error: null },
+    { data: { id: ticketId, status: 'open', attended_at: null }, error: null },
+    { data: { id: ticketId, status: 'resolved', resolved_at: '2026-12-05T02:00:00Z' }, error: null },
+  ]))
+  const patchRes = await request(app)
+    .patch(`/program/kam/${anyCompany}/tickets/${ticketId}`)
+    .send({ status: 'resolved' })
+    .expect(200)
+  expect(patchRes.body.status).toBe('resolved')
+})
+
 test('/hr/report devuelve desglose por área (byArea) e indicador myFeedbackSubmitted', async () => {
   getClient.mockReturnValue(mockDb([
     { data: [], error: null }, // feedback_summary

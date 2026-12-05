@@ -98,13 +98,13 @@ Detalle completo en [`HANDOFF_ACTUAL.md`](HANDOFF_ACTUAL.md):
 - **Hardening RLS y Retención:** triggers de protección de columnas privilegiadas en `profiles`/`administrators` (`20261129000000`) y programación diaria `pg_cron` de purga CV 180d (`20261129010000`).
 - **Portal B2B, Contratos KAM y Ciclo de Licencias (PRs `#39`–`#45`):** contratos `company_contracts`, cartera KAM, equipo interno, `SECURITY DEFINER` en RPCs de licencias (`20261204050000`), lifecycle completo de responsables HR, carga CSV con `area`, separación Login Participante vs Portal HR (Turnstile + TOTP/OTP correo), correos co-brandeados y refresh sin caché (`no-store`).
 - **Multilenguaje completo `es` ↔ `en` (PRs `#46`–`#48`):** precedencia híbrida por tenant/usuario/navegador/geo (`20261204060000`), 14 namespaces i18n con paridad y guardas anti-voseo/neutralidad, propagación `X-ELVIA-Locale` a capa de IA/asistente HR, TTS bilingüe Google Chirp 3 HD (`es-US` / `en-US`) y correos bilingües.
-- **Super Admin 2.0 — Fase 1 (`superadmin-v2-phase1`):** Centro de Control unificado en `/admin` con menú en 5 bloques, archivo B2C en `apps/web/src/legacy-b2c/`, RBAC de 6 roles internos (`20261205010000` aplicada en Staging), asistente `2FA TOTP`, `Plataforma` rediseñada y `platform_audit_logs` inmutable SOC 2 con exportación CSV. Roadmap de Fases 2–5 en `specs/2026-12-04-superadmin-v2-design.md`.
+- **Super Admin 2.0 — Fase 1 (PR `#50`, `superadmin-v2-phase1`):** Centro de Control unificado en `/admin` con menú en 5 bloques, archivo B2C en `apps/web/src/legacy-b2c/`, RBAC 1:1 de 6 roles internos (`20261205010000` + `20261205020000` aplicadas en Staging), asistente `2FA TOTP`, `Plataforma` rediseñada y `platform_audit_logs` inmutable SOC 2 (`UPDATE`/`DELETE`/`TRUNCATE` bloqueados + HMAC-SHA256 + exportación CSV). Roadmap de Fases 2–5 en `specs/2026-12-04-superadmin-v2-design.md`.
 - **Bot de auditoría `@claude` activo:** `.github/workflows/claude.yml` operando en PRs (`#41`–`#48`). Siguen pendientes la remediación de `npm audit` (`security-audit.yml` en `report-only`) y la activación completa de `e2e-nightly.yml`.
 
 ## Cómo correr los tests (paths actualizados al monorepo)
 ```powershell
-cd services/api ; npm run check ; npm test       # unitarios + módulos (40 suites, 323 tests)
+cd services/api ; npm run check ; npm test       # unitarios + módulos (40 suites, 332 tests)
 cd services/api ; npm run test:isolation         # aislamiento BD (requiere services/api/.env.staging)
-cd apps/web ; npx vitest run ; npm run build     # frontend (33 archivos, 177 tests) + build Vite
+cd apps/web ; npx vitest run ; npm run build     # frontend (33 archivos, 180 tests) + build Vite
 cd e2e ; npm test                                # E2E Playwright (requiere e2e/.env)
 ```

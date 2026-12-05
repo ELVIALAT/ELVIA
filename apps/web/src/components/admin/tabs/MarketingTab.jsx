@@ -257,7 +257,7 @@ const MarketingTab = ({
                       <tr key={c.company_id} className={isLight ? 'hover:bg-slate-50' : 'hover:bg-slate-800/30'}>
                         <td className="px-6 py-4">
                           <p className="font-bold">{c.name}</p>
-                          <p className={`text-xs ${mutedText}`}>{c.slug}</p>
+                          {c.slug && <p className={`text-xs ${mutedText}`}>{c.slug}</p>}
                         </td>
                         <td className="px-6 py-4 tabular-nums font-bold">{seatCount}</td>
                         <td className="px-6 py-4 tabular-nums font-bold text-emerald-400">{activated}</td>

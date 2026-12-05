@@ -3,9 +3,31 @@ const { hasStaffPermission } = require('../modules/identity/staffPermissions')
 const { recordAuditEvent } = require('../modules/admin/audit.service')
 const { supabaseAdmin } = require('../lib/supabase')
 
+const DENIED_DEDUP = new Map()
+const DEDUP_TTL_MS = 60_000
+const DEDUP_MAX_ENTRIES = 500
+
+function shouldAuditDenied(dedupKey, now = Date.now()) {
+  const prevTs = DENIED_DEDUP.get(dedupKey)
+  if (prevTs && now - prevTs < DEDUP_TTL_MS) {
+    return false
+  }
+  if (DENIED_DEDUP.size >= DEDUP_MAX_ENTRIES) {
+    for (const [k, ts] of DENIED_DEDUP) {
+      if (now - ts >= DEDUP_TTL_MS) DENIED_DEDUP.delete(k)
+    }
+    if (DENIED_DEDUP.size >= DEDUP_MAX_ENTRIES) {
+      const oldestKey = DENIED_DEDUP.keys().next().value
+      if (oldestKey !== undefined) DENIED_DEDUP.delete(oldestKey)
+    }
+  }
+  DENIED_DEDUP.set(dedupKey, now)
+  return true
+}
+
 /**
  * Middleware Express que exige cuenta interna activa con al menos una de las capacidades indicadas.
- * Emite Cache-Control: no-store y audita intentos 403 en `platform_audit_logs`.
+ * Emite Cache-Control: no-store y audita intentos 403 en `platform_audit_logs` con deduplicación 60s.
  */
 function requireStaffPermission(permission, { auditDb } = {}) {
   const permissionsRequired = Array.isArray(permission) ? permission : [permission]
@@ -29,19 +51,24 @@ function requireStaffPermission(permission, { auditDb } = {}) {
 
       const allowed = permissionsRequired.some((perm) => hasStaffPermission(ctx.role, perm))
       if (!allowed) {
-        await recordAuditEvent(
-          {
-            actorId: req.user.id,
-            actorRole: ctx.role,
-            category: 'security',
-            action: 'security.permission_denied',
-            severity: 'warning',
-            metadata: { required: permissionsRequired },
-            req,
-            statusCode: 403,
-          },
-          { db: auditDb || supabaseAdmin }
-        )
+        const dedupKey = `${req.user.id}:${req.baseUrl || ''}${req.path || ''}:${permissionsRequired.join(',')}`
+        if (shouldAuditDenied(dedupKey)) {
+          await recordAuditEvent(
+            {
+              actorId: req.user.id,
+              actorRole: ctx.role,
+              category: 'security',
+              action: 'security.permission_denied',
+              severity: 'warning',
+              metadata: { required: permissionsRequired },
+              req,
+              statusCode: 403,
+            },
+            { db: auditDb || supabaseAdmin }
+          )
+        } else {
+          req._auditRecorded = true
+        }
         return res.status(403).json({ error: 'No tienes permisos para realizar esta acción.' })
       }
 
@@ -52,5 +79,7 @@ function requireStaffPermission(permission, { auditDb } = {}) {
     }
   }
 }
+
+requireStaffPermission._clearDedupForTests = () => DENIED_DEDUP.clear()
 
 module.exports = requireStaffPermission

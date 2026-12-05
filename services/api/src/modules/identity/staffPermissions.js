@@ -38,6 +38,7 @@ const ALL_CAPABILITIES = [
   'team:manage',
   'audit:view',
   'platform:health_view',
+  'platform:knowledge_view',
   'platform:knowledge_manage',
   'platform:config_manage',
 ]
@@ -63,7 +64,7 @@ const STAFF_PERMISSIONS = {
     'users:view',
     'support:view',
     'marketing:view_assigned',
-    'platform:knowledge_manage',
+    'platform:knowledge_view',
   ],
   support: [
     'dashboard:view',
@@ -74,7 +75,7 @@ const STAFF_PERMISSIONS = {
     'support:view',
     'support:manage',
     'platform:health_view',
-    'platform:knowledge_manage',
+    'platform:knowledge_view',
   ],
   marketing: [
     'dashboard:view',
@@ -98,10 +99,13 @@ function getRolePermissions(role) {
   return STAFF_PERMISSIONS[role] || []
 }
 
-function hasStaffPermission(role, permission) {
+function hasStaffPermission(role, permissionOrArray) {
   const perms = STAFF_PERMISSIONS[role]
   if (!perms) return false
-  return perms.includes(permission)
+  if (Array.isArray(permissionOrArray)) {
+    return permissionOrArray.some((perm) => perms.includes(perm))
+  }
+  return perms.includes(permissionOrArray)
 }
 
 module.exports = {

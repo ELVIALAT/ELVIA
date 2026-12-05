@@ -3,11 +3,24 @@ import React from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import AdminSidebar from './AdminSidebar'
-import { getVisibleNavGroups } from '../../../features/staff/permissions'
+import {
+  STAFF_ROLES,
+  MANAGEABLE_STAFF_ROLES,
+  ALL_CAPABILITIES,
+  STAFF_PERMISSIONS,
+  getVisibleNavGroups,
+} from '../../../features/staff/permissions'
+import backendPerms from '../../../../../../services/api/src/modules/identity/staffPermissions'
 
 afterEach(() => cleanup())
 
 describe('AdminSidebar & RBAC Fase 1', () => {
+  it('mantiene paridad 1:1 con services/api/src/modules/identity/staffPermissions.js', () => {
+    expect(STAFF_ROLES).toEqual(backendPerms.STAFF_ROLES)
+    expect(MANAGEABLE_STAFF_ROLES).toEqual(backendPerms.MANAGEABLE_STAFF_ROLES)
+    expect(ALL_CAPABILITIES).toEqual(backendPerms.ALL_CAPABILITIES)
+    expect(STAFF_PERMISSIONS).toEqual(backendPerms.STAFF_PERMISSIONS)
+  })
   it('super_admin ve los 5 bloques ejecutivos incluyendo Franquicias, Revenue y Audit Log, y cero pestañas B2C archivadas', () => {
     render(<AdminSidebar currentTab="overview" onTabChange={vi.fn()} onLogout={vi.fn()} theme="dark" role="super_admin" />)
     expect(screen.getByText('Pulso Ejecutivo')).toBeTruthy()

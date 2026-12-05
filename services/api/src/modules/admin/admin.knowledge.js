@@ -1,8 +1,9 @@
 // admin.knowledge — base de conocimiento (RAG) del Bot ELVIA.
 //   POST /knowledge/upload → sube PDF/TXT, lo chunkea (~1000 chars) e inserta
 //                            en elvia_knowledge (búsqueda de texto, sin embedding).
+//                            Permiso: `platform:knowledge_manage` (exclusivo super_admin).
 //   GET  /knowledge/logs   → historial de documentos cargados.
-// Permiso: `platform:knowledge_manage`.
+//                            Permiso: `platform:knowledge_view`.
 
 const express = require('express')
 const multer = require('multer')
@@ -97,7 +98,7 @@ router.post(
   }
 )
 
-router.get('/knowledge/logs', auth, requireStaffPermission('platform:knowledge_manage'), async (_req, res) => {
+router.get('/knowledge/logs', auth, requireStaffPermission('platform:knowledge_view'), async (_req, res) => {
   res.set('Cache-Control', 'no-store')
   try {
     const { data, error } = await supabaseAdmin

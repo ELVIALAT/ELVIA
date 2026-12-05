@@ -1,16 +1,26 @@
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
 const express = require('express')
 const request = require('supertest')
 const {
   STAFF_ROLES,
   MANAGEABLE_STAFF_ROLES,
+  ALL_CAPABILITIES,
+  STAFF_PERMISSIONS,
   hasStaffPermission,
 } = require('../../src/modules/identity/staffPermissions')
 const {
   sanitizeAuditMetadata,
   hashIdentifier,
+  extractClientIp,
   recordAuditEvent,
 } = require('../../src/modules/admin/audit.service')
 const requireStaffPermission = require('../../src/middleware/requireStaffPermission')
+
+beforeEach(() => {
+  requireStaffPermission._clearDedupForTests()
+})
 
 describe('staffPermissions — matriz de 6 roles internos', () => {
   test('define los 6 roles activos y excluye super_admin de MANAGEABLE_STAFF_ROLES', () => {
@@ -46,30 +56,62 @@ describe('staffPermissions — matriz de 6 roles internos', () => {
     expect(hasStaffPermission('finance', 'audit:view')).toBe(false)
   })
 
-  test('super_admin posee todas las capacidades', () => {
+  test('super_admin posee todas las capacidades y separa knowledge_view vs knowledge_manage', () => {
     expect(hasStaffPermission('super_admin', 'audit:view')).toBe(true)
     expect(hasStaffPermission('super_admin', 'franchises:manage')).toBe(true)
     expect(hasStaffPermission('super_admin', 'platform:config_manage')).toBe(true)
+    expect(hasStaffPermission('super_admin', 'platform:knowledge_view')).toBe(true)
+    expect(hasStaffPermission('super_admin', 'platform:knowledge_manage')).toBe(true)
+
+    expect(hasStaffPermission('customer_success', 'platform:knowledge_view')).toBe(true)
+    expect(hasStaffPermission('customer_success', 'platform:knowledge_manage')).toBe(false)
+    expect(hasStaffPermission('support', 'platform:knowledge_view')).toBe(true)
+    expect(hasStaffPermission('support', 'platform:knowledge_manage')).toBe(false)
+  })
+
+  test('mantiene paridad exacta 1:1 con apps/web/src/features/staff/permissions.js', () => {
+    const webPath = path.resolve(__dirname, '../../../../apps/web/src/features/staff/permissions.js')
+    const esmSource = fs.readFileSync(webPath, 'utf8')
+    const cjsSource =
+      esmSource
+        .replace(/export\s+const\s+/g, 'const ')
+        .replace(/export\s+function\s+/g, 'function ') +
+      '\nmodule.exports = { STAFF_ROLES, MANAGEABLE_STAFF_ROLES, ALL_CAPABILITIES, STAFF_PERMISSIONS };\n'
+    const sandbox = { module: { exports: {} } }
+    vm.runInNewContext(cjsSource, sandbox)
+    const webPerms = sandbox.module.exports
+
+    expect(webPerms.STAFF_ROLES).toEqual(STAFF_ROLES)
+    expect(webPerms.MANAGEABLE_STAFF_ROLES).toEqual(MANAGEABLE_STAFF_ROLES)
+    expect(webPerms.ALL_CAPABILITIES).toEqual(ALL_CAPABILITIES)
+    expect(webPerms.STAFF_PERMISSIONS).toEqual(STAFF_PERMISSIONS)
   })
 })
 
-describe('audit.service — sanitización PII y grabación append-only', () => {
-  test('hashea correos electrónicos con SHA-256 y redacta secretos recursivamente', () => {
+describe('audit.service — sanitización PII, HMAC-SHA256 con pepper e IP anti-spoofing', () => {
+  test('hashea correos electrónicos con HMAC-SHA256 (96 bits) y redacta secretos recursivamente', () => {
     const clean = sanitizeAuditMetadata({
       targetEmail: 'Candidato.Real@Empresa.com',
       api_token: 'sk-secret-123',
       nested: { note: 'Contacto ana@cliente.mx actualizado', count: 3 },
     })
-    expect(clean.targetEmail).toMatch(/^sha256:[0-9a-f]{16}$/)
+    expect(clean.targetEmail).toMatch(/^sha256:[0-9a-f]{16,24}$/)
     expect(clean.api_token).toBe('[REDACTED]')
     expect(clean.nested.note).not.toContain('ana@cliente.mx')
     expect(clean.nested.note).toContain('sha256:')
     expect(clean.nested.count).toBe(3)
   })
 
-  test('hashIdentifier devuelve null para entradas vacías y prefijo sha256 para IP', () => {
+  test('hashIdentifier devuelve null para entradas vacías, 24 chars hex con HMAC pepper e ignora headers IP falsificables', () => {
     expect(hashIdentifier('')).toBeNull()
-    expect(hashIdentifier('192.168.1.50')).toMatch(/^sha256:[0-9a-f]{16}$/)
+    expect(hashIdentifier('192.168.1.50')).toMatch(/^sha256:[0-9a-f]{24}$/)
+    expect(
+      extractClientIp({
+        ip: '10.0.0.5',
+        headers: { 'cf-connecting-ip': '1.2.3.4', 'x-forwarded-for': '5.6.7.8' },
+      })
+    ).toBe('10.0.0.5')
+    expect(extractClientIp({ headers: { 'x-forwarded-for': '5.6.7.8' } })).toBeNull()
   })
 
   test('recordAuditEvent inserta fila sanitizada en platform_audit_logs', async () => {
@@ -149,6 +191,42 @@ describe('requireStaffPermission — gating HTTP y auditoría 403', () => {
     expect(fakeAdminDb.from).toHaveBeenCalledWith('platform_audit_logs')
     expect(auditInsert.mock.calls[0][0].action).toBe('security.permission_denied')
     expect(auditInsert.mock.calls[0][0].severity).toBe('warning')
+  })
+
+  test('deduplica escrituras repetidas de 403 en ventana de 60s por usuario/ruta/permiso sin dejar de devolver 403', async () => {
+    const auditInsert = jest.fn().mockResolvedValue({ error: null })
+    const fakeAdminDb = { from: jest.fn(() => ({ insert: auditInsert })) }
+    const fakeUserDb = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              single: async () => ({ data: { role: 'marketing', is_active: true }, error: null }),
+            }),
+          }),
+        }),
+      }),
+    }
+
+    const app = express()
+    app.use((req, _res, next) => {
+      req.user = { id: 'u-mkt-flood' }
+      req.supabase = fakeUserDb
+      next()
+    })
+    app.get('/audit-flood', requireStaffPermission('audit:view', { auditDb: fakeAdminDb }), (_req, res) => {
+      res.json({ ok: true })
+    })
+
+    await request(app).get('/audit-flood').expect(403)
+    await request(app).get('/audit-flood').expect(403)
+    await request(app).get('/audit-flood').expect(403)
+
+    expect(auditInsert).toHaveBeenCalledTimes(1)
+
+    requireStaffPermission._clearDedupForTests()
+    await request(app).get('/audit-flood').expect(403)
+    expect(auditInsert).toHaveBeenCalledTimes(2)
   })
 })
 

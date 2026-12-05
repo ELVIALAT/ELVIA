@@ -10,6 +10,16 @@ const { recordAuditEvent, sanitizeAuditMetadata } = require('./audit.service')
 const router = express.Router()
 
 const FORMULA_INJECTION_RE = /^[\s]*[=+\-@]/
+const ISO_DATE_FILTER_RE = /^\d{4}-\d{2}-\d{2}(T[\d:.+Z-]+)?$/
+
+function isValidDateFilter(raw) {
+  if (raw === undefined || raw === null || raw === '') return true
+  const val = String(raw).trim()
+  if (!ISO_DATE_FILTER_RE.test(val) || Number.isNaN(Date.parse(val))) {
+    return false
+  }
+  return true
+}
 
 function applyAuditFilters(query, queryParams = {}) {
   const { category, severity, company_id, actor_role, action, from, to } = queryParams
@@ -38,6 +48,9 @@ function escapeCsvCell(raw) {
 
 router.get('/audit-log', auth, requireStaffPermission('audit:view'), async (req, res) => {
   res.set('Cache-Control', 'no-store')
+  if (!isValidDateFilter(req.query.from) || !isValidDateFilter(req.query.to)) {
+    return res.status(400).json({ error: 'Formato de fecha inválido en filtro.' })
+  }
   if (!supabaseAdmin) {
     return res.status(503).json({ error: 'Servicio de auditoría no disponible' })
   }
@@ -98,6 +111,9 @@ router.get('/audit-log', auth, requireStaffPermission('audit:view'), async (req,
 
 router.get('/audit-log/export', auth, requireStaffPermission('audit:view'), async (req, res) => {
   res.set('Cache-Control', 'no-store')
+  if (!isValidDateFilter(req.query.from) || !isValidDateFilter(req.query.to)) {
+    return res.status(400).json({ error: 'Formato de fecha inválido en filtro.' })
+  }
   if (!supabaseAdmin) {
     return res.status(503).json({ error: 'Servicio de auditoría no disponible' })
   }

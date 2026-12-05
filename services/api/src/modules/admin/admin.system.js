@@ -144,39 +144,51 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       assignedIds = (contracts || []).map((c) => c.company_id).filter(Boolean)
     }
 
-    const totalUsersPromise = supabaseAdmin
-      .from('profiles')
-      .select('id', { count: 'exact', head: true })
+    if (assignedIds && assignedIds.length === 0) {
+      return res.json({
+        totalUsers: 0,
+        b2bParticipants: 0,
+        activeCompanies: 0,
+        openTickets: 0,
+        role: req.staffRole,
+      })
+    }
 
-    const b2bParticipantsPromise = supabaseAdmin
-      .from('profiles')
-      .select('id', { count: 'exact', head: true })
-      .not('company_id', 'is', null)
-      .eq('role', 'user')
+    const totalUsersPromise = (() => {
+      let q = supabaseAdmin
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+      if (assignedIds) q = q.in('company_id', assignedIds)
+      return q
+    })()
 
-    const activeCompaniesPromise =
-      assignedIds && assignedIds.length === 0
-        ? Promise.resolve({ count: 0, error: null })
-        : (() => {
-            let q = supabaseAdmin
-              .from('companies')
-              .select('id', { count: 'exact', head: true })
-              .eq('is_active', true)
-            if (assignedIds) q = q.in('id', assignedIds)
-            return q
-          })()
+    const b2bParticipantsPromise = (() => {
+      let q = supabaseAdmin
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .not('company_id', 'is', null)
+        .eq('role', 'user')
+      if (assignedIds) q = q.in('company_id', assignedIds)
+      return q
+    })()
 
-    const openTicketsPromise =
-      assignedIds && assignedIds.length === 0
-        ? Promise.resolve({ count: 0, error: null })
-        : (() => {
-            let q = supabaseAdmin
-              .from('company_support_tickets')
-              .select('id', { count: 'exact', head: true })
-              .neq('status', 'resolved')
-            if (assignedIds) q = q.in('company_id', assignedIds)
-            return q
-          })()
+    const activeCompaniesPromise = (() => {
+      let q = supabaseAdmin
+        .from('companies')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_active', true)
+      if (assignedIds) q = q.in('id', assignedIds)
+      return q
+    })()
+
+    const openTicketsPromise = (() => {
+      let q = supabaseAdmin
+        .from('company_support_tickets')
+        .select('id', { count: 'exact', head: true })
+        .neq('status', 'resolved')
+      if (assignedIds) q = q.in('company_id', assignedIds)
+      return q
+    })()
 
     const [totalRes, b2bRes, compRes, ticketRes] = await Promise.all([
       totalUsersPromise,

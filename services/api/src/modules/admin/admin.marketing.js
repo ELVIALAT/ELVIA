@@ -63,8 +63,27 @@ router.get('/campaigns-summary', requireStaffPermission('marketing:view_assigned
     const { data, error } = await query.range(0, 199)
     if (error) throw error
 
+    const canViewClientIdentity = hasStaffPermission(req.staffRole, 'companies:view_assigned')
+    const rawCampaigns = data || []
+    const campaigns = canViewClientIdentity
+      ? rawCampaigns
+      : rawCampaigns.map((c, idx) => ({
+          company_id: `anon-${idx + 1}`,
+          name: `Programa Corporativo #${idx + 1}`,
+          slug: null,
+          is_active: c.is_active,
+          has_contract: c.has_contract,
+          kam_id: null,
+          seat_count: c.seat_count,
+          activated: c.activated,
+          pending: c.pending,
+          expired: c.expired,
+          available: c.available,
+          default_locale: c.default_locale,
+        }))
+
     res.json({
-      campaigns: data || [],
+      campaigns,
       canManageMarketing: hasStaffPermission(req.staffRole, 'marketing:manage'),
     })
   } catch {

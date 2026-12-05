@@ -35,6 +35,7 @@ jest.mock('../../src/middleware/requireMFA', () => mockMfa)
 jest.mock('../../src/modules/tenancy/tenancy.client', () => ({ getClient: () => mockSupabaseAdmin }))
 
 const auth = require('../../src/middleware/auth')
+const requireStaffPermission = require('../../src/middleware/requireStaffPermission')
 const adminRoutes = require('../../src/modules/admin/admin.routes')
 const auditRoutes = require('../../src/modules/admin/admin.audit')
 const systemRoutes = require('../../src/modules/admin/admin.system')
@@ -42,6 +43,7 @@ const marketingRoutes = require('../../src/modules/admin/admin.marketing')
 const usersRoutes = require('../../src/modules/admin/admin.users')
 const configRoutes = require('../../src/modules/admin/admin.config')
 const knowledgeRoutes = require('../../src/modules/admin/admin.knowledge')
+const codesRoutes = require('../../src/modules/admin/admin.codes')
 const aiCostRoutes = require('../../src/modules/admin/admin.aiCost')
 const tenantsRoutes = require('../../src/modules/admin/tenants/tenants.routes')
 const contractsRoutes = require('../../src/modules/tenancy/contracts.routes')
@@ -73,6 +75,7 @@ function buildApp() {
   app.use('/api/admin', usersRoutes)
   app.use('/api/admin', configRoutes)
   app.use('/api/admin', knowledgeRoutes)
+  app.use('/api/admin', codesRoutes)
   app.use('/api/admin', aiCostRoutes)
   app.use('/api/admin', tenantsRoutes)
   app.use('/api/contracts', contractsRoutes)
@@ -84,6 +87,7 @@ const app = buildApp()
 
 beforeEach(() => {
   jest.clearAllMocks()
+  requireStaffPermission._clearDedupForTests()
 })
 
 describe('Phase 1 Admin Endpoints — Audit Log & CSV Export', () => {
@@ -132,6 +136,18 @@ describe('Phase 1 Admin Endpoints — Audit Log & CSV Export', () => {
     })
 
     await request(app).get('/api/admin/audit-log').expect(403)
+  })
+
+  test('GET /api/admin/audit-log y /audit-log/export rechazan fechas inválidas con 400 antes de consultar DB', async () => {
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') {
+        return makeChain({ data: { role: 'super_admin', is_active: true }, error: null })
+      }
+      throw new Error('No debería consultar platform_audit_logs con fechas inválidas')
+    })
+
+    await request(app).get('/api/admin/audit-log?from=invalid-date').expect(400)
+    await request(app).get('/api/admin/audit-log/export?to=2026-99-99').expect(400)
   })
 
   test('GET /api/admin/audit-log/export entrega CSV UTF-8 BOM, sanitiza fórmulas y audita audit.exported', async () => {
@@ -241,8 +257,9 @@ describe('Phase 1 Admin Endpoints — System Health, MFA Readiness & Overview Su
     delete process.env.REQUIRE_SUPER_ADMIN_MFA
   })
 
-  test('GET /api/admin/overview-summary acota activeCompanies y openTickets a la cartera del KAM', async () => {
+  test('GET /api/admin/overview-summary acota totalUsers, b2bParticipants, activeCompanies y openTickets a la cartera del KAM', async () => {
     const kamId = '00000000-0000-4000-8000-000000000077'
+    const profileCalls = []
     const compCalls = []
     const ticketCalls = []
 
@@ -254,7 +271,7 @@ describe('Phase 1 Admin Endpoints — System Health, MFA Readiness & Overview Su
         return makeChain({ data: [{ company_id: 'comp-assigned-1' }], error: null })
       }
       if (table === 'profiles') {
-        return makeChain({ count: 42, error: null })
+        return makeChain({ count: 42, error: null }, profileCalls)
       }
       if (table === 'companies') {
         return makeChain({ count: 1, error: null }, compCalls)
@@ -277,8 +294,33 @@ describe('Phase 1 Admin Endpoints — System Health, MFA Readiness & Overview Su
       openTickets: 3,
       role: 'kam',
     })
+    expect(profileCalls.filter((c) => c[0] === 'in' && c[1] === 'company_id')).toHaveLength(2)
     expect(compCalls).toContainEqual(['in', 'id', ['comp-assigned-1']])
     expect(ticketCalls).toContainEqual(['in', 'company_id', ['comp-assigned-1']])
+
+    // KAM sin contratos asignados ve 0 en las 4 métricas
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') {
+        return makeChain({ data: { role: 'kam', is_active: true }, error: null })
+      }
+      if (table === 'company_contracts') {
+        return makeChain({ data: [], error: null })
+      }
+      throw new Error('No debe consultar tablas globales si la cartera del KAM está vacía')
+    })
+
+    const emptyRes = await request(app)
+      .get('/api/admin/overview-summary')
+      .set('x-test-user', kamId)
+      .expect(200)
+
+    expect(emptyRes.body).toEqual({
+      totalUsers: 0,
+      b2bParticipants: 0,
+      activeCompanies: 0,
+      openTickets: 0,
+      role: 'kam',
+    })
   })
 })
 
@@ -451,5 +493,185 @@ describe('Phase 1 Admin Endpoints — Marketing Campaigns, Users, Cohorts & Cros
     })
     const deniedTeam = await request(app).get('/api/admin-root/team').expect(403)
     expect(deniedTeam.headers['cache-control']).toBe('no-store')
+  })
+
+  test('customer_success y support pueden leer GET /api/admin/knowledge/logs (200) pero reciben 403 en POST /api/admin/knowledge/upload', async () => {
+    for (const role of ['customer_success', 'support']) {
+      requireStaffPermission._clearDedupForTests()
+      mockSupabaseAdmin.from.mockImplementation((table) => {
+        if (table === 'administrators') return makeChain({ data: { role, is_active: true }, error: null })
+        if (table === 'knowledge_logs') return makeChain({ data: [{ id: 'k1', filename: 'manual.pdf' }], error: null })
+        return makeChain()
+      })
+
+      const logsRes = await request(app).get('/api/admin/knowledge/logs').expect(200)
+      expect(logsRes.body).toEqual([{ id: 'k1', filename: 'manual.pdf' }])
+
+      await request(app)
+        .post('/api/admin/knowledge/upload')
+        .attach('file', Buffer.from('Contenido malicioso'), 'poison.txt')
+        .expect(403)
+    }
+  })
+
+  test('marketing recibe nombres de cliente anonimizados en GET /api/admin/marketing/campaigns-summary mientras customer_success ve nombres reales', async () => {
+    const rawRow = {
+      company_id: 'comp-secret-1',
+      name: 'Banco Confidencial SA',
+      slug: 'banco-confidencial',
+      is_active: true,
+      has_contract: true,
+      kam_id: 'kam-uuid-1',
+      seat_count: 50,
+      activated: 30,
+      pending: 15,
+      expired: 0,
+      available: 5,
+      default_locale: 'es',
+    }
+
+    // 1. marketing -> anonimizado
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') return makeChain({ data: { role: 'marketing', is_active: true }, error: null })
+      if (table === 'company_portfolio') return makeChain({ data: [rawRow], error: null })
+      return makeChain()
+    })
+    const mktRes = await request(app).get('/api/admin/marketing/campaigns-summary').expect(200)
+    expect(mktRes.body.canManageMarketing).toBe(true)
+    expect(mktRes.body.campaigns).toEqual([
+      {
+        company_id: 'anon-1',
+        name: 'Programa Corporativo #1',
+        slug: null,
+        is_active: true,
+        has_contract: true,
+        kam_id: null,
+        seat_count: 50,
+        activated: 30,
+        pending: 15,
+        expired: 0,
+        available: 5,
+        default_locale: 'es',
+      },
+    ])
+
+    // 2. customer_success -> nombre comercial real
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') return makeChain({ data: { role: 'customer_success', is_active: true }, error: null })
+      if (table === 'company_portfolio') return makeChain({ data: [rawRow], error: null })
+      return makeChain()
+    })
+    const csRes = await request(app).get('/api/admin/marketing/campaigns-summary').expect(200)
+    expect(csRes.body.canManageMarketing).toBe(false)
+    expect(csRes.body.campaigns[0].name).toBe('Banco Confidencial SA')
+    expect(csRes.body.campaigns[0].slug).toBe('banco-confidencial')
+  })
+
+  test('GET /api/admin/cohorts minimiza PII: calcula pillarProgress, elimina salario_monto/ciudad/job_search_profile y oculta email_principal salvo a super_admin', async () => {
+    const rawProfile = {
+      id: 'u-b2b-9',
+      nombre1: 'Valeria',
+      apellido1: 'Rojas',
+      email_principal: 'valeria@cliente.mx',
+      pais: 'México',
+      ciudad: 'CDMX',
+      salario_monto: 85000,
+      created_at: '2026-12-01T00:00:00Z',
+      company_id: 'comp-1',
+      companies: { name: 'Grupo Alfa', slug: 'grupo-alfa' },
+      job_search_profile: {
+        autoconocimiento: { hard_skills: ['SQL', 'Python'], soft_skills: ['Liderazgo', 'Comunicación'] },
+        oferta: { oferta_valor: 'Líder de datos enfocada en crecimiento rentable y analítica B2B.' },
+        recursos: { recursos: [{ tengo: true }] },
+        semana: { bloques: { lun_am: true } },
+      },
+    }
+    const eventCalls = []
+    const docCalls = []
+
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') return makeChain({ data: { role: 'customer_success', is_active: true }, error: null })
+      if (table === 'profiles') return makeChain({ data: [rawProfile], error: null })
+      if (table === 'user_events') return makeChain({ data: [{ id: 'ev-1', user_id: 'u-b2b-9', feature: 'cv_optimizer', event: 'action' }], error: null }, eventCalls)
+      if (table === 'cv_results') return makeChain({ data: [{ id: 'doc-1', user_id: 'u-b2b-9', tipo: 'optimize' }], error: null }, docCalls)
+      return makeChain()
+    })
+
+    const csRes = await request(app).get('/api/admin/cohorts').expect(200)
+    expect(eventCalls).toContainEqual(['select', 'id,user_id,feature,event,created_at'])
+    expect(docCalls).toContainEqual(['select', 'id,user_id,tipo,created_at'])
+
+    const p = csRes.body.profiles[0]
+    expect(p).toEqual({
+      id: 'u-b2b-9',
+      nombre1: 'Valeria',
+      apellido1: 'Rojas',
+      email_principal: null,
+      created_at: '2026-12-01T00:00:00Z',
+      company_id: 'comp-1',
+      companies: { name: 'Grupo Alfa', slug: 'grupo-alfa' },
+      pillarProgress: {
+        perfil: 100,
+        autoconocimiento: 100,
+        recursos: 100,
+        semana: 100,
+        oferta: 100,
+        documentos: 100,
+      },
+    })
+    expect(p).not.toHaveProperty('salario_monto')
+    expect(p).not.toHaveProperty('ciudad')
+    expect(p).not.toHaveProperty('job_search_profile')
+
+    // super_admin sí recibe email_principal pero tampoco recibe salario_monto ni job_search_profile
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') return makeChain({ data: { role: 'super_admin', is_active: true }, error: null })
+      if (table === 'profiles') return makeChain({ data: [rawProfile], error: null })
+      if (table === 'user_events') return makeChain({ data: [], error: null })
+      if (table === 'cv_results') return makeChain({ data: [], error: null })
+      return makeChain()
+    })
+    const saRes = await request(app).get('/api/admin/cohorts').expect(200)
+    expect(saRes.body.profiles[0].email_principal).toBe('valeria@cliente.mx')
+    expect(saRes.body.profiles[0]).not.toHaveProperty('salario_monto')
+    expect(saRes.body.profiles[0]).not.toHaveProperty('job_search_profile')
+  })
+
+  test('GET / POST / PATCH /api/admin/codes aplica RBAC codes:view vs codes:manage y audita sin PII de candidatos', async () => {
+    const redempCalls = []
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') return makeChain({ data: { role: 'finance', is_active: true }, error: null })
+      if (table === 'access_codes') return makeChain({ data: [{ id: 'c1', code: 'ELVIA2026', plan: 'mensual', is_active: true }], error: null })
+      if (table === 'code_redemptions') return makeChain({ data: [{ id: 'r1', code_id: 'c1', plan_granted: 'mensual' }], error: null }, redempCalls)
+      return makeChain()
+    })
+
+    const finGet = await request(app).get('/api/admin/codes').expect(200)
+    expect(finGet.body.codes).toHaveLength(1)
+    expect(redempCalls).toContainEqual(['select', 'id,code_id,redeemed_at,plan_granted,access_codes(code,plan)'])
+
+    // finance carece de codes:manage -> 403 en POST y PATCH
+    await request(app).post('/api/admin/codes').send({ code: 'FIN2026', plan: 'mensual' }).expect(403)
+    await request(app).patch('/api/admin/codes/c1/deactivate').expect(403)
+
+    // marketing posee codes:manage -> 201 y 200 con eventos de auditoría
+    const codeAudits = []
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') return makeChain({ data: { role: 'marketing', is_active: true }, error: null })
+      if (table === 'access_codes') return makeChain({ data: { id: 'c2', code: 'MKT2026', plan: 'mensual' }, error: null })
+      if (table === 'platform_audit_logs') {
+        const q = makeChain()
+        q.insert = jest.fn(async (entry) => {
+          codeAudits.push(entry)
+          return { error: null }
+        })
+        return q
+      }
+      return makeChain()
+    })
+
+    await request(app).post('/api/admin/codes').send({ code: 'mkt2026', plan: 'mensual', max_uses: 10 }).expect(201)
+    await request(app).patch('/api/admin/codes/c2/deactivate').expect(200)
+    expect(codeAudits.map((a) => a.action)).toEqual(['codes.created', 'codes.deactivated'])
   })
 })

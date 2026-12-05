@@ -388,7 +388,7 @@ function Dashboard({ adminUser, onLogout }) {
       case 'marketing':
         return <MarketingTab {...commonProps} />
       case 'codigos':
-        return <CodesTab {...commonProps} />
+        return <CodesTab {...commonProps} fmtDate={fmtDate} />
       case 'revenue':
         return <RevenuePlaceholderTab {...commonProps} />
       case 'ai-cost':

@@ -14,6 +14,37 @@ const { sendOTPEmail } = require('../../services/resendService')
 
 const router = express.Router()
 
+function computePillarProgress(u, documents = []) {
+  const jp = u?.job_search_profile || {}
+  const dPerfil = jp.perfil
+  const campos = ['nombre1', 'apellido1', 'pais', 'ciudad', 'salario_monto']
+  const filled = campos.filter((c) => u?.[c] || dPerfil?.[c]).length
+  const perfil = Math.round((filled / campos.length) * 100)
+
+  const dAuto = jp.autoconocimiento
+  const hs = (dAuto?.hard_skills || []).length
+  const ss = (dAuto?.soft_skills || []).length
+  const autoconocimiento = Math.min(100, Math.round((hs >= 2 ? 50 : hs * 25) + (ss >= 2 ? 50 : ss * 25)))
+
+  const dRecursos = jp.recursos
+  const activos = (dRecursos?.recursos || []).filter((r) => r?.tengo).length
+  const recursos = activos >= 1 ? 100 : 0
+
+  const dSemana = jp.semana
+  const bloques = Object.values(dSemana?.bloques || {}).filter(Boolean).length
+  const semana = bloques >= 1 ? 100 : 0
+
+  const dOferta = jp.oferta
+  const oferta = dOferta?.oferta_valor?.length > 20 ? 100 : 0
+
+  const hasCv = documents.some(
+    (doc) => doc.user_id === u?.id && (doc.tipo === 'optimize' || doc.tipo === 'original')
+  )
+  const documentos = hasCv ? 100 : 0
+
+  return { perfil, autoconocimiento, recursos, semana, oferta, documentos }
+}
+
 // ── Listado paginado de usuarios (`users:view`) ────────────────────────────
 router.get('/users', auth, requireStaffPermission('users:view'), async (req, res) => {
   res.set('Cache-Control', 'no-store')
@@ -105,13 +136,13 @@ router.get('/cohorts', auth, requireStaffPermission('cohorts:view'), async (req,
     const [evRes, docRes] = await Promise.all([
       supabaseAdmin
         .from('user_events')
-        .select('*')
+        .select('id,user_id,feature,event,created_at')
         .in('user_id', userIds)
         .order('created_at', { ascending: false })
         .range(0, 199),
       supabaseAdmin
         .from('cv_results')
-        .select('id,user_id,tipo,metadata,created_at')
+        .select('id,user_id,tipo,created_at')
         .in('user_id', userIds)
         .order('created_at', { ascending: false })
         .range(0, 99),
@@ -121,10 +152,23 @@ router.get('/cohorts', auth, requireStaffPermission('cohorts:view'), async (req,
       throw evRes.error || docRes.error
     }
 
+    const docs = docRes.data || []
+    const isSuperAdmin = req.staffRole === 'super_admin'
+    const minimizedProfiles = (perfiles || []).map((p) => ({
+      id: p.id,
+      nombre1: p.nombre1 || null,
+      apellido1: p.apellido1 || null,
+      email_principal: isSuperAdmin ? (p.email_principal || null) : null,
+      created_at: p.created_at || null,
+      company_id: p.company_id || null,
+      companies: p.companies || null,
+      pillarProgress: computePillarProgress(p, docs),
+    }))
+
     return res.json({
-      profiles: perfiles || [],
+      profiles: minimizedProfiles,
       events: evRes.data || [],
-      documents: docRes.data || [],
+      documents: docs,
     })
   } catch (err) {
     console.error('[Admin] Error consultando cohortes:', err?.code || err?.name || 'Error')
