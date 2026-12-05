@@ -54,7 +54,7 @@ ELVIA es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transici
    - Cero PII en logs, telemetría o analítica (hashear emails con SHA-256 en auditoría GDPR).
    - `sanitizarContactoAlucinado` (`services/api/src/platform/ai/shared/pii.js`) elimina emails, URLs y teléfonos alucinados por IA no presentes en el CV fuente.
    - Validar URLs de redirección/enlaces con `new URL(rawUrl).origin` contra whitelist exacta (nunca `.startsWith()`).
-   - En frontend, sanitizar HTML dinámico con `DOMPurify`.
+   - En frontend, sanitizar HTML dinámico con `DOMPurify` (o renderizar JSON estructurado en React como en `InfographicCardView.jsx` sin `dangerouslySetInnerHTML`). Las campañas comerciales de `ELVIA Marketing & GTM Studio` operan exclusivamente sobre `marketing_b2b_leads` con `unsubscribed_at IS NULL` y baja RFC 8058 en 1 clic (jamás sobre `profiles` / candidatos B2B), y el webhook `/api/public/webhooks/leads` opera *fail-closed* con comparación `timingSafeEqual`.
    - Retención de resultados de CV: purga automática a 180 días (`purge_expired_cv_results()` vía `pg_cron` y respaldo cron `/api/admin/cron/purge-expired-cvs`).
 4. **Estabilidad y Costos**:
    - Límite diario por usuario/plan (AI Hard Cap), ledger unificado de costos LLM + voz TTS (`chirp-3-hd` / `tts-1`) en `platform/ai/cost/`, presupuestos mensuales con alertas idempotentes (`ai_cost_budgets`, 70%/90%/100%) y aislamiento estricto de variables financieras contractuales (`revenue:view` / `revenue:manage`, fuera de `company_portfolio`).

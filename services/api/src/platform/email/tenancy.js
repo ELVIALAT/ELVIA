@@ -944,6 +944,92 @@ const buildSupportReplyEmail = ({
   }
 }
 
+const buildMarketingCampaignEmail = ({
+  contactName,
+  companyName,
+  subject,
+  preheader,
+  bodyMarkdown,
+  ctaLabel,
+  ctaUrl,
+  unsubscribeUrl,
+  locale = 'es',
+} = {}) => {
+  const loc = normalizeLocale(locale)
+  const isEn = loc === 'en'
+  const contactPlain = String(contactName || '').trim()
+  const companyPlain = String(companyName || '').trim()
+  const cleanSubject = String(subject || (isEn ? 'ELVIA Executive Insights' : 'Novedades Ejecutivas de ELVIA'))
+    .replace(/\{\{\s*nombre\s*\}\}/gi, contactPlain || (isEn ? 'there' : ''))
+    .replace(/\{\{\s*empresa\s*\}\}/gi, companyPlain || (isEn ? 'your organization' : 'tu organización'))
+    .replace(/[\r\n]+/g, ' ')
+    .trim()
+  const preheaderSafe = escapeHtml(String(preheader || '').trim())
+  const rawBody = String(bodyMarkdown || '')
+    .replace(/\{\{\s*nombre\s*\}\}/gi, contactPlain || (isEn ? 'there' : ''))
+    .replace(/\{\{\s*empresa\s*\}\}/gi, companyPlain || (isEn ? 'your organization' : 'tu organización'))
+    .trim()
+  const paragraphsHtml = rawBody
+    .split(/\n{2,}/)
+    .map((p) => `<p style="margin:0 0 16px;color:#334155;line-height:1.68;font-size:15px;white-space:pre-line;">${escapeHtml(p.trim())}</p>`)
+    .join('')
+
+  let safeCtaUrl = null
+  if (ctaUrl) {
+    try {
+      const parsed = new URL(String(ctaUrl).trim())
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        safeCtaUrl = escapeHtml(parsed.toString())
+      }
+    } catch {
+      safeCtaUrl = null
+    }
+  }
+  const ctaLabelSafe = escapeHtml(String(ctaLabel || (isEn ? 'Learn more' : 'Conocer más')).trim())
+  const unsubSafe = escapeHtml(String(unsubscribeUrl || `${frontendBase()}`).trim())
+  const logo = escapeHtml(elviaLogoUrl())
+
+  const copy = isEn
+    ? {
+        badge: 'ELVIA · Executive Talent & Transition',
+        optOutNote: 'You are receiving this B2B executive communication because your corporate contact was registered with ELVIA.',
+        optOutCta: 'Unsubscribe in 1 click',
+        footer: `© ${new Date().getFullYear()} ELVIA · Executive Career Transition and Outplacement`,
+      }
+    : {
+        badge: 'ELVIA · Talento y Transición Laboral',
+        optOutNote: 'Recibes esta comunicación ejecutiva B2B porque tu contacto corporativo fue registrado con ELVIA.',
+        optOutCta: 'Darme de baja en 1 clic',
+        footer: `© ${new Date().getFullYear()} ELVIA · Acompañamiento Ejecutivo y Transición Laboral`,
+      }
+
+  const text = `${rawBody}${ctaUrl ? `\n\n${ctaLabel || copy.badge}: ${ctaUrl}` : ''}\n\n---\n${copy.optOutCta}: ${unsubscribeUrl || frontendBase()}`
+
+  return {
+    subject: cleanSubject,
+    text,
+    html: `<!DOCTYPE html><html lang="${loc}"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
+      ${preheaderSafe ? `<div style="display:none;max-height:0;overflow:hidden;">${preheaderSafe}</div>` : ''}
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+        <tr><td style="background:${NAVY};padding:22px 32px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td valign="middle"><img src="${logo}" alt="ELVIA" height="32" style="display:block;height:32px;width:auto;" /></td>
+            <td align="right" valign="middle"><span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${CYAN};font-weight:700;">${copy.badge}</span></td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="height:4px;background:${CYAN};line-height:4px;font-size:0;">&nbsp;</td></tr>
+        <tr><td style="padding:30px 32px;">
+          ${paragraphsHtml}
+          ${safeCtaUrl ? `<div style="text-align:center;margin:26px 0;"><a href="${safeCtaUrl}" style="display:inline-block;background:${NAVY};color:#FFFFFF;padding:13px 30px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">${ctaLabelSafe}</a></div>` : ''}
+          <hr style="border:none;border-top:1px solid #E2E8F0;margin:26px 0 14px;" />
+          <p style="margin:0 0 8px;font-size:11px;color:#64748B;text-align:center;">${copy.optOutNote} <a href="${unsubSafe}" style="color:#0891B2;text-decoration:underline;">${copy.optOutCta}</a>.</p>
+          <p style="margin:0;font-size:11px;color:#94A3B8;text-align:center;">${copy.footer}</p>
+        </td></tr>
+      </table>
+    </body></html>`,
+  }
+}
+
 module.exports = {
   sendInvitacionEmail,
   sendHRWelcomeEmail,
@@ -957,4 +1043,5 @@ module.exports = {
   buildSupportTicketEmail,
   buildSupportReplyEmail,
   buildHrReferralRewardEmail,
+  buildMarketingCampaignEmail,
 };
