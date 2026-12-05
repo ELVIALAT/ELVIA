@@ -1,7 +1,7 @@
-# ELVIA® — Guía de Arquitectura y Reglas de Desarrollo
+# ELVIA — Guía de Arquitectura y Reglas de Desarrollo
 
 ## Misión y Producto
-ELVIA® es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transición laboral (outplacement y carrera) para Hispanoamérica (LATAM + USA Hispano). Combina mentoría estratégica asistida por IA con herramientas de alto impacto (Gerente de Búsqueda, Factoría de CV Harvard Standard ATS-Friendly, LinkedIn® Pro, Simulador de Entrevistas y Portal Corporativo de RRHH).
+ELVIA es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transición laboral (outplacement y carrera) para Hispanoamérica (LATAM + USA Hispano). Combina mentoría estratégica asistida por IA con herramientas de alto impacto (Gerente de Búsqueda, Factoría de CV Harvard Standard ATS-Friendly, LinkedIn® Pro, Simulador de Entrevistas y Portal Corporativo de RRHH).
 
 - **Prioridad #1**: Confidencialidad, aislamiento multi-tenant y seguridad de datos de candidatos y empresas cliente.
 - **Tono de producto**: Español neutro pero cercano, profesional, empático y sin frialdad corporativa.
@@ -20,7 +20,7 @@ ELVIA® es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transi
   - `src/modules/` — Módulos por dominio (`tenancy`, `hr`, `admin`, `cv`, `interview`, `linkedin`, `jobs`, `mentor`).
   - `src/platform/ai/` — Capa única de IA (`policy.js`, `complete.js`, `context.js`, `providers/`, `cost/`, `shared/pii.js`, `shared/spanishNeutral.js`) con propagación `X-ELVIA-Locale` (`aiContext.js`, `locale` no enumerable en ALS), reglas estrictas de español neutro (`tú`, sin voseo) e inglés corporativo neutro, y voz bilingüe Google Chirp 3 HD (`es-US` / `en-US`) en `interview.tts.js`.
   - `src/platform/email/` — Plantillas corporativas co-brandeables y bilingües (`es`/`en`) vía Resend (`tenancy.js`, `transactional.js`).
-  - `src/middleware/` — `auth.js`, `requireRole.js`, `requireMFA.js`, `auditAdmin.js`, `aiContext.js`.
+  - `src/middleware/` — `auth.js`, `requireAdmin.js`, `requireStaffPermission.js`, `requireMFA.js`, `auditAdmin.js`, `aiContext.js`.
 - `supabase/migrations/` — Migraciones PostgreSQL + RLS + triggers de seguridad + RPCs `SECURITY DEFINER` de licencias + `pg_cron`.
 - `packages/` — Paquetes compartidos del monorepo.
 - `docs/superpowers/` — Documentación viva y arquitectura: **`HANDOFF_ACTUAL.md` (fuente canónica vigente — leer al inicio de nuevas sesiones)**, `ESTADO_REFACTOR.md`, `AI_LAYER_MAPPING.md`, `SERVICE_ROLE_AUDIT.md`.
@@ -45,9 +45,11 @@ ELVIA® es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transi
    - En PostgreSQL, los triggers de `20261129000000_guard_privileged_profile_columns.sql` impiden que un usuario `authenticated` modifique `is_admin`, `role`, `company_id`, `suspended`, `plan`, `plan_expires_at` o `free_trial_expires_at` en `profiles` o columnas privilegiadas en `administrators`. Jamás debilitar estos triggers ni abrir policies `UPDATE` sin guard.
    - El panel de RR. HH. consulta métricas agregadas mediante `/api/contracts/hr` y `/api/program/hr/*`. Super Admin configura cupos, responsable KAM y plazos en `company_contracts` e idioma del tenant (`default_locale`, `allow_user_locale_override`). Las RPCs de licencias (`reserve_company_license`, `record_company_invitation_sent`, `activate_company_license`) operan con `SECURITY DEFINER`, `SET search_path = ''` y acceso exclusivo a `service_role`. La activación usa días calendario (10 por defecto) y la vigencia de uso parte del alta (90 días por defecto).
    - Endpoints sensibles de Admin y Portal HR deben mantener `Cache-Control: no-store` en servidor y `cache: 'no-store'` en cliente para evitar lecturas obsoletas al refrescar.
-2. **MFA y Control de Acceso**:
+2. **MFA, RBAC Interno y Auditoría SOC 2**:
    - Rutas HR/B2B protegidas con `auth`, `requireRole(...)`, `requireTenantContext` y `requireMFA`.
-   - Rutas `super_admin` soportan `requireSuperAdminMFA` (activar con `REQUIRE_SUPER_ADMIN_MFA=true` una vez enrolado TOTP).
+   - El Centro de Control interno (`/admin`, con redirección de `/admin/kam` → `/admin`) unifica **6 roles activos** en `public.administrators`: `super_admin`, `kam`, `customer_success`, `support`, `marketing` y `finance`. Los permisos se gobiernan mediante `staffPermissions.js` (espejo backend/frontend) y el middleware `requireStaffPermission(...)`. El rol `super_admin` jamás se otorga desde formularios web (`MANAGEABLE_STAFF_ROLES` lo excluye), ningún miembro puede auto-modificar su rol/estado, y cuando opera `kam` el backend filtra obligatoriamente por `company_contracts.kam_id = req.user.id`.
+   - La auditoría de plataforma y tenants se registra en `public.platform_audit_logs` (`append-only`, protegida por trigger PostgreSQL `trg_platform_audit_logs_immutable` contra `UPDATE` y `DELETE`) vía `audit.service.js`, hasheando emails/IPs con SHA-256 y redactando secretos.
+   - Rutas administrativas soportan `requireSuperAdminMFA` (activar con `REQUIRE_SUPER_ADMIN_MFA=true` una vez enrolado TOTP mediante el asistente `"Mi Seguridad (2FA)"`).
 3. **Protección PII y Sanitización**:
    - Cero PII en logs, telemetría o analítica (hashear emails con SHA-256 en auditoría GDPR).
    - `sanitizarContactoAlucinado` (`services/api/src/platform/ai/shared/pii.js`) elimina emails, URLs y teléfonos alucinados por IA no presentes en el CV fuente.
@@ -58,6 +60,9 @@ ELVIA® es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transi
    - Límite diario por usuario/plan (AI Hard Cap) y ledger de costos en `platform/ai/cost/`.
    - Paginación sistemática con `.range()` en backend y `sessionStorage` para flujos críticos (Password Recovery).
    - Nunca exponer `err.message` crudo al cliente en errores `5xx`.
+5. **Protocolo Seguro de Uso de Supabase MCP**:
+   - Restringir el uso del servidor MCP de Supabase exclusivamente al entorno de Staging (`ELVIA LAT Ref`, `evkxbvrbncbtpyvirzee`), únicamente para inspección estructural/advisors (`information_schema`, políticas RLS, triggers, conteos agregados sin PII) y aplicación de migraciones previamente versionadas en `supabase/migrations/` (`Git-first`).
+   - Prohibido consultar filas con PII de candidatos/clientes o ejecutar mutaciones sobre Producción (`ELVIA LAT`, `rmzcjvahdriunedyylbe`) sin autorización explícita del usuario.
 
 ---
 
