@@ -205,7 +205,12 @@
     "checkAi": "Evaluate background & framing with AI",
     "privacyNotice": "Lighting and noise checks run <strong>in your browser</strong>. By clicking <strong>Evaluate background & framing with AI</strong>, you authorize sending 1 single ephemeral frame that is <strong>never stored</strong>.",
     "aiResultsTitle": "On-camera environment suggestions (AI)",
-    "reviewedDefault": "Reviewed"
+    "reviewedDefault": "Reviewed",
+    "status": {
+      "excelente": "Excellent",
+      "bueno": "Good",
+      "mejorable": "Needs improvement"
+    }
   },
   "feedback": {
     "title": "Evaluation & Feedback",

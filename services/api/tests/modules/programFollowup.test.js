@@ -209,3 +209,33 @@ test('POST /hr/tickets envía buildSupportTicketEmail en inglés cuando default_
   expect(resend.emails.send.mock.calls[0][0].subject).toContain('ELVIA B2B Support')
   expect(resend.emails.send.mock.calls[0][0].html).toContain('lang="en"')
 })
+
+test('/hr/assistant envía el prompt ejecutivo en inglés cuando llega header x-elvia-locale: en', async () => {
+  complete.mockClear()
+  getClient.mockReturnValue(mockDb([
+    { data: [], error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { count: 0, error: null },
+    { data: [], error: null },
+    { data: [], error: null },
+    { data: null, error: null },
+  ]))
+  complete.mockResolvedValueOnce('You currently have 7 seats available.')
+
+  const res = await request(app)
+    .post('/program/hr/assistant')
+    .set('x-test-role', 'company_admin')
+    .set('x-elvia-locale', 'en')
+    .send({ question: 'How many seats are available?' })
+    .expect(200)
+
+  expect(res.body.reply).toBe('You currently have 7 seats available.')
+  expect(complete.mock.calls[0][0].locale).toBe('en')
+  expect(complete.mock.calls[0][0].system).toContain('executive advisor for the client company')
+  expect(complete.mock.calls[0][0].system).toContain('Clear, natural, neutral international corporate English')
+})

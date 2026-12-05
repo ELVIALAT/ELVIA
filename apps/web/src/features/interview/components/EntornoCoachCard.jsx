@@ -138,7 +138,9 @@ export default function EntornoCoachCard({
               )}
             </div>
             <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-700 shrink-0">
-              {entornoIA.estado_general || t('environmentCard.reviewedDefault')}
+              {entornoIA.estado_general
+                ? t(`environmentCard.status.${entornoIA.estado_general}`, { defaultValue: entornoIA.estado_general })
+                : t('environmentCard.reviewedDefault')}
             </span>
           </div>
 

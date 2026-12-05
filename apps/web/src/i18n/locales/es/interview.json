@@ -205,7 +205,12 @@
     "checkAi": "Evaluar fondo y encuadre con IA",
     "privacyNotice": "La revisión de luz y ruido corre <strong>en tu navegador</strong>. Al pulsar <strong>Evaluar fondo y encuadre con IA</strong> autorizas enviar 1 solo fotograma efímero que <strong>nunca se guarda</strong>.",
     "aiResultsTitle": "Sugerencias de entorno en cámara (IA)",
-    "reviewedDefault": "Revisado"
+    "reviewedDefault": "Revisado",
+    "status": {
+      "excelente": "Excelente",
+      "bueno": "Bueno",
+      "mejorable": "Mejorable"
+    }
   },
   "feedback": {
     "title": "Evaluación y Feedback",

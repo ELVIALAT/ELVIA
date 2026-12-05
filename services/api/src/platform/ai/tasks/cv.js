@@ -1,6 +1,7 @@
 // Tasks de CV. Prompts y parsing portados verbatim desde deepseekService (camino vivo);
 // el provider/modelo lo decide la política (cv.optimize/match/carta → Claude Sonnet por PII-lock).
 const { complete } = require('../complete');
+const { getAiContext, normalizeAiLocale } = require('../context');
 const { TASKS } = require('../policy');
 const { SISTEMA_BASE, ETIQUETA_IDIOMA, stripCodeFence } = require('../shared/sistema');
 const { construirBloqueVerificado, sanitizarContactoAlucinado } = require('../shared/pii');
@@ -54,6 +55,7 @@ PROBLEMA: [1 oración]
     maxTokens: 8000,
     temperature: 0.2,
     tenant: ctx.tenant,
+    locale: language === 'en' ? 'en' : 'es',
   });
 
   let text = await run();
@@ -166,6 +168,7 @@ formato_ats: [0-100]
     maxTokens: 8000,
     temperature: 0,
     tenant: ctx.tenant,
+    locale: language === 'en' ? 'en' : 'es',
   });
 
   let text = await run();
@@ -251,7 +254,19 @@ REGLAS:
 
 // ── Corrige/estructura el Proyecto Laboral (BULK, fallback al original) ──────
 async function corregirProyectoLaboral(proyectoData, ctx = {}) {
-  const prompt = `Actúa como un corrector de estilo corporativo experto en el mercado de América Latina.
+  const locale = normalizeAiLocale(ctx.locale || getAiContext().locale || 'es');
+  const prompt = locale === 'en'
+    ? `Act as a senior corporate copy editor for an international executive audience.
+Review the following JSON containing a professional's "Career Project" configuration.
+Your task is to fix spelling and grammar and subtly polish the wording so it reads like a high-level executive profile in clear, neutral international corporate English.
+
+Do NOT change intent, keys, data types, or JSON structure—only polish natural-language string values (e.g., 'objetivoLaboral', 'empresasMock', etc.). If there are string arrays, polish those strings as well.
+
+ORIGINAL JSON:
+${JSON.stringify(proyectoData, null, 2)}
+
+Return ONLY the structured JSON with the exact same keys and corrected English text. Ensure 100% valid JSON syntax.`
+    : `Actúa como un corrector de estilo corporativo experto en el mercado de América Latina.
 Revisa el siguiente JSON que contiene la configuración del "Proyecto Laboral" de un profesional.
 Tu tarea es corregir la ortografía, la gramática y mejorar sutilmente la redacción para que suene como un perfil ejecutivo de alto nivel, utilizando español hispanoamericano estándar (neutro, sin modismos locales).
 
@@ -269,6 +284,7 @@ Devuelve ÚNICAMENTE el JSON estructurado con las mismas llaves, pero con el tex
       messages: [{ role: 'user', content: prompt }],
       maxTokens: 2000,
       tenant: ctx.tenant,
+      locale,
     });
   } catch (error) {
     console.error('[cv.corregirProyecto] Error:', error.message);
@@ -312,6 +328,7 @@ Responde ÚNICAMENTE con el texto de la carta, sin explicaciones adicionales.`;
     maxTokens: 800,
     temperature: 0.7,
     tenant: ctx.tenant,
+    locale: language === 'en' ? 'en' : 'es',
   });
   return text.trim();
 }
@@ -353,6 +370,7 @@ REGLAS:
       maxTokens: 1000,
       temperature: 0.3,
       tenant: ctx.tenant,
+      locale: idioma === 'en' ? 'en' : 'es',
     });
     return text.trim().replace(/^["'«]+|["'»]+$/g, '').trim();
   } catch (error) {
@@ -423,6 +441,7 @@ Fusiona ambos en un único resumen profesional optimizado para ATS. Solo usa inf
       maxTokens: 1200,
       temperature: 0.2,
       tenant: ctx.tenant,
+      locale: idioma === 'en' ? 'en' : 'es',
     });
     return text.trim().replace(/^["'«]+|["'»]+$/g, '').trim();
   } catch (error) {
@@ -477,6 +496,7 @@ REGLAS DE SALIDA:
       maxTokens: 600,
       temperature: 0.3,
       tenant: ctx.tenant,
+      locale: idioma === 'en' ? 'en' : 'es',
     });
     return text.trim().replace(/^["'«]+|["'»]+$/g, '').trim();
   } catch (error) {

@@ -222,3 +222,92 @@ describe('interview.tts — selección de voz Google Chirp 3 HD bilingüe (es/en
     expect(body.voice).toEqual({ languageCode: 'en-US', name: 'en-US-Chirp3-HD-Leda' })
   })
 })
+
+describe('CV explicit locale override & interview environment enum normalization', () => {
+  test('explicit locale en complete() y optimizeCV("es") prevalece sobre X-ELVIA-Locale="en"', async () => {
+    const claudeMock = jest.fn(async () => ({ text: 'Resumen profesional optimizado.', usage: null }))
+    const completeSpy = jest.fn(async (opts) => opts.task === TASKS.CV_CORREGIR_PROYECTO
+      ? '{"objetivoLaboral":"Lead Operations"}'
+      : '<CV>Texto del CV</CV>')
+
+    await new Promise((resolveDone, rejectDone) => {
+      jest.isolateModules(async () => {
+        try {
+          jest.doMock('../src/platform/ai/providers/claude', () => ({ name: 'claude', call: claudeMock, isReady: () => true }))
+          jest.doMock('../src/platform/ai/providers/deepseek', () => ({ name: 'deepseek', call: jest.fn(), isReady: () => true }))
+          jest.doMock('../src/platform/ai/cost/ledger', () => ({ recordCost: jest.fn() }))
+
+          const { complete } = require('../src/platform/ai/complete')
+          const { runWithAiContext: runIso, setAiLocale: setIso } = require('../src/platform/ai/context')
+
+          await runIso(async () => {
+            setIso('en')
+            return complete({
+              task: TASKS.CV_OPTIMIZE,
+              system: 'Optimiza este CV al formato Harvard.',
+              messages: [{ role: 'user', content: 'CV...' }],
+              locale: 'es',
+            })
+          })
+          expect(claudeMock.mock.calls[0][0].system).not.toContain('STRICT LANGUAGE RULE (NEUTRAL INTERNATIONAL ENGLISH)')
+          resolveDone()
+        } catch (err) {
+          rejectDone(err)
+        }
+      })
+    })
+
+    await new Promise((resolveDone, rejectDone) => {
+      jest.isolateModules(async () => {
+        try {
+          jest.doMock('../src/platform/ai/complete', () => ({ complete: completeSpy }))
+          jest.doMock('../src/platform/ai/shared/parsers', () => ({
+            parsearRespuestaOptimize: (t) => ({ cvOptimizado: t, cambios: [], recommendations: [] }),
+            parsearRespuestaMatch: jest.fn(),
+          }))
+          const { runWithAiContext: runIso, setAiLocale: setIso } = require('../src/platform/ai/context')
+          const { optimizeCV, corregirProyectoLaboral } = require('../src/platform/ai/tasks/cv')
+
+          await runIso(async () => {
+            setIso('en')
+            await optimizeCV('Senior Finance Manager', 'es', {})
+            await corregirProyectoLaboral({ objetivoLaboral: 'Lead Operations' })
+          })
+          expect(completeSpy.mock.calls[0][0].locale).toBe('es')
+          expect(completeSpy.mock.calls[1][0].locale).toBe('en')
+          expect(completeSpy.mock.calls[1][0].messages[0].content).toContain('neutral international corporate English')
+          resolveDone()
+        } catch (err) {
+          rejectDone(err)
+        }
+      })
+    })
+  })
+
+  test('analizarEntornoEntrevista normaliza enums traducidos al inglés a tokens canónicos esperados por la UI', async () => {
+    const mockJson = JSON.stringify({
+      estado_general: 'Excellent',
+      resumen: 'Clean background and clear lighting.',
+      items: [
+        { categoria: 'Lighting', estado: 'Good', sugerencia: 'Balanced key light.' },
+        { categoria: 'Background', estado: 'Improve', sugerencia: 'Remove visible cables.' },
+        { categoria: 'Framing', estado: 'Attention', sugerencia: 'Center camera at eye level.' },
+      ],
+    })
+
+    await new Promise((resolveDone, rejectDone) => {
+      jest.isolateModules(async () => {
+        try {
+          jest.doMock('../src/platform/ai/complete', () => ({ complete: jest.fn(async () => mockJson) }))
+          const { analizarEntornoEntrevista } = require('../src/platform/ai/tasks/interview')
+          const res = await analizarEntornoEntrevista({ imageBase64: 'Zm9v', mediaType: 'image/jpeg' })
+          expect(res.estado_general).toBe('excelente')
+          expect(res.items.map((i) => i.estado)).toEqual(['ok', 'mejorar', 'atencion'])
+          resolveDone()
+        } catch (err) {
+          rejectDone(err)
+        }
+      })
+    })
+  })
+})

@@ -400,12 +400,12 @@ function LegacyActivation() {
               <LockKey size={28} style={{ color: primary }} weight="duotone" />
             </div>
             <h1 className="text-2xl font-black text-gray-900 mb-1">
-              {candidateName ? c.greeting.replace('{{name}}', candidateName.split(' ')[0]) : c.activateAccountTitle}
+              {candidateName ? c.greeting.replace('{{name}}', () => candidateName.split(' ')[0]) : c.activateAccountTitle}
             </h1>
             <p className="text-sm text-gray-500">
               {candidateName
-                ? `${c.subtitleNamed}${tenant?.name ? ` ${c.subtitleProgram.replace('{{org}}', tenant.name)}` : ''}. ${c.subtitlePrompt}`
-                : `${tenant?.name ? c.subtitleAnonProgram.replace('{{org}}', tenant.name) : ''}${c.subtitleAnonPrompt}`}
+                ? `${c.subtitleNamed}${tenant?.name ? ` ${c.subtitleProgram.replace('{{org}}', () => tenant.name)}` : ''}. ${c.subtitlePrompt}`
+                : `${tenant?.name ? c.subtitleAnonProgram.replace('{{org}}', () => tenant.name) : ''}${c.subtitleAnonPrompt}`}
             </p>
           </div>
 

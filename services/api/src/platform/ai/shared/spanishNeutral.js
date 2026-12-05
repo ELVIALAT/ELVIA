@@ -11,7 +11,7 @@ const NEUTRAL_ENGLISH_MARKER = 'STRICT LANGUAGE RULE (NEUTRAL INTERNATIONAL ENGL
 const NEUTRAL_ENGLISH_RULE =
   `\n\n${NEUTRAL_ENGLISH_MARKER} Respond EXCLUSIVELY in clear, natural, neutral international corporate English (warm, executive, empathetic, and concise; standard US/international spelling). ` +
   'Even if earlier system instructions, user prompt templates, or reference guides are written in Spanish (including any instruction saying "en español"), write ALL user-facing prose, greetings, coaching feedback, explanations, labels, and fallback replies in English — NEVER reply in Spanish. ' +
-  'When structured JSON output is requested, strictly preserve all exact JSON property names/keys, data types, URLs, anchors, and schema structure, translating only the natural-language string values into English.';
+  'When structured JSON output is requested, strictly preserve all exact JSON property names/keys, documented fixed enum literals (e.g., "excelente", "bueno", "mejorable", "ok", "atencion", "mejorar"), data types, URLs, anchors, and schema structure, translating only the free-form natural-language string values into English.';
 
 // Diccionario cerrado de conjugaciones de voseo e imperativos inequívocos → español neutro ("tú").
 // IMPORTANTE:
