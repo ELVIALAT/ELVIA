@@ -195,9 +195,46 @@ describe('Phase 3 Pure Math — finopsMath.js', () => {
         '2026-12-31'
       )
     ).toBe(true)
+
+    // A1: one_time solo devenga dentro de [contract_starts_on, start + durationMonths) o en el mes de invoice_issued_on
+    expect(
+      isContractActiveInMonth(
+        { payment_status: 'paid', billing_frequency: 'one_time', license_days: 90 },
+        '2026-12-01',
+        '2026-12-31'
+      )
+    ).toBe(false)
+    expect(
+      isContractActiveInMonth(
+        { payment_status: 'paid', billing_frequency: 'one_time', contract_starts_on: '2026-10-01', license_days: 90 },
+        '2026-12-01',
+        '2026-12-31'
+      )
+    ).toBe(true)
+    expect(
+      isContractActiveInMonth(
+        { payment_status: 'paid', billing_frequency: 'one_time', contract_starts_on: '2026-10-01', license_days: 90 },
+        '2027-01-01',
+        '2027-01-31'
+      )
+    ).toBe(false)
+    expect(
+      isContractActiveInMonth(
+        { payment_status: 'paid', billing_frequency: 'one_time', invoice_issued_on: '2026-12-10', license_days: 90 },
+        '2026-12-01',
+        '2026-12-31'
+      )
+    ).toBe(true)
+    expect(
+      isContractActiveInMonth(
+        { payment_status: 'paid', billing_frequency: 'one_time', invoice_issued_on: '2026-11-10', license_days: 90 },
+        '2026-12-01',
+        '2026-12-31'
+      )
+    ).toBe(false)
   })
 
-  test('computeFinancialSummary calcula P&L exacto, cartera vencida, margen por tenant y EBITDA', () => {
+  test('computeFinancialSummary calcula P&L exacto, cartera vencida, cobrado del mes (paid_on), margen por tenant y EBITDA', () => {
     const monthMeta = parsePeriodMonth('2026-12')
     const summary = computeFinancialSummary({
       monthMeta,
@@ -210,15 +247,18 @@ describe('Phase 3 Pure Math — finopsMath.js', () => {
           billing_frequency: 'annual', // MRR = 2000, recognized = 2000
           payment_status: 'paid',
           amount_paid_usd: 24000,
+          paid_on: '2026-10-15', // pagado en mes previo -> no suma a cashCollectedUsd de 2026-12
         },
         {
           company_id: 'comp-2',
           companies: { id: 'comp-2', name: 'Grupo Beta', slug: 'beta', is_active: true },
           contract_value_usd: 9000,
           billing_frequency: 'one_time',
-          license_days: 90, // MRR = 0, recognized = 3000
+          contract_starts_on: '2026-11-01',
+          license_days: 90, // MRR = 0, recognized = 3000 (mes 2 de 3)
           payment_status: 'partial',
-          amount_paid_usd: 3000, // receivable = 6000 (vencido)
+          amount_paid_usd: 3000, // receivable = 6000 (vencido), pagado en 2026-12 -> sí suma a cashCollectedUsd
+          paid_on: '2026-12-05',
           payment_due_on: '2026-12-01',
         },
         {
@@ -247,7 +287,7 @@ describe('Phase 3 Pure Math — finopsMath.js', () => {
       mrrUsd: 2000,
       arrUsd: 24000,
       recognizedRevenueUsd: 5000,
-      cashCollectedUsd: 27000,
+      cashCollectedUsd: 3000,
       accountsReceivableUsd: 6000,
       overdueReceivableUsd: 6000,
       cogsAiUsd: 250,
@@ -375,7 +415,10 @@ describe('Phase 3 Pure Cost & Email — rates.js, ledger.js, report.js, transact
       includePii: false,
     })
     expect(anonUsers).toHaveLength(1)
-    expect(anonUsers[0].display_label).toBe('Participante #a1b2c3d4')
+    expect(anonUsers[0].user_id).toBeNull()
+    expect(anonUsers[0].display_label).toMatch(/^Participante #[0-9a-f]{8}$/)
+    expect(anonUsers[0].display_label).not.toBe('Participante #a1b2c3d4')
+    expect(JSON.stringify(anonUsers)).not.toContain('a1b2c3d4')
     expect(JSON.stringify(anonUsers)).not.toContain('Laura')
     expect(JSON.stringify(anonUsers)).not.toContain('cliente.com')
 
@@ -529,6 +572,10 @@ describe('Phase 3 Revenue & P&L Endpoints — /api/admin/revenue/*', () => {
     })
 
     await request(app).get('/api/admin/revenue/summary?month=2026-99').expect(400)
+
+    // M2: Si ai_usage_period_summary falla, propaga 500 en vez de reportar COGS IA = $0
+    mockSupabaseAdmin.rpc.mockResolvedValueOnce({ data: null, error: { code: '42883', message: 'missing fn' } })
+    await request(app).get('/api/admin/revenue/summary?month=2026-12').expect(500)
   })
 
   test('PATCH /api/admin/revenue/contracts/:companyId convierte FX a USD, valida pagado <= valor, maneja 404 y audita', async () => {
@@ -806,10 +853,10 @@ describe('Phase 3 AI Cost 2.0, Budgets & Alert Cron — /api/admin/ai-cost* & /c
     })
     expect(res.body.byModel).toHaveLength(2)
     expect(res.body.byTask[0]).toMatchObject({ task: 'interview.tts', costUsd: 3 })
-    expect(res.body.topUsers[0]).toMatchObject({
-      company_name: 'Acme Latam',
-      display_label: 'Participante #abcdef12',
-    })
+    expect(res.body.topUsers[0].user_id).toBeNull()
+    expect(res.body.topUsers[0].company_name).toBe('Acme Latam')
+    expect(res.body.topUsers[0].display_label).toMatch(/^Participante #[0-9a-f]{8}$/)
+    expect(res.body.topUsers[0].display_label).not.toContain('abcdef12')
     expect(res.body.budgetsStatus[0]).toMatchObject({
       scope_type: 'global',
       monthly_budget_usd: 100,
@@ -881,6 +928,11 @@ describe('Phase 3 AI Cost 2.0, Budgets & Alert Cron — /api/admin/ai-cost* & /c
     await request(app).delete(`/api/admin/ai-cost/budgets/${budgetId}`).expect(200)
 
     expect(audits.map((a) => a.action)).toEqual(['ai_cost.budget_saved', 'ai_cost.budget_deleted'])
+    expect(JSON.stringify(audits[0].metadata)).not.toContain('ceo@elvia.lat')
+    expect(audits[0].metadata).toMatchObject({
+      has_alert_email: true,
+      alert_email_hash: expect.stringMatching(/^hmac:[0-9a-f]{24}$/),
+    })
   })
 
   test('evaluateAiBudgetsAndNotify garantiza idempotencia mensual (70% -> 90% -> 100%) y protege cron con CRON_SECRET', async () => {

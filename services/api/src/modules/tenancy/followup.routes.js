@@ -128,7 +128,7 @@ async function report(db, req) {
     hrSummary(db,companyId),
     read(tq('company_feedback_summary').select('audience,responses,score,searching,placed,outcome_responses').eq('period',start)),
     count(countAll('company_support_tickets').gte('created_at',start).lt('created_at',end.toISOString())),
-    count(countAll('ai_usage').gte('created_at',start).lt('created_at',end.toISOString())),
+    count(countAll('ai_usage').neq('provider','google_tts').neq('provider','openai_tts').gte('created_at',start).lt('created_at',end.toISOString())),
     ...['autoconocimiento','cv','linkedin'].map(k=>count(countAll('company_module_progress').eq(k,100))),
     count(countAll('company_module_progress')),
     count(countAll('company_allowlist').gte('activated_at',start).lt('activated_at',end.toISOString())),

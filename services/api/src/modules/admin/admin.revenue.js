@@ -25,13 +25,19 @@ const {
 
 const router = express.Router()
 
-function safeRpc(fn, args, db = supabaseAdmin) {
+async function fetchPeriodSummaryStrict(args, db = supabaseAdmin) {
   if (!db || typeof db.rpc !== 'function') {
-    return Promise.resolve({ data: [], error: null })
+    return []
   }
-  return Promise.resolve(db.rpc(fn, args))
-    .then((r) => (r && !r.error ? { data: r.data || [], error: null } : { data: [], error: null }))
-    .catch(() => ({ data: [], error: null }))
+  const r = await Promise.resolve(db.rpc('ai_usage_period_summary', args))
+  if (r?.error) {
+    console.error(
+      '[admin.revenue] ai_usage_period_summary error:',
+      r.error.code || r.error.name || 'RPC_ERR'
+    )
+    throw r.error
+  }
+  return r?.data || []
 }
 
 function isValidIsoCalendarDate(str) {
@@ -196,7 +202,7 @@ router.get('/revenue/summary', auth, requireStaffPermission('revenue:view'), asy
   }
 
   try {
-    const [contractsRes, expensesRes, aiPeriodRes] = await Promise.all([
+    const [contractsRes, expensesRes, aiPeriodRows] = await Promise.all([
       supabaseAdmin
         .from('company_contracts')
         .select(CONTRACT_FINOPS_SELECT)
@@ -207,8 +213,7 @@ router.get('/revenue/summary', auth, requireStaffPermission('revenue:view'), asy
         .eq('period_month', monthMeta.periodMonthDate)
         .order('created_at', { ascending: false })
         .range(0, 499),
-      safeRpc(
-        'ai_usage_period_summary',
+      fetchPeriodSummaryStrict(
         { p_from: monthMeta.monthStartIso, p_to: monthMeta.nextMonthStartIso },
         supabaseAdmin
       ),
@@ -219,7 +224,7 @@ router.get('/revenue/summary', auth, requireStaffPermission('revenue:view'), asy
 
     const aiCostByCompany = {}
     let globalAiCostMonthUsd = 0
-    for (const r of aiPeriodRes?.data || []) {
+    for (const r of aiPeriodRows) {
       if (!r) continue
       const rowCost = estimateCost({
         model: r.model,
@@ -291,21 +296,10 @@ router.patch(
       patch.amount_paid_usd = round2(patch.amount_paid_usd)
     }
 
-    if (
-      patch.contract_value_usd !== undefined &&
-      patch.contract_value_usd > 0 &&
-      patch.amount_paid_usd !== undefined &&
-      patch.amount_paid_usd > patch.contract_value_usd
-    ) {
-      return res.status(400).json({
-        error: 'El monto pagado en USD no puede superar el valor total del contrato en USD.',
-      })
-    }
-
     try {
       const { data: existing, error: findErr } = await supabaseAdmin
         .from('company_contracts')
-        .select('company_id,contract_value_local,fx_rate_to_usd,contract_value_usd,amount_paid_usd')
+        .select('company_id,billing_currency,contract_value_local,fx_rate_to_usd,contract_value_usd,amount_paid_usd')
         .eq('company_id', companyId)
         .maybeSingle()
 
@@ -314,17 +308,29 @@ router.patch(
         return res.status(404).json({ error: 'Contrato no encontrado para esta empresa.' })
       }
 
-      if (
-        patch.contract_value_usd === undefined &&
-        (patch.contract_value_local !== undefined || patch.fx_rate_to_usd !== undefined)
-      ) {
-        const effLocal = patch.contract_value_local !== undefined
-          ? patch.contract_value_local
-          : Number(existing.contract_value_local || 0)
-        const effFx = patch.fx_rate_to_usd !== undefined
-          ? patch.fx_rate_to_usd
-          : Number(existing.fx_rate_to_usd || 1)
-        patch.contract_value_usd = round2(effLocal * effFx)
+      const effCurrency = patch.billing_currency || existing.billing_currency || 'USD'
+      if (effCurrency === 'USD' && patch.fx_rate_to_usd === undefined && patch.billing_currency === 'USD') {
+        patch.fx_rate_to_usd = 1
+      }
+
+      const hasLocalOrFxInput =
+        patch.contract_value_local !== undefined || patch.fx_rate_to_usd !== undefined
+      const effLocal = patch.contract_value_local !== undefined
+        ? patch.contract_value_local
+        : Number(existing.contract_value_local || 0)
+      const effFx = patch.fx_rate_to_usd !== undefined
+        ? patch.fx_rate_to_usd
+        : Number(existing.fx_rate_to_usd || 1)
+      const computedUsd = round2(effLocal * effFx)
+
+      if (hasLocalOrFxInput) {
+        if (patch.contract_value_usd === undefined) {
+          patch.contract_value_usd = computedUsd
+        } else if (effLocal > 0 && Math.abs(patch.contract_value_usd - computedUsd) > 1) {
+          return res.status(400).json({
+            error: 'El monto USD no coincide con la conversión del monto local por el tipo de cambio.',
+          })
+        }
       }
 
       const effectiveValueUsd = patch.contract_value_usd !== undefined
@@ -436,6 +442,11 @@ router.post(
 
       return res.status(201).json({ ok: true, expense })
     } catch (err) {
+      if (err?.code === '23505') {
+        return res.status(409).json({
+          error: 'Ya existe un gasto recurrente con la misma categoría y concepto en este periodo.',
+        })
+      }
       console.error('[admin.revenue] POST expense error:', err?.code || err?.name || 'Error')
       return res.status(500).json({ error: 'No se pudo registrar el gasto operativo' })
     }
@@ -631,6 +642,11 @@ router.post(
 
       return res.json({ ok: true, clonedCount: toInsert.length })
     } catch (err) {
+      if (err?.code === '23505') {
+        return res.status(409).json({
+          error: 'Los gastos recurrentes ya fueron clonados para este mes.',
+        })
+      }
       console.error('[admin.revenue] clone-recurring error:', err?.code || err?.name || 'Error')
       return res.status(500).json({ error: 'No se pudieron clonar los gastos recurrentes' })
     }

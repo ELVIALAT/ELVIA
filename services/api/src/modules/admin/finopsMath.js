@@ -93,7 +93,9 @@ function normalizeContractMonthlyUsd(contract) {
     case 'semiannual':
       return { mrrUsd: val / 6, recognizedMonthlyUsd: val / 6 }
     case 'one_time': {
-      const durationMonths = computeOneTimeDurationMonths(contract)
+      const hasStart = Boolean(contract?.contract_starts_on)
+      const hasInvoiceOnly = !hasStart && Boolean(contract?.invoice_issued_on)
+      const durationMonths = hasInvoiceOnly ? 1 : computeOneTimeDurationMonths(contract)
       return { mrrUsd: 0, recognizedMonthlyUsd: val / durationMonths }
     }
     case 'annual':
@@ -115,6 +117,32 @@ function isContractActiveInMonth(contract, monthStartStr, monthEndStr) {
 
   if (startStr && monthEndStr && startStr > monthEndStr) return false
   if (endStr && monthStartStr && endStr < monthStartStr) return false
+
+  // A1: Contratos `one_time` solo devengan dentro de su ventana finita de amortización
+  // `[contract_starts_on, start + durationMonths)` (o en el mes único de `invoice_issued_on`
+  // si aún no tienen `contract_starts_on`). Sin ambas fechas no reconocen ingreso.
+  if (contract.billing_frequency === 'one_time' && monthStartStr) {
+    const targetYear = Number(monthStartStr.slice(0, 4))
+    const targetMonth = Number(monthStartStr.slice(5, 7))
+    if (!Number.isInteger(targetYear) || !Number.isInteger(targetMonth)) return false
+
+    if (startStr) {
+      const startYear = Number(startStr.slice(0, 4))
+      const startMonth = Number(startStr.slice(5, 7))
+      if (!Number.isInteger(startYear) || !Number.isInteger(startMonth)) return false
+      const durationMonths = computeOneTimeDurationMonths(contract)
+      const monthsElapsed = (targetYear - startYear) * 12 + (targetMonth - startMonth)
+      if (monthsElapsed < 0 || monthsElapsed >= durationMonths) return false
+      return true
+    }
+
+    const invoiceStr = contract.invoice_issued_on ? String(contract.invoice_issued_on).slice(0, 10) : null
+    if (invoiceStr) {
+      return invoiceStr.slice(0, 7) === monthStartStr.slice(0, 7)
+    }
+
+    return false
+  }
 
   return true
 }
@@ -180,6 +208,19 @@ function computeFinancialSummary({
       activeContractsCount += 1
       totalMrrRaw += norm.mrrUsd
       totalRecognizedRaw += norm.recognizedMonthlyUsd
+    }
+
+    const paidOn = c.paid_on ? String(c.paid_on).slice(0, 10) : null
+    if (
+      companyIsActive &&
+      !isDraft &&
+      amountPaidUsd > 0 &&
+      paidOn &&
+      monthStartStr &&
+      monthEndStr &&
+      paidOn >= monthStartStr &&
+      paidOn <= monthEndStr
+    ) {
       cashCollectedRaw += amountPaidUsd
     }
 

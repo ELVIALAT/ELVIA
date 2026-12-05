@@ -23,7 +23,7 @@ const {
 } = require('../../platform/ai/cost/report')
 const emailClient = require('../../platform/email/client')
 const { buildAiBudgetAlertEmail } = require('../../platform/email/transactional')
-const { recordAuditEvent } = require('./audit.service')
+const { hashIdentifier, recordAuditEvent } = require('./audit.service')
 
 const router = express.Router()
 
@@ -35,8 +35,33 @@ function safeRpc(fn, args, db = supabaseAdmin) {
     return Promise.resolve({ data: [], error: null })
   }
   return Promise.resolve(db.rpc(fn, args))
-    .then((r) => (r && !r.error ? { data: r.data || [], error: null } : { data: [], error: null }))
-    .catch(() => ({ data: [], error: null }))
+    .then((r) => {
+      if (!r) return { data: [], error: null }
+      if (r.error) {
+        console.error(`[admin.aiCost] RPC ${fn} error:`, r.error.code || r.error.name || 'RPC_ERR')
+        return { data: [], error: r.error }
+      }
+      return { data: r.data || [], error: null }
+    })
+    .catch((err) => {
+      console.error(`[admin.aiCost] RPC ${fn} exception:`, err?.code || err?.name || 'ERR')
+      return { data: [], error: err }
+    })
+}
+
+async function fetchPeriodSummaryStrict(args, db = supabaseAdmin) {
+  if (!db || typeof db.rpc !== 'function') {
+    return []
+  }
+  const r = await Promise.resolve(db.rpc('ai_usage_period_summary', args))
+  if (r?.error) {
+    console.error(
+      '[admin.aiCost] ai_usage_period_summary error:',
+      r.error.code || r.error.name || 'RPC_ERR'
+    )
+    throw r.error
+  }
+  return r?.data || []
 }
 
 function getCurrentUtcMonthBounds(now = new Date()) {
@@ -230,6 +255,7 @@ router.get('/ai-cost', auth, requireStaffPermission('ai_cost:view'), async (req,
       includePii: isSuperAdmin,
     })
 
+    const budgetsUnavailable = Boolean(mtdRes?.error || budgetsRes?.error)
     const { globalMtdSpendUsd, companyMtdSpend } = computeMtdSpendMap(mtdRows)
     const budgetsStatus = formatBudgetsStatus(budgetRows, {
       globalMtdSpendUsd,
@@ -243,6 +269,7 @@ router.get('/ai-cost', auth, requireStaffPermission('ai_cost:view'), async (req,
       since,
       days,
       canManageBudgets: hasStaffPermission(req.staffRole, 'ai_cost:manage'),
+      budgetsUnavailable,
       totals,
       tenants,
       byModel,
@@ -265,13 +292,13 @@ router.get('/ai-cost/budgets', auth, requireStaffPermission('ai_cost:view'), asy
   const { periodMonth, monthStartIso, nextMonthStartIso } = getCurrentUtcMonthBounds()
 
   try {
-    const [budgetsRes, mtdRes] = await Promise.all([
+    const [budgetsRes, mtdRows] = await Promise.all([
       supabaseAdmin
         .from('ai_cost_budgets')
         .select('*')
         .order('scope_type', { ascending: false })
         .range(0, 199),
-      safeRpc('ai_usage_period_summary', { p_from: monthStartIso, p_to: nextMonthStartIso }, supabaseAdmin),
+      fetchPeriodSummaryStrict({ p_from: monthStartIso, p_to: nextMonthStartIso }, supabaseAdmin),
     ])
 
     if (budgetsRes?.error) throw budgetsRes.error
@@ -290,7 +317,7 @@ router.get('/ai-cost/budgets', auth, requireStaffPermission('ai_cost:view'), asy
       }
     }
 
-    const { globalMtdSpendUsd, companyMtdSpend } = computeMtdSpendMap(mtdRes?.data || [])
+    const { globalMtdSpendUsd, companyMtdSpend } = computeMtdSpendMap(mtdRows)
     const budgetsStatus = formatBudgetsStatus(budgetRows, {
       globalMtdSpendUsd,
       companyMtdSpend,
@@ -374,7 +401,8 @@ router.put(
           metadata: {
             scope_type: payload.scope_type,
             monthly_budget_usd: payload.monthly_budget_usd,
-            alert_email: payload.alert_email,
+            has_alert_email: Boolean(payload.alert_email),
+            alert_email_hash: payload.alert_email ? hashIdentifier(payload.alert_email) : null,
             notify_70: payload.notify_70,
             notify_90: payload.notify_90,
             notify_100: payload.notify_100,
@@ -472,12 +500,11 @@ async function evaluateAiBudgetsAndNotify({ db = supabaseAdmin, now = new Date()
     return { evaluatedCount: 0, alertsTriggered: 0 }
   }
 
-  const mtdRes = await safeRpc(
-    'ai_usage_period_summary',
+  const mtdRows = await fetchPeriodSummaryStrict(
     { p_from: monthStartIso, p_to: nextMonthStartIso },
     db
   )
-  const { globalMtdSpendUsd, companyMtdSpend } = computeMtdSpendMap(mtdRes?.data || [])
+  const { globalMtdSpendUsd, companyMtdSpend } = computeMtdSpendMap(mtdRows)
 
   const companyIds = [...new Set(budgets.map((b) => b?.company_id).filter(Boolean))]
   const companyMap = {}
@@ -579,21 +606,53 @@ async function evaluateAiBudgetsAndNotify({ db = supabaseAdmin, now = new Date()
     })
 
     const resendInstance = emailClient.resend
+    let deliveredCount = 0
+    let failedCount = 0
     if (resendInstance && typeof resendInstance.emails?.send === 'function' && recipients.length > 0) {
       for (const to of recipients) {
         try {
-          await resendInstance.emails.send({
+          const sendRes = await resendInstance.emails.send({
             from: emailClient.FROM_EMAIL,
             to,
             subject: builtEmail.subject,
             text: builtEmail.text,
             html: builtEmail.html,
           })
+          if (sendRes?.error) {
+            failedCount += 1
+            console.error('[admin.aiCost] Budget alert email error:', sendRes.error.code || sendRes.error.name || 'EmailError')
+          } else {
+            deliveredCount += 1
+          }
         } catch (mailErr) {
+          failedCount += 1
           console.error('[admin.aiCost] Budget alert email error:', mailErr?.code || mailErr?.name || 'EmailError')
         }
       }
     }
+
+    const allRecipientsFailed = Boolean(
+      resendInstance && recipients.length > 0 && deliveredCount === 0 && failedCount > 0
+    )
+
+    if (allRecipientsFailed) {
+      await db
+        .from('ai_cost_budgets')
+        .update({
+          last_alert_period: budget.last_alert_period || null,
+          last_alert_threshold: Number(budget.last_alert_threshold || 0),
+          updated_at: nowIso,
+        })
+        .eq('id', budget.id)
+    }
+
+    const deliveryStatus = !resendInstance || recipients.length === 0
+      ? 'skipped_no_transport'
+      : allRecipientsFailed
+        ? 'failed'
+        : failedCount > 0
+          ? 'partial'
+          : 'delivered'
 
     await recordAuditEvent(
       {
@@ -611,6 +670,9 @@ async function evaluateAiBudgetsAndNotify({ db = supabaseAdmin, now = new Date()
           monthly_budget_usd: round2(monthlyBudgetUsd),
           utilization_pct: round2(utilizationPct),
           recipients_count: recipients.length,
+          delivered_count: deliveredCount,
+          failed_count: failedCount,
+          delivery_status: deliveryStatus,
         },
         req,
         statusCode: req ? 200 : null,
@@ -618,7 +680,9 @@ async function evaluateAiBudgetsAndNotify({ db = supabaseAdmin, now = new Date()
       { db }
     )
 
-    alertsTriggered += 1
+    if (!allRecipientsFailed) {
+      alertsTriggered += 1
+    }
   }
 
   return {

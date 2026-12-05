@@ -1,9 +1,22 @@
 // Agregación multidimensional de costo de IA para el dashboard FinOps / Costo IA 2.0.
 // Toma las filas agregadas de las RPCs sobre `ai_usage` y computa costos USD con las
 // tarifas vigentes en `rates.js`. Módulo 100% puro → testeable sin BD.
+const crypto = require('node:crypto');
 const { RATES, estimateCost } = require('./rates');
 
 const round6 = (n) => Math.round(Number(n || 0) * 1e6) / 1e6;
+
+let _ephemeralAnonPepper = null;
+function anonymizeUserId(rawUserId) {
+  const configured = process.env.AUDIT_HASH_PEPPER && process.env.AUDIT_HASH_PEPPER.trim();
+  const pepper =
+    configured ||
+    (_ephemeralAnonPepper ||=
+      process.env.NODE_ENV === 'test'
+        ? 'jest-ephemeral-anon-pepper-only'
+        : crypto.randomBytes(32).toString('hex'));
+  return crypto.createHmac('sha256', pepper).update(String(rawUserId)).digest('hex').slice(0, 8);
+}
 
 function isTtsRow(r) {
   if (!r) return false;
@@ -234,7 +247,8 @@ function aggregateTopUsers(rows = [], { companyNames = {}, userProfiles = {}, in
       const prof = includePii && userProfiles ? userProfiles[u.user_id] : null;
       const companyId = u.company_id || prof?.company_id || null;
       const companyName = companyId ? companyNames[companyId] || null : null;
-      const anonLabel = `Participante #${String(u.user_id).slice(0, 8)}`;
+      const anonCode = anonymizeUserId(u.user_id);
+      const anonLabel = `Participante #${anonCode}`;
 
       let displayLabel = anonLabel;
       if (includePii && prof) {
@@ -246,7 +260,7 @@ function aggregateTopUsers(rows = [], { companyNames = {}, userProfiles = {}, in
       }
 
       return {
-        user_id: u.user_id,
+        user_id: includePii ? u.user_id : null,
         company_id: companyId,
         company_name: companyName,
         display_label: displayLabel,
