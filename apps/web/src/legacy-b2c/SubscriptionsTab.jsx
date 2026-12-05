@@ -4,8 +4,8 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   Cell, PieChart, Pie 
 } from 'recharts'
-import KpiCard from '../shared/KpiCard'
-import SectionHeading from '../shared/SectionHeading'
+import KpiCard from '../components/admin/shared/KpiCard'
+import SectionHeading from '../components/admin/shared/SectionHeading'
 
 const SubscriptionsTab = ({ users }) => {
   const agotados   = users.filter(u => (u.usage_count || 0) >= 2).length

@@ -1,215 +1,387 @@
 import React, { useMemo } from 'react'
-import { ChartLineUp, CheckCircle, Crown, CurrencyDollar, Kanban, Sparkle, TrendUp, UsersThree } from '@phosphor-icons/react'
-import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  Cell, AreaChart, Area, PieChart, Pie
-} from 'recharts'
-import KpiCard from '../shared/KpiCard'
+import {
+  ArrowRight,
+  BellRinging,
+  Buildings,
+  CheckCircle,
+  CurrencyDollar,
+  FileText,
+  Kanban,
+  Key,
+  Lifebuoy,
+  LinkedinLogo,
+  Pulse,
+  ShieldCheck,
+  Smiley,
+  Warning,
+} from '@phosphor-icons/react'
 import SectionHeading from '../shared/SectionHeading'
+import {
+  getVisibleNavGroups,
+  hasStaffPermission,
+  STAFF_ROLE_LABELS,
+} from '../../../features/staff/permissions'
 
-const OverviewTab = ({ stats, theme, users = [] }) => {
-  const isLight = theme === 'light';
+const KPI_COLOR_THEMES = {
+  purple: {
+    icon: 'text-violet-400',
+    box: 'bg-violet-500/10 border-violet-500/20',
+    dot: 'bg-violet-400',
+  },
+  blue: {
+    icon: 'text-indigo-400',
+    box: 'bg-indigo-500/10 border-indigo-500/20',
+    dot: 'bg-indigo-400',
+  },
+  green: {
+    icon: 'text-emerald-400',
+    box: 'bg-emerald-500/10 border-emerald-500/20',
+    dot: 'bg-emerald-400',
+  },
+  amber: {
+    icon: 'text-amber-400',
+    box: 'bg-amber-500/10 border-amber-500/20',
+    dot: 'bg-amber-400',
+  },
+  cyan: {
+    icon: 'text-cyan-400',
+    box: 'bg-cyan-500/10 border-cyan-500/20',
+    dot: 'bg-cyan-400',
+  },
+}
 
-  // Process data for charts
-  const planData = useMemo(() => Object.entries(stats.planes || {}).map(([name, value]) => ({
-    name: name.charAt(0).toUpperCase() + name.slice(1),
-    usuarios: value,
-    color: name === 'trimestral' ? '#f59e0b' : name === 'mensual' ? '#4f46e5' : name === 'semanal' ? '#10b981' : '#64748b'
-  })), [stats.planes]);
+const ExecutiveKpi = ({ label, value, sub, icon: Icon, color = 'blue', isLight = false }) => {
+  const palette = KPI_COLOR_THEMES[color] || KPI_COLOR_THEMES.blue
+  return (
+    <div
+      className={`rounded-3xl p-6 border shadow-xl transition-all duration-300 group hover:-translate-y-0.5 ${
+        isLight
+          ? 'bg-white border-slate-200 hover:border-slate-300'
+          : 'bg-[#111827] border-slate-800 hover:border-slate-700'
+      }`}
+    >
+      <div className="flex items-center justify-between mb-4 gap-2">
+        <p className={`text-[10px] font-black uppercase tracking-[0.25em] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+          {label}
+        </p>
+        {Icon && (
+          <div className={`p-2.5 rounded-2xl border ${palette.box} group-hover:scale-105 transition-transform`}>
+            <Icon size={18} weight="duotone" className={palette.icon} />
+          </div>
+        )}
+      </div>
+      <p className={`text-2xl sm:text-3xl font-black tracking-tighter italic ${isLight ? 'text-slate-900' : 'text-white'}`}>
+        {value}
+      </p>
+      {sub && (
+        <div className="mt-4 flex items-center gap-2">
+          <div className={`h-1.5 w-1.5 rounded-full shrink-0 ${palette.dot}`} />
+          <p className={`text-[10px] font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+            {sub}
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
 
-  const countryData = useMemo(() => Object.entries(stats.paises || {}).map(([name, value]) => ({
-    name,
-    usuarios: value
-  })).sort((a, b) => b.usuarios - a.usuarios).slice(0, 5), [stats.paises]);
+const OverviewTab = ({
+  summary = {},
+  stats = {},
+  theme = 'dark',
+  role = 'super_admin',
+  onNavigateTab,
+}) => {
+  const isLight = theme === 'light'
+  const roleLabel = STAFF_ROLE_LABELS[role] || 'Operaciones'
+  const visibleGroups = useMemo(() => getVisibleNavGroups(role), [role])
 
-  // Compute Growth Data from users array
-  const growthData = useMemo(() => {
-    if (!users.length) return [];
-    
-    // Group by month
-    const months = {};
-    users.forEach(u => {
-      if (!u.created_at) return;
-      const date = new Date(u.created_at);
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      months[key] = (months[key] || 0) + 1;
-    });
+  const totalUsers = summary?.totalUsers ?? stats?.totalUsers ?? 0
+  const b2bParticipants = summary?.b2bParticipants ?? stats?.conOnboarding ?? 0
+  const activeCompanies = summary?.activeCompanies ?? stats?.admins ?? 0
 
-    const sortedKeys = Object.keys(months).sort();
-    let cumulative = 0;
-    
-    return sortedKeys.slice(-6).map(key => { // Last 6 months
-      cumulative += months[key];
-      const [year, month] = key.split('-');
-      const monthNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-      return {
-        name: `${monthNames[parseInt(month)-1]}`,
-        nuevos: months[key],
-        total: cumulative
-      };
-    });
-  }, [users]);
+  const licenses = summary?.licenses || {}
+  const contractedSeats = Number(licenses.contractedSeats ?? 0)
+  const activatedSeats = Number(licenses.activatedSeats ?? 0)
+  const pendingInvites = Number(licenses.pendingInvites ?? 0)
+  const utilizationPct = Number(licenses.utilizationPct ?? 0)
+  const expiringContracts30d = Number(licenses.expiringContracts30d ?? 0)
 
-  // Dynamic Theme Variables
-  const cardBg = isLight ? 'bg-white' : 'bg-[#111827]';
-  const cardBorder = isLight ? 'border-slate-200' : 'border-slate-800';
-  const textTitle = isLight ? 'text-slate-800' : 'text-white';
-  const textSub = isLight ? 'text-slate-500' : 'text-gray-500';
-  const gridLine = isLight ? '#e2e8f0' : '#1e293b';
-  const tooltipBg = isLight ? '#ffffff' : '#0B0F1A';
-  const tooltipBorder = isLight ? '#e2e8f0' : '#334155';
-  const tooltipText = isLight ? '#1e293b' : '#ffffff';
+  const activity30d = summary?.activity30d || {}
+  const cvsGenerated = Number(activity30d.cvsGenerated ?? 0)
+  const linkedinAnalyses = Number(activity30d.linkedinAnalyses ?? 0)
+  const platformEvents = Number(activity30d.platformEvents ?? 0)
+
+  const support = summary?.support || {}
+  const openCount = Number(support.openCount ?? summary?.openTickets ?? 0)
+  const workingCount = Number(support.workingCount ?? 0)
+  const staleOver24hCount = Number(support.staleOver24hCount ?? 0)
+  const avgFirstResponseHours = support.avgFirstResponseHours
+
+  const satisfaction = summary?.satisfaction || {}
+  const avgCsat = satisfaction.avgCsat
+  const totalResponses = Number(satisfaction.totalResponses ?? 0)
+  const placementRatePct = satisfaction.placementRatePct
+
+  const showAiCostCard =
+    hasStaffPermission(role, 'ai_cost:view') && typeof summary?.aiCost30dUsd === 'number'
+  const alerts = Array.isArray(summary?.alerts) ? summary.alerts : []
+
+  const cardBg = isLight ? 'bg-white' : 'bg-[#111827]'
+  const cardBorder = isLight ? 'border-slate-200' : 'border-slate-800'
+  const textTitle = isLight ? 'text-slate-900' : 'text-white'
+  const textSub = isLight ? 'text-slate-500' : 'text-slate-400'
+  const itemBg = isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/60 border-slate-800'
 
   return (
-    <div className="space-y-12 animate-fade-in">
-      <SectionHeading 
-        title="Escritorio de Control B2C" 
-        subtitle="Métricas generales de rendimiento y adopción"
+    <div className="space-y-8 animate-fade-in max-w-7xl">
+      <SectionHeading
+        title="Pulso Ejecutivo ELVIA"
+        subtitle={`Vista operativa · Perfil activo: ${roleLabel}`}
         icon={Kanban}
       />
 
-      {/* KPIs Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <KpiCard 
-          label="Usuarios totales"  
-          value={stats.totalUsers}    
-          sub="Registrados en plataforma"   
-          icon={UsersThree}    
-          color="blue"   
+      {/* Row 1: Primary Executive KPIs */}
+      <div
+        className={`grid grid-cols-1 md:grid-cols-2 ${
+          showAiCostCard ? 'xl:grid-cols-5' : 'lg:grid-cols-4'
+        } gap-5`}
+      >
+        <ExecutiveKpi
+          label="Empresas Activas"
+          value={activeCompanies}
+          sub={
+            expiringContracts30d > 0
+              ? `${expiringContracts30d} por vencer ≤30d`
+              : role === 'kam'
+                ? 'Tu cartera asignada'
+                : `${b2bParticipants} participantes B2B`
+          }
+          icon={Buildings}
+          color="purple"
+          isLight={isLight}
         />
-        <KpiCard 
-          label="Perfiles Full"     
-          value={stats.conOnboarding} 
-          sub="Con onboarding completo" 
-          icon={CheckCircle} 
-          color="green"  
+        <ExecutiveKpi
+          label="Licencias Activadas"
+          value={`${activatedSeats} / ${contractedSeats}`}
+          sub={`${utilizationPct}% uso · ${pendingInvites} pendientes`}
+          icon={Key}
+          color="blue"
+          isLight={isLight}
         />
-        <KpiCard 
-          label="MRR Activo"   
-          value={`$${planData.reduce((acc, p) => p.name !== 'Free' ? acc + (p.usuarios * 15) : acc, 0)}`}        
-          sub="Estimado B2C (USD)" 
-          icon={CurrencyDollar} 
-          color="emerald" 
+        <ExecutiveKpi
+          label="Satisfacción CSAT"
+          value={avgCsat !== null && avgCsat !== undefined ? `${avgCsat}/5` : 'Sin encuestas'}
+          sub={
+            placementRatePct !== null && placementRatePct !== undefined
+              ? `${placementRatePct}% recolocados · ${totalResponses} resp.`
+              : `${totalResponses} respuestas`
+          }
+          icon={Smiley}
+          color="green"
+          isLight={isLight}
         />
-        <KpiCard 
-          label="Impacto Total"     
-          value={stats.totalUsage}    
-          sub="CVs optimizados por IA" 
-          icon={Sparkle} 
-          color="amber"  
+        <ExecutiveKpi
+          label="Soporte Activo"
+          value={openCount}
+          sub={
+            avgFirstResponseHours !== null && avgFirstResponseHours !== undefined
+              ? `${avgFirstResponseHours}h SLA · ${workingCount} en curso`
+              : `${workingCount} en curso · ${staleOver24hCount} >24h`
+          }
+          icon={Lifebuoy}
+          color="amber"
+          isLight={isLight}
         />
+        {showAiCostCard && (
+          <ExecutiveKpi
+            label="Costo IA (30d)"
+            value={`$${summary.aiCost30dUsd.toFixed(2)} USD`}
+            sub="Consumo últimos 30 días"
+            icon={CurrencyDollar}
+            color="cyan"
+            isLight={isLight}
+          />
+        )}
       </div>
 
+      {/* Row 2: Actionable Alerts (Left 2 cols) + 30d Tool Activity & RBAC Modules (Right 1 col) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Gráfico de Crecimiento */}
-        <div className={`lg:col-span-2 ${cardBg} rounded-[2.5rem] p-10 border ${cardBorder} shadow-2xl relative overflow-hidden group transition-colors duration-300`}>
-          <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
-            <TrendUp size={120} weight="duotone" className="text-indigo-500" />
-          </div>
-
-          <div className="flex items-center justify-between mb-10 relative z-10">
+        {/* Alertas de Acción Inmediata */}
+        <section
+          aria-label="Alertas de Acción Inmediata"
+          className={`lg:col-span-2 ${cardBg} rounded-3xl p-8 border ${cardBorder} shadow-xl space-y-6`}
+        >
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <h3 className={`font-black ${textTitle} text-xl italic uppercase`}>Crecimiento de Usuarios B2C</h3>
-              <p className={`text-[10px] ${textSub} mt-1 font-bold uppercase tracking-widest`}>Adquisición últimos 6 meses</p>
+              <h3 className={`font-black ${textTitle} text-lg uppercase tracking-tight`}>
+                Alertas de Acción Inmediata
+              </h3>
+              <p className={`text-xs ${textSub} mt-1`}>
+                Señales prioritarias de renovación, activación y SLA de soporte en tu alcance.
+              </p>
             </div>
-            <div className="p-3 rounded-2xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
-              <ChartLineUp size={24} weight="duotone" />
-            </div>
-          </div>
-          
-          <div className="h-[300px] w-full relative z-10">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={growthData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#4f46e5" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke={gridLine} vertical={false} />
-                <XAxis 
-                  dataKey="name" 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fill: isLight ? '#64748b' : '#94a3b8', fontSize: 10, fontWeight: 900 }} 
-                  dy={10}
-                />
-                <YAxis 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fill: isLight ? '#64748b' : '#94a3b8', fontSize: 10, fontWeight: 900 }} 
-                />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: tooltipBg, 
-                    border: `1px solid ${tooltipBorder}`, 
-                    borderRadius: '16px',
-                    fontSize: '12px',
-                    fontWeight: 'bold',
-                    color: tooltipText,
-                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)'
-                  }}
-                  itemStyle={{ color: '#4f46e5' }}
-                />
-                <Area type="monotone" dataKey="total" stroke="#4f46e5" strokeWidth={3} fillOpacity={1} fill="url(#colorTotal)" name="Usuarios Totales" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Distribución de Planes */}
-        <div className={`${cardBg} rounded-[2.5rem] p-10 border ${cardBorder} shadow-2xl flex flex-col transition-colors duration-300`}>
-          <div className="flex items-center gap-4 mb-10">
-            <div className="p-3 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
-              <Crown size={24} weight="duotone" />
-            </div>
-            <div>
-              <h3 className={`font-black ${textTitle} text-lg italic uppercase`}>Suscripciones</h3>
-              <p className={`text-[10px] ${textSub} font-bold uppercase tracking-widest`}>Distribución B2C</p>
+            <div className="p-3 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
+              <BellRinging size={22} weight="duotone" />
             </div>
           </div>
 
-          <div className="h-[200px] w-full relative z-10">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={planData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="usuarios"
-                >
-                  {planData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: tooltipBg, 
-                    border: `1px solid ${tooltipBorder}`, 
-                    borderRadius: '12px',
-                    fontSize: '12px',
-                    fontWeight: 'bold',
-                    color: tooltipText
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="flex-1 space-y-4 mt-6">
-            {planData.map((item) => (
-              <div key={item.name} className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                  <span className={`text-sm font-bold ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>{item.name}</span>
-                </div>
-                <span className={`text-sm font-black ${textTitle}`}>{item.usuarios}</span>
+          {alerts.length === 0 ? (
+            <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-6 flex items-center gap-4">
+              <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0">
+                <CheckCircle size={22} weight="duotone" />
               </div>
-            ))}
-          </div>
+              <div>
+                <p className="text-sm font-black text-emerald-400">
+                  Operación al día: sin alertas críticas activas
+                </p>
+                <p className={`text-xs mt-0.5 ${textSub}`}>
+                  Todos los contratos, activaciones y tickets B2B se encuentran dentro de los umbrales esperados.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {alerts.map((alert) => {
+                const isCritical = alert.severity === 'critical'
+                return (
+                  <div
+                    key={alert.id}
+                    className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${itemBg}`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div
+                        className={`p-2 rounded-xl border shrink-0 mt-0.5 ${
+                          isCritical
+                            ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                            : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                        }`}
+                      >
+                        <Warning size={18} weight="duotone" />
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest border ${
+                              isCritical
+                                ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                                : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                            }`}
+                          >
+                            {isCritical ? 'Crítica' : 'Atención'}
+                          </span>
+                          <p className={`text-sm font-bold ${textTitle}`}>{alert.title}</p>
+                        </div>
+                        {alert.detail && <p className={`text-xs ${textSub}`}>{alert.detail}</p>}
+                      </div>
+                    </div>
+                    {alert.targetTab && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigateTab?.(alert.targetTab)}
+                        className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer"
+                      >
+                        Gestionar
+                        <ArrowRight size={14} weight="bold" />
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Right Col: Actividad de Herramientas (30d) + Módulos del Rol */}
+        <div className="space-y-6">
+          <section
+            aria-label="Actividad de Herramientas (Últimos 30 días)"
+            className={`${cardBg} rounded-3xl p-7 border ${cardBorder} shadow-xl space-y-5`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className={`font-black ${textTitle} text-base uppercase tracking-tight`}>
+                  Actividad de Herramientas
+                </h3>
+                <p className={`text-[11px] font-bold uppercase tracking-wider ${textSub}`}>
+                  Últimos 30 días
+                </p>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                <Pulse size={20} weight="duotone" />
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className={`rounded-2xl border p-4 flex items-center justify-between ${itemBg}`}>
+                <div className="flex items-center gap-3">
+                  <FileText size={18} weight="duotone" className="text-indigo-400 shrink-0" />
+                  <span className={`text-xs font-bold ${textTitle}`}>CVs Generados</span>
+                </div>
+                <span className={`text-lg font-black tabular-nums ${textTitle}`}>{cvsGenerated}</span>
+              </div>
+
+              <div className={`rounded-2xl border p-4 flex items-center justify-between ${itemBg}`}>
+                <div className="flex items-center gap-3">
+                  <LinkedinLogo size={18} weight="duotone" className="text-cyan-400 shrink-0" />
+                  <span className={`text-xs font-bold ${textTitle}`}>Análisis LinkedIn® Pro</span>
+                </div>
+                <span className={`text-lg font-black tabular-nums ${textTitle}`}>{linkedinAnalyses}</span>
+              </div>
+
+              <div className={`rounded-2xl border p-4 flex items-center justify-between ${itemBg}`}>
+                <div className="flex items-center gap-3">
+                  <Pulse size={18} weight="duotone" className="text-emerald-400 shrink-0" />
+                  <span className={`text-xs font-bold ${textTitle}`}>Interacciones en Plataforma</span>
+                </div>
+                <span className={`text-lg font-black tabular-nums ${textTitle}`}>{platformEvents}</span>
+              </div>
+            </div>
+
+            <div className={`pt-3 border-t ${isLight ? 'border-slate-200' : 'border-slate-800'} flex items-center justify-between text-xs ${textSub}`}>
+              <span>Usuarios totales en plataforma</span>
+              <span className={`font-black ${textTitle}`}>{totalUsers}</span>
+            </div>
+          </section>
+
+          <section
+            aria-label={`Módulos habilitados para ${roleLabel}`}
+            className={`${cardBg} rounded-3xl p-7 border ${cardBorder} shadow-xl space-y-4`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className={`font-black ${textTitle} text-sm uppercase tracking-tight`}>
+                  Módulos habilitados ({roleLabel})
+                </h3>
+                <p className={`text-[11px] ${textSub}`}>Matriz RBAC · Lectura no-store</p>
+              </div>
+              <ShieldCheck size={20} weight="duotone" className="text-indigo-400 shrink-0" />
+            </div>
+
+            <div className="space-y-3">
+              {visibleGroups.map((group) => (
+                <div key={group.id} className={`rounded-2xl border p-3.5 space-y-1.5 ${itemBg}`}>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-indigo-400">
+                    {group.title}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.items.map((item) => (
+                      <span
+                        key={item.id}
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-lg border ${
+                          isLight
+                            ? 'bg-white border-slate-200 text-slate-700'
+                            : 'bg-slate-950/60 border-slate-800 text-slate-200'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       </div>
     </div>

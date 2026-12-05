@@ -71,4 +71,5 @@ const requireSuperAdminMFA = (req, res, next) => {
 }
 
 requireMFA.requireSuperAdminMFA = requireSuperAdminMFA
+requireMFA.verifyAal2 = verifyAal2
 module.exports = requireMFA

@@ -21,6 +21,16 @@ async function listCompanies() {
   return data || []
 }
 
+async function listAssignedCompanyIds(kamId) {
+  const { data, error } = await supabaseAdmin
+    .from('company_contracts')
+    .select('company_id')
+    .eq('kam_id', kamId)
+    .range(0, 999)
+  if (error) throw error
+  return (data || []).map(r => r.company_id).filter(Boolean)
+}
+
 async function getCompanyById(companyId) {
   const { data, error } = await supabaseAdmin
     .from('companies')
@@ -189,6 +199,7 @@ function getLogoPublicUrl(path) {
 
 module.exports = {
   listCompanies,
+  listAssignedCompanyIds,
   getCompanyById,
   listCompanyHrAdmins,
   getCompanyHrAdmin,

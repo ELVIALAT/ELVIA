@@ -79,7 +79,7 @@ app.use(cors({
     callback(new Error('No permitido por CORS'));
   },
   credentials: true,
-  exposedHeaders: ['Content-Disposition'],
+  exposedHeaders: ['Content-Disposition', 'X-Export-Truncated'],
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 }));
 

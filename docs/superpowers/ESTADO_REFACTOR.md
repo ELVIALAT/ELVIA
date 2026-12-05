@@ -1,8 +1,8 @@
-# Estado del Refactor ELVIA® — Progreso
+# Estado del Refactor ELVIA — Progreso
 
 > Fuente histórica del refactor modular (Fases 0–4 + deudas cerradas).
 > **Handoff técnico vivo actual (B2B, Seguridad y Multilenguaje):** [`HANDOFF_ACTUAL.md`](HANDOFF_ACTUAL.md).
-> Última actualización de este índice: **2026-12-04**.
+> Última actualización de este índice: **2026-12-05**.
 
 ## Resumen ejecutivo (2026-07-01)
 
@@ -98,12 +98,17 @@ Detalle completo en [`HANDOFF_ACTUAL.md`](HANDOFF_ACTUAL.md):
 - **Hardening RLS y Retención:** triggers de protección de columnas privilegiadas en `profiles`/`administrators` (`20261129000000`) y programación diaria `pg_cron` de purga CV 180d (`20261129010000`).
 - **Portal B2B, Contratos KAM y Ciclo de Licencias (PRs `#39`–`#45`):** contratos `company_contracts`, cartera KAM, equipo interno, `SECURITY DEFINER` en RPCs de licencias (`20261204050000`), lifecycle completo de responsables HR, carga CSV con `area`, separación Login Participante vs Portal HR (Turnstile + TOTP/OTP correo), correos co-brandeados y refresh sin caché (`no-store`).
 - **Multilenguaje completo `es` ↔ `en` (PRs `#46`–`#48`):** precedencia híbrida por tenant/usuario/navegador/geo (`20261204060000`), 14 namespaces i18n con paridad y guardas anti-voseo/neutralidad, propagación `X-ELVIA-Locale` a capa de IA/asistente HR, TTS bilingüe Google Chirp 3 HD (`es-US` / `en-US`) y correos bilingües.
+- **Super Admin 2.0 — Fase 1 (PR `#50`, `superadmin-v2-phase1`):** Centro de Control unificado en `/admin` con menú en 5 bloques, archivo B2C en `apps/web/src/legacy-b2c/`, RBAC 1:1 de 6 roles internos (`20261205010000` + `20261205020000` aplicadas en Staging), asistente `2FA TOTP`, `Plataforma` rediseñada y `platform_audit_logs` inmutable SOC 2 (`UPDATE`/`DELETE`/`TRUNCATE` bloqueados + HMAC-SHA256 + exportación CSV). Roadmap de Fases 2–5 en `specs/2026-12-04-superadmin-v2-design.md`.
+- **Super Admin 2.0 — Fase 2 (PR `#51`, `superadmin-v2-phase2`):** Dashboard Ejecutivo 30d con alertas de acción inmediata, Empresas 2.0 con vigencia contractual + Customer Health Score `0–100` + Checklist de Onboarding B2B de 5 pasos, Usuarios con enmascarado de correo para roles no `super_admin` + filtros multicriterio + Constructor de Reporte CSV UTF-8 BOM y programa B2B de Referidos HR `"HR Champions"` con RPC atómica `approve_company_referral` (`20261205030000` + `20261205040000` aplicadas en Staging).
+- **Super Admin 2.0 — Fase 3 (PR `#52`, `superadmin-v2-phase3`):** FinOps completo en `/admin`: módulo `Revenue y P&L` (facturación multimoneda en `company_contracts`, OPEX manual y recurrente en `finance_expenses`, MRR/ARR, Cuentas por Cobrar, Margen Bruto por cliente cruzado con IA y EBITDA) y `Costo IA 2.0` (telemetría Google Chirp 3 HD TTS, desglose por modelo/tarea/top usuarios con pseudónimo HMAC para `finance` y presupuestos `ai_cost_budgets` con alertas 70%/90%/100% vía Resend; `20261205050000` + `20261205060000` aplicadas en Staging).
+- **Super Admin 2.0 — Fase 4 (PR `#53`, `superadmin-v2-phase4`):** Soporte Inteligente End-to-End: Triage L1 con IA en Portal RR. HH. (`ProgramTools.jsx`, `POST /api/program/hr/support/triage`), hilos `company_support_messages` con aislamiento multi-tenant y notas internas privadas (`is_internal = true`), y Helpdesk L2 en `B2BSupportTab.jsx` con SLA por prioridad, asignación de analista, correo bilingüe `buildSupportReplyEmail` y Copiloto IA L2 (`20261205070000` aplicada en Staging).
+- **Super Admin 2.0 — Fase 5 (PR `#54`, `superadmin-v2-phase5`):** `ELVIA Marketing & GTM Studio` completo en `/admin` (`MarketingTab.jsx`, `admin.marketing.js`, `routes/public.js`): Funnel B2B, Fábrica Editorial bilingüe con citas HTTPS verificadas vía Firecrawl + infografías React/SVG/PDF (`InfographicCardView.jsx`) conectada en vivo a `/biblioteca` e `/infografias`, Calendario Social + Director Creativo IA, CRM de Leads B2B + webhook *fail-closed* (`/api/public/webhooks/leads`), Campañas de Email B2B con MFA AAL2 y baja RFC 8058 solo en `POST` y Playbooks GTM (`20261205080000` + `20261205090000` aplicadas en Staging). **Hoja de ruta de 5 fases completada.**
 - **Bot de auditoría `@claude` activo:** `.github/workflows/claude.yml` operando en PRs (`#41`–`#48`). Siguen pendientes la remediación de `npm audit` (`security-audit.yml` en `report-only`) y la activación completa de `e2e-nightly.yml`.
 
 ## Cómo correr los tests (paths actualizados al monorepo)
 ```powershell
-cd services/api ; npm run check ; npm test       # unitarios + módulos (38 suites, 298 tests)
+cd services/api ; npm run check ; npm test       # unitarios + módulos (45 suites, 387 tests)
 cd services/api ; npm run test:isolation         # aislamiento BD (requiere services/api/.env.staging)
-cd apps/web ; npx vitest run ; npm run build     # frontend (31 archivos, 165 tests) + build Vite
+cd apps/web ; npx vitest run ; npm run build     # frontend (37 archivos, 199 tests) + build Vite
 cd e2e ; npm test                                # E2E Playwright (requiere e2e/.env)
 ```

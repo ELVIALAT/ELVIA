@@ -1,25 +1,41 @@
 // Biblioteca — centro de conocimiento con artículos y búsqueda
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, MagnifyingGlass, Clock, Tag, X, ArrowRight, Lightbulb, Star, Images, ArrowSquareOut } from '@phosphor-icons/react'
+import { BookOpen, MagnifyingGlass, Clock, Tag, X, ArrowRight, Lightbulb, Star, Images, ArrowSquareOut, LinkSimple } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
+import InfographicCardView from '../components/marketing/InfographicCardView'
+import { fetchPublishedMarketingContent } from '../features/marketing/publicContentApi'
 
 // ── Colores por categoría ──────────────────────────────────────────────────────
 const CATEGORIA_COLORS = {
-  Entrevistas: 'bg-blue-50 text-blue-600 border-blue-100',
-  LinkedIn:    'bg-teal-50 text-teal-600 border-teal-100',
-  CV:          'bg-purple-50 text-purple-600 border-purple-100',
-  Networking:  'bg-amber-50 text-amber-600 border-amber-100',
+  Entrevistas:   'bg-blue-50 text-blue-600 border-blue-100',
+  LinkedIn:      'bg-teal-50 text-teal-600 border-teal-100',
+  CV:            'bg-purple-50 text-purple-600 border-purple-100',
+  Networking:    'bg-amber-50 text-amber-600 border-amber-100',
+  Empleabilidad: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+  Bienestar:     'bg-rose-50 text-rose-600 border-rose-100',
+}
+const DEFAULT_CAT_COLOR = 'bg-slate-50 text-slate-600 border-slate-200'
+
+function getSafeHttpsUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null
+  try {
+    const parsed = new URL(rawUrl.trim())
+    return parsed.protocol === 'https:' ? parsed.toString() : null
+  } catch {
+    return null
+  }
 }
 
 // ── Renderizador de contenido de artículo ─────────────────────────────────────
 function RenderContenido({ secciones }) {
+  const safeSecciones = Array.isArray(secciones) ? secciones : []
   return (
     <div className="prose prose-sm max-w-none space-y-4">
-      {secciones.map((s, i) => {
+      {safeSecciones.map((s, i) => {
         if (s.t === 'intro') return (
           <p key={i} className="text-base text-gray-600 leading-relaxed border-l-4 border-primary/30 pl-4 italic">{s.v}</p>
         )
@@ -31,7 +47,7 @@ function RenderContenido({ secciones }) {
         )
         if (s.t === 'ul') return (
           <ul key={i} className="space-y-1.5 ml-1">
-            {s.v.map((item, j) => (
+            {(Array.isArray(s.v) ? s.v : []).map((item, j) => (
               <li key={j} className="flex gap-2 text-sm text-gray-600">
                 <span className="text-primary shrink-0 mt-0.5">•</span>{item}
               </li>
@@ -40,7 +56,7 @@ function RenderContenido({ secciones }) {
         )
         if (s.t === 'ol') return (
           <ol key={i} className="space-y-2 ml-1">
-            {s.v.map((item, j) => (
+            {(Array.isArray(s.v) ? s.v : []).map((item, j) => (
               <li key={j} className="flex gap-2.5 text-sm text-gray-600">
                 <span className="font-bold text-primary shrink-0 w-4">{j + 1}.</span>{item}
               </li>
@@ -64,20 +80,64 @@ function RenderContenido({ secciones }) {
 
 // ── Componente principal ──────────────────────────────────────────────────────
 export default function Biblioteca() {
-  const { t } = useTranslation('modules')
+  const { t, i18n } = useTranslation('modules')
   const { loading } = useAuth()
   const { featuresDesbloqueadas } = useProfile()
   const [busqueda, setBusqueda] = useState('')
   const [categoriaActiva, setCategoriaActiva] = useState('Todos')
   const [articuloAbierto, setArticuloAbierto] = useState(null)
   const [infografiaAbierta, setInfografiaAbierta] = useState(null)
+  const [liveItems, setLiveItems] = useState([])
+
+  useEffect(() => {
+    if (!featuresDesbloqueadas) return
+    let cancelled = false
+    fetchPublishedMarketingContent().then((items) => {
+      if (!cancelled && Array.isArray(items)) setLiveItems(items)
+    })
+    return () => { cancelled = true }
+  }, [featuresDesbloqueadas])
 
   if (loading) return null
 
+  const isEn = i18n?.language?.startsWith('en')
+
   const rawArticles = t('library.articles', { returnObjects: true })
-  const articulos = Array.isArray(rawArticles) ? rawArticles : []
+  const staticArticulos = Array.isArray(rawArticles) ? rawArticles : []
   const rawInfografias = t('library.infographics', { returnObjects: true })
-  const infografias = Array.isArray(rawInfografias) ? rawInfografias : []
+  const staticInfografias = Array.isArray(rawInfografias) ? rawInfografias : []
+
+  const liveArticulos = liveItems
+    .filter((item) => item?.kind === 'article')
+    .map((item) => ({
+      id: item.id || item.slug,
+      titulo: (isEn ? (item.title_en || item.title_es) : item.title_es) || '',
+      descripcion: (isEn ? (item.summary_en || item.summary_es) : item.summary_es) || '',
+      categoria: item.category || 'Empleabilidad',
+      secciones: (isEn && Array.isArray(item.sections_en) && item.sections_en.length)
+        ? item.sections_en
+        : (Array.isArray(item.sections_es) ? item.sections_es : []),
+      tiempo_lectura: item.read_minutes || 5,
+      fecha: item.published_at ? item.published_at.slice(0, 10) : '',
+      tags: Array.isArray(item.tags) ? item.tags : [],
+      citations: Array.isArray(item.citations) ? item.citations : [],
+    }))
+
+  const liveInfografias = liveItems
+    .filter((item) => item?.kind === 'infographic')
+    .map((item) => ({
+      id: item.id || item.slug,
+      titulo: (isEn ? (item.title_en || item.title_es) : item.title_es) || '',
+      descripcion: (isEn ? (item.summary_en || item.summary_es) : item.summary_es) || '',
+      categoria: item.category || 'Empleabilidad',
+      tags: Array.isArray(item.tags) ? item.tags : [],
+      src: item.cover_image_url || '',
+      infographic_spec: item.infographic_spec || null,
+      citations: Array.isArray(item.citations) ? item.citations : [],
+    }))
+
+  const articulos = [...liveArticulos, ...staticArticulos]
+  const infografias = [...liveInfografias, ...staticInfografias]
 
   if (!featuresDesbloqueadas) {
     return (
@@ -92,10 +152,11 @@ export default function Biblioteca() {
   const categorias = ['Todos', ...new Set(articulos.map(a => a.categoria))]
 
   const filtrados = articulos.filter(a => {
+    const q = busqueda.toLowerCase()
     const matchBusqueda = !busqueda
-      || a.titulo.toLowerCase().includes(busqueda.toLowerCase())
-      || a.tags.some(tg => tg.includes(busqueda.toLowerCase()))
-      || a.descripcion.toLowerCase().includes(busqueda.toLowerCase())
+      || (a.titulo || '').toLowerCase().includes(q)
+      || (Array.isArray(a.tags) && a.tags.some(tg => String(tg).toLowerCase().includes(q)))
+      || (a.descripcion || '').toLowerCase().includes(q)
     const matchCategoria = categoriaActiva === 'Todos' || a.categoria === categoriaActiva
     return matchBusqueda && matchCategoria
   })
@@ -107,14 +168,26 @@ export default function Biblioteca() {
 
       {/* Modal Infografía */}
       {infografiaAbierta && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setInfografiaAbierta(null)}>
-          <div className="relative max-w-3xl w-full" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto" onClick={() => setInfografiaAbierta(null)}>
+          <div className="relative max-w-3xl w-full my-8" onClick={e => e.stopPropagation()}>
             <button onClick={() => setInfografiaAbierta(null)}
               className="absolute -top-10 right-0 text-white/70 hover:text-white transition-colors flex items-center gap-1.5 text-sm font-semibold">
               <X size={18} /> {t('library.close')}
             </button>
-            <img src={infografiaAbierta.src} alt={infografiaAbierta.titulo} className="w-full rounded-2xl shadow-2xl" />
-            <p className="text-white/70 text-xs text-center mt-3">{infografiaAbierta.titulo}</p>
+            {infografiaAbierta.infographic_spec && !infografiaAbierta.src ? (
+              <InfographicCardView
+                spec={infografiaAbierta.infographic_spec}
+                title={infografiaAbierta.titulo}
+                summary={infografiaAbierta.descripcion}
+                citations={infografiaAbierta.citations}
+                showPdfDownload
+              />
+            ) : (
+              <>
+                <img src={infografiaAbierta.src} alt={infografiaAbierta.titulo} className="w-full rounded-2xl shadow-2xl" />
+                <p className="text-white/70 text-xs text-center mt-3">{infografiaAbierta.titulo}</p>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -126,7 +199,7 @@ export default function Biblioteca() {
             {/* Header modal */}
             <div className="flex items-start justify-between p-6 border-b border-gray-100">
               <div className="flex-1 pr-4">
-                <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${CATEGORIA_COLORS[articuloAbierto.categoria]}`}>
+                <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${CATEGORIA_COLORS[articuloAbierto.categoria] || DEFAULT_CAT_COLOR}`}>
                   {getCatLabel(articuloAbierto.categoria)}
                 </span>
                 <h2 className="text-xl font-bold text-gray-900 mt-2 leading-snug">{articuloAbierto.titulo}</h2>
@@ -144,9 +217,44 @@ export default function Biblioteca() {
             <div className="p-6">
               <RenderContenido secciones={articuloAbierto.secciones} />
             </div>
+            {/* Fuentes verificadas */}
+            {Array.isArray(articuloAbierto.citations) && articuloAbierto.citations.length > 0 && (
+              <div className="px-6 pb-4 pt-3 border-t border-gray-100">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2 flex items-center gap-1">
+                  <LinkSimple size={12} /> Fuentes verificadas
+                </p>
+                <ul className="space-y-1 text-xs text-gray-600">
+                  {articuloAbierto.citations.map((cit, idx) => {
+                    const safeUrl = getSafeHttpsUrl(cit?.url)
+                    const label = cit?.title || cit?.publisher || safeUrl || 'Fuente'
+                    const suffix = cit?.publisher && cit?.title ? ` — ${cit.publisher}` : ''
+                    return (
+                      <li key={`${label}-${idx}`}>
+                        {safeUrl ? (
+                          <a
+                            href={safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary hover:underline"
+                          >
+                            {label}
+                            {suffix}
+                          </a>
+                        ) : (
+                          <span>
+                            {label}
+                            {suffix}
+                          </span>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
             {/* Tags */}
             <div className="px-6 pb-6 flex flex-wrap gap-1.5">
-              {articuloAbierto.tags.map(tg => (
+              {(Array.isArray(articuloAbierto.tags) ? articuloAbierto.tags : []).map(tg => (
                 <span key={tg} className="text-[10px] text-gray-400 bg-gray-100 rounded-full px-2 py-0.5">#{tg}</span>
               ))}
             </div>
@@ -212,7 +320,7 @@ export default function Biblioteca() {
               className="group text-left bg-white border border-gray-200 rounded-2xl p-6 hover:border-primary/40 hover:shadow-md transition-all duration-200">
 
               {/* Categoría */}
-              <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${CATEGORIA_COLORS[articulo.categoria]}`}>
+              <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${CATEGORIA_COLORS[articulo.categoria] || DEFAULT_CAT_COLOR}`}>
                 {getCatLabel(articulo.categoria)}
               </span>
 
@@ -237,7 +345,7 @@ export default function Biblioteca() {
 
               {/* Tags */}
               <div className="flex flex-wrap gap-1 mt-3">
-                {articulo.tags.slice(0, 3).map(tg => (
+                {(Array.isArray(articulo.tags) ? articulo.tags : []).slice(0, 3).map(tg => (
                   <span key={tg} className="text-[10px] text-gray-400 bg-gray-50 rounded-full px-2 py-0.5 flex items-center gap-0.5">
                     <Tag size={9} />{tg}
                   </span>
@@ -260,44 +368,82 @@ export default function Biblioteca() {
           </div>
         </div>
         <div className="grid sm:grid-cols-2 gap-5">
-          {infografias.map(inf => (
-            <div key={inf.id} className="group bg-white border border-gray-200 rounded-2xl overflow-hidden hover:border-purple-200 hover:shadow-md transition-all duration-200">
-              {/* Preview */}
-              <div className="relative overflow-hidden bg-gray-50 cursor-pointer" onClick={() => setInfografiaAbierta(inf)}>
-                <img src={inf.src} alt={inf.titulo} className="w-full object-cover h-48 object-top group-hover:scale-[1.02] transition-transform duration-300" />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 rounded-xl px-4 py-2 flex items-center gap-2 text-sm font-semibold text-gray-800">
-                    <ArrowSquareOut size={15} /> {t('library.viewFull')}
+          {infografias.map(inf => {
+            const hasLiveSpec = Boolean(inf.infographic_spec && !inf.src)
+            return (
+              <div key={inf.id} className="group bg-white border border-gray-200 rounded-2xl overflow-hidden hover:border-purple-200 hover:shadow-md transition-all duration-200">
+                {/* Preview */}
+                <div className="relative overflow-hidden bg-gray-50 cursor-pointer" onClick={() => setInfografiaAbierta(inf)}>
+                  {hasLiveSpec ? (
+                    <div className="h-48 bg-[#0B1F36] text-white p-5 flex flex-col justify-between group-hover:scale-[1.01] transition-transform duration-300">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-teal-300 truncate">
+                          {inf.infographic_spec.eyebrow || 'ELVIA · Inteligencia de Carrera'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-[9px] font-black uppercase tracking-widest">
+                          ELVIA
+                        </span>
+                      </div>
+                      <div>
+                        <p className="text-sm font-black leading-snug line-clamp-2">
+                          {inf.infographic_spec.headline || inf.titulo}
+                        </p>
+                        {Array.isArray(inf.infographic_spec.stats) && inf.infographic_spec.stats.length > 0 && (
+                          <div className="flex gap-3 mt-3">
+                            {inf.infographic_spec.stats.slice(0, 2).map((st, idx) => (
+                              <div key={idx} className="bg-[#102A47] border border-teal-400/20 rounded-lg px-2.5 py-1.5 min-w-0">
+                                <p className="text-xs font-black text-cyan-300 truncate">{st?.value}</p>
+                                <p className="text-[10px] text-slate-300 truncate">{st?.label}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <img src={inf.src} alt={inf.titulo} className="w-full object-cover h-48 object-top group-hover:scale-[1.02] transition-transform duration-300" />
+                  )}
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                    <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 rounded-xl px-4 py-2 flex items-center gap-2 text-sm font-semibold text-gray-800">
+                      <ArrowSquareOut size={15} /> {t('library.viewFull')}
+                    </div>
+                  </div>
+                </div>
+                {/* Info */}
+                <div className="p-5">
+                  <span className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${CATEGORIA_COLORS[inf.categoria] || 'bg-purple-50 text-purple-600 border-purple-100'}`}>
+                    {getCatLabel(inf.categoria)}
+                  </span>
+                  <h3 className="text-base font-bold text-gray-900 mt-2 mb-1">{inf.titulo}</h3>
+                  <p className="text-sm text-gray-500 leading-relaxed">{inf.descripcion}</p>
+                  <div className="flex flex-wrap gap-1 mt-3">
+                    {(Array.isArray(inf.tags) ? inf.tags : []).map(tg => (
+                      <span key={tg} className="text-[10px] text-gray-400 bg-gray-50 rounded-full px-2 py-0.5 flex items-center gap-0.5">
+                        <Tag size={9} />{tg}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <button onClick={() => setInfografiaAbierta(inf)}
+                      className="flex-1 text-xs font-semibold border border-gray-200 hover:border-purple-300 hover:text-purple-600 text-gray-600 rounded-xl py-2 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+                      <ArrowSquareOut size={13} /> {t('library.viewFull')}
+                    </button>
+                    {hasLiveSpec ? (
+                      <button onClick={() => setInfografiaAbierta(inf)}
+                        className="flex-1 text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white rounded-xl py-2 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+                        {t('library.download')}
+                      </button>
+                    ) : (
+                      <a href={inf.src} download
+                        className="flex-1 text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white rounded-xl py-2 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+                        {t('library.download')}
+                      </a>
+                    )}
                   </div>
                 </div>
               </div>
-              {/* Info */}
-              <div className="p-5">
-                <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border bg-purple-50 text-purple-600 border-purple-100">
-                  {inf.categoria}
-                </span>
-                <h3 className="text-base font-bold text-gray-900 mt-2 mb-1">{inf.titulo}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed">{inf.descripcion}</p>
-                <div className="flex flex-wrap gap-1 mt-3">
-                  {inf.tags.map(tg => (
-                    <span key={tg} className="text-[10px] text-gray-400 bg-gray-50 rounded-full px-2 py-0.5 flex items-center gap-0.5">
-                      <Tag size={9} />{tg}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-4">
-                  <button onClick={() => setInfografiaAbierta(inf)}
-                    className="flex-1 text-xs font-semibold border border-gray-200 hover:border-purple-300 hover:text-purple-600 text-gray-600 rounded-xl py-2 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-                    <ArrowSquareOut size={13} /> {t('library.viewFull')}
-                  </button>
-                  <a href={inf.src} download
-                    className="flex-1 text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white rounded-xl py-2 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-                    {t('library.download')}
-                  </a>
-                </div>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
 
