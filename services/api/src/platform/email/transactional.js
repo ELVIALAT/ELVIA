@@ -17,22 +17,14 @@ const buildCVEmail = ({ subject, locale = 'es' } = {}) => {
  * @param {string} to — Email del destinatario
  * @param {Buffer} attachment — Buffer del archivo (PDF o Word)
  * @param {string} filename — Nombre del archivo
- * @param {string|object} subject — Asunto del email (o opciones { subject, locale })
- * @param {object} [opts] — Opciones adicionales ({ locale })
+ * @param {object} [opts] — Opciones ({ subject, locale })
  */
-const sendCVEmail = async (to, attachment, filename, subject, opts = {}) => {
+const sendCVEmail = async (to, attachment, filename, opts = {}) => {
   if (!process.env.RESEND_API_KEY) {
     throw new Error('RESEND_API_KEY no configurada');
   }
 
-  let resolvedSubject = subject;
-  let resolvedLocale = opts?.locale;
-  if (subject && typeof subject === 'object') {
-    resolvedLocale = subject.locale;
-    resolvedSubject = subject.subject;
-  }
-
-  const built = buildCVEmail({ subject: resolvedSubject, locale: resolvedLocale });
+  const built = buildCVEmail(opts);
 
   return resend.emails.send({
     from: FROM_EMAIL,

@@ -2,6 +2,7 @@
 const { resend, FROM_EMAIL, escapeHtml } = require('./client');
 
 const normalizeLocale = (locale) => (String(locale || '').trim().toLowerCase().startsWith('en') ? 'en' : 'es');
+const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 const sendInvitacionEmail = async (to, nombre, companyName, inviteUrl, { locale = 'es' } = {}) => {
   if (!process.env.RESEND_API_KEY) {
@@ -18,7 +19,7 @@ const sendInvitacionEmail = async (to, nombre, companyName, inviteUrl, { locale 
 
   const subject = loc === 'en'
     ? `Invitation: Join ${companyPlain} on ELVIA`
-    : `Invitación: Únete a ${companySafe} en ELVIA`;
+    : `Invitación: Únete a ${companyPlain} en ELVIA`;
 
   const html = loc === 'en'
     ? `
@@ -64,7 +65,6 @@ const sendInvitacionEmail = async (to, nombre, companyName, inviteUrl, { locale 
 const NAVY = '#0B1F36'
 const CYAN = '#14B8C4'
 const EMERALD = '#059669'
-const HEX_RE = /^#[0-9a-fA-F]{6}$/
 
 const frontendBase = () => (process.env.FRONTEND_URL || 'https://www.elvia.lat').replace(/\/+$/, '')
 const elviaLogoUrl = () => `${frontendBase()}/LOGOS/ELVIA_logo_fondo_transparente.png`
@@ -379,7 +379,7 @@ const sendCandidatoInviteEmail = async (to, { nombre, apellido, companyName, pri
   const apellidoSafe = escapeHtml((apellido || '').trim())
   const companyPlain = String(companyName || '').replace(/[\r\n]+/g, ' ').trim()
   const companySafe  = escapeHtml(companyName)
-  const color        = escapeHtml(primaryColor || '#14B8A6')
+  const color        = HEX_RE.test(primaryColor || '') ? primaryColor : '#14B8A6'
   const activarSafe  = escapeHtml(activarUrl)
   const hrSafe       = escapeHtml(hrUrl || '')
 
@@ -395,7 +395,7 @@ const sendCandidatoInviteEmail = async (to, { nombre, apellido, companyName, pri
         footer: `© ${new Date().getFullYear()} ELVIA · Outplacement and Employability Platform`,
       }
     : {
-        subject: `Activa tu acceso al programa ${companySafe} en ELVIA`,
+        subject: `Activa tu acceso al programa ${companyPlain} en ELVIA`,
         greeting: `Hola${nombreSafe ? ` ${nombreSafe}` : ''}${apellidoSafe ? ` ${apellidoSafe}` : ''} 👋`,
         intro: `<strong>${companySafe}</strong> te ha dado acceso a <strong>ELVIA</strong>, tu plataforma personal de acompañamiento en transición profesional.`,
         step: 'Para empezar, activa tu cuenta creando una contraseña. El enlace es de un solo uso y válido por <strong>1 hora</strong>.',
@@ -467,10 +467,11 @@ const sendBienvenidaActivacionEmail = async (to, { nombre, apellido, companyName
     return
   }
   const isEn         = normalizeLocale(locale) === 'en'
+  const nombrePlain  = String(nombre || '').replace(/[\r\n]+/g, ' ').trim()
   const nombreSafe   = escapeHtml((nombre || '').trim())
   const apellidoSafe = escapeHtml((apellido || '').trim())
   const companySafe  = escapeHtml(companyName)
-  const color        = escapeHtml(primaryColor || '#14B8A6')
+  const color        = HEX_RE.test(primaryColor || '') ? primaryColor : '#14B8A6'
   const loginSafe    = escapeHtml(loginUrl)
 
   const fmtDate = (d) => new Date(d).toLocaleDateString(isEn ? 'en-US' : 'es', { day: '2-digit', month: 'long', year: 'numeric' })
@@ -479,7 +480,7 @@ const sendBienvenidaActivacionEmail = async (to, { nombre, apellido, companyName
 
   const copy = isEn
     ? {
-        subject: `Welcome to ELVIA, ${nombreSafe || 'participant'}! Your access is ready 🎉`,
+        subject: `Welcome to ELVIA, ${nombrePlain || 'participant'}! Your access is ready 🎉`,
         greeting: `Welcome${nombreSafe ? `, ${nombreSafe}${apellidoSafe ? ` ${apellidoSafe}` : ''}` : ''}! 🎉`,
         intro: `Your account with <strong>${companySafe}</strong> through <strong>ELVIA</strong> is active and ready to use.`,
         infoTitle: 'Your access details',
@@ -492,7 +493,7 @@ const sendBienvenidaActivacionEmail = async (to, { nombre, apellido, companyName
         footer: `© ${new Date().getFullYear()} ELVIA · Outplacement and Employability Platform`,
       }
     : {
-        subject: `¡Bienvenido/a a ELVIA, ${nombreSafe || 'participante'}! Tu acceso está listo 🎉`,
+        subject: `¡Bienvenido/a a ELVIA, ${nombrePlain || 'participante'}! Tu acceso está listo 🎉`,
         greeting: `¡Bienvenido/a${nombreSafe ? `, ${nombreSafe}${apellidoSafe ? ` ${apellidoSafe}` : ''}` : ''}! 🎉`,
         intro: `Tu cuenta en <strong>${companySafe}</strong> a través de <strong>ELVIA</strong> está activa y lista para usar.`,
         infoTitle: 'Información de tu acceso',

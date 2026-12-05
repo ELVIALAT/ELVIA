@@ -23,6 +23,12 @@ jest.mock('../../src/middleware/requireMFA', () => mockMfa)
 jest.mock('../../src/middleware/dailyCap', () => ({ dailyCap: (_req, _res, next) => next() }))
 jest.mock('../../src/middleware/manualChatLimit', () => (_req, _res, next) => next())
 jest.mock('../../src/platform/ai/complete', () => ({ complete: jest.fn() }))
+jest.mock('../../src/platform/email/client', () => ({
+  resend: { emails: { send: jest.fn(async () => ({ data: { id: 'ticket-mail-1' } })) } },
+  FROM_EMAIL: 'noreply@elvia.lat',
+  escapeHtml: (s) => String(s ?? ''),
+}))
+const { resend } = require('../../src/platform/email/client')
 jest.mock('../../src/modules/tenancy/contracts.repository', () => ({
   hrSummary: jest.fn().mockResolvedValue({ activated: 2, pending: 1, available: 7, expired: 0, seat_count: 10 }),
   getContract: jest.fn().mockResolvedValue({ company_id: '00000000-0000-4000-8000-000000000001' }),
@@ -178,4 +184,28 @@ test('/hr/assistant normaliza historial mal ordenado (assistant inicial y user d
     { role: 'assistant', content: 'Respuesta previa válida' },
     { role: 'user', content: 'Pregunta actual' },
   ])
+})
+
+test('POST /hr/tickets envía buildSupportTicketEmail en inglés cuando default_locale de la empresa es en', async () => {
+  resend.emails.send.mockClear()
+  const ticketId = '55696e20-9adb-4e82-99bd-737b253b60c1'
+  const subject = 'Need quarterly adoption stats'
+  getClient.mockReturnValue(mockDb([
+    { data: null, error: null }, // upsert company_support_tickets
+    { data: { id: ticketId, subject, status: 'open', notified_at: null }, error: null }, // select ticket
+    { data: { email: 'kam@elvia.lat' }, error: null }, // administrators
+    { data: { name: 'Acme US', default_locale: 'en' }, error: null }, // companies
+    { data: { id: ticketId, subject, status: 'open', notified_at: '2026-12-05T00:00:00Z' }, error: null }, // update notified_at
+  ]))
+
+  const res = await request(app)
+    .post('/program/hr/tickets')
+    .set('x-test-role', 'company_admin')
+    .send({ id: ticketId, subject })
+    .expect(200)
+
+  expect(res.body.id).toBe(ticketId)
+  expect(resend.emails.send).toHaveBeenCalledTimes(1)
+  expect(resend.emails.send.mock.calls[0][0].subject).toContain('ELVIA B2B Support')
+  expect(resend.emails.send.mock.calls[0][0].html).toContain('lang="en"')
 })

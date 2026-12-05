@@ -248,6 +248,7 @@ async function confirmActivation(db, { userId, userEmail }) {
         loginUrl,
         activatedAt,
         licenseExpiresAt,
+        locale: co.default_locale || 'es',
       })
     }
   } catch (mailErr) {
