@@ -10,6 +10,7 @@ const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 function inferCategory(path = '') {
   if (path.startsWith('/team')) return 'team'
   if (path.startsWith('/marketing')) return 'marketing'
+  if (path.includes('/tickets') || path.startsWith('/support')) return 'support'
   if (path.startsWith('/companies') || path.startsWith('/tenants')) return 'tenant'
   if (path.startsWith('/knowledge') || path.startsWith('/config')) return 'config'
   return 'config'

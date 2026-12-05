@@ -150,7 +150,41 @@
     "attendedAt": " · Atención {{date}}",
     "resolvedAt": " · Resolución {{date}}",
     "attendAction": "Atender",
-    "resolveAction": "Resolver"
+    "resolveAction": "Resolver",
+    "categoryLabel": "Categoría de la solicitud",
+    "categories": {
+      "operational_doubt": "Duda operativa del programa",
+      "technical_issue": "Incidencia técnica de plataforma",
+      "data_roster_change": "Alta o ajuste de nómina / datos",
+      "billing_contract": "Contrato, cupos o facturación",
+      "general": "Consulta general"
+    },
+    "priorityLabel": "Prioridad",
+    "priorities": {
+      "low": "Baja",
+      "normal": "Normal",
+      "high": "Alta",
+      "urgent": "Urgente"
+    },
+    "descriptionLabel": "Detalle adicional (opcional)",
+    "descriptionPlaceholder": "Agrega contexto útil (área, fechas o comportamiento observado) sin datos personales sensibles.",
+    "askAiFirst": "Consultar orientación inmediata con ELVIA",
+    "askingAi": "Analizando tu consulta…",
+    "operationalHint": "¿Es una duda sobre el uso del portal, reportes o licencias? Obtén una respuesta inmediata de ELVIA antes de abrir un ticket.",
+    "aiTriageTitle": "Orientación inmediata de ELVIA",
+    "resolvedWithAi": "¡Resuelto, gracias!",
+    "resolvedToast": "¡Excelente! Nos alegra haber resuelto tu duda al instante.",
+    "escalateToTeam": "Aún necesito abrir ticket con el equipo ELVIA",
+    "viewThread": "Ver conversación",
+    "hideThread": "Ocultar conversación",
+    "threadLoading": "Cargando mensajes…",
+    "threadEmpty": "Aún no hay mensajes adicionales en esta consulta. Recibirás aviso por correo cuando el equipo de soporte ELVIA responda.",
+    "replyLabel": "Responder al equipo de soporte ELVIA",
+    "replyPlaceholder": "Escribe información adicional o seguimiento sobre este folio…",
+    "sendReply": "Enviar respuesta",
+    "sendingReply": "Enviando…",
+    "authorHr": "Equipo RR. HH.",
+    "authorElvia": "Equipo de Soporte ELVIA"
   },
   "feedback": {
     "title": "Encuesta mensual del programa",
