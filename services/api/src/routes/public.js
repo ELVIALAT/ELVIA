@@ -68,6 +68,43 @@ router.get('/locale', (req, res) => {
   res.json(resolveLocaleFromHeaders(req.headers));
 });
 
+const PUBLIC_LANDING_EDITIONS = new Set(['editorial', 'executive']);
+const PUBLIC_LANDING_FOCUSES = new Set(['hr_corporate', 'exec_transition']);
+
+router.get('/landing-config', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const defaults = {
+    seo_title: '',
+    seo_meta_description: '',
+    landing_edition: 'editorial',
+    landing_focus: 'hr_corporate',
+  };
+  if (!supabaseAdmin) return res.json(defaults);
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('landing_config')
+      .select('config_key,config_value')
+      .in('config_key', ['seo_title', 'seo_meta_description', 'landing_edition', 'landing_focus']);
+    if (error) throw error;
+
+    const out = { ...defaults };
+    for (const row of data || []) {
+      if (row.config_key === 'seo_title') out.seo_title = String(row.config_value || '');
+      if (row.config_key === 'seo_meta_description') out.seo_meta_description = String(row.config_value || '');
+      if (row.config_key === 'landing_edition' && PUBLIC_LANDING_EDITIONS.has(row.config_value)) {
+        out.landing_edition = row.config_value;
+      }
+      if (row.config_key === 'landing_focus' && PUBLIC_LANDING_FOCUSES.has(row.config_value)) {
+        out.landing_focus = row.config_value;
+      }
+    }
+    return res.json(out);
+  } catch {
+    return res.json(defaults);
+  }
+});
+
 // Catálogo vivo de piezas publicadas para `/biblioteca` e `/infografias`
 router.get('/content', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

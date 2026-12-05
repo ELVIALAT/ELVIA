@@ -4,7 +4,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        // ── Primarios ─────────────────────────────────────────────────────────
+        // ── Sistema Oficial Esencia ELVIA (DESIGN.md v1.0) ────────────────────
+        'elvia-ivory':                '#FAF9F6',
+        'elvia-mist':                 '#F4F8FB',
+        'elvia-paper':                '#FFFFFF',
+        'elvia-navy':                 '#0B1F36',
+        'elvia-ink':                  '#031D48',
+        'elvia-slate':                '#4A5B6D',
+        'elvia-muted':                '#64748B',
+        'elvia-arc':                  '#00B4B8',
+        'elvia-arc-deep':             '#007A7D',
+        'elvia-arc-soft':             '#EBF8F8',
+        // ── Primarios (compatibilidad interna plataforma) ─────────────────────
         'primary':                    '#002650',
         'primary-container':          '#1b3c69',
         'on-primary':                 '#ffffff',

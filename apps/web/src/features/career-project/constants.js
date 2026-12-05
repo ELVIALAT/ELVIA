@@ -151,7 +151,7 @@ export const COLORES = {
 export const DIAS     = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 export const HORARIOS = ['7am-9am','9am-11am','11am-1pm','1pm-3pm','3pm-5pm','5pm-7pm','7pm-9pm']
 
-// Precios de Suscripción Optima en MXN según plan
+// Precios de Suscripción ELVIA en MXN según plan
 export const PRECIO_OPTIMA_MXN = { free: 0, semanal: 99, mensual: 249, trimestral: 659 }
 
 // Tasas de conversión aproximadas (base MXN)

@@ -1,5 +1,5 @@
 // features/linkedin/api.js
-// Capa de red de LinkedIn Optima: encapsula TODO acceso a supabase.auth.getSession()
+// Capa de red de LinkedIn® Pro: encapsula TODO acceso a supabase.auth.getSession()
 // (solo para obtener el Bearer token) y los fetch a /api/linkedin/* que antes vivían
 // inline en useLinkedinPro.jsx. El hook ya NO importa `supabase`; llama a linkedinApi.*
 // y se queda solo con estado/efectos/UI.

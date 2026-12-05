@@ -497,4 +497,61 @@ describe('Super Admin v2 Fase 5 — ELVIA Marketing & GTM Studio', () => {
       })
       .expect(400)
   })
+
+  test('Gobernanza de Landing Pública: GET /api/public/landing-config y GET/PUT /api/admin/marketing/landing-experience con Zod y RBAC', async () => {
+    mockSupabaseFrom.mockImplementationOnce(() =>
+      makeChain({
+        data: [
+          { config_key: 'seo_title', config_value: 'ELVIA Corporativo' },
+          { config_key: 'landing_edition', config_value: 'executive' },
+          { config_key: 'landing_focus', config_value: 'exec_transition' },
+        ],
+        error: null,
+      })
+    )
+
+    const pubRes = await request(app).get('/api/public/landing-config').expect(200)
+    expect(pubRes.body).toEqual({
+      seo_title: 'ELVIA Corporativo',
+      seo_meta_description: '',
+      landing_edition: 'executive',
+      landing_focus: 'exec_transition',
+    })
+
+    // finance no tiene marketing:manage -> 403
+    await request(app)
+      .put('/api/admin/marketing/landing-experience')
+      .set('x-test-role', 'finance')
+      .send({ landing_edition: 'editorial', landing_focus: 'hr_corporate' })
+      .expect(403)
+
+    // edición desconocida -> 400
+    await request(app)
+      .put('/api/admin/marketing/landing-experience')
+      .set('x-test-role', 'marketing')
+      .send({ landing_edition: 'neon-dark', landing_focus: 'hr_corporate' })
+      .expect(400)
+
+    const upsertOps = []
+    mockSupabaseFrom.mockImplementationOnce(() => makeChain({ data: null, error: null }, upsertOps))
+    const putRes = await request(app)
+      .put('/api/admin/marketing/landing-experience')
+      .set('x-test-role', 'marketing')
+      .send({ landing_edition: 'editorial', landing_focus: 'hr_corporate' })
+      .expect(200)
+    expect(putRes.body).toEqual({
+      ok: true,
+      landing_edition: 'editorial',
+      landing_focus: 'hr_corporate',
+    })
+    expect(upsertOps[0][0]).toBe('upsert')
+    expect(recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: 'marketing',
+        action: 'marketing.landing_experience_updated',
+        metadata: { landing_edition: 'editorial', landing_focus: 'hr_corporate' },
+      }),
+      expect.any(Object)
+    )
+  })
 })

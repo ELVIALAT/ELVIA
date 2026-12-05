@@ -1,5 +1,5 @@
 // features/entrepreneurship/api.js — capa única de red y persistencia del módulo Emprendimiento.
-// Regla ELVIA®: 0 llamadas supabase.from(...) directas en src/pages/.
+// Regla ELVIA: 0 llamadas supabase.from(...) directas en src/pages/.
 import { supabase } from '../../services/authService'
 
 const API = (import.meta.env.VITE_API_URL || 'http://localhost:3001').replace(/\/+$/, '')

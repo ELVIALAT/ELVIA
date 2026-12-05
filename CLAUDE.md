@@ -5,7 +5,7 @@ ELVIA es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transici
 
 - **Prioridad #1**: Confidencialidad, aislamiento multi-tenant y seguridad de datos de candidatos y empresas cliente.
 - **Tono de producto**: Español neutro pero cercano, profesional, empático y sin frialdad corporativa.
-- **Branding**: Usar siempre `ELVIA` (sin símbolo `®` mientras no sea marca registrada) y `LinkedIn® Pro`. Nunca dejar referencias legacy a `Optima`.
+- **Branding e Identidad Visual (`DESIGN.md`)**: Usar siempre `ELVIA` (sin símbolo `®` mientras no sea marca registrada) y `LinkedIn® Pro` (cero `Optima`). Toda interfaz nueva o rediseñada sigue `DESIGN.md` ("Calma Ejecutiva y Claridad Humana": superficies luminosas `#FAF9F6`/`#F4F8FB`/`#FFFFFF`, tinta `#0B1F36`, arco `#00B4B8`, ergonomía *Mobile-First* `≥48px`, SVGs vectoriales y cero patrones *vibecoding* como `<Sparkle />`, orbes neón o titulares partidos fluorescentes).
 
 ---
 

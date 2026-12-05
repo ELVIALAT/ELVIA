@@ -17,11 +17,11 @@ const sendOfertaValorCompletadaEmail = async (to, nombre) => {
     from: FROM_EMAIL,
     to,
     reply_to: 'soporte@elvia.lat',
-    subject: '🌟 ¡Muy bien hecho! Tu Autoconocimiento está listo en ELVIA®',
+    subject: '🌟 ¡Muy bien hecho! Tu Autoconocimiento está listo en ELVIA',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; line-height: 1.6; color: #1e293b;">
         <div style="text-align: center; padding: 32px 0 16px;">
-          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" style="height: 36px; width: auto;" />
+          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style="height: 36px; width: auto;" />
         </div>
         <div style="background: #002650; height: 4px; border-radius: 2px; margin-bottom: 32px;"></div>
 
@@ -50,10 +50,10 @@ const sendOfertaValorCompletadaEmail = async (to, nombre) => {
 
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0 16px;" />
         <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0 0 8px;">
-          © ${new Date().getFullYear()} ELVIA® · Plataforma de Outplacement y Empleabilidad
+          © ${new Date().getFullYear()} ELVIA · Plataforma de Outplacement y Empleabilidad
         </p>
         <p style="font-size: 10px; color: #cbd5e1; text-align: center; line-height: 1.4; margin: 0;">
-          Recibes este correo porque estás registrado en la plataforma ELVIA® de optimización y aceleración profesional. Tu privacidad es de máxima importancia para nosotros. Tratamos todos tus datos personales de manera estrictamente confidencial de acuerdo con nuestras Políticas de Privacidad y el disclaimer de privacidad de datos.
+          Recibes este correo porque estás registrado en la plataforma ELVIA de optimización y aceleración profesional. Tu privacidad es de máxima importancia para nosotros. Tratamos todos tus datos personales de manera estrictamente confidencial de acuerdo con nuestras Políticas de Privacidad y el disclaimer de privacidad de datos.
         </p>
       </div>
     `,
@@ -75,11 +75,11 @@ const sendInfografiaGeneradaEmail = async (to, nombre) => {
     from: FROM_EMAIL,
     to,
     reply_to: 'soporte@elvia.lat',
-    subject: '📊 Has descargado tu Infografía Profesional en ELVIA®',
+    subject: '📊 Has descargado tu Infografía Profesional en ELVIA',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; line-height: 1.6; color: #1e293b;">
         <div style="text-align: center; padding: 32px 0 16px;">
-          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" style="height: 36px; width: auto;" />
+          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style="height: 36px; width: auto;" />
         </div>
         <div style="background: #002650; height: 4px; border-radius: 2px; margin-bottom: 32px;"></div>
 
@@ -111,10 +111,10 @@ const sendInfografiaGeneradaEmail = async (to, nombre) => {
 
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0 16px;" />
         <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0 0 8px;">
-          © ${new Date().getFullYear()} ELVIA® · Plataforma de Outplacement y Empleabilidad
+          © ${new Date().getFullYear()} ELVIA · Plataforma de Outplacement y Empleabilidad
         </p>
         <p style="font-size: 10px; color: #cbd5e1; text-align: center; line-height: 1.4; margin: 0;">
-          Recibes este correo porque estás registrado en la plataforma ELVIA® de optimización y aceleración profesional. Tu privacidad es de máxima importancia para nosotros. Tratamos todos tus datos personales de manera estrictamente confidencial de acuerdo con nuestras Políticas de Privacidad y el disclaimer de privacidad de datos.
+          Recibes este correo porque estás registrado en la plataforma ELVIA de optimización y aceleración profesional. Tu privacidad es de máxima importancia para nosotros. Tratamos todos tus datos personales de manera estrictamente confidencial de acuerdo con nuestras Políticas de Privacidad y el disclaimer de privacidad de datos.
         </p>
       </div>
     `,
@@ -136,11 +136,11 @@ const sendCVOptimizadoCompletadaEmail = async (to, nombre) => {
     from: FROM_EMAIL,
     to,
     reply_to: 'soporte@elvia.lat',
-    subject: '🎉 ¡Felicitaciones! Has desbloqueado todo el poder de ELVIA®',
+    subject: '🎉 ¡Felicitaciones! Has desbloqueado todo el poder de ELVIA',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; line-height: 1.6; color: #1e293b;">
         <div style="text-align: center; padding: 32px 0 16px;">
-          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" style="height: 36px; width: auto;" />
+          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style="height: 36px; width: auto;" />
         </div>
         <div style="background: #002650; height: 4px; border-radius: 2px; margin-bottom: 32px;"></div>
 
@@ -148,7 +148,7 @@ const sendCVOptimizadoCompletadaEmail = async (to, nombre) => {
           ¡Felicidades${nombreSafe ? `, ${nombreSafe}` : ''}! 🎉
         </h2>
         <p style="color: #475569; margin: 0 0 16px; font-size: 15px;">
-          ¡Has confirmado y finalizado la optimización de tu CV Inicial! Con esto, has <strong>desbloqueado el 100% de las funcionalidades avanzadas</strong> de la plataforma ELVIA®.
+          ¡Has confirmado y finalizado la optimización de tu CV Inicial! Con esto, has <strong>desbloqueado el 100% de las funcionalidades avanzadas</strong> de la plataforma ELVIA.
         </p>
         <p style="color: #475569; margin: 0 0 24px; font-size: 15px;">
           Es momento de materializar y poner en acción toda la planeación que estructuraste en tu sección de Autoconocimiento. Tu Centro de Control ya está activo para que simules entrevistas personalizadas con IA, audites tu perfil de LinkedIn y busques vacantes de manera inteligente.
@@ -169,10 +169,10 @@ const sendCVOptimizadoCompletadaEmail = async (to, nombre) => {
 
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0 16px;" />
         <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0 0 8px;">
-          © ${new Date().getFullYear()} ELVIA® · Plataforma de Outplacement y Empleabilidad
+          © ${new Date().getFullYear()} ELVIA · Plataforma de Outplacement y Empleabilidad
         </p>
         <p style="font-size: 10px; color: #cbd5e1; text-align: center; line-height: 1.4; margin: 0;">
-          Recibes este correo porque estás registrado en la plataforma ELVIA® de optimización y aceleración profesional. Tu privacidad es de máxima importancia para nosotros. Tratamos todos tus datos personales de manera estrictamente confidencial de acuerdo con nuestras Políticas de Privacidad y el disclaimer de privacidad de datos.
+          Recibes este correo porque estás registrado en la plataforma ELVIA de optimización y aceleración profesional. Tu privacidad es de máxima importancia para nosotros. Tratamos todos tus datos personales de manera estrictamente confidencial de acuerdo con nuestras Políticas de Privacidad y el disclaimer de privacidad de datos.
         </p>
       </div>
     `,
@@ -203,7 +203,7 @@ const sendOnboarding1Email = async (to, { nombre, companyName, primaryColor, log
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; line-height: 1.6; color: #1e293b;">
 
         <div style="text-align: center; padding: 32px 0 16px;">
-          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" style="height: 36px; width: auto;" />
+          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style="height: 36px; width: auto;" />
         </div>
         <div style="background: ${color}; height: 4px; border-radius: 2px; margin-bottom: 32px;"></div>
 
@@ -211,7 +211,7 @@ const sendOnboarding1Email = async (to, { nombre, companyName, primaryColor, log
           Hola${nombreSafe ? ` ${nombreSafe}` : ''} 👋
         </h2>
         <p style="color: #475569; margin: 0 0 20px; font-size: 15px;">
-          Ayer activaste tu acceso al programa de <strong>${companySafe}</strong> en ELVIA®. ¡Bien hecho!
+          Ayer activaste tu acceso al programa de <strong>${companySafe}</strong> en ELVIA. ¡Bien hecho!
         </p>
 
         <div style="background: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 0 10px 10px 0; padding: 18px 20px; margin: 0 0 28px;">
@@ -246,7 +246,7 @@ const sendOnboarding1Email = async (to, { nombre, companyName, primaryColor, log
 
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0 16px;" />
         <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
-          © ${new Date().getFullYear()} ELVIA® · Plataforma de Outplacement y Empleabilidad<br/>
+          © ${new Date().getFullYear()} ELVIA · Plataforma de Outplacement y Empleabilidad<br/>
           <span style="font-size: 10px; color: #cbd5e1;">
             Recibes este correo por ser participante del programa ${companySafe}.
             Si tienes dudas escríbenos a <a href="mailto:soporte@elvia.lat" style="color: #94a3b8;">soporte@elvia.lat</a>
@@ -282,7 +282,7 @@ const sendOnboarding3Email = async (to, { nombre, companyName, primaryColor, log
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; line-height: 1.6; color: #1e293b;">
 
         <div style="text-align: center; padding: 32px 0 16px;">
-          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" style="height: 36px; width: auto;" />
+          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style="height: 36px; width: auto;" />
         </div>
         <div style="background: ${color}; height: 4px; border-radius: 2px; margin-bottom: 32px;"></div>
 
@@ -325,7 +325,7 @@ const sendOnboarding3Email = async (to, { nombre, companyName, primaryColor, log
 
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0 16px;" />
         <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
-          © ${new Date().getFullYear()} ELVIA® · Plataforma de Outplacement y Empleabilidad<br/>
+          © ${new Date().getFullYear()} ELVIA · Plataforma de Outplacement y Empleabilidad<br/>
           <span style="font-size: 10px; color: #cbd5e1;">
             Recibes este correo por ser participante del programa ${companySafe}.
             <a href="mailto:soporte@elvia.lat" style="color: #94a3b8;">soporte@elvia.lat</a>
@@ -377,12 +377,12 @@ const sendRecap7Email = async (to, { nombre, companyName, primaryColor, loginUrl
     from: FROM_EMAIL,
     to,
     reply_to: 'soporte@elvia.lat',
-    subject: `📊 Llevas 7 días en ELVIA® — esto has logrado`,
+    subject: `📊 Llevas 7 días en ELVIA — esto has logrado`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; line-height: 1.6; color: #1e293b;">
 
         <div style="text-align: center; padding: 32px 0 16px;">
-          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" style="height: 36px; width: auto;" />
+          <img src="https://elvia.lat/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style="height: 36px; width: auto;" />
         </div>
         <div style="background: ${color}; height: 4px; border-radius: 2px; margin-bottom: 32px;"></div>
 
@@ -426,7 +426,7 @@ const sendRecap7Email = async (to, { nombre, companyName, primaryColor, loginUrl
 
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0 16px;" />
         <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">
-          © ${new Date().getFullYear()} ELVIA® · Plataforma de Outplacement y Empleabilidad<br/>
+          © ${new Date().getFullYear()} ELVIA · Plataforma de Outplacement y Empleabilidad<br/>
           <span style="font-size: 10px; color: #cbd5e1;">
             Recibes este correo por ser participante del programa ${companySafe}.
             <a href="mailto:soporte@elvia.lat" style="color: #94a3b8;">soporte@elvia.lat</a>

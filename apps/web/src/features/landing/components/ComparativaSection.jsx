@@ -1,49 +1,81 @@
 // features/landing/components/ComparativaSection.jsx
-// Sección 4: Tabla comparativa ejecutiva Outplacement Tradicional vs. ELVIA.
-import { CheckCircle, MinusCircle } from '@phosphor-icons/react'
+// Comparativa editorial: tarjetas verticales limpias en móvil (< md) y tabla de 3 columnas con hairlines en md+.
+import { CheckCircle, Minus } from '@phosphor-icons/react'
 
-export default function ComparativaSection({ t }) {
+export default function ComparativaSection({ t, edition = 'editorial' }) {
   const c = t.comparativa
+  const isExecutive = edition === 'executive'
+  const sectionBg = isExecutive ? 'bg-white' : 'bg-[#FAF9F6]'
 
   return (
-    <section className="bg-white py-16 sm:py-22">
+    <section className={`${sectionBg} py-14 sm:py-20`}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto text-center mb-10 sm:mb-12">
-          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#0891B2]">
+        <div className="max-w-2xl mx-auto text-center mb-10 sm:mb-12">
+          <p className="text-xs sm:text-[13px] font-semibold text-[#007A7D]">
             {c.eyebrow}
           </p>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0B1F36] tracking-tight mt-2">
+          <h2 className="text-2xl sm:text-4xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-[1.16] mt-2">
             {c.title}
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
+          <p className="text-sm sm:text-base text-[#4A5B6D] mt-3 leading-relaxed">
             {c.subtitle}
           </p>
         </div>
 
-        {/* Tabla limpia responsiva */}
-        <div className="rounded-3xl border border-slate-200 overflow-hidden shadow-sm bg-white">
-          <div className="hidden md:grid md:grid-cols-12 bg-[#0B1F36] text-white text-xs font-bold uppercase tracking-wider">
-            <div className="col-span-3 px-6 py-4">{c.colCriterio}</div>
-            <div className="col-span-4 px-6 py-4 text-slate-300">{c.colTradicional}</div>
-            <div className="col-span-5 px-6 py-4 bg-[#0e2d4d] text-[#5eead4]">{c.colElvia}</div>
+        {/* Móvil (< md): tarjetas apiladas por criterio, cero compresión horizontal */}
+        <div className="grid grid-cols-1 gap-3.5 md:hidden">
+          {c.rows.map((row, idx) => (
+            <div
+              key={idx}
+              className="rounded-2xl bg-white border border-[#0B1F36]/10 p-4 space-y-3"
+            >
+              <p className="text-sm font-semibold text-[#0B1F36] pb-2 border-b border-[#0B1F36]/[0.08]">
+                {row.criterio}
+              </p>
+              <div className="space-y-2.5">
+                <div className="flex items-start gap-2.5 text-xs text-[#64748B]">
+                  <Minus size={14} weight="regular" className="text-[#64748B] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="block text-[11px] font-medium text-[#64748B]">{c.colTradicional}</span>
+                    <span className="leading-relaxed">{row.tradicional}</span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 text-xs text-[#0B1F36] pt-2 border-t border-[#0B1F36]/[0.06]">
+                  <CheckCircle size={16} weight="regular" className="text-[#007A7D] shrink-0 mt-0.5" />
+                  <div>
+                    <span className="block text-[11px] font-semibold text-[#007A7D]">{c.colElvia}</span>
+                    <span className="font-medium leading-relaxed">{row.elvia}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Escritorio (md+): tabla editorial de 3 columnas con bordes hairline */}
+        <div className="hidden md:block rounded-2xl border border-[#0B1F36]/10 overflow-hidden bg-white">
+          <div className="grid grid-cols-12 border-b border-[#0B1F36]/10 bg-[#F4F8FB] text-xs font-semibold text-[#4A5B6D]">
+            <div className="col-span-3 px-6 py-4 text-[#0B1F36]">{c.colCriterio}</div>
+            <div className="col-span-4 px-6 py-4 border-l border-[#0B1F36]/[0.08]">{c.colTradicional}</div>
+            <div className="col-span-5 px-6 py-4 border-l border-[#0B1F36]/[0.08] text-[#007A7D] flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#00B4B8]" aria-hidden="true" />
+              <span>{c.colElvia}</span>
+            </div>
           </div>
 
-          <div className="divide-y divide-slate-200/80">
+          <div className="divide-y divide-[#0B1F36]/[0.08]">
             {c.rows.map((row, idx) => (
-              <div
-                key={idx}
-                className="grid grid-cols-1 md:grid-cols-12 items-start md:items-center text-sm"
-              >
-                <div className="md:col-span-3 px-5 sm:px-6 pt-4 pb-1 md:py-4 font-bold text-[#0B1F36]">
+              <div key={idx} className="grid grid-cols-12 items-center text-sm">
+                <div className="col-span-3 px-6 py-4 font-semibold text-[#0B1F36]">
                   {row.criterio}
                 </div>
-                <div className="md:col-span-4 px-5 sm:px-6 py-1.5 md:py-4 text-slate-500 flex items-start gap-2">
-                  <MinusCircle size={16} className="text-slate-400 shrink-0 mt-0.5" />
-                  <span>{row.tradicional}</span>
+                <div className="col-span-4 px-6 py-4 border-l border-[#0B1F36]/[0.08] text-[#64748B] flex items-start gap-2.5">
+                  <Minus size={15} weight="regular" className="text-[#64748B] shrink-0 mt-1" />
+                  <span className="leading-relaxed">{row.tradicional}</span>
                 </div>
-                <div className="md:col-span-5 px-5 sm:px-6 pt-1.5 pb-4 md:py-4 bg-emerald-50/45 md:bg-teal-50/50 font-semibold text-[#0B1F36] flex items-start gap-2">
-                  <CheckCircle size={17} weight="fill" className="text-[#059669] shrink-0 mt-0.5" />
-                  <span>{row.elvia}</span>
+                <div className="col-span-5 px-6 py-4 border-l border-[#0B1F36]/[0.08] bg-[#FAF9F6]/70 font-medium text-[#0B1F36] flex items-start gap-2.5">
+                  <CheckCircle size={17} weight="regular" className="text-[#007A7D] shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{row.elvia}</span>
                 </div>
               </div>
             ))}
