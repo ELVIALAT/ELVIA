@@ -16,7 +16,10 @@ function sendError(res, err, fallbackMsg) {
 
 async function listCompanies(req, res) {
   try {
-    const companies = await service.listCompanies()
+    const companies = await service.listCompanies({
+      staffRole: req.staffRole,
+      actorId: req.user?.id,
+    })
     res.json({ companies })
   } catch (err) {
     sendError(res, err, 'Error listando empresas')

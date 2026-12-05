@@ -1,8 +1,14 @@
 const base = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
 export const internalRoles = {
-  super_admin: 'Super Admin', support: 'KAM (soporte)', kam: 'KAM', marketing: 'Marketing',
-  billing: 'Facturación', auditor: 'Auditoría',
+  super_admin: 'Super Admin',
+  kam: 'Key Account Manager (KAM)',
+  customer_success: 'Customer Success',
+  support: 'Analista de Soporte',
+  marketing: 'Marketing & Growth',
+  finance: 'Finanzas & RevOps',
+  billing: 'Facturación',
+  auditor: 'Auditoría',
 }
 
 export async function staffRequest(db, path, { method = 'GET', body, signal } = {}) {
@@ -21,7 +27,17 @@ export async function staffRequest(db, path, { method = 'GET', body, signal } = 
 }
 
 export async function ownInternalProfile(db, id) {
-  const { data, error } = await db.from('administrators').select('role,is_active').eq('id', id).maybeSingle()
-  if (error || !data?.is_active || !['super_admin', 'support', 'kam', 'marketing'].includes(data.role)) return null
+  const { data, error } = await db
+    .from('administrators')
+    .select('id,nombre,email,role,is_active')
+    .eq('id', id)
+    .maybeSingle()
+  if (
+    error ||
+    !data?.is_active ||
+    !['super_admin', 'kam', 'customer_success', 'support', 'marketing', 'finance'].includes(data.role)
+  ) {
+    return null
+  }
   return data
 }

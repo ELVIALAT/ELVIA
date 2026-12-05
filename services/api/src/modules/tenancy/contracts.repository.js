@@ -2,9 +2,9 @@ const tenantQuery = require('../../lib/tenantQuery')
 const crypto = require('node:crypto')
 
 const terms = 'seat_count,license_days,activation_calendar_days,timezone'
-const fields = 'company_id,kam_id,' + terms
+const adminContractFields = 'company_id,kam_id,' + terms + ',contract_starts_on,contract_ends_on,bonus_seats'
 const indicators = 'activated,pending,expired,available,reserved,revoked,reassigned'
-const kamRoles = ['kam', 'support', 'super_admin']
+const kamRoles = ['kam', 'customer_success', 'support', 'super_admin']
 
 async function result(query) {
   const { data, error } = await query
@@ -13,11 +13,20 @@ async function result(query) {
 }
 
 function getContract(db, companyId) {
-  return result(tenantQuery(db, companyId)('company_contracts').select(fields).maybeSingle())
+  return result(tenantQuery(db, companyId)('company_contracts').select(adminContractFields).maybeSingle())
 }
 
 function saveContract(db, companyId, input) {
-  return result(tenantQuery(db, companyId).upsert('company_contracts', input, { onConflict: 'company_id' }).select(fields).single())
+  const payload = {
+    kam_id: input.kam_id,
+    seat_count: input.seat_count,
+    license_days: input.license_days,
+    activation_calendar_days: input.activation_calendar_days,
+    timezone: input.timezone,
+    contract_starts_on: input.contract_starts_on || null,
+    contract_ends_on: input.contract_ends_on || null,
+  }
+  return result(tenantQuery(db, companyId).upsert('company_contracts', payload, { onConflict: 'company_id' }).select(adminContractFields).single())
 }
 
 function managers(db) {
@@ -43,7 +52,7 @@ async function portfolio(db) {
   const limit = 500
   for (let offset = 0; ; offset += limit) {
     const page = await result(db.from('company_portfolio')
-      .select('company_id,name,slug,sector,logo_url,plan,is_active,require_mfa,default_locale,allow_user_locale_override,created_at,has_contract,' + terms + ',' + indicators)
+      .select('company_id,name,slug,sector,logo_url,plan,is_active,require_mfa,default_locale,allow_user_locale_override,created_at,has_contract,kam_id,' + terms + ',' + indicators + ',contract_starts_on,contract_ends_on,bonus_seats')
       .order('created_at', { ascending: false }).order('company_id').range(offset, offset + limit - 1))
     accounts.push(...page)
     if (page.length < limit) return accounts

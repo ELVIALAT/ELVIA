@@ -36,8 +36,15 @@ const SLUG_RE = /^[a-z0-9-]{2,60}$/
 
 // ── Listado ──────────────────────────────────────────────────────────────
 
-async function listCompanies() {
-  return repo.listCompanies()
+async function listCompanies({ staffRole, actorId } = {}) {
+  const companies = await repo.listCompanies()
+  if (staffRole === 'kam') {
+    if (!actorId || !repo.listAssignedCompanyIds) return []
+    const assignedIds = await repo.listAssignedCompanyIds(actorId)
+    const allowed = new Set(assignedIds)
+    return (companies || []).filter(c => allowed.has(c.id))
+  }
+  return companies
 }
 
 // ── PATCH company (whitelist + enums + audit) ──────────────────────────────

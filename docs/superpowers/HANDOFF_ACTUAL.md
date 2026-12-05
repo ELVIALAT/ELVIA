@@ -1,7 +1,7 @@
 # ELVIA — Handoff Técnico y Operativo Actualizado
 
 > **Documento vivo para continuidad entre sesiones y PRs.**
-> Última actualización: **2026-12-04** · Commit base en `main`: `adf0abf` (PR #48 fusionado).
+> Última actualización: **2026-12-05** · Commit base en `main`: `adf0abf` (PR #48 fusionado; PR #50 Fase 1 abierto).
 > Tracker histórico de hitos: [`ESTADO_REFACTOR.md`](ESTADO_REFACTOR.md) · IA: [`AI_LAYER_MAPPING.md`](AI_LAYER_MAPPING.md) · Auditoría `service_role`: [`SERVICE_ROLE_AUDIT.md`](SERVICE_ROLE_AUDIT.md).
 
 ---
@@ -16,7 +16,11 @@ La plataforma **ELVIA** opera como monorepo SaaS B2B multi-tenant (`apps/web` + 
    - Gestión de contratos (`company_contracts`), cartera KAM (`/admin/kam`), equipo interno ELVIA (`/api/admin/team`), responsables HR por cliente (`/api/admin/companies/:id/hr-admins`), carga CSV con columna `area` y BOM UTF-8, RPCs `SECURITY DEFINER` para alta/invitación/activación de licencias, separación estricta de login participante vs Portal HR, correos corporativos co-brandeados y panel ejecutivo HR con gráficos interactivos, reporte PDF, encuestas de seguimiento, tickets B2B y asistente ELVIA sin mención a "Super Admin".
 3. **CI/CD y Auditoría Automatizada:**
    - GitHub Actions activo con `CI` (`API — lint & test`, `Web — build`), `Security Audit (report-only)`, `@claude` review bot a demanda (`claude.yml`) y previews de Netlify en cada PR hacia `main`.
-   - Migraciones aplicadas en Supabase Staging hasta `20261204060000_multilanguage_foundation.sql` (confirmado por el usuario el 2026-12-04).
+   - Migraciones aplicadas en Supabase Staging (`ELVIA LAT Ref`, `evkxbvrbncbtpyvirzee`) hasta `20261205040000_harden_referrals_unique_rewarded.sql` (**pendiente aplicar `20261205010000`, `20261205020000`, `20261205030000` y `20261205040000` en Producción `ELVIA LAT` al fusionar PRs #50 y #51**).
+4. **Super Admin 2.0 — Fase 1 (Centro de Control Unificado, RBAC 6 Roles, Plataforma/2FA y Audit Log SOC 2):**
+   - Hoja de ruta maestra de 5 fases documentada en [`specs/2026-12-04-superadmin-v2-design.md`](specs/2026-12-04-superadmin-v2-design.md) y Fase 1 ejecutada en [`plans/2026-12-04-superadmin-v2-phase1.md`](plans/2026-12-04-superadmin-v2-phase1.md): sidebar agrupado en 5 dominios (`Franquicias` activa; `Suscripciones` y `Lista de Espera` archivadas en `apps/web/src/legacy-b2c/`), matriz RBAC espejo para `super_admin`, `kam`, `customer_success`, `support`, `marketing` y `finance` (`requireStaffPermission`), asistente propio `"Mi Seguridad (2FA)"`, módulo `Plataforma` (salud real + preparación MFA + `Conocimiento IA`), sub-vista `Cohortes` integrada en `Empresas`, campañas por cliente en `Marketing Hub` (sin Clarity) y tabla `platform_audit_logs` inmutable (`append-only`) con exportación CSV UTF-8 BOM.
+5. **Super Admin 2.0 — Fase 2 (Dashboard Ejecutivo 30d, Empresas 2.0 con Health Score, Constructor CSV de Usuarios y Referidos HR):**
+   - Diseño en [`specs/2026-12-05-superadmin-v2-phase2-design.md`](specs/2026-12-05-superadmin-v2-phase2-design.md) y plan en [`plans/2026-12-05-superadmin-v2-phase2.md`](plans/2026-12-05-superadmin-v2-phase2.md): `OverviewTab` conectado a datos vivos de 30 días (licencias, actividad de CV/LinkedIn® Pro/eventos, SLA soporte, CSAT/recolocación, costo IA para `super_admin`/`finance` y **Alertas de Acción Inmediata**, filtrado por `kam_id` para `kam`); `Empresas 2.0` con vigencia contractual (`contract_starts_on`, `contract_ends_on`), **Health Score `0–100`** determinístico (Verde/Ámbar/Rojo) y **Checklist de Onboarding B2B** de 5 hitos; `Usuarios` con filtros multicriterio server-side y constructor CSV UTF-8 BOM anti-fórmulas (`email` restringido a `super_admin`, auditado como `users.exported`); y programa B2B **"HR Champions"** (`company_referrals` + RPC atómica `approve_company_referral` que acredita `+bonus_seats` en `company_contracts`, audita `referral.rewarded` y envía correo bilingüe vía Resend).
 
 ---
 
@@ -92,7 +96,7 @@ Orden implementado en `resolveEffectiveLocale`:
 - **Voz en Simulador (`interview.tts.js` / `useEntrevista.js`):**
   - Google Cloud TTS Chirp 3 HD selecciona `es-US-Chirp3-HD-{Aoede,Leda,Kore}` para `'es'` y `en-US-Chirp3-HD-{Aoede,Leda,Kore}` para `'en'`; STT Web Speech API cambia `recognition.lang` (`es-MX` ↔ `en-US`) y fallback TTS del navegador (`es-*` ↔ `en-*`).
 - **Correos Bilingües (`services/api/src/platform/email/tenancy.js` & `transactional.js`):**
-  - Soportan `locale: 'es' | 'en'` en invitación B2B, bienvenida HR (`buildHrWelcomeEmail`), invitación a colaborador, confirmación post-activación, ticket de soporte B2B (`buildSupportTicketEmail`), recuperación/bienvenida general y equipo interno.
+  - Soportan `locale: 'es' | 'en'` en invitación B2B, bienvenida HR (`buildHrWelcomeEmail`), invitación a colaborador, confirmación post-activación, ticket de soporte B2B (`buildSupportTicketEmail`), recompensa por referido HR (`buildHrReferralRewardEmail`), recuperación/bienvenida general y equipo interno.
   - Validación obligatoria con `escapeHtml`, `safeHttpsUrl` para logos y `HEX_RE` (`/^#[0-9a-fA-F]{6}$/`) para colores del tenant. Header en `#0B1F36` usando `/LOGOS/ELVIA_logo_fondo_transparente.png`.
 
 ---
@@ -115,6 +119,10 @@ Orden implementado en `resolveEffectiveLocale`:
 | `20261204040000_fix_team_and_allowlist_ops.sql` | Corrige trigger `provision_internal_staff()`, añade columna `area` en `company_allowlist` y maneja `added_by`/`revoked_by` para admins sin fila en `profiles`. |
 | `20261204050000_security_definer_license_rpcs.sql` | Convierte `reserve_company_license`, `record_company_invitation_sent` y `activate_company_license` a **`SECURITY DEFINER` + `SET search_path = ''`** con `GRANT EXECUTE` exclusivo a `service_role` (resuelve error `42501 permission denied for table users` al consultar `auth.users`). |
 | `20261204060000_multilanguage_foundation.sql` | `default_locale`, `allow_user_locale_override`, `preferred_locale` y actualización de `company_portfolio`. |
+| `20261205010000_superadmin_v2_phase1_rbac_and_audit.sql` | Amplía `administrators_role_check`, `provision_internal_staff` y `validate_company_contract` a los 6 roles internos; crea `public.platform_audit_logs` (`append-only` vía trigger `trg_platform_audit_logs_immutable`) con backfill desde `tenant_audit_log`. *(Nota: `admin_audit_log` y `tenant_audit_log` quedan como tablas históricas congeladas de solo lectura).* |
+| `20261205020000_harden_platform_audit_no_truncate.sql` | Revoca `UPDATE`, `DELETE` y `TRUNCATE` sobre `public.platform_audit_logs` incluso para `service_role` y añade trigger `BEFORE TRUNCATE FOR EACH STATEMENT` (`trg_platform_audit_logs_no_truncate`). |
+| `20261205030000_superadmin_v2_phase2_contracts_and_referrals.sql` | Añade `contract_starts_on` y `contract_ends_on` a `company_contracts` (con check `>=`), crea `public.company_referrals` con RLS y `bonus_seats` (default `5`), amplía al final `public.company_portfolio` (`contract_starts_on`, `contract_ends_on`, `bonus_seats`) e incorpora la RPC atómica `approve_company_referral(uuid, uuid)` (`SECURITY DEFINER`, `SET search_path = ''`, solo `service_role`). |
+| `20261205040000_harden_referrals_unique_rewarded.sql` | Añade `CHECK (seat_count >= bonus_seats)` en `company_contracts`, índice único parcial sobre `company_referrals(referred_company_id) WHERE status = 'rewarded'` y validación en `approve_company_referral` para impedir premiar múltiples veces la misma empresa referida. |
 
 ### 5.2 Reglas Operativas B2B Clave
 - **Separación de Accesos:**
@@ -132,17 +140,17 @@ Orden implementado en `resolveEffectiveLocale`:
 ### 6.1 Frontend (`apps/web/src/routes/registry.jsx`)
 - Públicas y Acceso: `/`, `/auth`, `/acceso-empresas`, `/privacidad`, `/cookies`, `/muy-pronto`, `/reset-password`.
 - Tenants B2B y Universidades: `/empresas/:slug` (+ `/registro`, `/hr`, `/login`, `/activar`) y equivalentes `/universidades/:slug*`.
-- Administración y Portal Cliente: `/admin`, `/admin/kam`, `/empresa-admin`.
+- Administración y Portal Cliente: `/admin` (Centro de Control unificado de 6 roles internos; `/admin/kam` redirige a `/admin`), `/empresa-admin`.
 - Plataforma Participante (`layout: 'app'`): `/bienvenida`, `/dashboard`, `/proyecto-laboral`, `/perfil`, `/cv-optimizer`, `/cv-desde-cero`, `/cv-vs-job`, `/mis-cvs`, `/jobs`, `/mis-vacantes`, `/pipeline`, `/mis-metricas`, `/entrevista`, `/linkedin-pro`, `/infografias`, `/expertos`, `/bienestar`, `/finanzas`, `/emprendimiento`, `/biblioteca`, `/ayuda`.
 
 ### 6.2 Backend (`services/api/src/app.js`)
 - IA y Empleabilidad: `/api/cv`, `/api/jobs`, `/api/linkedin`, `/api/interview` (con límite de payload `250kb` específico en `/api/interview/analizar-entorno` y `50kb` global), `/api/chat`, `/api/chat/manual`, `/api/entrepreneurship`.
 - Tenancy, Contratos y B2B: `/api/company`, `/api/contracts` (`contracts.routes.js`, `managedLicenses.routes.js`), `/api/program` (`followup.routes.js`).
-- Administración, Identidad y Públicos: `/api/admin` (`admin.routes.js`: cron antes de `auth`, luego `auth + requireSuperAdminMFA + auditAdmin`), `/api/mfa`, `/api/notifications`, `/api/email`, `/api/codes`, `/api/waitlist`, `/api/events`, `/api/public` (`/locale`).
+- Administración, Identidad y Públicos: `/api/admin` (`admin.routes.js`: cron antes de `auth`, luego `auth + requireSuperAdminMFA + auditAdmin` + permisos finos `requireStaffPermission`, incluyendo `/audit-log/export`, `/mfa-readiness`, `/overview-summary` enriquecido 30d + alertas, `/marketing/campaigns-summary`, `/users` multicriterio + `/users/export` CSV BOM, `/cohorts`, `/codes` y `/referrals` + `/referrals/:id/approve`), `/api/mfa`, `/api/notifications`, `/api/email`, `/api/codes`, `/api/waitlist`, `/api/events`, `/api/public` (`/locale`).
 
 ---
 
-## 7. Comandos de Verificación y Estado de Pruebas (Verificado 2026-12-04)
+## 7. Comandos de Verificación y Estado de Pruebas (Verificado 2026-12-05)
 
 > **Windows PowerShell 5.1:** usar `;` para encadenar comandos (nunca `&&`).
 
@@ -150,12 +158,12 @@ Orden implementado en `resolveEffectiveLocale`:
   ```powershell
   cd services/api ; npm run check ; npm test
   ```
-  - Resultado verificado sobre `main` (`adf0abf` / `c2333cf`): **`node --check` verde · 38/38 suites, 298/298 tests pasando** (`tests/isolation` excluido en `npm test` estándar).
+  - Resultado verificado: **`node --check` verde · 42/42 suites, 350/350 tests pasando** (`tests/isolation` excluido en `npm test` estándar).
 - **Frontend (`apps/web`, Node 24 en CI):**
   ```powershell
   cd apps/web ; $env:VITE_SUPABASE_URL=''; $env:VITE_SUPABASE_ANON_KEY=''; npx vitest run ; npm run build
   ```
-  - Resultado verificado sobre `main`: **31/31 archivos de test, 165/165 tests pasando · `vite build` verde (15.80 s)**.
+  - Resultado verificado: **34/34 archivos de test, 187/187 tests pasando · `vite build` verde**.
 - **Aislamiento multi-tenant y E2E (manual contra Staging, requieren `.env.staging` / `e2e/.env`):**
   ```powershell
   cd services/api ; npm run test:isolation
@@ -166,7 +174,8 @@ Orden implementado en `resolveEffectiveLocale`:
 
 ## 8. Pendientes Abiertos (Priorizados)
 
-1. **QA Manual End-to-End en Staging tras Fases 1–3 (`es` y `en`):**
+1. **Aplicar migraciones `20261205010000`, `20261205020000`, `20261205030000` y `20261205040000` en Producción (`ELVIA LAT`, `rmzcjvahdriunedyylbe`)** y definir obligatoriamente `AUDIT_HASH_PEPPER` (secreto aleatorio independiente de `CRON_SECRET`) en Railway antes/al fusionar los PRs `#50` y `#51`.
+2. **QA Manual End-to-End en Staging tras Fases 1–3 (`es` y `en`) y Super Admin 2.0 Fase 1:**
    - Validar visualmente en navegador: cambio de idioma en Super Admin (`B2BTab`), activación de participante en español e inglés (`ManagedActivation`), Login HR (`/empresas/:slug/hr`) vs Login Participante (`/empresas/:slug/login`), recepción real de correos Resend en `es`/`en` (incluyendo contraste del logo en Gmail/Outlook), Simulador de Entrevistas con Google Chirp 3 HD (`en-US` y `es-US`) y asistente HR (`/hr/assistant`).
 2. **Habilitar `REQUIRE_SUPER_ADMIN_MFA=true` en Producción/Staging** una vez verificados todos los TOTP de cuentas `super_admin`.
 3. **Remediación de vulnerabilidades `npm audit`** (actualmente `security-audit.yml` corre en modo `report-only`).
@@ -185,6 +194,8 @@ Orden implementado en `resolveEffectiveLocale`:
 
 | Fecha | PR | Resumen técnico | Migraciones / Env vars | Verificación |
 |---|---|---|---|---|
+| 2026-12-05 | `#51` (`superadmin-v2-phase2`) | **Super Admin 2.0 — Fase 2 + remediación auditoría `@claude`:** Dashboard Ejecutivo global de 30d con alertas accionables y alcance basado en permisos (`companies:view_all` / `companies:view_assigned`, solo agregados sin nombres para `marketing`, SLA acotado a 30d), Empresas 2.0 con vigencia contractual, **Health Score `0–100`** determinístico (`healthScore.js`), preservación de `bonus_seats` en `ContractEditor.jsx` y Checklist Onboarding B2B de 5 hitos, Usuarios con enmascarado de `email_principal` (`c***@dominio`) fuera de `super_admin` + Constructor CSV UTF-8 BOM anti-fórmulas (`=`, `+`, `-`, `@`, `\t`, `\r`, `X-Export-Truncated`, columna `email` filtrada salvo `super_admin`, auditado `users.exported` con filtros), y Referidos B2B **"HR Champions"** (`company_referrals` con unicidad por empresa referida premiada, RPC `approve_company_referral`, diálogo de confirmación de destinatario en `CodesTab.jsx` y correo bilingüe `buildHrReferralRewardEmail`). | `20261205030000` + `20261205040000` (aplicadas y verificadas en `ELVIA LAT Ref`; pendientes en Prod) · sin env vars nuevas | API 42/42 (350), Web 34/34 (187), Vite build & CI verde |
+| 2026-12-04 | `#50` (`superadmin-v2-phase1`) | **Super Admin 2.0 — Fase 1 + remediación auditoría `@claude`:** spec maestro de 5 fases + plan ejecutable, navegación en 5 bloques (`Franquicias` visible, archivo B2C en `legacy-b2c/`), RBAC compartido 1:1 de 6 roles (`super_admin`, `kam`, `customer_success`, `support`, `marketing`, `finance`) con separación lectura/escritura por cartera KAM, separación `platform:knowledge_view` vs `platform:knowledge_manage`, consolidación agregada global para `marketing` en `/campaigns-summary`, minimización PII en `/cohorts`, `/api/admin/codes` server-side, `Plataforma` + `2FA TOTP`, `platform_audit_logs` inmutable SOC 2 (`UPDATE`/`DELETE`/`TRUNCATE` bloqueados + HMAC-SHA256 sin clave pública de reserva) y protocolo seguro de Supabase MCP (`CLAUDE.md` versionado en repo; `AGENTS.md` espejo local en `.gitignore`). | `20261205010000` + `20261205020000` (aplicadas y verificadas en `ELVIA LAT Ref`; pendientes en Prod) · `AUDIT_HASH_PEPPER` **obligatoria en Producción/Railway** | API 40/40 (332), Web 33/33 (180), Vite build & CI verde |
 | 2026-12-04 | `docs` (`handoff-actual-y-regla-pr`) | Crea `HANDOFF_ACTUAL.md`, actualiza `ESTADO_REFACTOR.md`, sincroniza `AGENTS.md`/`CLAUDE.md` con regla de documentación obligatoria por PR y añade `.github/pull_request_template.md` + punto 5 en `claude.yml`. | Sin migraciones · sin env vars nuevas | `git diff --check` + `CI` verde |
 | 2026-12-04 | `#48` | Fase 3 i18n (`es`/`en`), 14 namespaces con paridad/neutralidad, propagación `X-ELVIA-Locale` → IA/TTS Chirp 3 HD `en-US`, override explícito en `cv.js`, normalización enums entorno y `/hr/assistant` bilingüe. | Sin migraciones nuevas · sin env vars nuevas | API 38/38 (298), Web 31/31 (165), Vite build & CI verde |
 | 2026-12-04 | `#47` | Fase 2 i18n (Sidebar, Dashboard, Proyecto Laboral, Perfil, Portal HR, LandingEmpresa) y plantillas de email bilingües `es`/`en`. | Sin migraciones nuevas | CI verde + auditoría Claude |
