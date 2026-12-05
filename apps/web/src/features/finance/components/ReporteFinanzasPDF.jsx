@@ -2,6 +2,8 @@
 // Reporte ejecutivo de Finanzas Personales en formato oficial ELVIA (794px, A4-friendly).
 // Se renderiza tanto en vista previa modal (Mis Documentos) como offscreen para html2pdf.js.
 import { createRoot } from 'react-dom/client'
+import { Trans, useTranslation } from 'react-i18next'
+import i18n from '../../../i18n'
 import { generarPdf } from '../../../utils/pdf'
 import { financeApi } from '../api'
 import {
@@ -13,29 +15,45 @@ import {
 } from '../calculos'
 
 const SEMAFORO_BADGE = {
-  positivo:  { label: 'Flujo Positivo',   bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' },
-  solido:    { label: 'Posición Sólida',  bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' },
-  atencion:  { label: 'Zona de Enfoque',  bg: '#fffbeb', color: '#b45309', border: '#fde68a' },
-  alerta:    { label: 'Alerta Temprana',  bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
-  sin_datos: { label: 'En preparación',   bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' },
+  positivo:  { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' },
+  solido:    { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' },
+  atencion:  { bg: '#fffbeb', color: '#b45309', border: '#fde68a' },
+  alerta:    { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' },
+  sin_datos: { bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' },
 }
 
-export default function ReporteFinanzasPDF({ data, nombre = 'Participante', titulo = 'Reporte de Finanzas Personales' }) {
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function fmtYmLocale(ym, lang) {
+  if (lang === 'en' && /^\d{4}-\d{2}$/.test(ym || '')) {
+    const [y, m] = ym.split('-').map(Number)
+    return `${EN_MONTHS[(m - 1) % 12]} ${y}`
+  }
+  return formatYearMonth(ym)
+}
+
+export default function ReporteFinanzasPDF({ data, nombre, titulo }) {
+  const { t, i18n: i18nInst } = useTranslation('modules')
+  const lang = i18nInst.language === 'en' ? 'en' : 'es'
+  const displayName = nombre || t('finance.defaultParticipant')
+  const displayTitle = titulo || t('finance.pdf.defaultTitle')
   const fin = normalizeFinanzas(data)
   const r = calcularResumenFinanciero(fin)
   const ev = calcularEvolucionMensual(fin)
-  const badge = SEMAFORO_BADGE[r.semaforo] || SEMAFORO_BADGE.sin_datos
-  const fechaStr = new Date(fin.updatedAt || Date.now()).toLocaleDateString('es-MX', {
+  const semKey = SEMAFORO_BADGE[r.semaforo] ? r.semaforo : 'sin_datos'
+  const badge = SEMAFORO_BADGE[semKey]
+  const badgeLabel = t(`finance.pdf.semaforo.${semKey}`)
+  const fechaStr = new Date(fin.updatedAt || Date.now()).toLocaleDateString(lang === 'en' ? 'en-US' : 'es-MX', {
     day: '2-digit', month: 'long', year: 'numeric',
   })
 
   const runwayLabel = r.flujoPositivoNormal
-    ? 'Flujo positivo'
-    : (r.runwayNormalMeses !== null ? `${r.runwayNormalMeses} meses` : '—')
+    ? t('finance.pdf.positiveFlow')
+    : (r.runwayNormalMeses !== null ? t('finance.pdf.monthsValue', { count: r.runwayNormalMeses }) : '—')
 
   const runwayAustLabel = r.flujoPositivoAusteridad
-    ? 'Flujo positivo'
-    : (r.runwayAusteridadMeses !== null ? `${r.runwayAusteridadMeses} meses` : '—')
+    ? t('finance.pdf.positiveFlow')
+    : (r.runwayAusteridadMeses !== null ? t('finance.pdf.monthsValue', { count: r.runwayAusteridadMeses }) : '—')
 
   const pct = (n) => (r.totalEgresosNormal > 0 ? `${Math.round((n / r.totalEgresosNormal) * 100)}%` : '0%')
 
@@ -63,16 +81,16 @@ export default function ReporteFinanzasPDF({ data, nombre = 'Participante', titu
             style={{ height: 28, width: 'auto', marginBottom: 10, display: 'block' }}
           />
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#5eead4' }}>
-            Planificación Financiera en Transición
+            {t('finance.pdf.headerEyebrow')}
           </div>
           <h1 style={{ margin: '4px 0 0', fontSize: 22, fontWeight: 800, color: '#ffffff' }}>
-            {titulo}
+            {displayTitle}
           </h1>
         </div>
         <div style={{ textAlign: 'right', fontSize: 12, color: '#cbd5e1', lineHeight: 1.5 }}>
-          <div style={{ fontWeight: 700, color: '#ffffff', fontSize: 14 }}>{nombre}</div>
-          <div>Corte: {fechaStr}</div>
-          <div>Moneda: <strong style={{ color: '#5eead4' }}>{r.moneda}</strong></div>
+          <div style={{ fontWeight: 700, color: '#ffffff', fontSize: 14 }}>{displayName}</div>
+          <div>{t('finance.pdf.cutoff', { date: fechaStr })}</div>
+          <div>{t('finance.pdf.currency')} <strong style={{ color: '#5eead4' }}>{r.moneda}</strong></div>
         </div>
       </div>
 
@@ -83,10 +101,10 @@ export default function ReporteFinanzasPDF({ data, nombre = 'Participante', titu
         {/* KPIs principales */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
           {[
-            { label: 'Colchón Disponible', val: formatMoney(r.colchonTotal, r.moneda), sub: `Liquidación: ${formatMoney(fin.liquidacionNeta, r.moneda)}`, accent: '#0B1F36' },
-            { label: 'Egreso Mensual Total', val: formatMoney(r.totalEgresosNormal, r.moneda), sub: `Búsqueda: ${formatMoney(r.totalBusqueda, r.moneda)}`, accent: '#0f172a' },
-            { label: 'Runway (Normal)', val: runwayLabel, sub: badge.label, accent: badge.color },
-            { label: 'Runway (Austeridad)', val: runwayAustLabel, sub: r.mesesExtraAusteridad > 0 ? `+${r.mesesExtraAusteridad} meses extra` : 'Solo esenciales + búsqueda', accent: '#059669' },
+            { label: t('finance.pdf.kpis.cushion'), val: formatMoney(r.colchonTotal, r.moneda), sub: t('finance.pdf.kpis.cushionSub', { amount: formatMoney(fin.liquidacionNeta, r.moneda) }), accent: '#0B1F36' },
+            { label: t('finance.pdf.kpis.outflow'), val: formatMoney(r.totalEgresosNormal, r.moneda), sub: t('finance.pdf.kpis.outflowSub', { amount: formatMoney(r.totalBusqueda, r.moneda) }), accent: '#0f172a' },
+            { label: t('finance.pdf.kpis.runwayNormal'), val: runwayLabel, sub: badgeLabel, accent: badge.color },
+            { label: t('finance.pdf.kpis.runwayAusterity'), val: runwayAustLabel, sub: r.mesesExtraAusteridad > 0 ? t('finance.pdf.kpis.extraMonths', { count: r.mesesExtraAusteridad }) : t('finance.pdf.kpis.onlyEssentialSearch'), accent: '#059669' },
           ].map((k, i) => (
             <div key={i} style={{
               background: '#F5F8FC',
@@ -116,44 +134,44 @@ export default function ReporteFinanzasPDF({ data, nombre = 'Participante', titu
             alignItems: 'center',
           }}>
             <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em' }}>
-              Estado de Resultados Personal Mensual (P&amp;L Base)
+              {t('finance.pdf.plTitle')}
             </span>
             <span style={{
               fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 999,
               background: badge.bg, color: badge.color, border: `1px solid ${badge.border}`,
             }}>
-              {badge.label}
+              {badgeLabel}
             </span>
           </div>
 
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
             <tbody>
               <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                <td style={{ padding: '9px 16px', fontWeight: 700, color: '#047857' }}>Ingresos Mensuales Actuales</td>
+                <td style={{ padding: '9px 16px', fontWeight: 700, color: '#047857' }}>{t('finance.pdf.plRows.income')}</td>
                 <td style={{ padding: '9px 16px', textAlign: 'right', color: '#64748b' }}>—</td>
                 <td style={{ padding: '9px 16px', textAlign: 'right', fontWeight: 800, color: '#047857' }}>
                   +{formatMoney(r.totalIngresos, r.moneda)}
                 </td>
               </tr>
               <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <td style={{ padding: '9px 16px', fontWeight: 600 }}>Gastos Fijos Esenciales</td>
+                <td style={{ padding: '9px 16px', fontWeight: 600 }}>{t('finance.pdf.plRows.fixed')}</td>
                 <td style={{ padding: '9px 16px', textAlign: 'right', color: '#64748b' }}>{pct(r.totalFijos)}</td>
                 <td style={{ padding: '9px 16px', textAlign: 'right', fontWeight: 700 }}>-{formatMoney(r.totalFijos, r.moneda)}</td>
               </tr>
               <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <td style={{ padding: '9px 16px', fontWeight: 600 }}>Gastos Variables / Discrecionales</td>
+                <td style={{ padding: '9px 16px', fontWeight: 600 }}>{t('finance.pdf.plRows.variable')}</td>
                 <td style={{ padding: '9px 16px', textAlign: 'right', color: '#64748b' }}>{pct(r.totalVariables)}</td>
                 <td style={{ padding: '9px 16px', textAlign: 'right', fontWeight: 700 }}>-{formatMoney(r.totalVariables, r.moneda)}</td>
               </tr>
               <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
-                <td style={{ padding: '9px 16px', fontWeight: 600 }}>Gastos de Búsqueda Laboral</td>
+                <td style={{ padding: '9px 16px', fontWeight: 600 }}>{t('finance.pdf.plRows.search')}</td>
                 <td style={{ padding: '9px 16px', textAlign: 'right', color: '#64748b' }}>{pct(r.totalBusqueda)}</td>
                 <td style={{ padding: '9px 16px', textAlign: 'right', fontWeight: 700 }}>-{formatMoney(r.totalBusqueda, r.moneda)}</td>
               </tr>
               <tr style={{ background: '#F5F8FC' }}>
-                <td style={{ padding: '10px 16px', fontWeight: 800, color: '#0B1F36' }}>Balance Mensual Neto</td>
+                <td style={{ padding: '10px 16px', fontWeight: 800, color: '#0B1F36' }}>{t('finance.pdf.plRows.netBalance')}</td>
                 <td style={{ padding: '10px 16px', textAlign: 'right', fontSize: 11, color: '#64748b' }}>
-                  {r.balanceMensual >= 0 ? 'Superávit' : 'Consumo de colchón'}
+                  {r.balanceMensual >= 0 ? t('finance.pdf.plRows.surplus') : t('finance.pdf.plRows.deficit')}
                 </td>
                 <td style={{
                   padding: '10px 16px', textAlign: 'right', fontWeight: 800, fontSize: 13,
@@ -180,15 +198,19 @@ export default function ReporteFinanzasPDF({ data, nombre = 'Participante', titu
         }}>
           <div>
             <div style={{ fontSize: 10, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#0f766e' }}>
-              Proyección para Emprendimiento / Autonomía
+              {t('finance.pdf.entrepreneurship.eyebrow')}
             </div>
             <div style={{ fontSize: 12, color: '#334155', marginTop: 4, lineHeight: 1.45 }}>
-              Protegiendo una reserva intocable de <strong>{r.mesesReservaEmprendimiento} meses</strong> de gastos esenciales
-              ({formatMoney(r.reservaSeguridad, r.moneda)}), este es el capital máximo que podrías evaluar invertir sin comprometer tu estabilidad familiar:
+              <Trans
+                i18nKey="finance.pdf.entrepreneurship.body"
+                ns="modules"
+                values={{ months: r.mesesReservaEmprendimiento, amount: formatMoney(r.reservaSeguridad, r.moneda) }}
+                components={{ b: <strong /> }}
+              />
             </div>
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: '#0f766e', textTransform: 'uppercase' }}>Capital Invertible Seguro</div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: '#0f766e', textTransform: 'uppercase' }}>{t('finance.pdf.entrepreneurship.label')}</div>
             <div style={{ fontSize: 22, fontWeight: 900, color: '#0B1F36' }}>
               {formatMoney(r.capitalInvertibleSeguro, r.moneda)}
             </div>
@@ -199,22 +221,24 @@ export default function ReporteFinanzasPDF({ data, nombre = 'Participante', titu
         {ev.historial.length > 0 && (
           <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden', marginBottom: 18 }}>
             <div style={{ background: '#f8fafc', padding: '8px 16px', borderBottom: '1px solid #e2e8f0', fontSize: 12, fontWeight: 700, color: '#0B1F36' }}>
-              Seguimiento Mensual Real ({ev.historial.length} {ev.historial.length === 1 ? 'mes' : 'meses'})
+              {ev.historial.length === 1
+                ? t('finance.pdf.history.titleOne')
+                : t('finance.pdf.history.titleMany', { count: ev.historial.length })}
             </div>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
               <thead>
                 <tr style={{ background: '#F5F8FC', color: '#64748b', textAlign: 'left' }}>
-                  <th style={{ padding: '7px 14px' }}>Mes</th>
-                  <th style={{ padding: '7px 14px', textAlign: 'right' }}>Ingresos</th>
-                  <th style={{ padding: '7px 14px', textAlign: 'right' }}>Egresos</th>
-                  <th style={{ padding: '7px 14px', textAlign: 'right' }}>Balance</th>
-                  <th style={{ padding: '7px 14px', textAlign: 'right' }}>Saldo Restante</th>
+                  <th style={{ padding: '7px 14px' }}>{t('finance.pdf.history.columns.month')}</th>
+                  <th style={{ padding: '7px 14px', textAlign: 'right' }}>{t('finance.pdf.history.columns.income')}</th>
+                  <th style={{ padding: '7px 14px', textAlign: 'right' }}>{t('finance.pdf.history.columns.outflows')}</th>
+                  <th style={{ padding: '7px 14px', textAlign: 'right' }}>{t('finance.pdf.history.columns.balance')}</th>
+                  <th style={{ padding: '7px 14px', textAlign: 'right' }}>{t('finance.pdf.history.columns.remaining')}</th>
                 </tr>
               </thead>
               <tbody>
                 {ev.historial.slice(-6).map((h) => (
                   <tr key={h.ym} style={{ borderTop: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '7px 14px', fontWeight: 700 }}>{formatYearMonth(h.ym)}</td>
+                    <td style={{ padding: '7px 14px', fontWeight: 700 }}>{fmtYmLocale(h.ym, lang)}</td>
                     <td style={{ padding: '7px 14px', textAlign: 'right', color: '#047857' }}>{formatMoney(h.ingresos, r.moneda)}</td>
                     <td style={{ padding: '7px 14px', textAlign: 'right' }}>{formatMoney(h.egresos, r.moneda)}</td>
                     <td style={{ padding: '7px 14px', textAlign: 'right', fontWeight: 700, color: h.balance >= 0 ? '#047857' : '#b91c1c' }}>
@@ -240,8 +264,8 @@ export default function ReporteFinanzasPDF({ data, nombre = 'Participante', titu
           fontSize: 10,
           color: '#64748b',
         }}>
-          <span>Documento estrictamente confidencial · Uso personal exclusivo del participante</span>
-          <span>ELVIA · Planificación de Transición Laboral</span>
+          <span>{t('finance.pdf.footerLeft')}</span>
+          <span>{t('finance.pdf.footerRight')}</span>
         </div>
       </div>
     </div>
@@ -254,7 +278,9 @@ export default function ReporteFinanzasPDF({ data, nombre = 'Participante', titu
  */
 export async function renderizarYGuardarReporteFinanzasPDF({ userId, nombre, finanzas }) {
   if (!userId || !finanzas || finanzas.optOut) return
-  const filename = 'Reporte Finanzas Personales ELVIA.pdf'
+  const filename = i18n.t('modules:finance.pdf.filename')
+  const defaultName = i18n.t('modules:finance.defaultParticipant')
+  const defaultTitle = i18n.t('modules:finance.pdf.defaultTitle')
   const contenedor = document.createElement('div')
   contenedor.style.position = 'fixed'
   contenedor.style.left = '-9999px'
@@ -269,8 +295,8 @@ export async function renderizarYGuardarReporteFinanzasPDF({ userId, nombre, fin
       root.render(
         <ReporteFinanzasPDF
           data={finanzas}
-          nombre={nombre || 'Participante'}
-          titulo="Reporte de Finanzas Personales"
+          nombre={nombre || defaultName}
+          titulo={defaultTitle}
         />
       )
       setTimeout(resolve, 350)
@@ -292,7 +318,7 @@ export async function renderizarYGuardarReporteFinanzasPDF({ userId, nombre, fin
         frontend_pdf: true,
         subtipo: 'reporte_finanzas',
         pdf_base64: pdfBase64,
-        nombre: nombre || 'Participante',
+        nombre: nombre || defaultName,
         moneda: finanzas.moneda || 'MXN',
       },
     })

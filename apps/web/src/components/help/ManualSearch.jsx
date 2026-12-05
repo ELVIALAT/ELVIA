@@ -1,9 +1,11 @@
 // frontend/src/components/help/ManualSearch.jsx
 import { useMemo, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import Fuse from 'fuse.js';
 import { MagnifyingGlass } from '@phosphor-icons/react';
 
 export default function ManualSearch({ sections, onJump }) {
+  const { t } = useTranslation('modules');
   const [q, setQ] = useState('');
   const fuse = useMemo(() => new Fuse(sections, {
     keys: ['title', 'body'],
@@ -26,7 +28,7 @@ export default function ManualSearch({ sections, onJump }) {
           type="text"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Busca en el manual (ej. cómo guardar CV)"
+          placeholder={t('help.searchPlaceholder')}
           className="flex-1 bg-transparent text-sm focus:outline-none"
         />
       </div>

@@ -240,7 +240,64 @@ Responde ÚNICAMENTE con este JSON válido (sin texto adicional):
   const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
   const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
   if (!jsonMatch) throw new Error('No se pudo parsear el análisis de entorno');
-  return JSON.parse(jsonMatch[0]);
+  return normalizeEnvironmentAnalysis(JSON.parse(jsonMatch[0]));
+}
+
+const ESTADO_GENERAL_MAP = {
+  excelente: 'excelente',
+  excellent: 'excelente',
+  great: 'excelente',
+  optimal: 'excelente',
+  bueno: 'bueno',
+  good: 'bueno',
+  mejorable: 'mejorable',
+  improvable: 'mejorable',
+  needs_improvement: 'mejorable',
+  'needs improvement': 'mejorable',
+  fair: 'mejorable',
+  poor: 'mejorable',
+};
+
+const ITEM_ESTADO_MAP = {
+  ok: 'ok',
+  good: 'ok',
+  excellent: 'ok',
+  atencion: 'atencion',
+  attention: 'atencion',
+  warning: 'atencion',
+  fair: 'atencion',
+  caution: 'atencion',
+  mejorar: 'mejorar',
+  improve: 'mejorar',
+  fix: 'mejorar',
+  needs_improvement: 'mejorar',
+  'needs improvement': 'mejorar',
+  poor: 'mejorar',
+};
+
+function stripAccentsLower(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function normalizeEnvironmentAnalysis(parsed) {
+  if (!parsed || typeof parsed !== 'object') return parsed;
+  const normalizedGeneral = ESTADO_GENERAL_MAP[stripAccentsLower(parsed.estado_general)];
+  const estado_general = normalizedGeneral || parsed.estado_general || 'bueno';
+  const items = Array.isArray(parsed.items)
+    ? parsed.items.map((item) => {
+        if (!item || typeof item !== 'object') return item;
+        const normalizedItem = ITEM_ESTADO_MAP[stripAccentsLower(item.estado)];
+        return {
+          ...item,
+          estado: normalizedItem || item.estado || 'ok',
+        };
+      })
+    : parsed.items;
+  return { ...parsed, estado_general, items };
 }
 
 module.exports = { generarPreguntasEntrevista, evaluarEntrevista, analizarEntornoEntrevista };

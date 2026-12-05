@@ -19,6 +19,16 @@ import careerEs from './locales/es/career.json'
 import careerEn from './locales/en/career.json'
 import hrPortalEs from './locales/es/hrPortal.json'
 import hrPortalEn from './locales/en/hrPortal.json'
+import cvEs from './locales/es/cv.json'
+import cvEn from './locales/en/cv.json'
+import linkedinEs from './locales/es/linkedin.json'
+import linkedinEn from './locales/en/linkedin.json'
+import interviewEs from './locales/es/interview.json'
+import interviewEn from './locales/en/interview.json'
+import jobsEs from './locales/es/jobs.json'
+import jobsEn from './locales/en/jobs.json'
+import modulesEs from './locales/es/modules.json'
+import modulesEn from './locales/en/modules.json'
 
 export const RESOURCES = {
   es: {
@@ -31,6 +41,11 @@ export const RESOURCES = {
     dashboard: dashboardEs,
     career: careerEs,
     hrPortal: hrPortalEs,
+    cv: cvEs,
+    linkedin: linkedinEs,
+    interview: interviewEs,
+    jobs: jobsEs,
+    modules: modulesEs,
   },
   en: {
     common: commonEn,
@@ -42,8 +57,15 @@ export const RESOURCES = {
     dashboard: dashboardEn,
     career: careerEn,
     hrPortal: hrPortalEn,
+    cv: cvEn,
+    linkedin: linkedinEn,
+    interview: interviewEn,
+    jobs: jobsEn,
+    modules: modulesEn,
   },
 }
+
+export const NAMESPACES = Object.keys(RESOURCES.es)
 
 if (!i18n.isInitialized) {
   i18n
@@ -54,7 +76,7 @@ if (!i18n.isInitialized) {
       fallbackLng: 'es',
       supportedLngs: ['es', 'en'],
       defaultNS: 'common',
-      ns: ['common', 'auth', 'activation', 'admin', 'profile', 'navigation', 'dashboard', 'career', 'hrPortal'],
+      ns: NAMESPACES,
       interpolation: {
         escapeValue: false,
       },

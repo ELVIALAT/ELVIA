@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
+import { useLocale } from '../context/LocaleStore'
 import { cvApi } from '../features/cv/api'
 import { descargarCV } from '../services/cvService'
 import { generarPdf } from '../utils/pdf'
@@ -59,15 +61,15 @@ function HarvardCvPreview({ contenido }) {
   )
 }
 
-const extraerNombre = (contenido) => {
-  if (!contenido) return 'CV sin nombre'
-  return contenido.split('\n').find(l => l.trim().length > 2)?.trim() || 'CV sin nombre'
+const extraerNombre = (contenido, fallback = 'CV sin nombre') => {
+  if (!contenido) return fallback
+  return contenido.split('\n').find(l => l.trim().length > 2)?.trim() || fallback
 }
 
-const formatFecha = (iso) => {
+const formatFecha = (iso, dateLocale = 'es-MX') => {
   if (!iso) return ''
   const d = new Date(iso)
-  return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 const colorScore = (score) => {
@@ -88,6 +90,9 @@ const parsearJobKey = (key = '') => {
 }
 
 export default function MisCVs() {
+  const { t } = useTranslation('cv')
+  const { locale } = useLocale()
+  const dateLocale = locale === 'en' ? 'en-US' : 'es-MX'
   const { user, loading: authLoading } = useAuth()
   const { featuresDesbloqueadas, perfil, jpData } = useProfile()
   const navigate = useNavigate()
@@ -131,8 +136,8 @@ export default function MisCVs() {
   if (!featuresDesbloqueadas) {
     return (
       <FeatureLocked
-        titulo="Mis documentos guardados"
-        descripcion="Administra tus CVs optimizados, reportes ejecutivos e historial de compatibilidad."
+        titulo={t('documents.locked.title', 'Mis documentos guardados')}
+        descripcion={t('documents.locked.description', 'Administra tus CVs optimizados, reportes ejecutivos e historial de compatibilidad.')}
         icono={<FilePdf size={44} weight="light" />}
       />
     )
@@ -203,7 +208,7 @@ export default function MisCVs() {
   const descargarLinkedinPDF = async (item) => {
     try {
       const meta = item.metadata || {}
-      const nombreArchivo = (meta.filename || 'Analisis LinkedIn').replace(/_/g, ' ').replace(/\.pdf$/i, '')
+      const nombreArchivo = (meta.filename || t('documents.reportsTab.linkedinFallback', 'Informe LinkedIn')).replace(/_/g, ' ').replace(/\.pdf$/i, '')
 
       let payload = {}
       try {
@@ -236,7 +241,7 @@ export default function MisCVs() {
       document.body.removeChild(contenedor)
     } catch (err) {
       console.error('[descargarLinkedinPDF]', err)
-      alert('No se pudo generar el PDF. Intenta de nuevo.')
+      alert(t('documents.pdfGenerationError', 'No se pudo generar el PDF. Intenta de nuevo.'))
     }
   }
 
@@ -255,7 +260,7 @@ export default function MisCVs() {
     }
   }
 
-  const nombreUsuarioReporte = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || 'Ejecutivo'
+  const nombreUsuarioReporte = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || t('documents.defaultReportUser', 'Ejecutivo')
 
   const descargarReporteCompPDF = async (item) => {
     try {
@@ -281,7 +286,7 @@ export default function MisCVs() {
         })
 
         await generarPdf(contenedor.firstChild, {
-          filename: meta.filename || 'Reporte de Compensacion.pdf',
+          filename: meta.filename || t('documents.reportsTab.compensationFallback', 'Reporte de Compensacion.pdf'),
           margin: 0, quality: 0.98, format: [794, 1123], unit: 'px',
         })
       } finally {
@@ -290,7 +295,7 @@ export default function MisCVs() {
       }
     } catch (err) {
       console.error('[descargarReporteCompPDF]', err)
-      alert('No se pudo generar el PDF. Intenta de nuevo.')
+      alert(t('documents.pdfGenerationError', 'No se pudo generar el PDF. Intenta de nuevo.'))
     }
   }
 
@@ -321,7 +326,7 @@ export default function MisCVs() {
         })
 
         await generarPdf(contenedor.firstChild, {
-          filename: meta.filename || 'Reporte Finanzas Personales ELVIA.pdf',
+          filename: meta.filename || t('documents.reportsTab.financeFallback', 'Reporte Finanzas Personales ELVIA.pdf'),
           margin: 0, quality: 0.98, format: [794, 1123], unit: 'px',
         })
       } finally {
@@ -330,7 +335,7 @@ export default function MisCVs() {
       }
     } catch (err) {
       console.error('[descargarReporteFinanzasPDF]', err)
-      alert('No se pudo generar el PDF. Intenta de nuevo.')
+      alert(t('documents.pdfGenerationError', 'No se pudo generar el PDF. Intenta de nuevo.'))
     }
   }
 
@@ -341,7 +346,7 @@ export default function MisCVs() {
       try {
         payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {})
       } catch { /* usa vacío */ }
-      const nombreArchivo = (meta.filename || `Entrevista ${meta.cargo || ''}`).replace(/\.pdf$/i, '')
+      const nombreArchivo = (meta.filename || t('documents.reportsTab.interviewTitleFallback', { role: meta.cargo || '', defaultValue: `Entrevista ${meta.cargo || ''}` }).trim()).replace(/\.pdf$/i, '')
 
       const contenedor = document.createElement('div')
       contenedor.style.position = 'fixed'
@@ -372,7 +377,7 @@ export default function MisCVs() {
       }
     } catch (err) {
       console.error('[descargarEntrevistaPDF]', err)
-      alert('No se pudo generar el PDF. Intenta de nuevo.')
+      alert(t('documents.pdfGenerationError', 'No se pudo generar el PDF. Intenta de nuevo.'))
     }
   }
 
@@ -406,7 +411,7 @@ export default function MisCVs() {
       </div>
       <p className="text-base text-gray-500 font-medium">{mensaje}</p>
       <p className="text-xs text-gray-400 mt-1 max-w-xs mx-auto">
-        Construido y optimizado por mentores de carrera expertos y tecnología de última generación.
+        {t('documents.emptyStateNote', 'Construido y optimizado por mentores de carrera expertos y tecnología de última generación.')}
       </p>
       <button onClick={() => navigate(ruta)} 
         className="mt-6 px-6 py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-all shadow-md shadow-primary/20">
@@ -427,35 +432,37 @@ export default function MisCVs() {
 
   const totalReportes = cvsLinkedin.length + cvsEntrevistas.length + cvsReportes.length + cvsReporteComp.length + cvsFinanzas.length
   const tabs = [
-    { key: 'optimizados',      label: `CV Optimizado (${cvsOptimizados.length})` },
+    { key: 'optimizados',      label: t('documents.tabs.optimized', { count: cvsOptimizados.length, defaultValue: `CV Optimizado (${cvsOptimizados.length})` }) },
     // Mostrar tab CV Inicial solo si hay documentos originales guardados
-    ...(cvsOriginal.length > 0 ? [{ key: 'original', label: `CV Inicial (${cvsOriginal.length})` }] : []),
-    { key: 'reportes',         label: `Reportes (${totalReportes})` },
-    { key: 'compatibilidades', label: `Análisis Rápidos (${checks.length})` },
-    { key: 'match',            label: `CV Adaptados (${cvsMatch.length})` },
+    ...(cvsOriginal.length > 0 ? [{ key: 'original', label: t('documents.tabs.original', { count: cvsOriginal.length, defaultValue: `CV Inicial (${cvsOriginal.length})` }) }] : []),
+    { key: 'reportes',         label: t('documents.tabs.reports', { count: totalReportes, defaultValue: `Reportes (${totalReportes})` }) },
+    { key: 'compatibilidades', label: t('documents.tabs.quickChecks', { count: checks.length, defaultValue: `Análisis Rápidos (${checks.length})` }) },
+    { key: 'match',            label: t('documents.tabs.match', { count: cvsMatch.length, defaultValue: `CV Adaptados (${cvsMatch.length})` }) },
   ]
+
+  const unnamedCvLabel = t('documents.unnamedCv', 'CV sin nombre')
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-12 transition-all duration-500">
       <div className="mb-10">
-        <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">Mis Documentos</h1>
+        <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">{t('documents.header.title', 'Mis Documentos')}</h1>
         <p className="mt-3 text-lg text-gray-500 max-w-2xl">
-          Tu ecosistema de carrera centralizado. Optimizado por expertos y tecnología ELVIA®.
+          {t('documents.header.subtitle', 'Tu ecosistema de carrera centralizado. Optimizado por expertos y tecnología ELVIA.')}
         </p>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-1 mb-6 bg-gray-100 rounded-xl p-1 w-fit flex-wrap">
-        {tabs.map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`text-sm font-medium py-2 px-4 rounded-lg transition-colors ${tab === t.key ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
-            {t.label}
+        {tabs.map(tabItem => (
+          <button key={tabItem.key} onClick={() => setTab(tabItem.key)}
+            className={`text-sm font-medium py-2 px-4 rounded-lg transition-colors ${tab === tabItem.key ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
+            {tabItem.label}
           </button>
         ))}
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-gray-400 text-sm">Cargando historial...</div>
+        <div className="text-center py-16 text-gray-400 text-sm">{t('documents.loadingHistory', 'Cargando historial...')}</div>
       ) : (
         <div className="bg-white rounded-2xl border border-gray-200 p-6">
 
@@ -463,11 +470,15 @@ export default function MisCVs() {
           {tab === 'optimizados' && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-2">
-                <h3 className="text-sm font-bold text-gray-800">CVs Optimizados</h3>
+                <h3 className="text-sm font-bold text-gray-800">{t('documents.optimizedTab.heading', 'CVs Optimizados')}</h3>
                 <HelpBadge id="miscvs.optimizados" />
               </div>
               {cvsOptimizados.length === 0
-              ? <EmptyState mensaje="Aún no tienes documentos generados." cta="Crear mi CV ahora" ruta="/cv-desde-cero" />
+              ? <EmptyState
+                  mensaje={t('documents.optimizedTab.emptyMessage', 'Aún no tienes documentos generados.')}
+                  cta={t('documents.optimizedTab.emptyCta', 'Crear mi CV ahora')}
+                  ruta="/cv-desde-cero"
+                />
               : <div className="space-y-4">
                   {cvsOptimizados.map((item, idx) => (
                     <div key={item.id} className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white rounded-2xl hover:shadow-xl transition-all duration-300 ${idx === 0 ? 'border-2 border-primary/30 hover:border-primary/50' : 'border border-gray-100 hover:border-primary/30 hover:shadow-primary/5'}`}>
@@ -478,11 +489,13 @@ export default function MisCVs() {
                               ? 'bg-emerald-50 text-emerald-600 border border-emerald-100'
                               : 'bg-primary/5 text-primary border border-primary/10'
                           }`}>
-                            {item.subtipo === 'desde_cero' ? 'Perfect Resume' : 'IA Optimized'}
+                            {item.subtipo === 'desde_cero'
+                              ? t('documents.optimizedTab.badgeFromScratch', 'Perfect Resume')
+                              : t('documents.optimizedTab.badgeAiOptimized', 'Optimizado con IA')}
                           </span>
                           {idx === 0 && (
                             <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-indigo-600 text-white">
-                              CV Base
+                              {t('documents.optimizedTab.baseCvBadge', 'CV Base')}
                             </span>
                           )}
                           {item.metadata?.language && (
@@ -492,23 +505,31 @@ export default function MisCVs() {
                           )}
                         </div>
                         <p className="text-lg font-bold text-gray-800 truncate group-hover:text-primary transition-colors">
-                          {extraerNombre(item.contenido)}
+                          {extraerNombre(item.contenido, unnamedCvLabel)}
                         </p>
                         <p className="text-sm text-gray-400 mt-1 flex items-center gap-1.5 font-medium">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                           </svg>
-                          {formatFecha(item.created_at)}
+                          {formatFecha(item.created_at, dateLocale)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap shrink-0">
                         <button
                           type="button"
-                          onClick={() => setVistaPrevia({ id: item.id, titulo: extraerNombre(item.contenido), etiqueta: item.subtipo === 'desde_cero' ? 'Perfect Resume' : 'CV Optimizado', fecha: item.created_at, contenido: item.contenido })}
+                          onClick={() => setVistaPrevia({
+                            id: item.id,
+                            titulo: extraerNombre(item.contenido, unnamedCvLabel),
+                            etiqueta: item.subtipo === 'desde_cero'
+                              ? t('documents.optimizedTab.badgeFromScratch', 'Perfect Resume')
+                              : t('documents.optimizedTab.previewLabelOptimized', 'CV Optimizado'),
+                            fecha: item.created_at,
+                            contenido: item.contenido,
+                          })}
                           className="inline-flex items-center gap-1.5 text-xs font-semibold border border-indigo-200 text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100 rounded-lg px-3 py-1.5 transition-colors"
                         >
                           <Eye size={14} weight="bold" />
-                          Vista previa
+                          {t('common.preview', 'Vista previa')}
                         </button>
                         <BotonesDescarga id={item.id} descargando={descargando} onDescargar={handleDescargar} />
                       </div>
@@ -526,11 +547,15 @@ export default function MisCVs() {
               {/* Sección: Entrevistas simuladas */}
               <div className="space-y-4">
                 <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-                  <h3 className="text-sm font-bold text-gray-800">Simulaciones de Entrevista</h3>
-                  <span className="text-[10px] text-gray-400 font-medium">· disponibles 14 días</span>
+                  <h3 className="text-sm font-bold text-gray-800">{t('documents.reportsTab.interviewsHeading', 'Simulaciones de Entrevista')}</h3>
+                  <span className="text-[10px] text-gray-400 font-medium">{t('documents.reportsTab.availableDays', '· disponibles 14 días')}</span>
                 </div>
                 {cvsEntrevistas.length === 0
-                ? <EmptyState mensaje="Aún no tienes reportes de entrevista." cta="Practicar entrevista" ruta="/entrevista" />
+                ? <EmptyState
+                    mensaje={t('documents.reportsTab.interviewsEmpty', 'Aún no tienes reportes de entrevista.')}
+                    cta={t('documents.reportsTab.interviewsEmptyCta', 'Practicar entrevista')}
+                    ruta="/entrevista"
+                  />
                 : <div className="space-y-3">
                     {cvsEntrevistas.map(item => {
                       const meta = item.metadata || {}
@@ -538,12 +563,13 @@ export default function MisCVs() {
                       const scoreColor = score >= 80 ? 'bg-green-50 text-green-700 border-green-200'
                         : score >= 60 ? 'bg-amber-50 text-amber-700 border-amber-200'
                         : 'bg-red-50 text-red-600 border-red-200'
+                      const interviewTitle = meta.filename || t('documents.reportsTab.interviewTitleFallback', { role: meta.cargo || '', defaultValue: `Entrevista ${meta.cargo || ''}` }).trim()
                       return (
                         <div key={item.id} className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 border rounded-2xl transition-all duration-300 ${item.expirado ? 'opacity-50 bg-gray-50 border-gray-200' : 'bg-white border-gray-100 hover:border-primary/30 hover:shadow-lg'}`}>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-2">
                               <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-primary/5 text-primary border border-primary/10">
-                                Entrevista — {meta.entrevistador || 'HR'}
+                                {t('documents.reportsTab.interviewBadge', { interviewer: meta.entrevistador || 'HR', defaultValue: `Entrevista — ${meta.entrevistador || 'HR'}` })}
                               </span>
                               {typeof score === 'number' && (
                                 <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border ${scoreColor}`}>
@@ -551,21 +577,23 @@ export default function MisCVs() {
                                 </span>
                               )}
                               {item.expirado
-                                ? <span className="text-[10px] font-bold text-gray-400 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-full">Expirado</span>
+                                ? <span className="text-[10px] font-bold text-gray-400 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded-full">
+                                    {t('documents.reportsTab.expired', 'Expirado')}
+                                  </span>
                                 : item.diasRestantes !== null && (
                                   <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                                    {item.diasRestantes}d restantes
+                                    {t('documents.reportsTab.daysRemaining', { count: item.diasRestantes, defaultValue: `${item.diasRestantes}d restantes` })}
                                   </span>
                                 )
                               }
                             </div>
-                            <p className="text-base font-bold text-gray-800 truncate">{meta.filename || `Entrevista ${meta.cargo}`}</p>
+                            <p className="text-base font-bold text-gray-800 truncate">{interviewTitle}</p>
                             {meta.resumen && <p className="text-xs text-gray-400 mt-1 line-clamp-2">{meta.resumen}</p>}
                             <p className="text-sm text-gray-400 mt-1.5 flex items-center gap-1.5 font-medium">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                               </svg>
-                              {formatFecha(item.created_at)}
+                              {formatFecha(item.created_at, dateLocale)}
                             </p>
                           </div>
                           {!item.expirado && (
@@ -577,7 +605,7 @@ export default function MisCVs() {
                                   try { payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {}) } catch { /* vacío */ }
                                   setVistaPreviaReporte({
                                     tipo: 'entrevista',
-                                    titulo: meta.filename || `Entrevista ${meta.cargo || ''}`,
+                                    titulo: interviewTitle,
                                     item,
                                     payload,
                                   })
@@ -585,7 +613,7 @@ export default function MisCVs() {
                                 className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 rounded-xl transition-colors"
                               >
                                 <Eye size={15} weight="bold" />
-                                Ver reporte
+                                {t('documents.reportsTab.viewReport', 'Ver reporte')}
                               </button>
                               <button
                                 type="button"
@@ -593,7 +621,7 @@ export default function MisCVs() {
                                 className="px-5 py-2.5 text-xs font-bold text-white bg-primary hover:bg-primary/90 rounded-xl inline-flex items-center justify-center gap-1.5 transition-all shadow-sm"
                               >
                                 <DownloadSimple size={15} weight="bold" />
-                                Descargar PDF
+                                {t('common.downloadPdf', 'Descargar PDF')}
                               </button>
                             </div>
                           )}
@@ -609,7 +637,7 @@ export default function MisCVs() {
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
                     <LinkedinLogo size={16} weight="fill" className="text-[#0077B5]" />
-                    <h3 className="text-sm font-bold text-gray-800">Análisis de LinkedIn®</h3>
+                    <h3 className="text-sm font-bold text-gray-800">{t('documents.reportsTab.linkedinHeading', 'Análisis de LinkedIn®')}</h3>
                   </div>
                   <div className="space-y-4">
                     {cvsLinkedin.map(item => {
@@ -619,23 +647,26 @@ export default function MisCVs() {
                         : puntaje >= 60 ? 'bg-blue-50 text-blue-700 border-blue-200'
                         : puntaje >= 40 ? 'bg-amber-50 text-amber-700 border-amber-200'
                         : 'bg-rose-50 text-rose-700 border-rose-200'
+                      const linkedinTitle = (meta.filename || t('documents.reportsTab.linkedinFallback', 'Informe LinkedIn')).replace(/_/g, ' ').replace(/\.pdf$/i, '')
                       return (
                         <div key={item.id} className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white border border-gray-100 rounded-2xl hover:border-[#0077B5]/40 hover:shadow-xl hover:shadow-blue-50 transition-all duration-300">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-[#0077B5]/5 text-[#0077B5] border border-[#0077B5]/15">Análisis LinkedIn</span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-[#0077B5]/5 text-[#0077B5] border border-[#0077B5]/15">
+                                {t('documents.reportsTab.linkedinBadge', 'Análisis LinkedIn')}
+                              </span>
                               {typeof puntaje === 'number' && (
                                 <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border ${puntajeColor}`}>{puntaje} / 100</span>
                               )}
                             </div>
                             <p className="text-lg font-bold text-gray-800 truncate group-hover:text-[#0077B5] transition-colors">
-                              {(meta.filename || 'Informe LinkedIn').replace(/_/g, ' ').replace(/\.pdf$/i, '')}
+                              {linkedinTitle}
                             </p>
                             <p className="text-sm text-gray-400 mt-1 flex items-center gap-1.5 font-medium">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                               </svg>
-                              {formatFecha(item.created_at)}
+                              {formatFecha(item.created_at, dateLocale)}
                             </p>
                           </div>
                           <div className="flex items-center gap-2 flex-wrap shrink-0">
@@ -646,7 +677,7 @@ export default function MisCVs() {
                                 try { payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {}) } catch { /* vacío */ }
                                 setVistaPreviaReporte({
                                   tipo: 'linkedin',
-                                  titulo: (meta.filename || 'Informe LinkedIn').replace(/_/g, ' ').replace(/\.pdf$/i, ''),
+                                  titulo: linkedinTitle,
                                   item,
                                   payload,
                                 })
@@ -654,11 +685,11 @@ export default function MisCVs() {
                               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#0077B5] bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-xl transition-colors"
                             >
                               <Eye size={15} weight="bold" />
-                              Vista previa
+                              {t('common.preview', 'Vista previa')}
                             </button>
                             <button onClick={() => descargarLinkedinPDF(item)}
                               className="px-6 py-2.5 text-sm font-bold text-white bg-[#0077B5] hover:bg-[#005e8d] rounded-xl flex items-center justify-center min-w-[160px] transition-all shadow-lg shadow-blue-100">
-                              Descargar PDF
+                              {t('common.downloadPdf', 'Descargar PDF')}
                             </button>
                           </div>
                         </div>
@@ -672,7 +703,7 @@ export default function MisCVs() {
               {cvsReportes.length > 0 && (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-                    <h3 className="text-sm font-bold text-gray-800">Infografía de Autoconocimiento</h3>
+                    <h3 className="text-sm font-bold text-gray-800">{t('documents.reportsTab.infographicHeading', 'Infografía de Autoconocimiento')}</h3>
                   </div>
                   <div className="space-y-4">
                     {cvsReportes.map(item => {
@@ -681,20 +712,22 @@ export default function MisCVs() {
                         <div key={item.id} className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white border border-gray-100 rounded-2xl hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">Infografía</span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">
+                                {t('documents.reportsTab.infographicBadge', 'Infografía')}
+                              </span>
                             </div>
-                            <p className="text-base font-bold text-gray-800 truncate">{meta.filename || 'Plan de Carrera Ejecutivo.pdf'}</p>
+                            <p className="text-base font-bold text-gray-800 truncate">{meta.filename || t('documents.reportsTab.infographicFallback', 'Plan de Carrera Ejecutivo.pdf')}</p>
                             <p className="text-sm text-gray-400 mt-1.5 flex items-center gap-1.5 font-medium">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                               </svg>
-                              {formatFecha(item.created_at)}
+                              {formatFecha(item.created_at, dateLocale)}
                             </p>
                           </div>
                           <button onClick={() => navigate(`/reporte-visual/${item.id}`)}
                             className="px-6 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl flex items-center justify-center gap-2 min-w-[160px] transition-all shadow-sm">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                            Ver / Descargar PDF
+                            {t('documents.reportsTab.viewOrDownloadPdf', 'Ver / Descargar PDF')}
                           </button>
                         </div>
                       )
@@ -707,7 +740,7 @@ export default function MisCVs() {
               {cvsFinanzas.length > 0 && (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-                    <h3 className="text-sm font-bold text-gray-800">Reporte de Finanzas Personales</h3>
+                    <h3 className="text-sm font-bold text-gray-800">{t('documents.reportsTab.financeHeading', 'Reporte de Finanzas Personales')}</h3>
                   </div>
                   <div className="space-y-4">
                     {cvsFinanzas.map(item => {
@@ -718,17 +751,19 @@ export default function MisCVs() {
                         <div key={item.id} className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white border border-gray-100 rounded-2xl hover:border-teal-300 hover:shadow-xl hover:shadow-teal-50 transition-all duration-300">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200">Finanzas Personales</span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200">
+                                {t('documents.reportsTab.financeBadge', 'Finanzas Personales')}
+                              </span>
                               {meta.moneda && (
                                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600">{meta.moneda}</span>
                               )}
                             </div>
-                            <p className="text-base font-bold text-gray-800 truncate">{meta.filename || 'Reporte Finanzas Personales ELVIA.pdf'}</p>
+                            <p className="text-base font-bold text-gray-800 truncate">{meta.filename || t('documents.reportsTab.financeFallback', 'Reporte Finanzas Personales ELVIA.pdf')}</p>
                             <p className="text-sm text-gray-400 mt-1.5 flex items-center gap-1.5 font-medium">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                               </svg>
-                              {formatFecha(item.created_at)}
+                              {formatFecha(item.created_at, dateLocale)}
                             </p>
                           </div>
                           <div className="flex items-center gap-2 flex-wrap shrink-0">
@@ -736,19 +771,19 @@ export default function MisCVs() {
                               type="button"
                               onClick={() => setVistaPreviaReporte({
                                 tipo: 'finanzas',
-                                titulo: meta.filename || 'Reporte de Finanzas Personales',
+                                titulo: meta.filename || t('documents.reportsTab.financeModalTitle', 'Reporte de Finanzas Personales'),
                                 item,
                                 payload,
                               })}
                               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-xl transition-colors"
                             >
                               <Eye size={15} weight="bold" />
-                              Vista previa
+                              {t('common.preview', 'Vista previa')}
                             </button>
                             <button onClick={() => descargarReporteFinanzasPDF(item)}
                               className="px-6 py-2.5 text-sm font-bold text-white bg-[#0B1F36] hover:bg-[#133256] rounded-xl flex items-center justify-center gap-2 min-w-[160px] transition-all shadow-sm">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                              Descargar PDF
+                              {t('common.downloadPdf', 'Descargar PDF')}
                             </button>
                           </div>
                         </div>
@@ -762,7 +797,7 @@ export default function MisCVs() {
               {cvsReporteComp.length > 0 && (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-                    <h3 className="text-sm font-bold text-gray-800">Reporte de Compensación</h3>
+                    <h3 className="text-sm font-bold text-gray-800">{t('documents.reportsTab.compensationHeading', 'Reporte de Compensación')}</h3>
                   </div>
                   <div className="space-y-4">
                     {cvsReporteComp.map(item => {
@@ -771,14 +806,16 @@ export default function MisCVs() {
                         <div key={item.id} className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white border border-gray-100 rounded-2xl hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-50 transition-all duration-300">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Compensación</span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                {t('documents.reportsTab.compensationBadge', 'Compensación')}
+                              </span>
                             </div>
-                            <p className="text-base font-bold text-gray-800 truncate">{meta.filename || 'Reporte de Compensacion.pdf'}</p>
+                            <p className="text-base font-bold text-gray-800 truncate">{meta.filename || t('documents.reportsTab.compensationFallback', 'Reporte de Compensacion.pdf')}</p>
                             <p className="text-sm text-gray-400 mt-1.5 flex items-center gap-1.5 font-medium">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                               </svg>
-                              {formatFecha(item.created_at)}
+                              {formatFecha(item.created_at, dateLocale)}
                             </p>
                           </div>
                           <div className="flex items-center gap-2 flex-wrap shrink-0">
@@ -786,19 +823,19 @@ export default function MisCVs() {
                               type="button"
                               onClick={() => setVistaPreviaReporte({
                                 tipo: 'compensacion',
-                                titulo: meta.filename || 'Reporte de Compensación',
+                                titulo: meta.filename || t('documents.reportsTab.compensationModalTitle', 'Reporte de Compensación'),
                                 item,
                                 payload: buildCompensacionPayload(item),
                               })}
                               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-xl transition-colors"
                             >
                               <Eye size={15} weight="bold" />
-                              Vista previa
+                              {t('common.preview', 'Vista previa')}
                             </button>
                             <button onClick={() => descargarReporteCompPDF(item)}
                               className="px-6 py-2.5 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl flex items-center justify-center gap-2 min-w-[160px] transition-all shadow-sm">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                              Descargar PDF
+                              {t('common.downloadPdf', 'Descargar PDF')}
                             </button>
                           </div>
                         </div>
@@ -809,7 +846,11 @@ export default function MisCVs() {
               )}
 
               {totalReportes === 0 && (
-                <EmptyState mensaje="Aún no tienes reportes generados." cta="Ir al simulador de entrevista" ruta="/entrevista" />
+                <EmptyState
+                  mensaje={t('documents.reportsTab.allEmptyMessage', 'Aún no tienes reportes generados.')}
+                  cta={t('documents.reportsTab.allEmptyCta', 'Ir al simulador de entrevista')}
+                  ruta="/entrevista"
+                />
               )}
             </div>
           )}
@@ -818,36 +859,48 @@ export default function MisCVs() {
           {tab === 'original' && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-2">
-                <h3 className="text-sm font-bold text-gray-800">CV Iniciales (Originales)</h3>
+                <h3 className="text-sm font-bold text-gray-800">{t('documents.originalTab.heading', 'CV Iniciales (Originales)')}</h3>
                 <HelpBadge id="miscvs.original" />
               </div>
               {cvsOriginal.length === 0
-              ? <EmptyState mensaje="Aún no has creado tu CV base." cta="Crear mi CV ahora" ruta="/cv-desde-cero" />
+              ? <EmptyState
+                  mensaje={t('documents.originalTab.emptyMessage', 'Aún no has creado tu CV base.')}
+                  cta={t('documents.originalTab.emptyCta', 'Crear mi CV ahora')}
+                  ruta="/cv-desde-cero"
+                />
               : <div className="space-y-4">
                   {cvsOriginal.map(item => (
                     <div key={item.id} className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white border border-gray-100 rounded-2xl hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-50 transition-all duration-300">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100">Documento Inicial</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-100">
+                            {t('documents.originalTab.badge', 'Documento Inicial')}
+                          </span>
                         </div>
                         <p className="text-lg font-bold text-gray-800 truncate group-hover:text-emerald-600 transition-colors">
-                          {item.metadata?.filename || extraerNombre(item.contenido)}
+                          {item.metadata?.filename || extraerNombre(item.contenido, unnamedCvLabel)}
                         </p>
                         <p className="text-sm text-gray-400 mt-1 flex items-center gap-1.5 font-medium">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                           </svg>
-                          {formatFecha(item.created_at)}
+                          {formatFecha(item.created_at, dateLocale)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap shrink-0">
                         <button
                           type="button"
-                          onClick={() => setVistaPrevia({ id: item.id, titulo: item.metadata?.filename || extraerNombre(item.contenido), etiqueta: 'Documento Inicial', fecha: item.created_at, contenido: item.contenido })}
+                          onClick={() => setVistaPrevia({
+                            id: item.id,
+                            titulo: item.metadata?.filename || extraerNombre(item.contenido, unnamedCvLabel),
+                            etiqueta: t('documents.originalTab.badge', 'Documento Inicial'),
+                            fecha: item.created_at,
+                            contenido: item.contenido,
+                          })}
                           className="inline-flex items-center gap-1.5 text-xs font-semibold border border-emerald-200 text-emerald-700 bg-emerald-50/70 hover:bg-emerald-100 rounded-lg px-3 py-1.5 transition-colors"
                         >
                           <Eye size={14} weight="bold" />
-                          Vista previa
+                          {t('common.preview', 'Vista previa')}
                         </button>
                         <BotonesDescarga id={item.id} descargando={descargando} onDescargar={handleDescargar} />
                       </div>
@@ -862,19 +915,23 @@ export default function MisCVs() {
           {tab === 'compatibilidades' && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-2">
-                <h3 className="text-sm font-bold text-gray-800">Compatibilidad con Ofertas</h3>
+                <h3 className="text-sm font-bold text-gray-800">{t('documents.checksTab.heading', 'Compatibilidad con Ofertas')}</h3>
                 <HelpBadge id="miscvs.compatibilidades" />
               </div>
               {checks.length === 0
-              ? <EmptyState mensaje="Aún no has verificado compatibilidades." cta="Buscar vacantes →" ruta="/jobs" />
+              ? <EmptyState
+                  mensaje={t('documents.checksTab.emptyMessage', 'Aún no has verificado compatibilidades.')}
+                  cta={t('documents.checksTab.emptyCta', 'Buscar vacantes →')}
+                  ruta="/jobs"
+                />
               : <>
                   {/* Filtros y acciones */}
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-4 border-b border-gray-100">
                     <div className="flex gap-2 flex-wrap">
                       {[
-                        { key: 'todos', label: `Todas (${checks.length})` },
-                        { key: 'alto', label: `≥ 70% (${checksAlto})` },
-                        { key: 'bajo', label: `< 70% (${checksBajo})` },
+                        { key: 'todos', label: t('documents.checksTab.filterAll', { count: checks.length, defaultValue: `Todas (${checks.length})` }) },
+                        { key: 'alto',  label: t('documents.checksTab.filterHigh', { count: checksAlto, defaultValue: `≥ 70% (${checksAlto})` }) },
+                        { key: 'bajo',  label: t('documents.checksTab.filterLow', { count: checksBajo, defaultValue: `< 70% (${checksBajo})` }) },
                       ].map(f => (
                         <button key={f.key} onClick={() => setFiltroCompatibilidad(f.key)}
                           className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors ${filtroCompatibilidad === f.key ? 'bg-primary text-white border-primary' : 'text-gray-500 border-gray-200 hover:border-primary hover:text-primary'}`}>
@@ -885,7 +942,7 @@ export default function MisCVs() {
                     {seleccionados.size > 0 && (
                       <button onClick={eliminarSeleccionados}
                         className="text-xs font-medium text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-50 transition-colors">
-                        Eliminar seleccionados ({seleccionados.size})
+                        {t('documents.checksTab.deleteSelected', { count: seleccionados.size, defaultValue: `Eliminar seleccionados (${seleccionados.size})` })}
                       </button>
                     )}
                   </div>
@@ -931,13 +988,13 @@ export default function MisCVs() {
                                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                       </svg>
-                                      {formatFecha(item.created_at)}
+                                      {formatFecha(item.created_at, dateLocale)}
                                     </span>
                                   </div>
                                   {job?.link && (
                                     <a href={job.link} target="_blank" rel="noopener noreferrer"
                                       className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline group">
-                                      Ver vacante original
+                                      {t('documents.checksTab.viewOriginalJob', 'Ver vacante original')}
                                       <svg className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                                       </svg>
@@ -946,12 +1003,12 @@ export default function MisCVs() {
                                 </div>
                                 <div className="text-right shrink-0 p-3 bg-white border border-gray-100 rounded-2xl shadow-sm min-w-[100px]">
                                   <span className={`text-4xl font-black ${colorScore(item.score)} tracking-tighter`}>{item.score}%</span>
-                                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-1">Match Rate</p>
+                                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-1">{t('documents.checksTab.matchRate', 'Match Rate')}</p>
                                 </div>
                               </div>
                               {motivos.length > 0 && (
                                 <div className="mt-5 p-4 bg-gray-50/50 rounded-2xl border border-gray-100">
-                                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Highlights del Análisis</p>
+                                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">{t('documents.checksTab.highlights', 'Highlights del Análisis')}</p>
                                   <ul className="space-y-2">
                                     {motivos.slice(0, 3).map((m, i) => (
                                       <li key={i} className="text-sm text-slate-600 flex gap-2 font-medium">
@@ -967,7 +1024,7 @@ export default function MisCVs() {
                                   <button onClick={() => eliminarCheck(item.id)}
                                     className="text-sm font-bold text-red-500 hover:text-red-700 transition-colors ml-auto flex items-center gap-1.5 opacity-50 hover:opacity-100">
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                    Eliminar
+                                    {t('common.delete', 'Eliminar')}
                                   </button>
                                 )}
                               </div>
@@ -985,7 +1042,7 @@ export default function MisCVs() {
                         setSeleccionados(new Set(idsBajos))
                       }}
                         className="text-xs text-gray-400 hover:text-red-500 transition-colors">
-                        Seleccionar todas {'<'} 70%
+                        {t('documents.checksTab.selectAllLow', 'Seleccionar todas < 70%')}
                       </button>
                     </div>
                   )}
@@ -998,11 +1055,15 @@ export default function MisCVs() {
           {tab === 'match' && (
             <div className="space-y-6">
               <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-2">
-                <h3 className="text-sm font-bold text-gray-800">CV Adaptados a Vacante</h3>
+                <h3 className="text-sm font-bold text-gray-800">{t('documents.matchTab.heading', 'CV Adaptados a Vacante')}</h3>
                 <HelpBadge id="miscvs.match" />
               </div>
               {cvsMatch.length === 0
-              ? <EmptyState mensaje="Aún no tienes adaptaciones personalizadas." cta="Nuevo CV vs Vacante" ruta="/cv-vs-job" />
+              ? <EmptyState
+                  mensaje={t('documents.matchTab.emptyMessage', 'Aún no tienes adaptaciones personalizadas.')}
+                  cta={t('documents.matchTab.emptyCta', 'Nuevo CV vs Vacante')}
+                  ruta="/cv-vs-job"
+                />
               : <div className="space-y-6">
                   {[...cvsMatch].sort((a, b) => (b.metadata?.matchScore || 0) - (a.metadata?.matchScore || 0)).map(item => {
                     const jd = item.metadata?.jobData || {}
@@ -1019,23 +1080,25 @@ export default function MisCVs() {
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-2">
-                              <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg bg-purple-50 text-purple-600 border border-purple-100">Adaptación Elite</span>
+                              <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg bg-purple-50 text-purple-600 border border-purple-100">
+                                {t('documents.matchTab.badge', 'Adaptación Elite')}
+                              </span>
                               {item.metadata?.language && (
                                 <span className="text-[10px] font-black text-gray-400 uppercase bg-gray-50 border border-gray-100 px-2 py-1 rounded-lg">
                                   {item.metadata.language}
                                 </span>
                               )}
                             </div>
-                            <p className="text-xl font-bold text-gray-800 truncate mb-1">{extraerNombre(item.contenido)}</p>
+                            <p className="text-xl font-bold text-gray-800 truncate mb-1">{extraerNombre(item.contenido, unnamedCvLabel)}</p>
                             <p className="text-sm text-gray-400 font-medium flex items-center gap-1.5 leading-none">
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                              {formatFecha(item.created_at)}
+                              {formatFecha(item.created_at, dateLocale)}
                             </p>
                           </div>
                           {score != null && (
                             <div className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 shrink-0 min-w-[120px] ${badgeScore(score)}`}>
                               <span className="text-3xl font-black tracking-tighter leading-none mb-1">{score}%</span>
-                              <span className="text-[9px] font-black uppercase tracking-widest opacity-70">Match score</span>
+                              <span className="text-[9px] font-black uppercase tracking-widest opacity-70">{t('documents.matchTab.matchScore', 'Match score')}</span>
                             </div>
                           )}
                         </div>
@@ -1051,11 +1114,19 @@ export default function MisCVs() {
                         <div className="mt-6 flex items-center justify-end gap-2 flex-wrap">
                           <button
                             type="button"
-                            onClick={() => setVistaPrevia({ id: item.id, titulo: extraerNombre(item.contenido), etiqueta: 'CV Adaptado a Vacante', fecha: item.created_at, contenido: item.contenido, soloSiOptimizado: true, score })}
+                            onClick={() => setVistaPrevia({
+                              id: item.id,
+                              titulo: extraerNombre(item.contenido, unnamedCvLabel),
+                              etiqueta: t('documents.matchTab.previewLabel', 'CV Adaptado a Vacante'),
+                              fecha: item.created_at,
+                              contenido: item.contenido,
+                              soloSiOptimizado: true,
+                              score,
+                            })}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold border border-purple-200 text-purple-700 bg-purple-50/70 hover:bg-purple-100 rounded-lg px-3 py-1.5 transition-colors"
                           >
                             <Eye size={14} weight="bold" />
-                            Vista previa
+                            {t('common.preview', 'Vista previa')}
                           </button>
                           <BotonesDescarga id={item.id} descargando={descargando} onDescargar={handleDescargar}
                             soloSiOptimizado score={score} />
@@ -1076,7 +1147,7 @@ export default function MisCVs() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Vista previa de ${vistaPrevia.titulo}`}
+          aria-label={t('documents.previewModal.ariaLabel', { title: vistaPrevia.titulo, defaultValue: `Vista previa de ${vistaPrevia.titulo}` })}
           onClick={() => setVistaPrevia(null)}
           className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
@@ -1091,13 +1162,13 @@ export default function MisCVs() {
                 </span>
                 <h2 className="text-lg font-extrabold text-slate-900 truncate">{vistaPrevia.titulo}</h2>
                 {vistaPrevia.fecha && (
-                  <p className="text-xs text-slate-400 mt-0.5">{formatFecha(vistaPrevia.fecha)}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">{formatFecha(vistaPrevia.fecha, dateLocale)}</p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => setVistaPrevia(null)}
-                aria-label="Cerrar vista previa"
+                aria-label={t('documents.previewModal.closeAria', 'Cerrar vista previa')}
                 className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors shrink-0"
               >
                 <X size={18} weight="bold" />
@@ -1109,7 +1180,7 @@ export default function MisCVs() {
                 {vistaPrevia.contenido ? (
                   <HarvardCvPreview contenido={vistaPrevia.contenido} />
                 ) : (
-                  <p className="text-sm text-slate-400">Sin contenido disponible para vista previa.</p>
+                  <p className="text-sm text-slate-400">{t('documents.previewModal.noContent', 'Sin contenido disponible para vista previa.')}</p>
                 )}
               </div>
             </div>
@@ -1120,7 +1191,7 @@ export default function MisCVs() {
                 onClick={() => setVistaPrevia(null)}
                 className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg"
               >
-                Cerrar
+                {t('common.close', 'Cerrar')}
               </button>
               <BotonesDescarga
                 id={vistaPrevia.id}
@@ -1139,7 +1210,7 @@ export default function MisCVs() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Vista previa de ${vistaPreviaReporte.titulo}`}
+          aria-label={t('documents.previewModal.ariaLabel', { title: vistaPreviaReporte.titulo, defaultValue: `Vista previa de ${vistaPreviaReporte.titulo}` })}
           onClick={() => setVistaPreviaReporte(null)}
           className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4"
         >
@@ -1152,7 +1223,7 @@ export default function MisCVs() {
               <button
                 type="button"
                 onClick={() => setVistaPreviaReporte(null)}
-                aria-label="Cerrar vista previa del reporte"
+                aria-label={t('documents.previewModal.closeReportAria', 'Cerrar vista previa del reporte')}
                 className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors shrink-0"
               >
                 <X size={18} weight="bold" />
@@ -1196,7 +1267,7 @@ export default function MisCVs() {
                 onClick={() => setVistaPreviaReporte(null)}
                 className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg"
               >
-                Cerrar
+                {t('common.close', 'Cerrar')}
               </button>
               <button
                 type="button"
@@ -1208,7 +1279,7 @@ export default function MisCVs() {
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-all shadow-sm"
               >
                 <DownloadSimple size={15} weight="bold" />
-                Descargar PDF
+                {t('common.downloadPdf', 'Descargar PDF')}
               </button>
             </div>
           </div>

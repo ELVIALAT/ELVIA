@@ -1,25 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
 import { usePlan } from '../context/usePlan';
 import { useTrackEvent } from './useTrackEvent';
+import '../i18n';
 
 const MAX_MENSAJES_FREE = 20;
 const MAX_MENSAJES_PRO  = 50;
 
-const MENSAJE_DASHBOARD = `¡Hola! Soy **ELVIA®**, tu mentora de carrera 24/7. 👋
-
-Estás en tu **Dashboard** — tu centro de control.
-
-Este es el mejor momento para dedicar el tiempo que necesitas a completar **Mi Proyecto Laboral**. Ahí construyes tu estrategia completa: perfil, competencias, recursos, semana de búsqueda y propuesta de valor.
-
-¿En qué te puedo ayudar hoy?`;
-
-const MENSAJE_GENERAL = `Hola, soy **ELVIA®**, tu asistente y mentora en todo tu proceso de transición y crecimiento profesional. Puedes preguntarme cómo usar cualquier función de la plataforma o pedirme consejos sobre tu carrera.`;
-
-const MENSAJE_MANUAL = `📖 **Modo manual activado.** Respondo solo con información oficial del manual de uso de ELVIA®. Si no encuentro la respuesta ahí, te lo digo y te conecto con un mentor.`;
-
 export function useChat({ mode = 'general' } = {}) {
+  const { t } = useTranslation('modules');
   const location = useLocation();
   const { isPaidPlan } = usePlan();
   const trackEvent = useTrackEvent();
@@ -27,8 +18,8 @@ export function useChat({ mode = 'general' } = {}) {
   const MAX_MENSAJES_SESION = isPaidPlan ? MAX_MENSAJES_PRO : MAX_MENSAJES_FREE;
 
   const initialMessage = mode === 'manual'
-    ? MENSAJE_MANUAL
-    : (location.pathname === '/dashboard' ? MENSAJE_DASHBOARD : MENSAJE_GENERAL);
+    ? t('chat.greetingManual')
+    : (location.pathname === '/dashboard' ? t('chat.greetingDashboard') : t('chat.greetingGeneral'));
 
   const [messages, setMessages] = useState([
     { role: 'assistant', content: initialMessage }
@@ -57,7 +48,7 @@ export function useChat({ mode = 'general' } = {}) {
     if (limitAlcanzado) {
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: `Has alcanzado el límite de ${MAX_MENSAJES_SESION} mensajes por sesión. Recarga la página para iniciar una nueva conversación.`
+        content: t('chat.limitReached', { max: MAX_MENSAJES_SESION })
       }]);
       return;
     }
@@ -97,12 +88,12 @@ export function useChat({ mode = 'general' } = {}) {
       } else if (res.error) {
         const esAuthError = ['Token inválido o expirado', 'Token no proporcionado', 'No autorizado'].includes(res.error);
         const msg = esAuthError
-          ? 'Tu sesión ha expirado. Por favor, recarga la página e inicia sesión nuevamente.'
-          : 'Lo siento, hubo un error al conectar con mis sistemas. Intenta de nuevo más tarde.';
+          ? t('chat.sessionExpired')
+          : t('chat.serverError');
         setMessages(prev => [...prev, { role: 'assistant', content: msg }]);
       }
     } catch (err) {
-      const msg = err?.message || 'Error de red. Asegúrate de tener conexión.';
+      const msg = err?.message || t('chat.networkError');
       setMessages(prev => [...prev, { role: 'assistant', content: msg }]);
     } finally {
       setLoading(false);

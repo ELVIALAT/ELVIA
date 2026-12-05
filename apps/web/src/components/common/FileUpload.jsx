@@ -1,17 +1,19 @@
 // Componente de subida de archivos — tema dark Yeldra
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 const TIPOS_PERMITIDOS = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
 const MAX_SIZE_MB = 5
 
 export default function FileUpload({ onFileSelect, archivoActual }) {
+  const { t } = useTranslation('modules')
   const inputRef = useRef(null)
   const [dragOver, setDragOver] = useState(false)
   const [error, setError]       = useState('')
 
   const validar = (file) => {
-    if (!TIPOS_PERMITIDOS.includes(file.type)) { setError('Solo se aceptan archivos PDF, DOC o DOCX'); return false }
-    if (file.size > MAX_SIZE_MB * 1024 * 1024) { setError(`El archivo no debe superar ${MAX_SIZE_MB}MB`); return false }
+    if (!TIPOS_PERMITIDOS.includes(file.type)) { setError(t('common.fileUpload.invalidType')); return false }
+    if (file.size > MAX_SIZE_MB * 1024 * 1024) { setError(t('common.fileUpload.tooLarge', { max: MAX_SIZE_MB })); return false }
     setError('')
     return true
   }
@@ -43,9 +45,9 @@ export default function FileUpload({ onFileSelect, archivoActual }) {
             </div>
           ) : (
             <div className="text-sm text-muted">
-              <p className="font-medium text-white/70">Arrastra tu CV aquí</p>
-              <p>o haz clic para seleccionar</p>
-              <p className="text-xs mt-1">PDF, DOC o DOCX — máx. 5MB</p>
+              <p className="font-medium text-white/70">{t('common.fileUpload.dropTitle')}</p>
+              <p>{t('common.fileUpload.dropSubtitle')}</p>
+              <p className="text-xs mt-1">{t('common.fileUpload.dropHint', { max: MAX_SIZE_MB })}</p>
             </div>
           )}
         </div>

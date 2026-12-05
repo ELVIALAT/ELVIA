@@ -6,6 +6,7 @@
 // El orquestador llama useCVWizardState() y provee el resultado por CVWizardContext.
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../context/AuthContext'
 import { useProfile } from '../../context/ProfileContext'
 import { usePlan } from '../../context/usePlan'
@@ -14,7 +15,20 @@ import { ESTADO_EMPTY } from './constants'
 import { analizarCalidad, calcularLlenado, generarTipsPorPaso, parseExpYear } from './utils'
 import { cvApi } from './api'
 
+function translateTip(msg, t) {
+  const expMatch = /^(\d+)\s+experiencia\(s\)\s+sin\s+descripción\./i.exec(msg)
+  if (expMatch) {
+    return t('wizard.tips.experienceMissingDesc', { count: Number(expMatch[1]), defaultValue: msg })
+  }
+  const skillsMatch = /^Tienes\s+(\d+)\s+habilidad\(es\)\./i.exec(msg)
+  if (skillsMatch) {
+    return t('wizard.tips.skillsCountLow', { count: Number(skillsMatch[1]), defaultValue: msg })
+  }
+  return t(`wizard.tips.${msg}`, msg)
+}
+
 export function useCVWizardState() {
+  const { t } = useTranslation('cv')
   const { user } = useAuth()
   const { perfil, refreshPerfil, refreshJpData } = useProfile()
   const { isPaidPlan } = usePlan()
@@ -85,7 +99,12 @@ export function useCVWizardState() {
   const [nuevaHab,      setNuevaHab]      = useState('')
 
   // Tips contextuales calculados en tiempo real
-  const tipsPorPaso = useMemo(() => generarTipsPorPaso(datos), [datos])
+  const tipsPorPaso = useMemo(() => {
+    const raw = generarTipsPorPaso(datos)
+    return Object.fromEntries(
+      Object.entries(raw).map(([step, list]) => [step, list.map((msg) => translateTip(msg, t))])
+    )
+  }, [datos, t])
 
   const saveTimer = useRef(null)
   const fileRef   = useRef(null)
@@ -257,7 +276,7 @@ export function useCVWizardState() {
         }
       } catch (e) {
         console.error('Error cargando datos:', e)
-        setError('Error al cargar tus datos. Por favor recarga la página.')
+        setError(t('wizard.errors.loadFailed', 'Error al cargar tus datos. Por favor recarga la página.'))
       } finally {
         setInicializando(false)
       }
@@ -389,7 +408,7 @@ export function useCVWizardState() {
   const handleFusionarResumen = async () => {
     if (fusionando) return
     if (!cvResumenOriginal && !ofertaValorGerente) {
-      setErrorFusion('Necesitas al menos el resumen del CV o tu Oferta de Valor para fusionar.')
+      setErrorFusion(t('wizard.errors.fusionNeedsText', 'Necesitas al menos el resumen del CV o tu Oferta de Valor para fusionar.'))
       return
     }
     setFusionando(true)
@@ -397,13 +416,13 @@ export function useCVWizardState() {
     try {
       const res = await fusionarResumenIA(cvResumenOriginal, ofertaValorGerente, cvIdioma || 'es')
       const texto = String(res?.fusionado || '').trim()
-      if (!texto) throw new Error('La fusión no devolvió texto.')
+      if (!texto) throw new Error(t('wizard.errors.fusionEmpty', 'La fusión no devolvió texto.'))
       setResumenFusionSugerido(texto)
       setResumenSugerido('') // limpiar optimización normal
       setResumenBloqueado(false)
     } catch (err) {
       console.error('[Fusión] Error:', err)
-      setErrorFusion(err?.message || 'No pudimos fusionar el resumen. Intenta de nuevo.')
+      setErrorFusion(err?.message || t('wizard.errors.fusionFailed', 'No pudimos fusionar el resumen. Intenta de nuevo.'))
     } finally {
       setFusionando(false)
     }
@@ -420,7 +439,7 @@ export function useCVWizardState() {
 
     try {
       const tipos = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
-      if (!tipos.includes(archivo.type)) throw new Error('Solo se aceptan PDF o Word (.pdf, .doc, .docx)')
+      if (!tipos.includes(archivo.type)) throw new Error('UNSUPPORTED_CV_FORMAT')
 
       const resultado = await extractarPerfilCV(archivo)
       if (resultado.error) throw new Error(resultado.error)
@@ -447,11 +466,11 @@ export function useCVWizardState() {
     } catch (err) {
       setCvFileName('')
       const msg = err?.message || ''
-      if (msg.includes('401') || msg.includes('403')) setError('Sesión expirada. Recarga la página e intenta de nuevo.')
-      else if (msg.includes('413'))                   setError('El archivo es muy grande. Máximo 5MB.')
-      else if (msg.includes('Solo se aceptan'))       setError('Formato no soportado. Sube un PDF o Word (.docx).')
+      if (msg.includes('401') || msg.includes('403')) setError(t('wizard.errors.sessionExpired', 'Sesión expirada. Recarga la página e intenta de nuevo.'))
+      else if (msg.includes('413'))                   setError(t('wizard.errors.fileTooLarge', 'El archivo es muy grande. Máximo 5MB.'))
+      else if (msg === 'UNSUPPORTED_CV_FORMAT' || msg.includes('Solo se aceptan')) setError(t('wizard.errors.unsupportedFormat', 'Formato no soportado. Sube un PDF o Word (.docx).'))
       else if (msg && !/^Error\s+5\d\d/i.test(msg))   setError(msg)
-      else                                             setError('No pudimos procesar el CV. Intenta de nuevo.')
+      else                                             setError(t('wizard.errors.processFailed', 'No pudimos procesar el CV. Intenta de nuevo.'))
     } finally {
       setExtrayendo(false)
     }
@@ -468,7 +487,7 @@ export function useCVWizardState() {
       if (resultado.error) throw new Error(resultado.error)
       setCvGenerada(resultado)
     } catch (err) {
-      setError(err.message || 'Error al generar CV')
+      setError(err.message || t('wizard.errors.generateFailed', 'Error al generar CV'))
     } finally {
       setGenerando(false)
     }
@@ -485,7 +504,7 @@ export function useCVWizardState() {
 
   const handleOptimizarResumen = async () => {
     if (!datos.resumen || datos.resumen.length < 20) {
-      setError('Escribe al menos un borrador de tu resumen para optimizarlo.')
+      setError(t('wizard.errors.summaryMinLength', 'Escribe al menos un borrador de tu resumen para optimizarlo.'))
       return
     }
     setOptimizandoResumen(true)
@@ -501,7 +520,7 @@ export function useCVWizardState() {
       }
     } catch (err) {
       console.error('[Debug] Error capturado en handleOptimizarResumen:', err)
-      setError(`No pudimos optimizar tu resumen: ${err.message}`)
+      setError(t('wizard.errors.optimizeSummaryFailed', { message: err.message, defaultValue: `No pudimos optimizar tu resumen: ${err.message}` }))
     } finally {
       setOptimizandoResumen(false)
     }
@@ -517,7 +536,7 @@ export function useCVWizardState() {
         setExpSugeridas(prev => ({ ...prev, [i]: res.optimizado }))
       }
     } catch (err) {
-      setError(`No pudimos optimizar la experiencia: ${err.message}`)
+      setError(t('wizard.errors.optimizeExpFailed', { message: err.message, defaultValue: `No pudimos optimizar la experiencia: ${err.message}` }))
     } finally {
       setExpOptimizando(prev => ({ ...prev, [i]: false }))
     }
@@ -579,7 +598,7 @@ export function useCVWizardState() {
 
     } catch (err) {
       console.error('Error en confirmarYGuardar:', err)
-      setError(err.message || 'Ocurrió un error inesperado al guardar tu CV.')
+      setError(err.message || t('wizard.errors.saveUnexpected', 'Ocurrió un error inesperado al guardar tu CV.'))
     } finally {
       setGenerando(false)
     }

@@ -1,16 +1,19 @@
 // features/linkedin/components/SeccionResultado.jsx
 // Card de resultado por sección (acordeón con diagnóstico, fortalezas, mejoras, ejemplo
-// y el bloque editable). Componente props. Extraído verbatim desde pages/LinkedinPro.jsx.
+// y el bloque editable). Componente props.
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CaretUp, CaretDown, CheckCircle, LightbulbFilament, Sparkle } from '@phosphor-icons/react'
 import { colorPuntaje } from '../helpers'
 import BloqueEditable from './BloqueEditable'
 import BloqueHabilidades from './BloqueHabilidades'
 
 export default function SeccionResultado({ seccion, datos, original, editable, onEditableChange }) {
+  const { t } = useTranslation('linkedin')
   const [abierto, setAbierto] = useState(true)
-  const color = colorPuntaje(datos.puntaje)
+  const color = colorPuntaje(datos.puntaje, t)
   const esHabilidades = seccion.id === 'habilidades'
+  const sectionLabel = t(`sections.${seccion.id}.label`, { defaultValue: seccion.label || seccion.id })
 
   return (
     <div className={`rounded-3xl border ${color.border} overflow-hidden bg-white shadow-sm hover:shadow-md transition-all duration-300`}>
@@ -24,7 +27,7 @@ export default function SeccionResultado({ seccion, datos, original, editable, o
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="font-bold text-gray-900 text-lg tracking-tight">{seccion.label}</p>
+            <p className="font-bold text-gray-900 text-lg tracking-tight">{sectionLabel}</p>
             <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${color.labelBg} ${color.labelText}`}>
               {color.label}
             </span>
@@ -51,7 +54,7 @@ export default function SeccionResultado({ seccion, datos, original, editable, o
           {datos.fortalezas?.length > 0 && (
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-2 flex items-center gap-1.5">
-                <CheckCircle size={13} weight="fill" /> Fortalezas
+                <CheckCircle size={13} weight="fill" /> {t('sectionResult.strengths')}
               </p>
               <ul className="space-y-1.5">
                 {datos.fortalezas.map((f, i) => (
@@ -67,7 +70,7 @@ export default function SeccionResultado({ seccion, datos, original, editable, o
           {datos.mejoras?.length > 0 && (
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-amber-600 mb-2 flex items-center gap-1.5">
-                <LightbulbFilament size={13} weight="fill" /> Qué mejorar
+                <LightbulbFilament size={13} weight="fill" /> {t('sectionResult.improvements')}
               </p>
               <ul className="space-y-1.5">
                 {datos.mejoras.map((m, i) => (
@@ -83,7 +86,7 @@ export default function SeccionResultado({ seccion, datos, original, editable, o
           {datos.ejemplo && (
             <div className="bg-teal-50 border border-teal-200 rounded-xl px-4 py-3">
               <p className="text-xs font-bold uppercase tracking-wider text-teal-600 mb-1.5 flex items-center gap-1.5">
-                <Sparkle size={12} weight="fill" /> Sugerencia de redacción
+                <Sparkle size={12} weight="fill" /> {t('sectionResult.rewriteSuggestion')}
               </p>
               <p className="text-sm text-teal-800 leading-relaxed italic">"{datos.ejemplo}"</p>
             </div>
@@ -94,7 +97,7 @@ export default function SeccionResultado({ seccion, datos, original, editable, o
             <div className="flex items-start gap-2 bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-3">
               <LightbulbFilament size={15} weight="fill" className="text-indigo-500 shrink-0 mt-0.5" />
               <p className="text-xs text-indigo-700 font-medium leading-relaxed">
-                Esta sugerencia se generó tomando en cuenta tu Autoconocimiento y oferta de valor del Gerente de Proyecto.
+                {t('sectionResult.aboutNote')}
               </p>
             </div>
           )}
@@ -104,7 +107,7 @@ export default function SeccionResultado({ seccion, datos, original, editable, o
             <div className="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded-xl px-4 py-3">
               <LightbulbFilament size={15} weight="fill" className="text-sky-500 shrink-0 mt-0.5" />
               <p className="text-xs text-sky-700 font-medium leading-relaxed">
-                Es ideal determinar el nivel de inglés realista. Te recomendamos hacer algún test gratuito en línea de buena reputación o si tienes de alguna institución avalada del idioma, y tenerlo en cuenta para esta sección.
+                {t('sectionResult.languagesTip')}
               </p>
             </div>
           )}

@@ -1,5 +1,6 @@
 // FeatureLocked.jsx — Premium UI for Gated Platform Tools
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Lock, ArrowRight, Kanban, CheckCircle, Info } from '@phosphor-icons/react'
 import { useAuth as useGlobalAuth } from '../../context/AuthContext'
 
@@ -10,6 +11,7 @@ import { useAuth as useGlobalAuth } from '../../context/AuthContext'
  * @param {ReactNode} props.icono    - Icon representing the feature
  */
 export default function FeatureLocked({ titulo, descripcion, icono }) {
+  const { t } = useTranslation('modules')
   const navigate = useNavigate()
   const { progresoLaboral } = useGlobalAuth()
 
@@ -38,14 +40,14 @@ export default function FeatureLocked({ titulo, descripcion, icono }) {
         <div className="space-y-3 mb-8">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-black uppercase tracking-widest border border-amber-100">
             <Lock size={12} weight="bold" />
-            Acceso en Progreso
+            {t('common.featureLocked.badge')}
           </div>
           <h2 className="text-3xl font-black text-gray-900 tracking-tight leading-tight">
-            Desbloquea el {titulo || 'Módulo'} <br className="hidden md:block" />
-            <span className="text-primary">llevando tu proyecto al 100%</span>
+            {t('common.featureLocked.headlineBefore')} {titulo || t('common.featureLocked.defaultModule')} <br className="hidden md:block" />
+            <span className="text-primary">{t('common.featureLocked.headlineHighlight')}</span>
           </h2>
           <p className="text-gray-500 text-lg leading-relaxed max-w-md mx-auto">
-            {descripcion || 'Estamos configurando tu ecosistema de carrera para que sea de alto impacto. Completa tu Gerente de Búsqueda para activar esta herramienta.'}
+            {descripcion || t('common.featureLocked.defaultDescription')}
           </p>
         </div>
 
@@ -57,8 +59,8 @@ export default function FeatureLocked({ titulo, descripcion, icono }) {
                 <Kanban size={18} weight="duotone" />
               </div>
               <div>
-                <p className="text-sm font-bold text-gray-800">Gerente de Búsqueda</p>
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Estatus actual</p>
+                <p className="text-sm font-bold text-gray-800">{t('common.featureLocked.managerTitle')}</p>
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('common.featureLocked.statusLabel')}</p>
               </div>
             </div>
             <div className="text-right">
@@ -73,7 +75,7 @@ export default function FeatureLocked({ titulo, descripcion, icono }) {
           </div>
           <div className="flex items-center gap-2 mt-4 text-xs text-gray-400 font-medium">
             <Info size={14} className="text-gray-300" />
-            Meta: 100% para activar el ecosistema Premium completo.
+            {t('common.featureLocked.goalHint')}
           </div>
         </div>
 
@@ -84,7 +86,7 @@ export default function FeatureLocked({ titulo, descripcion, icono }) {
             className="group w-full py-4.5 bg-gray-900 text-white font-black text-base rounded-[1.25rem] hover:bg-gray-800 transition-all shadow-xl shadow-gray-900/10 flex items-center justify-center gap-3 active:scale-[0.98]"
           >
             <CheckCircle size={20} weight="bold" className="text-primary" />
-            Completar mi Gerente de Búsqueda
+            {t('common.featureLocked.completeCta')}
             <ArrowRight size={18} weight="bold" className="group-hover:translate-x-1 transition-transform" />
           </button>
           
@@ -92,7 +94,7 @@ export default function FeatureLocked({ titulo, descripcion, icono }) {
             onClick={() => navigate('/dashboard')}
             className="text-sm font-bold text-gray-400 hover:text-gray-600 transition-colors py-2 flex items-center justify-center gap-2"
           >
-            Regresar al Dashboard
+            {t('common.featureLocked.backDashboard')}
           </button>
         </div>
 

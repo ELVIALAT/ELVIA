@@ -1,7 +1,8 @@
 // features/interview/components/AvatarEntrevistador.jsx
-// Avatar oficial fotorealista de ELVIA® estilo videollamada ejecutiva,
+// Avatar oficial fotorealista de ELVIA estilo videollamada ejecutiva,
 // con halo y ecualizador de audio reactivos en tiempo real (Web Audio API / speechSynthesis).
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import { getEntrevistadorMeta } from '../constants'
 
 export default function AvatarEntrevistador({
@@ -10,8 +11,10 @@ export default function AvatarEntrevistador({
   escuchando = false,
   nivelVoz = 0,
 }) {
+  const { t } = useTranslation('interview')
   const meta = getEntrevistadorMeta(entrevistador)
   const accent = meta.accent || '#019DF4'
+  const roleShort = t(`interviewers.${meta.value}.roleShort`, { defaultValue: meta.rolCorto })
 
   // Normalizar nivel de voz 0..1 para halo, respiración y barras reactivas
   const amp = hablando ? Math.max(0.18, Math.min(1, Number(nivelVoz) || 0)) : 0
@@ -23,10 +26,10 @@ export default function AvatarEntrevistador({
   })
 
   const estadoTexto = hablando
-    ? 'Hablando...'
+    ? t('avatar.status.speaking')
     : escuchando
-      ? 'Escuchándote...'
-      : 'En sala · lista'
+      ? t('avatar.status.listening')
+      : t('avatar.status.ready')
 
   return (
     <div
@@ -38,10 +41,10 @@ export default function AvatarEntrevistador({
           : '0 8px 20px rgba(2, 6, 23, 0.2)',
       }}
     >
-      {/* Retrato oficial de estudio ELVIA® en full-bleed estilo videollamada */}
+      {/* Retrato oficial de estudio en full-bleed estilo videollamada */}
       <img
         src={meta.avatarUrl}
-        alt={`Entrevistadora virtual ${meta.nombre} (${meta.rolCorto})`}
+        alt={t('avatar.alt', { name: meta.nombre, role: roleShort })}
         className="absolute inset-0 w-full h-full object-cover object-[center_20%] transition-transform duration-150 ease-out"
         style={{
           transform: hablando ? `scale(${(1.01 + amp * 0.022).toFixed(4)})` : 'scale(1)',
@@ -103,7 +106,7 @@ export default function AvatarEntrevistador({
       <div className="relative z-10 px-4 py-2.5 bg-slate-950/55 backdrop-blur-sm border-t border-white/10 flex items-center justify-between gap-2">
         <div>
           <p className="text-sm font-bold text-white leading-tight">{meta.nombre}</p>
-          <p className="text-[11px] text-white/80">{meta.rolCorto}</p>
+          <p className="text-[11px] text-white/80">{roleShort}</p>
         </div>
         <span
           className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border"
@@ -113,7 +116,7 @@ export default function AvatarEntrevistador({
             borderColor: `${accent}99`,
           }}
         >
-          IA en vivo
+          {t('avatar.liveBadge')}
         </span>
       </div>
     </div>

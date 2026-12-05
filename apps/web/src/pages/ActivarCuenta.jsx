@@ -7,14 +7,106 @@ import { supabase } from '../services/authService'
 import { useTenant, DEFAULT_TENANT } from '../context/TenantContext'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
+import { useLocale } from '../context/LocaleStore'
+import LanguageSwitch from '../components/common/LanguageSwitch'
 import { CheckCircle, LockKey, Eye, EyeSlash, Warning, ShieldCheck } from '@phosphor-icons/react'
 import { Turnstile } from '@marsidev/react-turnstile'
 
 import { confirmProgramActivation } from '../features/contracts/api'
 import ManagedActivation from '../features/contracts/ManagedActivation'
 
-function PasswordStrength({ checks, score }) {
-  const labels = { length: '8+ caracteres', upper: 'Mayúscula', number: 'Número', special: 'Caracter especial' }
+const COPY = {
+  es: {
+    strength: { length: '8+ caracteres', upper: 'Mayúscula', number: 'Número', special: 'Carácter especial' },
+    errors: {
+      minLength: 'La contraseña debe tener al menos 8 caracteres.',
+      requirements: 'La contraseña debe incluir mayúscula, número y carácter especial.',
+      mismatch: 'Las contraseñas no coinciden.',
+      saveFailed: 'No se pudo guardar la contraseña. Revisa el enlace de activación.',
+      confirmFailed: 'No se pudo confirmar la activación. Vuelve a intentarlo.',
+      turnstile: 'Error en la validación de seguridad. Intenta de nuevo.',
+    },
+    alreadyActiveTitle: 'Tu cuenta ya está activa',
+    alreadyActiveBody: 'Ya tienes una sesión iniciada. Puedes ir directo a tu panel.',
+    goToDashboard: 'Ir a mi panel',
+    expiredTitle: 'Enlace expirado',
+    expiredBody: 'Este enlace de acceso ha vencido. Pide a tu ejecutivo de ELVIA que revise tu invitación.',
+    backHome: 'Volver al inicio',
+    successTitle: '¡Cuenta activada!',
+    successBody: 'Tu contraseña quedó configurada correctamente. Ahora inicia sesión con tu correo y la contraseña que acabas de crear.',
+    goToHrPortal: 'Ir al portal HR',
+    signIn: 'Iniciar sesión',
+    greeting: 'Hola, {{name}}',
+    activateAccountTitle: 'Activa tu cuenta',
+    subtitleNamed: 'Bienvenido',
+    subtitleProgram: 'al programa {{org}}',
+    subtitlePrompt: 'Crea tu contraseña para empezar.',
+    subtitleAnonProgram: 'Programa {{org}} · ',
+    subtitleAnonPrompt: 'Crea tu contraseña para empezar',
+    noLinkBodyPrefix: 'Para activar tu cuenta necesitas abrir el',
+    noLinkBodyBold: 'enlace personal de activación',
+    noLinkBodySuffix: 'que enviamos a tu correo electrónico.',
+    noLinkHint: '¿No lo encuentras? Revisa tu carpeta de spam o pide a tu ejecutivo de ELVIA que revise la invitación.',
+    noLinkCta: 'Ya activé mi cuenta · Iniciar sesión',
+    verifyingLink: 'Verificando enlace de activación…',
+    newPasswordLabel: 'Nueva contraseña',
+    newPasswordPlaceholder: 'Mínimo 8 caracteres',
+    confirmLabel: 'Confirmar contraseña',
+    confirmPlaceholder: 'Repite la contraseña',
+    hideConfirm: 'Ocultar confirmación',
+    showConfirm: 'Mostrar confirmación',
+    activating: 'Activando…',
+    confirmActivation: 'Confirmar activación',
+    activateAccountBtn: 'Activar cuenta',
+    confidentialityNote: 'Tu información es confidencial y está protegida.',
+  },
+  en: {
+    strength: { length: '8+ characters', upper: 'Uppercase', number: 'Number', special: 'Special character' },
+    errors: {
+      minLength: 'Password must be at least 8 characters long.',
+      requirements: 'Password must include an uppercase letter, a number, and a special character.',
+      mismatch: 'Passwords do not match.',
+      saveFailed: 'Could not save the password. Please check your activation link.',
+      confirmFailed: 'Could not confirm activation. Please try again.',
+      turnstile: 'Security validation error. Please try again.',
+    },
+    alreadyActiveTitle: 'Your account is already active',
+    alreadyActiveBody: 'You already have an active session. You can go straight to your dashboard.',
+    goToDashboard: 'Go to my dashboard',
+    expiredTitle: 'Link expired',
+    expiredBody: 'This access link has expired. Ask your ELVIA representative to review your invitation.',
+    backHome: 'Back to home',
+    successTitle: 'Account activated!',
+    successBody: 'Your password has been configured successfully. Now sign in with your email and the password you just created.',
+    goToHrPortal: 'Go to HR portal',
+    signIn: 'Sign in',
+    greeting: 'Hi, {{name}}',
+    activateAccountTitle: 'Activate your account',
+    subtitleNamed: 'Welcome',
+    subtitleProgram: 'to the {{org}} program',
+    subtitlePrompt: 'Create your password to get started.',
+    subtitleAnonProgram: '{{org}} Program · ',
+    subtitleAnonPrompt: 'Create your password to get started',
+    noLinkBodyPrefix: 'To activate your account, open the',
+    noLinkBodyBold: 'personal activation link',
+    noLinkBodySuffix: 'that we sent to your email address.',
+    noLinkHint: 'Can’t find it? Check your spam folder or ask your ELVIA representative to resend the invitation.',
+    noLinkCta: 'I already activated my account · Sign in',
+    verifyingLink: 'Verifying activation link…',
+    newPasswordLabel: 'New password',
+    newPasswordPlaceholder: 'Minimum 8 characters',
+    confirmLabel: 'Confirm password',
+    confirmPlaceholder: 'Repeat your password',
+    hideConfirm: 'Hide confirmation',
+    showConfirm: 'Show confirmation',
+    activating: 'Activating…',
+    confirmActivation: 'Confirm activation',
+    activateAccountBtn: 'Activate account',
+    confidentialityNote: 'Your information is confidential and protected.',
+  },
+}
+
+function PasswordStrength({ checks, score, labels }) {
   return (
     <div className="mt-3 space-y-1.5">
       <div className="flex gap-1">
@@ -41,6 +133,8 @@ export default function ActivarCuenta() {
 function LegacyActivation() {
   const { slug } = useParams()
   const navigate  = useNavigate()
+  const { locale } = useLocale()
+  const c = COPY[locale] || COPY.es
   const { tenant, loading: tenantLoading, isUniversity } = useTenant()
   const { setIsRecovering, user, loading: authLoading } = useAuth()
   const { isCompanyAdmin, onboardingPendiente, featuresDesbloqueadas } = useProfile()
@@ -134,15 +228,15 @@ function LegacyActivation() {
     setError('')
 
     if (!passwordSaved && password.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres.')
+      setError(c.errors.minLength)
       return
     }
     if (!passwordSaved && !pwdStrong) {
-      setError('La contraseña debe incluir mayúscula, número y carácter especial.')
+      setError(c.errors.requirements)
       return
     }
     if (!passwordSaved && password !== confirmar) {
-      setError('Las contraseñas no coinciden.')
+      setError(c.errors.mismatch)
       return
     }
 
@@ -153,14 +247,14 @@ function LegacyActivation() {
         if (passwordError) {
           turnstileRef.current?.reset()
           setTurnstileToken(null)
-          throw new Error('No se pudo guardar la contraseña. Revisa el enlace de activación.')
+          throw new Error(c.errors.saveFailed)
         }
         setPasswordSaved(true)
       }
       const { data: { session } } = await supabase.auth.getSession()
       await confirmProgramActivation(session?.access_token)
     } catch (err) {
-      setError(err.message || 'No se pudo confirmar la activación. Vuelve a intentarlo.')
+      setError(err.message || c.errors.confirmFailed)
       setLoading(false)
       return
     }
@@ -202,19 +296,22 @@ function LegacyActivation() {
           ? '/dashboard'
           : '/proyecto-laboral'
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6">
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6 relative">
+        <div className="absolute top-4 right-6">
+          <LanguageSwitch variant="light" />
+        </div>
         <div className="max-w-sm text-center">
           <CheckCircle size={52} className="mx-auto mb-4" style={{ color: primary }} weight="duotone" />
-          <h1 className="text-xl font-bold text-gray-900 mb-2">Tu cuenta ya está activa</h1>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">{c.alreadyActiveTitle}</h1>
           <p className="text-sm text-gray-500 mb-6">
-            Ya tienes una sesión iniciada. Puedes ir directo a tu panel.
+            {c.alreadyActiveBody}
           </p>
           <button
             onClick={() => navigate(destino)}
             className="px-6 py-2.5 text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity"
             style={{ backgroundColor: primary }}
           >
-            Ir a mi panel
+            {c.goToDashboard}
           </button>
         </div>
       </div>
@@ -224,19 +321,22 @@ function LegacyActivation() {
   // ── Token expirado ────────────────────────────────────────────────────────
   if (tokenExpirado) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6">
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6 relative">
+        <div className="absolute top-4 right-6">
+          <LanguageSwitch variant="light" />
+        </div>
         <div className="max-w-sm text-center">
           <Warning size={52} className="text-amber-500 mx-auto mb-4" weight="duotone" />
-          <h1 className="text-xl font-bold text-gray-900 mb-2">Enlace expirado</h1>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">{c.expiredTitle}</h1>
           <p className="text-sm text-gray-500 mb-6">
-            Este enlace de acceso ha vencido. Pide a tu ejecutivo de ELVIA que revise tu invitación.
+            {c.expiredBody}
           </p>
           <button
             onClick={() => navigate(`/${sectorPath}/${slug}`)}
             className="px-6 py-2.5 text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity"
             style={{ backgroundColor: primary }}
           >
-            Volver al inicio
+            {c.backHome}
           </button>
         </div>
       </div>
@@ -246,13 +346,15 @@ function LegacyActivation() {
   // ── Éxito ─────────────────────────────────────────────────────────────────
   if (exito) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6">
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6 relative">
+        <div className="absolute top-4 right-6">
+          <LanguageSwitch variant="light" />
+        </div>
         <div className="max-w-sm text-center">
           <CheckCircle size={64} className="mx-auto mb-5" style={{ color: primary }} weight="duotone" />
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">¡Cuenta activada!</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">{c.successTitle}</h1>
           <p className="text-sm text-gray-500 mb-8 leading-relaxed">
-            Tu contraseña quedó configurada correctamente. Ahora inicia sesión
-            con tu correo y la contraseña que acabas de crear.
+            {c.successBody}
           </p>
           <button
             onClick={() => navigate(
@@ -264,7 +366,7 @@ function LegacyActivation() {
             className="w-full py-3.5 text-sm font-bold text-white rounded-xl shadow-sm hover:opacity-90 active:scale-[0.98] transition-all"
             style={{ backgroundColor: primary }}
           >
-            {wasCompanyAdmin ? 'Ir al portal HR' : 'Iniciar sesión'}
+            {wasCompanyAdmin ? c.goToHrPortal : c.signIn}
           </button>
         </div>
       </div>
@@ -284,6 +386,7 @@ function LegacyActivation() {
           )}
           <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-8 object-contain opacity-75" />
         </div>
+        <LanguageSwitch variant="light" />
       </header>
 
       {/* Formulario */}
@@ -297,22 +400,22 @@ function LegacyActivation() {
               <LockKey size={28} style={{ color: primary }} weight="duotone" />
             </div>
             <h1 className="text-2xl font-black text-gray-900 mb-1">
-              {candidateName ? `Hola, ${candidateName.split(' ')[0]}` : 'Activa tu cuenta'}
+              {candidateName ? c.greeting.replace('{{name}}', () => candidateName.split(' ')[0]) : c.activateAccountTitle}
             </h1>
             <p className="text-sm text-gray-500">
               {candidateName
-                ? `Bienvenido${tenant?.name ? ` al programa ${tenant.name}` : ''}. Crea tu contraseña para empezar.`
-                : `${tenant?.name ? `Programa ${tenant.name} · ` : ''}Crea tu contraseña para empezar`}
+                ? `${c.subtitleNamed}${tenant?.name ? ` ${c.subtitleProgram.replace('{{org}}', () => tenant.name)}` : ''}. ${c.subtitlePrompt}`
+                : `${tenant?.name ? c.subtitleAnonProgram.replace('{{org}}', () => tenant.name) : ''}${c.subtitleAnonPrompt}`}
             </p>
           </div>
 
           {sinEnlace && !tokenValido ? (
             <div className="bg-gray-50 border border-gray-200 rounded-2xl p-6 text-center space-y-4">
               <p className="text-sm text-gray-600 leading-relaxed">
-                Para activar tu cuenta necesitas abrir el <strong>enlace personal de activación</strong> que enviamos a tu correo electrónico.
+                {c.noLinkBodyPrefix} <strong>{c.noLinkBodyBold}</strong> {c.noLinkBodySuffix}
               </p>
               <p className="text-xs text-gray-500">
-                ¿No lo encuentras? Revisa tu carpeta de spam o pide a tu ejecutivo de ELVIA que revise la invitación.
+                {c.noLinkHint}
               </p>
               <button
                 type="button"
@@ -320,13 +423,13 @@ function LegacyActivation() {
                 className="w-full py-3 text-sm font-bold text-white rounded-xl hover:opacity-90 transition-opacity"
                 style={{ backgroundColor: primary }}
               >
-                Ya activé mi cuenta · Iniciar sesión
+                {c.noLinkCta}
               </button>
             </div>
           ) : !tokenValido ? (
             <div className="flex flex-col items-center gap-3 py-8 text-center">
               <div className="w-7 h-7 border-2 border-gray-200 border-t-gray-500 rounded-full animate-spin" />
-              <p className="text-sm text-gray-400">Verificando enlace de activación…</p>
+              <p className="text-sm text-gray-400">{c.verifyingLink}</p>
             </div>
           ) : (
             <form noValidate onSubmit={handleSubmit} className="space-y-5">
@@ -334,7 +437,7 @@ function LegacyActivation() {
               {/* Contraseña */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">
-                  Nueva contraseña
+                  {c.newPasswordLabel}
                 </label>
                 <div className="relative">
                   <input
@@ -342,7 +445,7 @@ function LegacyActivation() {
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     required
-                    placeholder="Mínimo 8 caracteres"
+                    placeholder={c.newPasswordPlaceholder}
                     className="w-full px-4 py-3 pr-11 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:border-transparent transition-all"
                     style={{ '--tw-ring-color': primary }}
                   />
@@ -355,27 +458,27 @@ function LegacyActivation() {
                     {verPass ? <EyeSlash size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
-                {password && <PasswordStrength checks={pwdChecks} score={pwdScore} />}
+                {password && <PasswordStrength checks={pwdChecks} score={pwdScore} labels={c.strength} />}
               </div>
 
               {/* Confirmar */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">
-                  Confirmar contraseña
+                  {c.confirmLabel}
                 </label>
                 <div className="relative">
                   <input
                     type={verConfirmar ? 'text' : 'password'}
                     value={confirmar}
                     onChange={e => setConfirmar(e.target.value)}
-                    placeholder="Repite la contraseña"
+                    placeholder={c.confirmPlaceholder}
                     className="w-full px-4 py-3 pr-11 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:border-transparent transition-all"
                     style={{ '--tw-ring-color': primary }}
                   />
                   <button
                     type="button"
                     onClick={() => setVerConfirmar(v => !v)}
-                    aria-label={verConfirmar ? 'Ocultar confirmación' : 'Mostrar confirmación'}
+                    aria-label={verConfirmar ? c.hideConfirm : c.showConfirm}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                     tabIndex={-1}
                   >
@@ -384,7 +487,7 @@ function LegacyActivation() {
                 </div>
                 {confirmar && password !== confirmar && (
                   <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
-                    <Warning size={12} />Las contraseñas no coinciden
+                    <Warning size={12} />{c.errors.mismatch}
                   </p>
                 )}
               </div>
@@ -404,7 +507,7 @@ function LegacyActivation() {
                   onSuccess={(token) => setTurnstileToken(token)}
                   onExpire={() => setTurnstileToken(null)}
                   onError={() => {
-                    setError('Error en la validación de seguridad. Intenta de nuevo.')
+                    setError(c.errors.turnstile)
                     if (turnstileRef.current) turnstileRef.current.reset()
                     setTurnstileToken(null)
                   }}
@@ -420,14 +523,14 @@ function LegacyActivation() {
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Activando…
+                    {c.activating}
                   </span>
-                ) : passwordSaved ? 'Confirmar activación' : 'Activar cuenta'}
+                ) : passwordSaved ? c.confirmActivation : c.activateAccountBtn}
               </button>
 
               <div className="flex items-center gap-2 text-xs text-gray-400 pt-1">
                 <ShieldCheck size={14} className="text-emerald-500 shrink-0" />
-                <span>Tu información es confidencial y está protegida.</span>
+                <span>{c.confidentialityNote}</span>
               </div>
             </form>
           )}

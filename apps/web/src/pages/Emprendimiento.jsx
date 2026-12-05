@@ -1,7 +1,8 @@
-// Emprendimiento.jsx — módulo integral de Emprendimiento para todos los candidatos ELVIA®.
+// Emprendimiento.jsx — módulo integral de Emprendimiento para todos los candidatos ELVIA.
 // Regla arquitectónica: 0 llamadas supabase.from(...) directas; toda red pasa por entrepreneurshipApi.
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { RocketLaunch, Sparkle, Briefcase, GlobeHemisphereWest, Storefront, Wallet, ArrowRight } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
@@ -13,13 +14,14 @@ import RemoteJobsTab from '../features/entrepreneurship/components/RemoteJobsTab
 import FranchisesTabCandidate from '../features/entrepreneurship/components/FranchisesTabCandidate'
 
 const BASE_TABS = [
-  { id: 'consultoria', label: 'Consultoría IA', Icon: Sparkle },
-  { id: 'fractional', label: 'Fractional + Plataformas', Icon: Briefcase },
-  { id: 'remoto', label: 'Vacantes Remotas', Icon: GlobeHemisphereWest },
-  { id: 'franquicias', label: 'Franquicias', Icon: Storefront },
+  { id: 'consultoria', Icon: Sparkle },
+  { id: 'fractional', Icon: Briefcase },
+  { id: 'remoto', Icon: GlobeHemisphereWest },
+  { id: 'franquicias', Icon: Storefront },
 ]
 
 export default function Emprendimiento() {
+  const { t } = useTranslation('modules')
   const { user } = useAuth()
   const { jpData } = useProfile()
   const [activeTab, setActiveTab] = useState('consultoria')
@@ -103,9 +105,9 @@ export default function Emprendimiento() {
     if (res.ok && res.data) {
       setRemoteData(res.data)
     } else {
-      setErrRemote(res.error || 'No pudimos consultar las vacantes remotas.')
+      setErrRemote(res.error || t('entrepreneurship.errors.remoteJobs'))
     }
-  }, [remoteQuery, includeB2, langFilter, latamOnly])
+  }, [remoteQuery, includeB2, langFilter, latamOnly, t])
 
   // Cargar Vacantes Remotas al entrar al tab por primera vez
   useEffect(() => {
@@ -146,7 +148,7 @@ export default function Emprendimiento() {
     if (res.ok && res.data?.plan) {
       setConsultingPlan(res.data.plan)
     } else {
-      setErrConsulting(res.error || 'No pudimos generar el plan de consultoría.')
+      setErrConsulting(res.error || t('entrepreneurship.errors.consultingPlan'))
     }
   }
 
@@ -158,7 +160,7 @@ export default function Emprendimiento() {
     if (res.ok && res.data?.offer) {
       setFractionalOffer(res.data.offer)
     } else {
-      setErrFractional(res.error || 'No pudimos generar la oferta Fractional.')
+      setErrFractional(res.error || t('entrepreneurship.errors.fractionalOffer'))
     }
   }
 
@@ -176,11 +178,11 @@ export default function Emprendimiento() {
           </div>
           <div>
             <span className="text-[10px] font-black uppercase tracking-[0.2em] text-teal-300">
-              ELVIA · Rutas Independientes y Globales
+              {t('entrepreneurship.header.eyebrow')}
             </span>
-            <h1 className="text-2xl font-extrabold tracking-tight mt-0.5 text-white" style={{ color: '#ffffff' }}>Emprendimiento</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight mt-0.5 text-white" style={{ color: '#ffffff' }}>{t('entrepreneurship.header.title')}</h1>
             <p className="text-sm text-slate-200/90 mt-1 max-w-2xl">
-              Explora alternativas de alto valor más allá de la búsqueda tradicional: consultoría independiente, liderazgo fractional, vacantes remotas en tus idiomas y modelos de franquicia.
+              {t('entrepreneurship.header.subtitle')}
             </p>
           </div>
         </div>
@@ -195,14 +197,18 @@ export default function Emprendimiento() {
             </span>
             <div>
               <p className="text-[10px] font-extrabold uppercase tracking-widest text-teal-700">
-                Referencia privada desde Finanzas Personales
+                {t('entrepreneurship.financialBridge.eyebrow')}
               </p>
               <p className="text-sm font-bold text-[#0B1F36] mt-0.5">
-                Capital invertible seguro: <span className="text-teal-700">{formatMoney(resumenFinanciero.capitalInvertibleSeguro, resumenFinanciero.moneda)}</span>{' '}
+                {t('entrepreneurship.financialBridge.label')}{' '}
+                <span className="text-teal-700">{formatMoney(resumenFinanciero.capitalInvertibleSeguro, resumenFinanciero.moneda)}</span>{' '}
                 <span className="text-xs font-semibold text-slate-500">({resumenFinanciero.moneda})</span>
               </p>
               <p className="text-xs text-slate-600 mt-0.5">
-                Calculado protegiendo tu reserva de {resumenFinanciero.mesesReservaEmprendimiento} meses de gastos esenciales ({formatMoney(resumenFinanciero.reservaSeguridad, resumenFinanciero.moneda)}).
+                {t('entrepreneurship.financialBridge.description', {
+                  months: resumenFinanciero.mesesReservaEmprendimiento,
+                  amount: formatMoney(resumenFinanciero.reservaSeguridad, resumenFinanciero.moneda),
+                })}
               </p>
             </div>
           </div>
@@ -210,7 +216,7 @@ export default function Emprendimiento() {
             to="/finanzas"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-teal-200 text-xs font-bold text-[#0B1F36] hover:border-teal-400 transition shrink-0 self-start sm:self-auto"
           >
-            Ajustar en Finanzas <ArrowRight size={13} weight="bold" />
+            {t('entrepreneurship.financialBridge.cta')} <ArrowRight size={13} weight="bold" />
           </Link>
         </div>
       )}
@@ -218,10 +224,10 @@ export default function Emprendimiento() {
       {/* Tabs horizontales */}
       <div
         role="tablist"
-        aria-label="Secciones de Emprendimiento"
+        aria-label={t('entrepreneurship.tabsAria')}
         className="flex gap-1.5 bg-slate-100 rounded-2xl p-1.5 overflow-x-auto"
       >
-        {visibleTabs.map(({ id, label, Icon }) => {
+        {visibleTabs.map(({ id, Icon }) => {
           const active = activeTab === id
           return (
             <button
@@ -237,7 +243,7 @@ export default function Emprendimiento() {
               }`}
             >
               <Icon size={17} weight={active ? 'duotone' : 'regular'} className={active ? 'text-teal-600' : ''} />
-              <span>{label}</span>
+              <span>{t(`entrepreneurship.tabs.${id}`)}</span>
             </button>
           )
         })}
@@ -246,7 +252,7 @@ export default function Emprendimiento() {
       {/* Contenido activo */}
       {loadingOverview ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
-          Cargando tu espacio de Emprendimiento...
+          {t('entrepreneurship.loading')}
         </div>
       ) : (
         <>

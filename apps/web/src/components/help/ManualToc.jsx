@@ -1,9 +1,12 @@
 // frontend/src/components/help/ManualToc.jsx
+import { useTranslation } from 'react-i18next';
+
 export default function ManualToc({ sections, activeAnchor, onJump }) {
+  const { t } = useTranslation('modules');
   const h2 = sections.filter(s => s.level === 2);
   return (
     <nav className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto pr-2">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-3">Contenido</p>
+      <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant mb-3">{t('help.tocTitle')}</p>
       <ul className="space-y-1">
         {h2.map((s) => {
           const subs = sections.filter(x => x.level === 3 && sectionsBelongTo(sections, x, s));

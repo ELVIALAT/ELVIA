@@ -1,5 +1,21 @@
+import { useTranslation } from 'react-i18next'
+
 const ETAPAS = ['Descubierto', 'Apliqué', 'Pruebas/Assessment', 'En entrevistas', 'Ofertado']
 const ETAPA_PERDIDA = 'No avanzó'
+
+const STAGE_KEY_MAP = {
+  'Descubierto': 'stages.discovered',
+  'Apliqué': 'stages.applied',
+  'Pruebas/Assessment': 'stages.assessment',
+  'En entrevistas': 'stages.interviews',
+  'Ofertado': 'stages.offered',
+  [ETAPA_PERDIDA]: 'stages.notAdvanced',
+}
+
+const getStageLabel = (etapa, t) => {
+  const key = STAGE_KEY_MAP[etapa]
+  return key ? t(key) : etapa
+}
 
 const IDX_MINIMO_SEGUN_ESTADO = (estado) => {
   const idx = ETAPAS.indexOf(estado)
@@ -14,14 +30,16 @@ const colorEtapa = (etapa) => {
   return { bg: 'bg-gray-400', ring: 'ring-gray-200', text: 'text-gray-500' }
 }
 
-const formatFechaCorta = (iso) => {
+const formatFechaCorta = (iso, lang = 'es') => {
   if (!iso) return null
-  return new Date(iso).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: '2-digit' })
+  const dateLocale = String(lang || '').startsWith('en') ? 'en-US' : 'es-MX'
+  return new Date(iso).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: '2-digit' })
 }
 
-export { ETAPAS, ETAPA_PERDIDA, colorEtapa, formatFechaCorta }
+export { ETAPAS, ETAPA_PERDIDA, colorEtapa, formatFechaCorta, getStageLabel }
 
 export default function BarraEtapas({ estadoActual, etapasFechas = {}, onCambiar, perdida }) {
+  const { t, i18n } = useTranslation('jobs')
   const idxActual = ETAPAS.indexOf(estadoActual)
   const idxMinimo = IDX_MINIMO_SEGUN_ESTADO(estadoActual)
 
@@ -58,10 +76,10 @@ export default function BarraEtapas({ estadoActual, etapasFechas = {}, onCambiar
                 ${pasado ? 'text-gray-500' : ''}
                 ${futuro ? 'text-gray-300' : ''}
                 ${!bloqueado ? 'group-hover:text-gray-700' : ''}`}>
-                {etapa === 'Pruebas/Assessment' ? 'Pruebas' : etapa}
+                {getStageLabel(etapa, t)}
               </span>
               {fechaEtapa && (
-                <span className="text-[9px] text-gray-400 mt-0.5">{formatFechaCorta(fechaEtapa)}</span>
+                <span className="text-[9px] text-gray-400 mt-0.5">{formatFechaCorta(fechaEtapa, i18n.language)}</span>
               )}
             </div>
           )
@@ -75,7 +93,7 @@ export default function BarraEtapas({ estadoActual, etapasFechas = {}, onCambiar
             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/>
             </svg>
-            Marcar como No avanzó
+            {t('stages.markNotAdvanced')}
           </button>
         </div>
       )}

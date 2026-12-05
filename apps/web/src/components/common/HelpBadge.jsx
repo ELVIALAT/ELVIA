@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   BookOpen, Books, Briefcase, BriefcaseMetal, ChartBar, ChartPie, ClipboardText,
   Coins, Compass, CreditCard, CurrencyDollar, FileText, Globe, GraduationCap,
@@ -21,14 +22,15 @@ const ICONS = {
 };
 
 export default function HelpBadge({ id, className = '' }) {
+  const { t } = useTranslation('modules');
   const [isOpen, setIsOpen] = useState(false);
   const badgeRef = useRef(null);
 
   const content = HELP_CONTENT[id];
-  if (!content) return null;
 
   // Cerrar el popover al hacer clic fuera del componente
   useEffect(() => {
+    if (!content) return undefined;
     function handleClickOutside(event) {
       if (badgeRef.current && !badgeRef.current.contains(event.target)) {
         setIsOpen(false);
@@ -40,10 +42,11 @@ export default function HelpBadge({ id, className = '' }) {
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isOpen]);
+  }, [isOpen, content]);
 
   // Si el usuario presiona la tecla Escape, cerramos el popover
   useEffect(() => {
+    if (!content) return undefined;
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         setIsOpen(false);
@@ -55,7 +58,13 @@ export default function HelpBadge({ id, className = '' }) {
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, content]);
+
+  if (!content) return null;
+
+  const itemKey = String(id).replace(/\./g, '_');
+  const titleText = t(`common.helpBadge.items.${itemKey}.title`, { defaultValue: content.titulo });
+  const descText = t(`common.helpBadge.items.${itemKey}.description`, { defaultValue: content.descripcion });
 
   // Obtener dinámicamente el componente de icono de Phosphor
   const IconComponent = ICONS[content.iconName] || Question;
@@ -71,7 +80,7 @@ export default function HelpBadge({ id, className = '' }) {
       <button
         type="button"
         onClick={toggleOpen}
-        aria-label="Ayuda contextual"
+        aria-label={t('common.helpBadge.ariaOpen')}
         aria-expanded={isOpen}
         className={`
           w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold
@@ -107,14 +116,14 @@ export default function HelpBadge({ id, className = '' }) {
                 <IconComponent size={18} weight="duotone" />
               </div>
               <h4 className="font-semibold text-gray-800 text-sm tracking-tight">
-                {content.titulo}
+                {titleText}
               </h4>
             </div>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
               className="text-gray-400 hover:text-gray-600 rounded-lg p-0.5 hover:bg-gray-100 transition-colors"
-              aria-label="Cerrar ayuda"
+              aria-label={t('common.helpBadge.ariaClose')}
             >
               <X size={14} weight="bold" />
             </button>
@@ -122,7 +131,7 @@ export default function HelpBadge({ id, className = '' }) {
 
           {/* Descripción en lenguaje claro */}
           <p className="text-xs text-gray-500 leading-relaxed font-normal antialiased">
-            {content.descripcion}
+            {descText}
           </p>
 
           {/* Flecha sutil en la parte superior (decorativa) */}

@@ -1,5 +1,6 @@
 // Bienestar.jsx — Bienestar Emocional durante la Búsqueda Laboral
 import { useState, useEffect } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import FeatureLocked from '../components/common/FeatureLocked'
@@ -15,116 +16,60 @@ import {
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
 const EMOCIONES = [
-  { id: 'confiado',   label: 'Confiado',    bg: 'bg-emerald-100', text: 'text-emerald-700', border: 'border-emerald-300', Icon: Smiley        },
-  { id: 'motivado',   label: 'Motivado',    bg: 'bg-blue-100',    text: 'text-blue-700',    border: 'border-blue-300',    Icon: Smiley        },
-  { id: 'tranquilo',  label: 'Tranquilo',   bg: 'bg-teal-100',    text: 'text-teal-700',    border: 'border-teal-300',    Icon: SmileyBlank   },
-  { id: 'cansado',    label: 'Cansado',     bg: 'bg-slate-100',   text: 'text-slate-600',   border: 'border-slate-300',   Icon: SmileyMeh     },
-  { id: 'ansioso',    label: 'Ansioso',     bg: 'bg-amber-100',   text: 'text-amber-700',   border: 'border-amber-300',   Icon: SmileyNervous },
-  { id: 'frustrado',  label: 'Frustrado',   bg: 'bg-orange-100',  text: 'text-orange-700',  border: 'border-orange-300',  Icon: SmileyAngry   },
-  { id: 'triste',     label: 'Triste',      bg: 'bg-rose-100',    text: 'text-rose-700',    border: 'border-rose-300',    Icon: SmileySad     },
+  { id: 'confiado',   bg: 'bg-emerald-100', text: 'text-emerald-700', border: 'border-emerald-300', Icon: Smiley        },
+  { id: 'motivado',   bg: 'bg-blue-100',    text: 'text-blue-700',    border: 'border-blue-300',    Icon: Smiley        },
+  { id: 'tranquilo',  bg: 'bg-teal-100',    text: 'text-teal-700',    border: 'border-teal-300',    Icon: SmileyBlank   },
+  { id: 'cansado',    bg: 'bg-slate-100',   text: 'text-slate-600',   border: 'border-slate-300',   Icon: SmileyMeh     },
+  { id: 'ansioso',    bg: 'bg-amber-100',   text: 'text-amber-700',   border: 'border-amber-300',   Icon: SmileyNervous },
+  { id: 'frustrado',  bg: 'bg-orange-100',  text: 'text-orange-700',  border: 'border-orange-300',  Icon: SmileyAngry   },
+  { id: 'triste',     bg: 'bg-rose-100',    text: 'text-rose-700',    border: 'border-rose-300',    Icon: SmileySad     },
 ]
 
 const RADAR_EJES = [
-  { id: 'energia',     label: 'Energía',     color: 'text-amber-600',  bar: 'bg-amber-400'  },
-  { id: 'confianza',   label: 'Confianza',   color: 'text-emerald-600',bar: 'bg-emerald-400'},
-  { id: 'enfoque',     label: 'Enfoque',     color: 'text-blue-600',   bar: 'bg-blue-400'   },
-  { id: 'ansiedad',    label: 'Ansiedad',    color: 'text-orange-600', bar: 'bg-orange-400' },
-  { id: 'resiliencia', label: 'Resiliencia', color: 'text-violet-600', bar: 'bg-violet-400' },
+  { id: 'energia',     color: 'text-amber-600',  bar: 'bg-amber-400'  },
+  { id: 'confianza',   color: 'text-emerald-600',bar: 'bg-emerald-400'},
+  { id: 'enfoque',     color: 'text-blue-600',   bar: 'bg-blue-400'   },
+  { id: 'ansiedad',    color: 'text-orange-600', bar: 'bg-orange-400' },
+  { id: 'resiliencia', color: 'text-violet-600', bar: 'bg-violet-400' },
 ]
 
 const RESPIRACIONES = [
   {
     id: '478',
-    nombre: '4-7-8 — Anti-ansiedad',
-    descripcion: 'Activa el sistema parasimpático. Ideal para calmarte antes de una entrevista o después de un rechazo.',
     color: 'bg-blue-600',
     softBg: 'bg-blue-50',
     secuencia: [
-      { nombre: 'inhala', ms: 4000, color: 'bg-blue-400', instruccion: 'Inhala por la nariz' },
-      { nombre: 'sostén', ms: 7000, color: 'bg-violet-400', instruccion: 'Sostén la respiración' },
-      { nombre: 'exhala', ms: 8000, color: 'bg-teal-400', instruccion: 'Exhala lentamente' },
+      { phase: 'inhale', ms: 4000, color: 'bg-blue-400' },
+      { phase: 'hold',   ms: 7000, color: 'bg-violet-400' },
+      { phase: 'exhale', ms: 8000, color: 'bg-teal-400' },
     ],
   },
   {
     id: 'box',
-    nombre: 'Box Breathing — Foco',
-    descripcion: 'Tu usada por fuerzas especiales y atletas olímpicos. 4×4×4×4 para recuperar el control mental.',
     color: 'bg-teal-600',
     softBg: 'bg-teal-50',
     secuencia: [
-      { nombre: 'inhala', ms: 4000, color: 'bg-teal-400', instruccion: 'Inhala contando hasta 4' },
-      { nombre: 'sostén', ms: 4000, color: 'bg-slate-400', instruccion: 'Sostén contando hasta 4' },
-      { nombre: 'exhala', ms: 4000, color: 'bg-teal-300', instruccion: 'Exhala contando hasta 4' },
-      { nombre: 'pausa',  ms: 4000, color: 'bg-slate-300', instruccion: 'Pausa contando hasta 4' },
+      { phase: 'inhale', ms: 4000, color: 'bg-teal-400' },
+      { phase: 'hold',   ms: 4000, color: 'bg-slate-400' },
+      { phase: 'exhale', ms: 4000, color: 'bg-teal-300' },
+      { phase: 'pause',  ms: 4000, color: 'bg-slate-300' },
     ],
   },
   {
     id: 'cardiaca',
-    nombre: 'Coherencia Cardiaca — Pre-entrevista',
-    descripcion: '5 segundos de inhalación, 5 de exhalación. 6 ciclos/min. Sincroniza corazón y mente en 3 minutos.',
     color: 'bg-rose-600',
     softBg: 'bg-rose-50',
     secuencia: [
-      { nombre: 'inhala', ms: 5000, color: 'bg-rose-400', instruccion: 'Inhala suavemente' },
-      { nombre: 'exhala', ms: 5000, color: 'bg-rose-300', instruccion: 'Exhala completamente' },
+      { phase: 'inhale', ms: 5000, color: 'bg-rose-400' },
+      { phase: 'exhale', ms: 5000, color: 'bg-rose-300' },
     ],
   },
-]
-
-const LECTURAS = [
-  {
-    titulo: 'La regla del 5×5 para reducir la ansiedad',
-    desc: 'Si el problema no te importará en 5 años, no le dediques más de 5 minutos de angustia hoy. Cambia tu perspectiva temporal.',
-    tag: 'Ansiedad',
-    color: 'border-l-amber-400',
-  },
-  {
-    titulo: 'Síndrome del impostor en la búsqueda de empleo',
-    desc: 'Sentir que no mereces el puesto es más común de lo que crees. No es una señal de incompetencia, es una señal de autoconciencia sana.',
-    tag: 'Autoconcepto',
-    color: 'border-l-violet-400',
-  },
-  {
-    titulo: 'Cómo transformar el "no" en datos',
-    desc: 'Cada rechazo es información. Analiza el proceso sin tomarlo personal. El candidato exitoso aprende de cada ciclo.',
-    tag: 'Resiliencia',
-    color: 'border-l-emerald-400',
-  },
-  {
-    titulo: 'El poder de las micro-victorias diarias',
-    desc: 'Celebra cada paso, no solo la oferta final. Aplicar, practicar una entrevista o actualizar tu LinkedIn cuenta.',
-    tag: 'Motivación',
-    color: 'border-l-blue-400',
-  },
-  {
-    titulo: 'Burnout en la búsqueda de empleo',
-    desc: 'El agotamiento es tan peligroso como la inacción. Si aplicas más de 8 horas al día sin descanso, tu calidad baja drásticamente.',
-    tag: 'Energía',
-    color: 'border-l-rose-400',
-  },
-  {
-    titulo: 'Manejar la incertidumbre sin paralizarte',
-    desc: 'La incertidumbre no es el enemigo. Es un estado temporal. Ancla tu identidad en tus valores, no en el status de tu candidatura.',
-    tag: 'Incertidumbre',
-    color: 'border-l-teal-400',
-  },
-  {
-    titulo: 'El descanso estratégico como parte del proceso',
-    desc: 'Los mejores candidatos saben cuándo parar. Un fin de semana sin LinkedIn es inversión, no pérdida de tiempo.',
-    tag: 'Descanso',
-    color: 'border-l-slate-400',
-  },
-]
-
-const VIDEOS = [
-  { titulo: 'Meditación antes de tu entrevista',   duracion: '8 min',  url: 'https://www.youtube.com/embed/inpok4MKVLM', tag: 'Pre-entrevista' },
-  { titulo: 'Cómo manejar el rechazo laboral',     duracion: '10 min', url: 'https://www.youtube.com/embed/RcGyVTAoXEU', tag: 'Rechazo' },
-  { titulo: 'Motivación para la búsqueda',         duracion: '6 min',  url: 'https://www.youtube.com/embed/u6XAPnuFjJc', tag: 'Motivación' },
 ]
 
 // ─── Sección 1: Check-in Diario ──────────────────────────────────────────────
 
 function CheckinDiario({ perfil, onSave }) {
+  const { t, i18n } = useTranslation('modules')
   const today = new Date().toISOString().slice(0, 10)
   const checkins = perfil?.checkins || {}
   const todayCheckin = checkins[today] || null
@@ -145,18 +90,19 @@ function CheckinDiario({ perfil, onSave }) {
   }
 
   // Últimos 7 días
+  const dateLocale = i18n.language === 'en' ? 'en-US' : 'es'
   const ultimos7 = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - i)
     const key = d.toISOString().slice(0, 10)
-    const label = i === 0 ? 'Hoy' : i === 1 ? 'Ayer' : d.toLocaleDateString('es', { weekday: 'short' })
+    const label = i === 0 ? t('wellbeing.checkin.today') : i === 1 ? t('wellbeing.checkin.yesterday') : d.toLocaleDateString(dateLocale, { weekday: 'short' })
     return { key, label, data: checkins[key] || null }
   }).reverse()
 
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-widest mb-1">¿Cómo te sientes hoy?</h3>
-        <p className="text-xs text-slate-400 mb-4">Registra tu estado emocional. Sin juicios, solo observación.</p>
+        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-widest mb-1">{t('wellbeing.checkin.title')}</h3>
+        <p className="text-xs text-slate-400 mb-4">{t('wellbeing.checkin.subtitle')}</p>
         <div className="flex flex-wrap gap-2 mb-4">
           {EMOCIONES.map(e => {
             const Icon = e.Icon
@@ -165,7 +111,7 @@ function CheckinDiario({ perfil, onSave }) {
               <button key={e.id} onClick={() => setEmocion(e.id)}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 text-sm font-semibold transition-all cursor-pointer ${sel ? e.bg + ' ' + e.text + ' ' + e.border : 'border-slate-200 text-slate-500 hover:border-slate-300'}`}>
                 <Icon size={16} weight={sel ? 'fill' : 'regular'} />
-                {e.label}
+                {t(`wellbeing.emotions.${e.id}`)}
               </button>
             )
           })}
@@ -173,23 +119,23 @@ function CheckinDiario({ perfil, onSave }) {
         <textarea
           value={nota}
           onChange={e => setNota(e.target.value)}
-          placeholder="Una frase de cómo te encuentras hoy (opcional)..."
+          placeholder={t('wellbeing.checkin.notePlaceholder')}
           rows={2}
           className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-200 focus:border-rose-300 resize-none"
         />
         <button onClick={handleSave} disabled={!emocion || saving}
           className="mt-3 flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-40 transition-colors cursor-pointer">
           {saving
-            ? <><SpinnerGap size={14} className="animate-spin" /> Guardando...</>
+            ? <><SpinnerGap size={14} className="animate-spin" /> {t('wellbeing.checkin.saving')}</>
             : saved
-            ? <><CheckCircle size={14} weight="fill" /> ¡Registrado!</>
-            : 'Guardar check-in'}
+            ? <><CheckCircle size={14} weight="fill" /> {t('wellbeing.checkin.saved')}</>
+            : t('wellbeing.checkin.saveButton')}
         </button>
       </div>
 
       {/* Historial 7 días */}
       <div>
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Últimos 7 días</p>
+        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">{t('wellbeing.checkin.last7Days')}</p>
         <div className="flex gap-2">
           {ultimos7.map(d => {
             const em = d.data ? EMOCIONES.find(e => e.id === d.data.emocion) : null
@@ -212,6 +158,7 @@ function CheckinDiario({ perfil, onSave }) {
 // ─── Sección 2: Respiración (con selector de técnica) ─────────────────────────
 
 function Respiracion() {
+  const { t: tr } = useTranslation('modules')
   const [tecnica, setTecnica]  = useState(0)
   const [activa, setActiva]   = useState(false)
   const [fase, setFase]        = useState(0)
@@ -243,8 +190,8 @@ function Respiracion() {
         {RESPIRACIONES.map((r, i) => (
           <button key={r.id} onClick={() => { setTecnica(i); setActiva(false) }}
             className={`text-left p-4 rounded-2xl border-2 transition-all cursor-pointer ${tecnica === i ? r.softBg + ' border-rose-200' : 'bg-white border-slate-200 hover:border-slate-300'}`}>
-            <p className="text-xs font-black text-slate-800 leading-snug mb-1">{r.nombre}</p>
-            <p className="text-[11px] text-slate-500 leading-snug">{r.descripcion}</p>
+            <p className="text-xs font-black text-slate-800 leading-snug mb-1">{tr(`wellbeing.breathing.techniques.${r.id}.name`)}</p>
+            <p className="text-[11px] text-slate-500 leading-snug">{tr(`wellbeing.breathing.techniques.${r.id}.description`)}</p>
           </button>
         ))}
       </div>
@@ -265,20 +212,20 @@ function Respiracion() {
           {/* Bola pulsante */}
           <div className={`absolute inset-3 rounded-full flex flex-col items-center justify-center transition-all duration-1000
             ${activa ? fasActual.color : 'bg-white border-2 border-slate-200'}`}
-            style={{ transform: activa ? (fasActual.nombre === 'inhala' ? 'scale(1.08)' : fasActual.nombre === 'exhala' ? 'scale(0.92)' : 'scale(1)') : 'scale(1)' }}>
+            style={{ transform: activa ? (fasActual.phase === 'inhale' ? 'scale(1.08)' : fasActual.phase === 'exhale' ? 'scale(0.92)' : 'scale(1)') : 'scale(1)' }}>
             <span className={`text-xs font-black uppercase tracking-widest ${activa ? 'text-white' : 'text-slate-400'}`}>
-              {activa ? fasActual.nombre : '●'}
+              {activa ? tr(`wellbeing.breathing.phases.${fasActual.phase}`) : '●'}
             </span>
           </div>
         </div>
 
         <p className="text-sm font-semibold text-slate-600 mb-2 h-5">
-          {activa ? fasActual.instruccion : 'Respira tranquilo, listo cuando quieras'}
+          {activa ? tr(`wellbeing.breathing.techniques.${t.id}.steps.${fasActual.phase}`) : tr('wellbeing.breathing.ready')}
         </p>
 
         <button onClick={() => setActiva(!activa)}
           className={`px-8 py-3 rounded-xl font-bold text-sm transition-colors cursor-pointer mt-2 ${activa ? 'bg-white border-2 border-rose-200 text-rose-600 hover:bg-rose-50' : 'bg-rose-600 text-white hover:bg-rose-700 shadow-sm'}`}>
-          {activa ? 'Detener' : `Comenzar ${t.nombre.split(' —')[0]}`}
+          {activa ? tr('wellbeing.breathing.stop') : tr('wellbeing.breathing.start', { name: tr(`wellbeing.breathing.techniques.${t.id}.shortName`) })}
         </button>
       </div>
     </div>
@@ -288,6 +235,7 @@ function Respiracion() {
 // ─── Sección 3: Radar de Bienestar ───────────────────────────────────────────
 
 function RadarBienestar({ perfil, onSave }) {
+  const { t } = useTranslation('modules')
   const week = `semana_${getWeekId()}`
   const radar = perfil?.radar?.[week] || {}
   const [vals, setVals] = useState(radar)
@@ -311,13 +259,13 @@ function RadarBienestar({ perfil, onSave }) {
       <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Esta semana</p>
-            <p className="text-lg font-black text-slate-800">¿Cómo estás en cada área?</p>
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t('wellbeing.radar.eyebrow')}</p>
+            <p className="text-lg font-black text-slate-800">{t('wellbeing.radar.title')}</p>
           </div>
           {avg > 0 && (
             <div className="text-right">
               <p className="text-3xl font-black text-rose-500">{avg.toFixed(1)}</p>
-              <p className="text-[10px] text-slate-400">/ 5 promedio</p>
+              <p className="text-[10px] text-slate-400">{t('wellbeing.radar.avgSuffix')}</p>
             </div>
           )}
         </div>
@@ -326,7 +274,7 @@ function RadarBienestar({ perfil, onSave }) {
           {RADAR_EJES.map(eje => (
             <div key={eje.id}>
               <div className="flex items-center justify-between mb-1.5">
-                <span className={`text-sm font-bold ${eje.color}`}>{eje.label}</span>
+                <span className={`text-sm font-bold ${eje.color}`}>{t(`wellbeing.radar.axes.${eje.id}`)}</span>
                 <span className="text-xs text-slate-500 font-semibold">{vals[eje.id] || 0}/5</span>
               </div>
               <div className="flex gap-2">
@@ -343,12 +291,12 @@ function RadarBienestar({ perfil, onSave }) {
 
         <button onClick={handleSave} disabled={Object.keys(vals).length === 0}
           className="mt-5 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700 disabled:opacity-40 transition-colors cursor-pointer">
-          {saved ? <><CheckCircle size={14} weight="fill" /> Guardado</> : 'Guardar evaluación semanal'}
+          {saved ? <><CheckCircle size={14} weight="fill" /> {t('wellbeing.radar.saved')}</> : t('wellbeing.radar.saveButton')}
         </button>
       </div>
 
       <p className="text-xs text-slate-400 text-center">
-        La evaluación se reinicia cada semana. Monitorear estas métricas te ayuda a gestionar tu energía a lo largo del proceso.
+        {t('wellbeing.radar.footer')}
       </p>
     </div>
   )
@@ -357,10 +305,13 @@ function RadarBienestar({ perfil, onSave }) {
 // ─── Sección 4: Lecturas ─────────────────────────────────────────────────────
 
 function LecturasApoyo() {
+  const { t } = useTranslation('modules')
   const [expanded, setExpanded] = useState(null)
+  const rawReadings = t('wellbeing.readings', { returnObjects: true })
+  const readings = Array.isArray(rawReadings) ? rawReadings : []
   return (
     <div className="space-y-2.5">
-      {LECTURAS.map((l, i) => (
+      {readings.map((l, i) => (
         <div key={i}
           className={`border-l-4 ${l.color} bg-white border border-slate-200 rounded-r-2xl p-4 cursor-pointer hover:shadow-sm transition-all`}
           onClick={() => setExpanded(expanded === i ? null : i)}>
@@ -383,10 +334,13 @@ function LecturasApoyo() {
 // ─── Sección 5: Videos ───────────────────────────────────────────────────────
 
 function Videos() {
+  const { t } = useTranslation('modules')
   const [activo, setActivo] = useState(null)
+  const rawVideos = t('wellbeing.videos', { returnObjects: true })
+  const videos = Array.isArray(rawVideos) ? rawVideos : []
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {VIDEOS.map((v, i) => (
+      {videos.map((v, i) => (
         <div key={i}>
           <span className="inline-flex mb-2 text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 bg-rose-100 text-rose-600 rounded-full border border-rose-200">
             {v.tag}
@@ -417,16 +371,17 @@ function Videos() {
 // ─── Tab nav ─────────────────────────────────────────────────────────────────
 
 const TABS = [
-  { id: 'checkin',    label: 'Check-in',     Icon: Smiley    },
-  { id: 'respiracion',label: 'Respiración',  Icon: Wind      },
-  { id: 'radar',      label: 'Radar',        Icon: ChartBar  },
-  { id: 'lecturas',   label: 'Lecturas',     Icon: BookOpen  },
+  { id: 'checkin',    Icon: Smiley    },
+  { id: 'respiracion',Icon: Wind      },
+  { id: 'radar',      Icon: ChartBar  },
+  { id: 'lecturas',   Icon: BookOpen  },
   // videos ocultos temporalmente
 ]
 
 // ─── Componente Principal ────────────────────────────────────────────────────
 
 export default function Bienestar() {
+  const { t } = useTranslation('modules')
   const { user, loading } = useAuth()
   const { featuresDesbloqueadas } = useProfile()
   const [tab, setTab]     = useState('checkin')
@@ -452,8 +407,8 @@ export default function Bienestar() {
   if (!featuresDesbloqueadas) {
     return (
       <FeatureLocked
-        titulo="Ecosistema de Bienestar"
-        descripcion="Herramientas de salud mental, control de ansiedad y meditación guiada diseñadas específicamente para candidatos en transición."
+        titulo={t('wellbeing.locked.title')}
+        descripcion={t('wellbeing.locked.description')}
         icono={<Heart size={44} weight="light" />}
       />
     )
@@ -471,24 +426,26 @@ export default function Bienestar() {
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-bold text-rose-500 uppercase tracking-widest">Tu proyecto laboral</span>
-                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">Nuevo</span>
+                <span className="text-xs font-bold text-rose-500 uppercase tracking-widest">{t('wellbeing.hero.eyebrow')}</span>
+                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">{t('wellbeing.hero.badge')}</span>
               </div>
               <h1 className="text-3xl font-black text-slate-900 leading-tight mb-3">
-                Bienestar Emocional
+                {t('wellbeing.hero.title')}
               </h1>
               <p className="text-slate-500 text-base leading-relaxed max-w-2xl">
-                La búsqueda de empleo es una maratón, no un sprint. Gestionar tu energía emocional 
-                es tan importante como actualizar tu CV. Aquí tienes herramientas prácticas para mantenerte 
-                <span className="font-semibold text-slate-700"> estable, enfocado y resiliente</span> durante todo el proceso.
+                <Trans
+                  i18nKey="wellbeing.hero.subtitle"
+                  ns="modules"
+                  components={{ b: <span className="font-semibold text-slate-700" /> }}
+                />
               </p>
 
               {/* Stat chips */}
               <div className="flex flex-wrap gap-2 mt-5">
                 {[
-                  { v: '3 técnicas', l: 'de respiración guiada' },
-                  { v: '7 lecturas', l: 'de apoyo emocional' },
-                  { v: 'Radar diario', l: 'de bienestar' },
+                  { v: t('wellbeing.hero.stats.techniquesValue'), l: t('wellbeing.hero.stats.techniquesLabel') },
+                  { v: t('wellbeing.hero.stats.readingsValue'), l: t('wellbeing.hero.stats.readingsLabel') },
+                  { v: t('wellbeing.hero.stats.radarValue'), l: t('wellbeing.hero.stats.radarLabel') },
                 ].map(s => (
                   <div key={s.l} className="flex items-baseline gap-1.5 bg-rose-50 border border-rose-100 rounded-xl px-3 py-1.5">
                     <span className="text-sm font-black text-rose-600">{s.v}</span>
@@ -501,10 +458,9 @@ export default function Bienestar() {
               <div className="mt-5 p-4 rounded-2xl bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 flex gap-3">
                 <Lightbulb size={18} weight="fill" className="text-rose-400 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-bold text-slate-700 mb-0.5">Recuerda: tu bienestar no es un lujo</p>
+                  <p className="text-sm font-bold text-slate-700 mb-0.5">{t('wellbeing.hero.tipTitle')}</p>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Los candidatos que cuidan su salud mental toman mejores decisiones,
-                    proyectan más confianza y encuentran roles más alineados con lo que realmente quieren.
+                    {t('wellbeing.hero.tipBody')}
                   </p>
                 </div>
               </div>
@@ -518,14 +474,14 @@ export default function Bienestar() {
 
         {/* Tab nav */}
         <div className="flex gap-2 flex-wrap mb-6">
-          {TABS.map(t => {
-            const isAct = tab === t.id
-            const Icon = t.Icon
+          {TABS.map(tb => {
+            const isAct = tab === tb.id
+            const Icon = tb.Icon
             return (
-              <button key={t.id} onClick={() => setTab(t.id)}
+              <button key={tb.id} onClick={() => setTab(tb.id)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all cursor-pointer ${isAct ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-200 hover:border-rose-300 hover:text-rose-600'}`}>
                 <Icon size={16} weight={isAct ? 'fill' : 'regular'} />
-                <span className="hidden sm:inline">{t.label}</span>
+                <span className="hidden sm:inline">{t(`wellbeing.tabs.${tb.id}.label`)}</span>
               </button>
             )
           })}
@@ -535,21 +491,17 @@ export default function Bienestar() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-100 bg-rose-50">
             {(() => {
-              const t = TABS.find(t => t.id === tab)
-              const Icon = t.Icon
+              const tb = TABS.find(item => item.id === tab)
+              const Icon = tb.Icon
               return <Icon size={20} weight="duotone" className="text-rose-500" />
             })()}
             <div>
               <h2 className="font-black text-slate-800 text-base flex items-center gap-2">
-                {TABS.find(t => t.id === tab)?.label}
+                {t(`wellbeing.tabs.${tab}.label`)}
                 <HelpBadge id={`bienestar.${tab}`} />
               </h2>
               <p className="text-xs text-slate-500">
-                {tab === 'checkin'    && 'Registra cómo te sientes hoy y observa tu progreso emocional'}
-                {tab === 'respiracion'&& 'Tres técnicas clínicas para regular tu sistema nervioso'}
-                {tab === 'radar'      && 'Evalúa tus 5 dimensiones de bienestar esta semana'}
-                {tab === 'lecturas'   && 'Perspectivas que cambian la mentalidad durante la búsqueda'}
-                {tab === 'videos'     && 'Guías audiovisuales de meditación, resiliencia y motivación'}
+                {t(`wellbeing.tabs.${tab}.subtitle`)}
               </p>
             </div>
           </div>

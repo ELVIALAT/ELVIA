@@ -4,6 +4,8 @@
 // gate (pages/Entrevista.jsx) confirmó que la feature está desbloqueada — por eso los
 // efectos (queries supabase, voces, etc.) corren igual que en el original (que los
 // registraba después de los early-returns de bloqueo).
+import { useTranslation } from 'react-i18next'
+import './constants'
 import { useEntrevista } from './useEntrevista'
 import { EntrevistaContext } from './EntrevistaContext'
 import EntrevistaHeader from './components/EntrevistaHeader'
@@ -14,12 +16,13 @@ import PasoEntrevista from './components/PasoEntrevista'
 import PasoFeedback from './components/PasoFeedback'
 
 export default function EntrevistaApp() {
+  const { t } = useTranslation('interview')
   const ent = useEntrevista()
 
   if (!ent.user) return (
     <div className="max-w-2xl mx-auto px-6 py-20 text-center">
-      <p className="text-gray-500 mb-4">Necesitas iniciar sesión para usar esta función.</p>
-      <button onClick={() => ent.navigate('/auth')} className="btn-primary">Iniciar sesión</button>
+      <p className="text-gray-500 mb-4">{t('authRequired.message')}</p>
+      <button onClick={() => ent.navigate('/auth')} className="btn-primary">{t('authRequired.cta')}</button>
     </div>
   )
 

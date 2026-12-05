@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import DOMPurify from 'dompurify'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useCV } from '../context/CVContext'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
@@ -30,21 +31,21 @@ const esCvTextoValido = (row) => {
   return true
 }
 
-const extraerNombre = (contenido, metadata) => {
+const extraerNombre = (contenido, metadata, fallback = 'CV guardado') => {
   const texto = String(contenido || '').trim()
   if (!texto || texto.startsWith('{') || texto.startsWith('[')) {
-    return metadata?.filename || 'CV guardado'
+    return metadata?.filename || fallback
   }
-  return texto.split('\n').find(l => l.trim().length > 2)?.trim() || metadata?.filename || 'CV guardado'
+  return texto.split('\n').find(l => l.trim().length > 2)?.trim() || metadata?.filename || fallback
 }
 
-const fechaRelativa = (fechaStr) => {
+const fechaRelativa = (fechaStr, t) => {
   if (!fechaStr) return null
   const diff = Date.now() - new Date(fechaStr).getTime()
   const dias = Math.floor(diff / 86400000)
-  if (dias === 0) return 'Hoy'
-  if (dias === 1) return 'Ayer'
-  if (dias < 30) return `Hace ${dias} días`
+  if (dias === 0) return t('jobMatches.relativeDate.today')
+  if (dias === 1) return t('jobMatches.relativeDate.yesterday')
+  if (dias < 30) return t('jobMatches.relativeDate.daysAgo', { count: dias })
   return null
 }
 
@@ -57,6 +58,7 @@ const colorScore = (score) => {
 
 
 export default function JobMatches() {
+  const { t } = useTranslation('jobs')
   const { resultadoMatch, resultadoOptimize } = useCV()
   const { user, loading: authLoading } = useAuth()
   const { refreshUsage, perfil, featuresDesbloqueadas } = useProfile()
@@ -94,7 +96,7 @@ export default function JobMatches() {
         const cvBase = (data || []).filter(esCvTextoValido)
         if (!cvBase.length) return
         setCvsSaved(cvBase)
-        setCvSeleccionado({ id: cvBase[0].id, nombre: extraerNombre(cvBase[0].contenido, cvBase[0].metadata), contenido: cvBase[0].contenido })
+        setCvSeleccionado({ id: cvBase[0].id, nombre: extraerNombre(cvBase[0].contenido, cvBase[0].metadata, t('jobMatches.savedCvFallback')), contenido: cvBase[0].contenido })
       })
   }, [user, cvTextContexto])
 
@@ -190,12 +192,12 @@ export default function JobMatches() {
         const cargoObjDir = String(jp?.perfil?.cargo_objetivo || '').trim()
         const nivelCargo = (jp?.perfil?.niveles_cargo || []).length > 0
         if (!cargoObjDir && !nivelCargo) {
-          avisos.push({ tipo: 'cargo', msg: 'Completa el campo "Cargo objetivo" en el Perfilador para obtener mejores resultados de búsqueda.', ruta: '/proyecto-laboral' })
+          avisos.push({ tipo: 'cargo', msgKey: 'jobMatches.profileNotices.targetRole', ruta: '/proyecto-laboral' })
         }
         const hardSkills = jp?.autoconocimiento?.hard_skills || []
         const softSkills = jp?.autoconocimiento?.soft_skills || []
         if (hardSkills.length < 2 || softSkills.length < 2) {
-          avisos.push({ tipo: 'skills', msg: 'Agrega al menos 2 Hard Skills y 2 Power Skills en el Gerente de Proyecto para mejorar el análisis de compatibilidad.', ruta: '/proyecto-laboral' })
+          avisos.push({ tipo: 'skills', msgKey: 'jobMatches.profileNotices.skills', ruta: '/proyecto-laboral' })
         }
         setAvisosPerfil(avisos)
         const empresas = (
@@ -279,7 +281,7 @@ export default function JobMatches() {
 
   const buscar = async () => {
     if (modoEmpresasActivo) return buscarEnEmpresas()
-    if (!keywords.trim()) return setError('Ingresa cargo, habilidades o palabras clave')
+    if (!keywords.trim()) return setError(t('jobMatches.errors.missingKeywords'))
     setLoading(true)
     setError('')
     setBuscado(false)
@@ -297,7 +299,7 @@ export default function JobMatches() {
       persistirBusqueda(keywords, ubicacion, filtros)
       recargarSavedKeys()
     } catch {
-      setError('Error al buscar vacantes')
+      setError(t('jobMatches.errors.searchFailed'))
     } finally {
       setLoading(false)
     }
@@ -306,8 +308,8 @@ export default function JobMatches() {
   const buscarEnEmpresas = async () => {
     const query = keywords.trim()
     const empresas = empresasSeleccionadas.filter(e => e && String(e).trim())
-    if (!query) return setError('Escribe un cargo o palabras clave para buscar en tus empresas objetivo')
-    if (empresas.length === 0) return setError('Selecciona al menos una empresa objetivo')
+    if (!query) return setError(t('jobMatches.errors.missingCompanyKeywords'))
+    if (empresas.length === 0) return setError(t('jobMatches.errors.selectCompany'))
     setLoading(true)
     setError('')
     setBuscado(false)
@@ -326,7 +328,7 @@ export default function JobMatches() {
       setMostrarFiltros(false)
       recargarSavedKeys()
     } catch {
-      setError('Error al buscar vacantes en empresas objetivo')
+      setError(t('jobMatches.errors.companySearchFailed'))
     } finally {
       setLoading(false)
     }
@@ -350,7 +352,7 @@ export default function JobMatches() {
       const data = await api.get(`/api/jobs/similar?${params}`)
       if (data.error) return setError(data.error)
       setVacantes(data.vacantes || []); setTotal(data.total || 0); setBuscado(true)
-    } catch { setError('Error al buscar vacantes') }
+    } catch { setError(t('jobMatches.errors.searchFailed')) }
     finally { setLoading(false) }
   }
 
@@ -370,8 +372,8 @@ export default function JobMatches() {
   if (!featuresDesbloqueadas) {
     return (
       <FeatureLocked
-        titulo="Buscar Vacantes"
-        descripcion="Accede a las mejores oportunidades laborales filtradas por nuestra IA según tu perfil único."
+        titulo={t('jobMatches.locked.title')}
+        descripcion={t('jobMatches.locked.description')}
         icono={<Briefcase size={44} weight="light" />}
       />
     )
@@ -381,10 +383,10 @@ export default function JobMatches() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
-          Buscar Vacantes
+          {t('jobMatches.title')}
           <HelpBadge id="jobs.main" />
         </h1>
-        <p className="mt-2 text-gray-600">Encuentra oportunidades y verifica tu compatibilidad antes de aplicar.</p>
+        <p className="mt-2 text-gray-600">{t('jobMatches.subtitle')}</p>
       </div>
 
       {/* CV en uso para compatibilidad */}
@@ -395,7 +397,7 @@ export default function JobMatches() {
               <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
               </svg>
-              CV de sesión actual en uso para compatibilidad
+              {t('jobMatches.sessionCvActive')}
             </div>
           ) : cvSeleccionado ? (
             <div className="relative" ref={selectorRef}>
@@ -404,19 +406,19 @@ export default function JobMatches() {
                 <svg className="w-3.5 h-3.5 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
-                <span className="text-gray-700">CV en uso: <strong>{cvSeleccionado.nombre}</strong></span>
+                <span className="text-gray-700">{t('jobMatches.cvInUseLabel')} <strong>{cvSeleccionado.nombre}</strong></span>
                 <svg className={`w-3.5 h-3.5 text-gray-400 transition-transform ${mostrarSelector ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7"/>
                 </svg>
               </button>
               {mostrarSelector && (
                 <div className="absolute left-0 top-full mt-1 w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-10 overflow-hidden">
-                  <p className="text-xs text-gray-400 px-3 pt-2 pb-1">Selecciona tu CV base:</p>
+                  <p className="text-xs text-gray-400 px-3 pt-2 pb-1">{t('jobMatches.selectBaseCv')}</p>
                   {cvsSaved.map(cv => (
-                    <button key={cv.id} onClick={() => { setCvSeleccionado({ id: cv.id, nombre: extraerNombre(cv.contenido, cv.metadata), contenido: cv.contenido }); setMostrarSelector(false) }}
+                    <button key={cv.id} onClick={() => { setCvSeleccionado({ id: cv.id, nombre: extraerNombre(cv.contenido, cv.metadata, t('jobMatches.savedCvFallback')), contenido: cv.contenido }); setMostrarSelector(false) }}
                       className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center justify-between gap-2 ${cvSeleccionado?.id === cv.id ? 'bg-blue-50 text-primary' : 'text-gray-700'}`}>
-                      <span className="truncate">{extraerNombre(cv.contenido, cv.metadata)}</span>
-                      <span className="text-xs text-gray-400 shrink-0">{cv.tipo === 'generar' || cv.tipo === 'original' ? 'CV Inicial' : 'Optimizado'}</span>
+                      <span className="truncate">{extraerNombre(cv.contenido, cv.metadata, t('jobMatches.savedCvFallback'))}</span>
+                      <span className="text-xs text-gray-400 shrink-0">{cv.tipo === 'generar' || cv.tipo === 'original' ? t('jobMatches.cvTypeInitial') : t('jobMatches.cvTypeOptimized')}</span>
                     </button>
                   ))}
                 </div>
@@ -427,7 +429,7 @@ export default function JobMatches() {
               <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
               </svg>
-              No tienes CVs guardados — <button onClick={() => navigate('/')} className="underline font-medium ml-0.5">optimiza tu CV primero</button>
+              {t('jobMatches.noSavedCvsPrefix')} <button onClick={() => navigate('/')} className="underline font-medium ml-0.5">{t('jobMatches.noSavedCvsCta')}</button>
             </div>
           )}
         </div>
@@ -441,7 +443,7 @@ export default function JobMatches() {
               <svg className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
               </svg>
-              <span>{a.msg} <button onClick={() => navigate(a.ruta)} className="underline font-semibold ml-0.5">Ir a Mi Proyecto Laboral →</button></span>
+              <span>{t(a.msgKey)} <button onClick={() => navigate(a.ruta)} className="underline font-semibold ml-0.5">{t('jobMatches.profileNotices.goToProject')}</button></span>
             </div>
           ))}
         </div>
@@ -455,8 +457,8 @@ export default function JobMatches() {
           <div className={`mb-5 rounded-xl border-2 p-4 transition-colors ${modoEmpresasActivo ? 'border-indigo-300 bg-indigo-50/60' : 'border-gray-200 bg-gray-50'}`}>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-indigo-700">🎯 Mis empresas objetivo</span>
-                <span className="text-xs text-gray-400">({empresasSeleccionadas.length}/{empresasObjetivo.length} seleccionadas)</span>
+                <span className="text-sm font-bold text-indigo-700">{t('jobMatches.targetCompanies.title')}</span>
+                <span className="text-xs text-gray-400">{t('jobMatches.targetCompanies.selectedCount', { selected: empresasSeleccionadas.length, total: empresasObjetivo.length })}</span>
               </div>
               <button
                 onClick={() => setModoEmpresasActivo(v => !v)}
@@ -478,14 +480,14 @@ export default function JobMatches() {
                 )
               })}
             </div>
-            <p className="mt-2 text-xs text-gray-400">Estas compañías las seleccionaste en tu Autoconocimiento, puedes desmarcar para no tenerlas en cuenta y ampliar la búsqueda.</p>
+            <p className="mt-2 text-xs text-gray-400">{t('jobMatches.targetCompanies.hint')}</p>
             {modoEmpresasActivo && (
               <div className="mt-3 flex items-center gap-2 text-xs text-indigo-600 bg-white border border-indigo-200 rounded-lg px-3 py-2">
                 <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                Palabras clave para buscar: <strong className="ml-1">{keywords || 'sin especificar'}</strong>
-                {!keywords && <span className="text-amber-600 ml-1">— escribe cargo o habilidades abajo</span>}
+                {t('jobMatches.targetCompanies.keywordsToSearch')} <strong className="ml-1">{keywords || t('jobMatches.targetCompanies.unspecified')}</strong>
+                {!keywords && <span className="text-amber-600 ml-1">{t('jobMatches.targetCompanies.enterRoleBelow')}</span>}
               </div>
             )}
           </div>
@@ -495,24 +497,24 @@ export default function JobMatches() {
           <div className="flex-1">
             <>
               <label className="block text-xs font-medium text-gray-500 mb-1">
-                {modoEmpresasActivo ? 'Cargo, habilidades o palabras clave' : 'Cargo, habilidades o palabras clave'}
+                {t('jobMatches.form.keywordsLabel')}
               </label>
               <input type="text" value={keywords} onChange={e => setKeywords(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && buscar()}
-                placeholder="ej. Director Comercial, transformación digital, SAP..."
+                placeholder={t('jobMatches.form.keywordsPlaceholder')}
                 className={`w-full border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 ${modoEmpresasActivo ? 'border-indigo-300 focus:ring-indigo-400' : 'border-gray-300 focus:ring-primary'}`} />
               <p className="text-xs text-gray-400 mt-1">
-                {modoEmpresasActivo ? 'Precargado desde tu Perfilador — puedes editarlo.' : 'Puedes combinar cargo, habilidades o frases separadas por coma.'}
+                {modoEmpresasActivo ? t('jobMatches.form.keywordsHintCompanies') : t('jobMatches.form.keywordsHintDefault')}
               </p>
             </>
           </div>
           <div className="sm:w-56 relative">
-            <label className="block text-xs font-medium text-gray-500 mb-1">Ubicación</label>
+            <label className="block text-xs font-medium text-gray-500 mb-1">{t('jobMatches.form.locationLabel')}</label>
             <input type="text" value={ubicacion}
               onChange={e => { setUbicacion(e.target.value); filtrarUbicaciones(e.target.value) }}
               onKeyDown={e => e.key === 'Enter' && buscar()}
               onBlur={() => setTimeout(() => setCiudadSugerencias([]), 150)}
-              placeholder="ej. Ciudad de México"
+              placeholder={t('jobMatches.form.locationPlaceholder')}
               className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
             {ciudadSugerencias.length > 0 && (
               <div className="absolute left-0 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg z-20 overflow-hidden">
@@ -528,7 +530,7 @@ export default function JobMatches() {
           <div className="sm:self-end">
             <Button onClick={buscar} loading={loading}
               disabled={modoEmpresasActivo ? empresasSeleccionadas.length === 0 : !keywords.trim()}>
-              {modoEmpresasActivo ? '🎯 Buscar en mis empresas' : 'Buscar'}
+              {modoEmpresasActivo ? t('jobMatches.form.searchInCompaniesBtn') : t('jobMatches.form.searchBtn')}
             </Button>
           </div>
         </div>
@@ -536,7 +538,7 @@ export default function JobMatches() {
         {/* Búsquedas guardadas */}
         {busquedasGuardadas.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-gray-400 shrink-0">Recientes:</span>
+            <span className="text-xs text-gray-400 shrink-0">{t('jobMatches.form.recentSearches')}</span>
             {busquedasGuardadas.map(b => (
               <div key={b.id} className="flex items-center gap-0.5 bg-gray-50 border border-gray-200 rounded-full pl-3 pr-1 py-1">
                 <button onClick={() => aplicarBusquedaGuardada(b)}
@@ -561,16 +563,16 @@ export default function JobMatches() {
             <svg className={`w-4 h-4 transition-transform ${mostrarFiltros ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
             </svg>
-            {mostrarFiltros ? 'Ocultar filtros' : 'Más filtros'}
+            {mostrarFiltros ? t('jobMatches.form.hideFilters') : t('jobMatches.form.moreFilters')}
           </button>
 
           {mostrarFiltros && (
             <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
               {[
-                { key: 'datecreated', label: 'Fecha', options: [['','Cualquier fecha'],['1','Últimas 24h'],['3','Últimos 3 días'],['7','Última semana'],['30','Último mes']] },
-                { key: 'employment_type', label: 'Tipo', options: [['','Todos'],['Full-time','Tiempo completo'],['Part-time','Medio tiempo'],['Contract','Contrato'],['Internship','Prácticas'],['Temporary','Temporal']] },
-                { key: 'experience', label: 'Experiencia', options: [['','Cualquiera'],['0','Sin experiencia'],['1','1+ años'],['3','3+ años'],['5','5+ años']] },
-                { key: 'radius', label: 'Radio', options: [['','Sin límite'],['10','10 km'],['25','25 km'],['50','50 km'],['100','100 km']] },
+                { key: 'datecreated', label: t('jobMatches.filters.date.label'), options: [['',t('jobMatches.filters.date.any')],['1',t('jobMatches.filters.date.d1')],['3',t('jobMatches.filters.date.d3')],['7',t('jobMatches.filters.date.d7')],['30',t('jobMatches.filters.date.d30')]] },
+                { key: 'employment_type', label: t('jobMatches.filters.type.label'), options: [['',t('jobMatches.filters.type.all')],['Full-time',t('jobMatches.filters.type.fullTime')],['Part-time',t('jobMatches.filters.type.partTime')],['Contract',t('jobMatches.filters.type.contract')],['Internship',t('jobMatches.filters.type.internship')],['Temporary',t('jobMatches.filters.type.temporary')]] },
+                { key: 'experience', label: t('jobMatches.filters.experience.label'), options: [['',t('jobMatches.filters.experience.any')],['0',t('jobMatches.filters.experience.e0')],['1',t('jobMatches.filters.experience.e1')],['3',t('jobMatches.filters.experience.e3')],['5',t('jobMatches.filters.experience.e5')]] },
+                { key: 'radius', label: t('jobMatches.filters.radius.label'), options: [['',t('jobMatches.filters.radius.unlimited')],['10',t('jobMatches.filters.radius.km10')],['25',t('jobMatches.filters.radius.km25')],['50',t('jobMatches.filters.radius.km50')],['100',t('jobMatches.filters.radius.km100')]] },
               ].map(({ key, label, options }) => (
                 <div key={key}>
                   <label className="block text-xs font-medium text-gray-500 mb-1">{label}</label>
@@ -581,14 +583,14 @@ export default function JobMatches() {
                 </div>
               ))}
               <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Salario mínimo</label>
+                <label className="block text-xs font-medium text-gray-500 mb-1">{t('jobMatches.form.minSalaryLabel')}</label>
                 <input type="number" value={filtros.salary} onChange={e => setFiltros(f => ({...f, salary: e.target.value}))}
-                  placeholder="ej. 20000"
+                  placeholder={t('jobMatches.form.minSalaryPlaceholder')}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
               </div>
               <div className="flex items-end">
                 <button onClick={() => setFiltros({ datecreated:'', employment_type:'', experience:'', radius:'', salary:'' })}
-                  className="text-xs text-gray-400 hover:text-red-500 transition-colors">Limpiar filtros</button>
+                  className="text-xs text-gray-400 hover:text-red-500 transition-colors">{t('jobMatches.form.clearFilters')}</button>
               </div>
             </div>
           )}
@@ -601,7 +603,7 @@ export default function JobMatches() {
       {buscado && (
         <>
           <p className="text-sm text-gray-500 mb-4">
-            {total > 0 ? `${total} vacantes relevantes encontradas` : 'No se encontraron vacantes'}
+            {total > 0 ? t('jobMatches.resultsCount', { count: total }) : t('jobMatches.noResults')}
           </p>
           <div className="space-y-3">
             {vacantes.map((v) => {
@@ -610,6 +612,7 @@ export default function JobMatches() {
               const esGuardada = savedKeys.has(jobKey)
               const scoreAnalizado = compatScores[jobKey] // undefined si no se analizó
               const puedeGuardar = scoreAnalizado === undefined || scoreAnalizado >= 75
+              const relDate = fechaRelativa(v.updated, t)
               return (
                 <div key={vid} className="bg-white rounded-xl border border-gray-200 p-5 hover:border-gray-300 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -627,7 +630,7 @@ export default function JobMatches() {
                           </span>
                         )}
                         {v.salary && <span className="text-sm text-green-700 font-medium">{v.salary}</span>}
-                        {fechaRelativa(v.updated) && <span className="text-xs text-gray-400">{fechaRelativa(v.updated)}</span>}
+                        {relDate && <span className="text-xs text-gray-400">{relDate}</span>}
                         {v.fuente && (
                           <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${v.fuente === 'Google Jobs' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-500'}`}>
                             {v.fuente}
@@ -635,7 +638,7 @@ export default function JobMatches() {
                         )}
                         {v.company && empresasObjetivo.some(e => v.company.toLowerCase().includes(e.toLowerCase())) && (
                           <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-indigo-100 text-indigo-700 border border-indigo-200">
-                            🎯 Empresa objetivo
+                            {t('jobMatches.targetCompanies.badge')}
                           </span>
                         )}
                       </div>
@@ -663,7 +666,7 @@ export default function JobMatches() {
                       {!panelAbierto[vid] && !esGuardada && (
                         <button onClick={() => togglePanel(vid)}
                           className="mt-3 flex items-center gap-2 text-xs font-medium text-primary hover:underline transition-all">
-                          Ver compatibilidad con mi CV →
+                          {t('jobMatches.checkCompatibilityLink')}
                         </button>
                       )}
                     </div>
@@ -672,7 +675,7 @@ export default function JobMatches() {
                       {/* Corazón — deshabilitado si score analizado < 75% */}
                       <button
                         onClick={() => puedeGuardar ? toggleLike(v) : null}
-                        title={!puedeGuardar ? `Compatibilidad ${scoreAnalizado}% — se requiere mínimo 75% para guardar` : esGuardada ? 'Quitar de guardados' : 'Guardar vacante'}
+                        title={!puedeGuardar ? t('jobMatches.saveTooltipLocked', { score: scoreAnalizado }) : esGuardada ? t('jobMatches.removeSaved') : t('jobMatches.saveJob')}
                         className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 border text-xs font-medium transition-colors
                           ${!puedeGuardar
                             ? 'border-gray-100 text-gray-300 cursor-not-allowed bg-gray-50'
@@ -683,13 +686,13 @@ export default function JobMatches() {
                         <svg className="w-4 h-4" fill={esGuardada ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                         </svg>
-                        {esGuardada ? 'Guardada' : 'Guardar'}
+                        {esGuardada ? t('jobMatches.saved') : t('jobMatches.save')}
                       </button>
                       {/* Ver vacante */}
                       <a href={v.link} target="_blank" rel="noopener noreferrer"
                         className="inline-flex flex-col items-center gap-0.5 text-sm font-medium text-primary border border-primary rounded-lg px-4 py-2 hover:bg-primary hover:text-white transition-colors">
                         <span className="flex items-center gap-1.5">
-                          Ver vacante
+                          {t('jobMatches.viewJob')}
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                           </svg>
@@ -710,7 +713,7 @@ export default function JobMatches() {
           <svg className="w-12 h-12 mx-auto mb-3 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
-          <p className="text-sm">Ingresa un cargo para buscar vacantes,<br/>o analiza tu CV contra una vacante primero.</p>
+          <p className="text-sm">{t('jobMatches.emptyPromptLine1')}<br/>{t('jobMatches.emptyPromptLine2')}</p>
         </div>
       )}
     </div>

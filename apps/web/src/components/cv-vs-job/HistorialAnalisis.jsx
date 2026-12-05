@@ -3,18 +3,26 @@
 // Lista colapsable de análisis recientes. La lógica de carga del CV adaptado al
 // seleccionar un item vive en el page y se pasa por props (onSelect).
 import { CaretDown, ArrowRight } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '../../context/LocaleStore'
 
 export default function HistorialAnalisis({ historial, mostrar, onToggle, onSelect }) {
+  const { t } = useTranslation('cv')
+  const { locale } = useLocale()
+  const dateLocale = locale === 'en' ? 'en-US' : 'es-MX'
   if (historial.length === 0) return null
+  const recentCount = Math.min(historial.length, 10)
   return (
     <div className="mt-6 bg-white rounded-2xl border border-gray-200 p-5">
       <button
         onClick={onToggle}
         className="w-full flex items-center justify-between text-left"
       >
-        <h3 className="text-sm font-bold text-gray-700">Análisis recientes</h3>
+        <h3 className="text-sm font-bold text-gray-700">{t('vsJob.history.title', 'Análisis recientes')}</h3>
         <span className="text-xs text-gray-400 flex items-center gap-1">
-          {mostrar ? 'Ocultar' : `Ver últimos ${Math.min(historial.length, 10)}`}
+          {mostrar
+            ? t('common.hide', 'Ocultar')
+            : t('vsJob.history.showLast', { count: recentCount, defaultValue: `Ver últimos ${recentCount}` })}
           <CaretDown size={12} className={`transition-transform ${mostrar ? 'rotate-180' : ''}`} />
         </span>
       </button>
@@ -24,8 +32,8 @@ export default function HistorialAnalisis({ historial, mostrar, onToggle, onSele
             const meta = item.metadata || {}
             const score = meta.matchScore ?? 0
             const empresa = meta.jobData?.company || ''
-            const titulo = meta.jobData?.title || 'Vacante'
-            const fecha = new Date(item.created_at).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
+            const titulo = meta.jobData?.title || t('vsJob.history.jobFallback', 'Vacante')
+            const fecha = new Date(item.created_at).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })
             return (
               <button
                 key={item.id}

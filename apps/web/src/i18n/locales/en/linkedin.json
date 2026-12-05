@@ -1,0 +1,196 @@
+{
+  "locked": {
+    "title": "LinkedIn® Pro",
+    "description": "Optimize your presence on the world's largest professional network with keyword analysis and high-impact profile structure."
+  },
+  "sections": {
+    "titular": {
+      "label": "Headline",
+      "placeholder": "E.g.: Senior Product Manager | B2B SaaS | 8+ years leading product teams",
+      "description": "The line right below your name. Max 220 characters."
+    },
+    "extracto": {
+      "label": "Summary (About)",
+      "placeholder": "Paste your full \"About\" section here...",
+      "description": "Your personal summary. Max 2,600 characters."
+    },
+    "experiencia": {
+      "label": "Experience",
+      "placeholder": "ABC Corp · Digital Marketing Manager\nJan 2022 – Present · 3 yrs\nMiami, FL\nLed a team of 8 and increased conversion rate by 35%...\n\nXYZ Inc · Product Lead\nMar 2019 – Dec 2021 · 2 yrs 10 mos\nAustin, TX\nBuilt the SaaS product roadmap for 50,000 active users...",
+      "description": "Copy each role with company, dates, and description. Order from most recent to oldest."
+    },
+    "habilidades": {
+      "label": "Skills",
+      "placeholder": "E.g.: Product Management, Agile, Scrum, SQL, Tableau, Team Leadership...",
+      "description": "List your core skills, separated by commas."
+    },
+    "idiomas": {
+      "label": "Languages",
+      "placeholder": "E.g.: English (Native), Spanish (B2 – Upper Intermediate), Portuguese (A2 – Basic)...",
+      "description": "Languages you speak and your proficiency level."
+    },
+    "educacion": {
+      "label": "Education",
+      "placeholder": "Institution — Degree | Year\nRelevant activities or achievements...",
+      "description": "Institutions, degrees, and years."
+    }
+  },
+  "scores": {
+    "excellent": "Excellent",
+    "good": "Good",
+    "fair": "Fair",
+    "urgent": "Urgent",
+    "unrated": "Not rated"
+  },
+  "copy": {
+    "success": "{{label}} copied to clipboard",
+    "error": "Could not copy — try selecting the text manually"
+  },
+  "toasts": {
+    "pdfImported": "Profile imported successfully!",
+    "reportCreated": "Report created! You can view it in My Documents",
+    "reportError": "Could not generate the report. Please try again."
+  },
+  "errors": {
+    "pdfProcessFallback": "Error processing the PDF. Make sure it is LinkedIn's \"Save to PDF\" export."
+  },
+  "report": {
+    "filename": "LinkedIn Analysis {{date}}"
+  },
+  "replaceModal": {
+    "title": "You already have a saved analysis",
+    "body": "Your analysis from <strong>{{date}}</strong> will be replaced by this new one. This action will use one of your monthly analyses.",
+    "cancel": "Cancel",
+    "confirm": "Yes, replace"
+  },
+  "history": {
+    "title": "Analysis history",
+    "count_one": "{{count}} saved analysis",
+    "count_other": "{{count}} saved analyses",
+    "view": "View"
+  },
+  "header": {
+    "badge": "Elite AI Profile Tuning · 2026",
+    "subtitle": "Turn your profile into an opportunity magnet. We analyze your content against expert recruiter standards so you stand out in the market.",
+    "disclaimer": "Built and optimized by expert career mentors and next-generation technology."
+  },
+  "notices": {
+    "valueProp": "Complete your Value Proposition in the Career Project Manager — it enriches the analysis with your unique value.",
+    "skills": "Add at least 2 Hard Skills and 2 Power Skills so the analysis can better identify gaps in your profile.",
+    "goToManager": "Go to Career Project Manager →"
+  },
+  "modes": {
+    "pdf": "Upload PDF",
+    "manual": "Manual"
+  },
+  "pdfSteps": {
+    "title": "How to download YOUR profile as PDF",
+    "step1": "Go to <strong>your own profile</strong> on LinkedIn (not someone else's).",
+    "step2": "Click the <strong>\"Resources\"</strong> button (or \"More\", depending on your language).",
+    "step3": "Select <strong>\"Save to PDF\"</strong> and download the file.",
+    "step4": "Upload it here — ELVIA verifies the profile is yours and analyzes the content."
+  },
+  "pdfUpload": {
+    "title": "Express PDF Import",
+    "subtitle": "Upload it here and ELVIA will do the rest.",
+    "extracting": "Decoding Profile...",
+    "selectButton": "Select PDF file",
+    "errorTitle": "Could not process the PDF"
+  },
+  "manual": {
+    "bannerTitle": "Review & Analyze Your Profile",
+    "switchMode": "Switch mode",
+    "processErrorTitle": "Processing Error"
+  },
+  "usage": {
+    "remaining": "Analyses remaining this month:",
+    "resetsOn": "Resets on {{date}}",
+    "hint": "We recommend making fewer, smaller updates over time — abrupt changes to your profile can confuse the market."
+  },
+  "submit": {
+    "loading": "Running Master Analysis...",
+    "limitReached": "Monthly limit reached",
+    "cta": "Launch ELVIA Intelligence"
+  },
+  "guestHint": "Sign in to save your analysis and compare versions",
+  "results": {
+    "globalScoreTitle": "Your Profile Score",
+    "topActionsTitle": "Top actions to improve your profile",
+    "bySectionTitle": "Section-by-section analysis",
+    "aboutSuggestionsTitle": "About these suggestions",
+    "aboutSuggestionsBody": "These suggestions were generated using your Self-Discovery, value proposition, and job-search context from your Career Project Manager. Review them carefully and apply them gradually — the final judgment is always yours.",
+    "generatingReport": "Generating report...",
+    "generateReportPdf": "Generate PDF report",
+    "reportGenerated": "Report generated",
+    "goToMyDocs": "Go to My Documents",
+    "finalNote": "These suggestions follow market best practices; your judgment is the final word."
+  },
+  "sectionResult": {
+    "strengths": "Strengths",
+    "improvements": "What to improve",
+    "rewriteSuggestion": "Suggested wording",
+    "aboutNote": "This suggestion was generated taking into account your Self-Discovery and value proposition from your Career Project Manager.",
+    "languagesTip": "It is best to state a realistic language proficiency level. We recommend taking a reputable free online assessment or using a recognized institution's certification for this section."
+  },
+  "editable": {
+    "title": "Your {{section}} — edit before pasting if you wish",
+    "placeholder": "The generated suggestion for {{section}} will appear here. Edit it before pasting into LinkedIn.",
+    "copyButton": "Copy to clipboard",
+    "hideOriginal": "Hide my current text",
+    "showOriginal": "View my current text",
+    "originalTitle": "Your original text"
+  },
+  "skillsBlock": {
+    "alreadyInList": "That skill is already in the list",
+    "maxSkills": "LinkedIn allows a maximum of 50 skills",
+    "title": "Your skills — edit the list before pasting",
+    "empty": "Suggested skills will appear here.",
+    "removeAria": "Remove {{skill}}",
+    "inputPlaceholder": "Add skill and press Enter",
+    "addButton": "Add",
+    "copyLabel": "Skills",
+    "copyAll": "Copy all",
+    "hideOriginal": "Hide my current list",
+    "showOriginal": "View my current list",
+    "originalTitle": "Your current skills"
+  },
+  "pdf": {
+    "title": "LinkedIn® Pro Analysis",
+    "globalScore": "Overall Score",
+    "topActions": "⚡ Top actions to improve your profile",
+    "importantPrefix": "⚠️ Important: ",
+    "importantBody": "These are AI-generated suggestions. Take time to review each proposal before applying it. Making drastic changes to your profile all at once can confuse the market — apply changes gradually.",
+    "strengths": "✓ Strengths",
+    "improvements": "→ What to improve",
+    "elviaTip": "💡 ELVIA Tip",
+    "suggestion": "Suggestion",
+    "originalText": "Your original text",
+    "generatedBy": "Generated by ELVIA · {{date}}",
+    "footerTagline": "AI suggestions — your judgment is the final word"
+  },
+  "commonPdf": {
+    "eyebrow": "LinkedIn Profile Analysis — ELVIA",
+    "title": "Your optimization plan",
+    "forName": "For",
+    "globalScoreLabel": "Overall score",
+    "noSummary": "No summary available.",
+    "topActions": "Top actions to improve your profile",
+    "sectionAnalysis": "Section-by-section analysis",
+    "suggestedPaste": "Suggested text to paste into LinkedIn",
+    "disclaimerTitle": "⚠️ Important — read before applying",
+    "disclaimerBody": "These are <strong>AI-generated suggestions</strong>. Take time to carefully review each proposal before applying it to your profile. <strong>Making drastic changes to your LinkedIn profile all at once can confuse the market and your network</strong> — apply changes gradually and stay consistent with your personal brand.",
+    "certificateTitle": "ELVIA Quality Certificate",
+    "certificateSub": "Built and optimized by expert career mentors and next-generation technology."
+  },
+  "modal": {
+    "closeAria": "Close",
+    "title": "Your analysis is ready",
+    "importantTitle": "Important — read before applying",
+    "importantBody": "These are <strong>AI-generated suggestions</strong>. Take time to review each proposal before applying it to your profile. <strong>Making drastic changes to your LinkedIn profile all at once can confuse the market and your network</strong> — apply changes gradually.",
+    "remaining": "You have <count>{{count}}</count> AI analyses left this month.",
+    "downloadingPdf": "Generating PDF...",
+    "downloadPdf": "Download PDF Report",
+    "viewFull": "View full analysis",
+    "goToMyDocs": "Go to My Documents"
+  }
+}

@@ -9,6 +9,7 @@ const OpenAI = require('openai');
 
 const GOOGLE_TTS_ENDPOINT = 'https://texttospeech.googleapis.com/v1/text:synthesize';
 const GOOGLE_DEFAULT_VOICE = 'es-US-Chirp3-HD-Aoede';
+const GOOGLE_DEFAULT_VOICE_EN = 'en-US-Chirp3-HD-Aoede';
 
 // Mapeo de alias de voz de frontend hacia voces femeninas LATAM de Google Chirp 3 HD.
 const GOOGLE_VOICE_MAP = {
@@ -18,6 +19,16 @@ const GOOGLE_VOICE_MAP = {
   fable:   'es-US-Chirp3-HD-Kore',
   onyx:    'es-US-Chirp3-HD-Aoede',
   echo:    'es-US-Chirp3-HD-Aoede',
+};
+
+// Mapeo de alias de voz hacia voces en inglés US de Google Chirp 3 HD.
+const GOOGLE_VOICE_MAP_EN = {
+  nova:    'en-US-Chirp3-HD-Aoede',
+  shimmer: 'en-US-Chirp3-HD-Leda',
+  alloy:   'en-US-Chirp3-HD-Kore',
+  fable:   'en-US-Chirp3-HD-Kore',
+  onyx:    'en-US-Chirp3-HD-Aoede',
+  echo:    'en-US-Chirp3-HD-Aoede',
 };
 
 let _openaiClient = null;
@@ -45,7 +56,21 @@ class TtsError extends Error {
   }
 }
 
-function resolveGoogleVoice(voiceAlias) {
+function normalizeTtsLocale(locale) {
+  const v = String(locale || '').trim().toLowerCase();
+  return v === 'en' || v.startsWith('en-') || v.startsWith('en_') ? 'en' : 'es';
+}
+
+function resolveGoogleVoice(voiceAlias, locale = 'es') {
+  const normLocale = normalizeTtsLocale(locale);
+  if (normLocale === 'en') {
+    const envEn = (process.env.GOOGLE_TTS_VOICE_EN || '').trim();
+    const envGeneric = (process.env.GOOGLE_TTS_VOICE || '').trim();
+    const name = envEn || (envGeneric.startsWith('en-') ? envGeneric : '') || GOOGLE_VOICE_MAP_EN[voiceAlias] || GOOGLE_DEFAULT_VOICE_EN;
+    const parts = name.split('-');
+    const languageCode = parts.length >= 2 ? `${parts[0]}-${parts[1]}` : 'en-US';
+    return { name, languageCode };
+  }
   const envOverride = (process.env.GOOGLE_TTS_VOICE || '').trim();
   const name = envOverride || GOOGLE_VOICE_MAP[voiceAlias] || GOOGLE_DEFAULT_VOICE;
   const parts = name.split('-');
@@ -53,8 +78,8 @@ function resolveGoogleVoice(voiceAlias) {
   return { name, languageCode };
 }
 
-async function synthesizeGoogle(safeText, voiceAlias, apiKey) {
-  const { name, languageCode } = resolveGoogleVoice(voiceAlias);
+async function synthesizeGoogle(safeText, voiceAlias, apiKey, locale = 'es') {
+  const { name, languageCode } = resolveGoogleVoice(voiceAlias, locale);
   const res = await fetch(GOOGLE_TTS_ENDPOINT, {
     method: 'POST',
     headers: {
@@ -94,7 +119,7 @@ async function synthesizeOpenAI(safeText, safeVoice, client) {
 }
 
 // Genera audio (mp3) del texto. Devuelve un Buffer.
-async function synthesize(text, voice = DEFAULT_VOICE) {
+async function synthesize(text, voice = DEFAULT_VOICE, locale = 'es') {
   const safeText = String(text || '').trim().slice(0, MAX_CHARS);
   if (!safeText) throw new TtsError('Texto vacío', 'EMPTY');
   const safeVoice = ALLOWED_VOICES.includes(voice) ? voice : DEFAULT_VOICE;
@@ -108,7 +133,7 @@ async function synthesize(text, voice = DEFAULT_VOICE) {
 
   if (googleKey) {
     try {
-      return await synthesizeGoogle(safeText, safeVoice, googleKey);
+      return await synthesizeGoogle(safeText, safeVoice, googleKey, locale);
     } catch (err) {
       if (!openaiClient) throw err;
       console.warn('[interview.tts] Google TTS falló, intentando respaldo OpenAI:', err.status || err.code || err.message);
@@ -120,10 +145,13 @@ async function synthesize(text, voice = DEFAULT_VOICE) {
 
 module.exports = {
   synthesize,
+  synthesizeSpeech: synthesize,
   resolveGoogleVoice,
   TtsError,
   ALLOWED_VOICES,
   DEFAULT_VOICE,
   GOOGLE_DEFAULT_VOICE,
+  GOOGLE_DEFAULT_VOICE_EN,
   GOOGLE_VOICE_MAP,
+  GOOGLE_VOICE_MAP_EN,
 };

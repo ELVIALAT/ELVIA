@@ -4,6 +4,7 @@
 // CVWizardContext; cada componente consume con useCVWizard() SOLO lo que necesita
 // (sin prop-drilling). NO tocar shapes de persistencia (regla CLAUDE.md).
 import { SpinnerGap } from '@phosphor-icons/react'
+import { useTranslation } from 'react-i18next'
 import { CVWizardContext, useCVWizard } from '../features/cv/CVWizardContext'
 import { useCVWizardState } from '../features/cv/useCVWizard'
 import WizardLayout from '../features/cv/components/WizardLayout'
@@ -16,6 +17,7 @@ import WizardModals from '../features/cv/components/WizardModals'
 // Router: decide qué pantalla mostrar según el estado del wizard (vía context).
 // Mismo orden de prioridad que el orquestador original.
 function WizardRouter() {
+  const { t } = useTranslation('cv')
   const { cvGenerada, inicializando, borradorPendiente, alertaExistente, pasoActual, modoSeleccion } = useCVWizard()
 
   // ── Vista: CV generado para revisión ───────────────────────────────────────
@@ -27,7 +29,7 @@ function WizardRouter() {
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
         <div className="text-center">
           <SpinnerGap size={48} className="text-blue-600 animate-spin mx-auto mb-4" />
-          <p className="text-slate-600 font-semibold">Cargando tu información...</p>
+          <p className="text-slate-600 font-semibold">{t('wizard.loadingInfo', 'Cargando tu información...')}</p>
         </div>
       </div>
     )

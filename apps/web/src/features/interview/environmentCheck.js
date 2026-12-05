@@ -2,6 +2,8 @@
 // Nivel 1 ($0, 100% local en el navegador): análisis de iluminación/contraluz (Canvas 2D)
 // y piso de ruido ambiental (Web Audio API AnalyserNode), más captura JPEG comprimida
 // para el Nivel 2 opcional (Claude Haiku Vision, con consentimiento explícito).
+import i18n from '../../i18n'
+import './constants'
 
 export function clasificarIluminacion({ brilloCentro = 128, brilloBorde = 128 } = {}) {
   const centro = Math.round(brilloCentro)
@@ -12,10 +14,10 @@ export function clasificarIluminacion({ brilloCentro = 128, brilloBorde = 128 } 
     return {
       estadoLuz: 'oscura',
       estado: 'mejorar',
-      label: 'Iluminación baja',
+      label: i18n.t('interview:environment.light.oscura.label'),
       brillo: centro,
       contraluz: diffContraluz > 55,
-      sugerencia: 'Tu rostro se ve oscuro. Enciende una luz frontal o colócate frente a una ventana.',
+      sugerencia: i18n.t('interview:environment.light.oscura.suggestion'),
     }
   }
 
@@ -23,10 +25,10 @@ export function clasificarIluminacion({ brilloCentro = 128, brilloBorde = 128 } 
     return {
       estadoLuz: 'contraluz',
       estado: 'atencion',
-      label: 'Posible contraluz',
+      label: i18n.t('interview:environment.light.contraluz.label'),
       brillo: centro,
       contraluz: true,
-      sugerencia: 'El fondo es mucho más brillante que tu rostro. Cierra cortinas detrás de ti o gira hacia la fuente de luz.',
+      sugerencia: i18n.t('interview:environment.light.contraluz.suggestion'),
     }
   }
 
@@ -34,20 +36,20 @@ export function clasificarIluminacion({ brilloCentro = 128, brilloBorde = 128 } 
     return {
       estadoLuz: 'sobreexpuesta',
       estado: 'atencion',
-      label: 'Luz muy intensa',
+      label: i18n.t('interview:environment.light.sobreexpuesta.label'),
       brillo: centro,
       contraluz: false,
-      sugerencia: 'Hay demasiada luz directa en tu rostro. Suaviza la fuente de luz para evitar reflejos.',
+      sugerencia: i18n.t('interview:environment.light.sobreexpuesta.suggestion'),
     }
   }
 
   return {
     estadoLuz: 'optima',
     estado: 'ok',
-    label: 'Buena iluminación',
+    label: i18n.t('interview:environment.light.optima.label'),
     brillo: centro,
     contraluz: false,
-    sugerencia: 'Iluminación frontal equilibrada para videollamada.',
+    sugerencia: i18n.t('interview:environment.light.optima.suggestion'),
   }
 }
 
@@ -59,9 +61,9 @@ export function clasificarRuidoAmbiental(rms = 0) {
     return {
       estadoRuido: 'alto',
       estado: 'mejorar',
-      label: 'Ruido ambiental alto',
+      label: i18n.t('interview:environment.noise.alto.label'),
       nivelRuidoDb: db,
-      sugerencia: 'Se detecta ruido de fondo considerable. Usa audífonos con micrófono o busca un espacio más silencioso.',
+      sugerencia: i18n.t('interview:environment.noise.alto.suggestion'),
     }
   }
 
@@ -69,18 +71,18 @@ export function clasificarRuidoAmbiental(rms = 0) {
     return {
       estadoRuido: 'moderado',
       estado: 'atencion',
-      label: 'Ruido moderado',
+      label: i18n.t('interview:environment.noise.moderado.label'),
       nivelRuidoDb: db,
-      sugerencia: 'Hay algo de ruido ambiente. Si puedes, cierra ventanas o activa la cancelación de ruido de tu equipo.',
+      sugerencia: i18n.t('interview:environment.noise.moderado.suggestion'),
     }
   }
 
   return {
     estadoRuido: 'bajo',
     estado: 'ok',
-    label: 'Audio silencioso',
+    label: i18n.t('interview:environment.noise.bajo.label'),
     nivelRuidoDb: db,
-    sugerencia: 'Ambiente silencioso, ideal para que tu voz se escuche con claridad.',
+    sugerencia: i18n.t('interview:environment.noise.bajo.suggestion'),
   }
 }
 

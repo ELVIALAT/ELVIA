@@ -3,6 +3,7 @@
 // Incluye disclaimer de privacidad con opt-out sin bloqueo, colchón inicial, P&L mensual,
 // gastos de búsqueda integrados, Runway Normal/Austeridad y Capital Invertible Seguro.
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   ShieldCheck, Lock, Plus, Trash, CheckFat, Wallet, TrendDown,
   RocketLaunch, EyeSlash, ArrowCounterClockwise, FilePdf, Briefcase,
@@ -16,11 +17,11 @@ import {
 } from '../calculos'
 
 const SEMAFORO_UI = {
-  positivo:  { label: 'Flujo positivo',  cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  solido:    { label: 'Posición sólida', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  atencion:  { label: 'Zona de enfoque', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  alerta:    { label: 'Alerta temprana', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
-  sin_datos: { label: 'Completa tus cifras', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+  positivo:  { cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  solido:    { cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  atencion:  { cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  alerta:    { cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+  sin_datos: { cls: 'bg-slate-100 text-slate-600 border-slate-200' },
 }
 
 function MoneyInput({ value, onChange, symbol, placeholder = '0', ariaLabel }) {
@@ -47,6 +48,7 @@ function MoneyInput({ value, onChange, symbol, placeholder = '0', ariaLabel }) {
 }
 
 function LineItemsBlock({ title, subtitle, badge, items, onUpdate, onAdd, onDelete, symbol, tone = 'slate' }) {
+  const { t } = useTranslation('modules')
   const toneBorder = tone === 'emerald' ? 'border-emerald-200/80' : tone === 'amber' ? 'border-amber-200/80' : 'border-slate-200'
   return (
     <div className={`bg-white rounded-2xl border ${toneBorder} p-5 space-y-3`}>
@@ -69,19 +71,19 @@ function LineItemsBlock({ title, subtitle, badge, items, onUpdate, onAdd, onDele
               type="text"
               value={item.nombre}
               onChange={(e) => onUpdate(item.id, 'nombre', e.target.value)}
-              placeholder="Concepto..."
+              placeholder={t('finance.editor.conceptPlaceholder')}
               className="flex-1 min-w-0 text-sm text-slate-800 bg-slate-50/70 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#14B8C4] focus:bg-white"
             />
             <MoneyInput
               value={item.monto}
               onChange={(v) => onUpdate(item.id, 'monto', v)}
               symbol={symbol}
-              ariaLabel={`Monto ${item.nombre || 'concepto'}`}
+              ariaLabel={t('finance.editor.amountAria', { name: item.nombre || t('finance.editor.amountFallbackName') })}
             />
             <button
               type="button"
               onClick={() => onDelete(item.id)}
-              aria-label={`Eliminar ${item.nombre || 'concepto'}`}
+              aria-label={t('finance.editor.deleteAria', { name: item.nombre || t('finance.editor.amountFallbackName') })}
               className="p-2 text-slate-300 hover:text-rose-500 transition-colors cursor-pointer"
             >
               <Trash size={15} />
@@ -95,7 +97,7 @@ function LineItemsBlock({ title, subtitle, badge, items, onUpdate, onAdd, onDele
         onClick={onAdd}
         className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1F36] hover:text-[#14B8C4] transition-colors pt-1 cursor-pointer"
       >
-        <Plus size={14} weight="bold" /> Agregar concepto
+        <Plus size={14} weight="bold" /> {t('finance.editor.addConcept')}
       </button>
     </div>
   )
@@ -111,12 +113,14 @@ export default function EditorDiagnosticoFinanciero({
   justSaved = false,
   mode = 'autoconocimiento', // 'autoconocimiento' | 'standalone'
 }) {
+  const { t } = useTranslation('modules')
   const fin = normalizeFinanzas(value, legacyRecursos, pais)
   const [confirmOptOut, setConfirmOptOut] = useState(false)
 
   const resumen = calcularResumenFinanciero(fin)
   const symbol = getMonedaSymbol(fin.moneda)
-  const sem = SEMAFORO_UI[resumen.semaforo] || SEMAFORO_UI.sin_datos
+  const semKey = SEMAFORO_UI[resumen.semaforo] ? resumen.semaforo : 'sin_datos'
+  const sem = SEMAFORO_UI[semKey]
 
   const patch = (updates) => onChange({ ...fin, ...updates })
 
@@ -146,10 +150,9 @@ export default function EditorDiagnosticoFinanciero({
         <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
           <EyeSlash size={24} weight="duotone" />
         </div>
-        <h3 className="text-lg font-bold text-[#0B1F36]">Elegiste omitir tus finanzas personales por ahora</h3>
+        <h3 className="text-lg font-bold text-[#0B1F36]">{t('finance.editor.optOut.title')}</h3>
         <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-          Esta sección está marcada como completada para no bloquear tu avance. Cuando quieras calcular tu runway de liquidación,
-          organizar tus gastos mensuales o conocer tu capital seguro para emprender, puedes activarla aquí mismo.
+          {t('finance.editor.optOut.body')}
         </p>
         <button
           type="button"
@@ -157,7 +160,7 @@ export default function EditorDiagnosticoFinanciero({
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B1F36] text-white text-sm font-bold hover:opacity-90 transition cursor-pointer"
         >
           <ArrowCounterClockwise size={16} weight="bold" />
-          Activar Finanzas Personales
+          {t('finance.editor.optOut.cta')}
         </button>
       </div>
     )
@@ -174,23 +177,21 @@ export default function EditorDiagnosticoFinanciero({
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm sm:text-base font-bold text-white" style={{ color: '#ffffff' }}>
-                Información 100% confidencial y opcional
+                {t('finance.editor.privacy.title')}
               </h3>
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/10 text-[#5eead4]">
-                <Lock size={10} weight="bold" /> Solo tú puedes verla
+                <Lock size={10} weight="bold" /> {t('finance.editor.privacy.badge')}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mt-1.5">
-              Este ejercicio es exclusivamente para darte claridad financiera durante tu transición.
-              <strong className="text-white"> Ninguna empresa, equipo de RRHH ni universidad tiene acceso a tus cifras.</strong>{' '}
-              Si prefieres no ingresar datos financieros, puedes omitir esta sección sin afectar tu avance en ELVIA.
+              <Trans i18nKey="finance.editor.privacy.body" ns="modules" components={{ b: <strong className="text-white" /> }} />
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
           <div className="flex items-center gap-2">
-            <label htmlFor="fin-moneda" className="text-xs font-semibold text-slate-300">Moneda:</label>
+            <label htmlFor="fin-moneda" className="text-xs font-semibold text-slate-300">{t('finance.editor.privacy.currencyLabel')}</label>
             <select
               id="fin-moneda"
               value={fin.moneda}
@@ -210,7 +211,7 @@ export default function EditorDiagnosticoFinanciero({
             onClick={() => setConfirmOptOut(true)}
             className="text-xs font-semibold text-slate-300 hover:text-white underline cursor-pointer"
           >
-            Prefiero no registrar mis finanzas por ahora
+            {t('finance.editor.privacy.optOutLink')}
           </button>
         </div>
       </div>
@@ -222,31 +223,31 @@ export default function EditorDiagnosticoFinanciero({
             <Wallet size={20} weight="duotone" />
           </span>
           <div>
-            <h4 className="text-sm font-bold text-[#0B1F36]">1. Tu colchón inicial de transición</h4>
-            <p className="text-xs text-slate-500">Dinero líquido disponible hoy para sostener tu transición sin presiones.</p>
+            <h4 className="text-sm font-bold text-[#0B1F36]">{t('finance.editor.cushion.title')}</h4>
+            <p className="text-xs text-slate-500">{t('finance.editor.cushion.subtitle')}</p>
           </div>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-            <label className="block text-xs font-bold text-slate-700">Liquidación / Finiquito neto recibido</label>
-            <p className="text-[11px] text-slate-500">Monto libre de impuestos que recibiste o estimas recibir.</p>
+            <label className="block text-xs font-bold text-slate-700">{t('finance.editor.cushion.severanceLabel')}</label>
+            <p className="text-[11px] text-slate-500">{t('finance.editor.cushion.severanceHint')}</p>
             <MoneyInput
               value={fin.liquidacionNeta}
               onChange={(v) => patch({ liquidacionNeta: v })}
               symbol={symbol}
-              ariaLabel="Liquidación neta"
+              ariaLabel={t('finance.editor.cushion.severanceAria')}
             />
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-            <label className="block text-xs font-bold text-slate-700">Otros ahorros líquidos disponibles</label>
-            <p className="text-[11px] text-slate-500">Ahorros de libre disposición que podrías usar si los necesitaras.</p>
+            <label className="block text-xs font-bold text-slate-700">{t('finance.editor.cushion.savingsLabel')}</label>
+            <p className="text-[11px] text-slate-500">{t('finance.editor.cushion.savingsHint')}</p>
             <MoneyInput
               value={fin.ahorrosLiquidos}
               onChange={(v) => patch({ ahorrosLiquidos: v })}
               symbol={symbol}
-              ariaLabel="Ahorros líquidos disponibles"
+              ariaLabel={t('finance.editor.cushion.savingsAria')}
             />
           </div>
         </div>
@@ -255,9 +256,9 @@ export default function EditorDiagnosticoFinanciero({
       {/* 3. P&L Mensual Base: Ingresos + Fijos + Variables + Búsqueda */}
       <div className="space-y-4">
         <LineItemsBlock
-          title="2. Ingresos mensuales actuales (opcional)"
-          subtitle="Si hoy no tienes ingresos recurrentes, déjalo en 0 para calcular tu runway puro con liquidación."
-          badge={`Total: ${formatMoney(resumen.totalIngresos, fin.moneda)}`}
+          title={t('finance.editor.income.title')}
+          subtitle={t('finance.editor.income.subtitle')}
+          badge={t('finance.editor.income.badge', { amount: formatMoney(resumen.totalIngresos, fin.moneda) })}
           items={fin.ingresos}
           onUpdate={(id, f, v) => updateList('ingresos', id, f, v)}
           onAdd={() => addItem('ingresos')}
@@ -267,9 +268,9 @@ export default function EditorDiagnosticoFinanciero({
         />
 
         <LineItemsBlock
-          title="3. Gastos fijos esenciales (mensuales)"
-          subtitle="Lo indispensable para tu estabilidad y la de tu familia. Sirve de base para tu escenario de austeridad y reserva."
-          badge={`Total: ${formatMoney(resumen.totalFijos, fin.moneda)}`}
+          title={t('finance.editor.fixed.title')}
+          subtitle={t('finance.editor.fixed.subtitle')}
+          badge={t('finance.editor.fixed.badge', { amount: formatMoney(resumen.totalFijos, fin.moneda) })}
           items={fin.gastosFijos}
           onUpdate={(id, f, v) => updateList('gastosFijos', id, f, v)}
           onAdd={() => addItem('gastosFijos')}
@@ -278,9 +279,9 @@ export default function EditorDiagnosticoFinanciero({
         />
 
         <LineItemsBlock
-          title="4. Gastos variables / discrecionales (mensuales)"
-          subtitle="Rubros que podrías reducir temporalmente si activas un plan de austeridad para ganar meses extra."
-          badge={`Total: ${formatMoney(resumen.totalVariables, fin.moneda)}`}
+          title={t('finance.editor.variable.title')}
+          subtitle={t('finance.editor.variable.subtitle')}
+          badge={t('finance.editor.variable.badge', { amount: formatMoney(resumen.totalVariables, fin.moneda) })}
           items={fin.gastosVariables}
           onUpdate={(id, f, v) => updateList('gastosVariables', id, f, v)}
           onAdd={() => addItem('gastosVariables')}
@@ -297,8 +298,8 @@ export default function EditorDiagnosticoFinanciero({
                 <Briefcase size={18} weight="duotone" />
               </span>
               <div>
-                <h4 className="text-sm font-bold text-[#0B1F36]">5. Gastos de tu búsqueda laboral (integrados al P&amp;L)</h4>
-                <p className="text-xs text-slate-500 mt-0.5">Activa los que realmente usas o pagarás cada mes; se suman automáticamente a tu presupuesto total.</p>
+                <h4 className="text-sm font-bold text-[#0B1F36]">{t('finance.editor.search.title')}</h4>
+                <p className="text-xs text-slate-500 mt-0.5">{t('finance.editor.search.subtitle')}</p>
               </div>
             </div>
             <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 shrink-0">
@@ -329,7 +330,7 @@ export default function EditorDiagnosticoFinanciero({
                     type="text"
                     value={g.nombre}
                     onChange={(e) => updateList('gastosBusqueda', g.id, 'nombre', e.target.value)}
-                    placeholder="Recurso o gasto de búsqueda..."
+                    placeholder={t('finance.editor.search.placeholder')}
                     className="w-full text-sm font-semibold text-slate-800 bg-transparent focus:outline-none"
                   />
                   {g.descripcion && <p className="text-[11px] text-slate-500">{g.descripcion}</p>}
@@ -339,13 +340,13 @@ export default function EditorDiagnosticoFinanciero({
                     value={g.activo ? g.monto : 0}
                     onChange={(v) => updateList('gastosBusqueda', g.id, 'monto', v)}
                     symbol={symbol}
-                    ariaLabel={`Costo mensual ${g.nombre}`}
+                    ariaLabel={t('finance.editor.search.costAria', { name: g.nombre })}
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => delItem('gastosBusqueda', g.id)}
-                  aria-label={`Eliminar ${g.nombre}`}
+                  aria-label={t('finance.editor.search.deleteAria', { name: g.nombre })}
                   className="p-1.5 text-slate-300 hover:text-rose-500 cursor-pointer"
                 >
                   <Trash size={14} />
@@ -359,7 +360,7 @@ export default function EditorDiagnosticoFinanciero({
             onClick={() => addItem('gastosBusqueda', { activo: true, descripcion: '' })}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1F36] hover:text-[#14B8C4] transition-colors pt-1 cursor-pointer"
           >
-            <Plus size={14} weight="bold" /> Agregar gasto de búsqueda
+            <Plus size={14} weight="bold" /> {t('finance.editor.search.addButton')}
           </button>
         </div>
       </div>
@@ -368,50 +369,55 @@ export default function EditorDiagnosticoFinanciero({
       <div className="rounded-2xl bg-[#F5F8FC] border border-slate-200 p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#14B8C4]">Tu Diagnóstico en Tiempo Real</p>
-            <h4 className="text-lg font-extrabold text-[#0B1F36]">Runway y Proyección Patrimonial</h4>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[#14B8C4]">{t('finance.editor.dashboard.eyebrow')}</p>
+            <h4 className="text-lg font-extrabold text-[#0B1F36]">{t('finance.editor.dashboard.title')}</h4>
           </div>
           <span className={`text-xs font-bold px-3 py-1 rounded-full border ${sem.cls}`}>
-            {sem.label}
+            {t(`finance.semaforo.${semKey}`)}
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Colchón total</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{t('finance.editor.dashboard.cushionTitle')}</p>
             <p className="text-xl font-black text-[#0B1F36] mt-1">{formatMoney(resumen.colchonTotal, fin.moneda)}</p>
-            <p className="text-[11px] text-slate-500 mt-0.5">{fin.moneda} disponibles</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">{t('finance.editor.dashboard.cushionSub', { currency: fin.moneda })}</p>
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Egreso mensual total</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{t('finance.editor.dashboard.outflowTitle')}</p>
             <p className="text-xl font-black text-slate-800 mt-1">{formatMoney(resumen.totalEgresosNormal, fin.moneda)}</p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Balance: {resumen.balanceMensual >= 0 ? '+' : '-'}{formatMoney(Math.abs(resumen.balanceMensual), fin.moneda)}/mes
+              {t('finance.editor.dashboard.outflowBalance', {
+                sign: resumen.balanceMensual >= 0 ? '+' : '-',
+                amount: formatMoney(Math.abs(resumen.balanceMensual), fin.moneda),
+              })}
             </p>
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Runway (Normal)</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{t('finance.editor.dashboard.runwayNormalTitle')}</p>
             <p className="text-xl font-black text-[#0B1F36] mt-1">
               {resumen.flujoPositivoNormal
-                ? 'Flujo positivo'
-                : (resumen.runwayNormalMeses !== null ? `${resumen.runwayNormalMeses} meses` : '—')}
+                ? t('finance.editor.dashboard.positiveFlow')
+                : (resumen.runwayNormalMeses !== null ? t('finance.editor.dashboard.monthsValue', { count: resumen.runwayNormalMeses }) : '—')}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">Sin nuevos ingresos</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">{t('finance.editor.dashboard.runwayNormalSub')}</p>
           </div>
 
           <div className="bg-white rounded-xl border border-emerald-200 p-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
-              <TrendDown size={13} weight="bold" /> Runway (Austeridad)
+              <TrendDown size={13} weight="bold" /> {t('finance.editor.dashboard.runwayAusterityTitle')}
             </p>
             <p className="text-xl font-black text-emerald-700 mt-1">
               {resumen.flujoPositivoAusteridad
-                ? 'Flujo positivo'
-                : (resumen.runwayAusteridadMeses !== null ? `${resumen.runwayAusteridadMeses} meses` : '—')}
+                ? t('finance.editor.dashboard.positiveFlow')
+                : (resumen.runwayAusteridadMeses !== null ? t('finance.editor.dashboard.monthsValue', { count: resumen.runwayAusteridadMeses }) : '—')}
             </p>
             <p className="text-[11px] text-emerald-700/80 mt-0.5">
-              {resumen.mesesExtraAusteridad > 0 ? `+${resumen.mesesExtraAusteridad} meses recortando variables` : 'Solo fijos + búsqueda'}
+              {resumen.mesesExtraAusteridad > 0
+                ? t('finance.editor.dashboard.extraMonths', { count: resumen.mesesExtraAusteridad })
+                : t('finance.editor.dashboard.onlyFixedSearch')}
             </p>
           </div>
         </div>
@@ -424,25 +430,27 @@ export default function EditorDiagnosticoFinanciero({
             </span>
             <div>
               <p className="text-xs font-extrabold uppercase tracking-wider text-teal-700">
-                Capital Invertible Seguro (si decides emprender)
+                {t('finance.editor.entrepreneurshipBridge.eyebrow')}
               </p>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                Protegiendo una reserva intocable de{' '}
+                {t('finance.editor.entrepreneurshipBridge.bodyBefore')}{' '}
                 <select
-                  aria-label="Meses de reserva intocable"
+                  aria-label={t('finance.editor.entrepreneurshipBridge.reserveAria')}
                   value={fin.mesesReservaEmprendimiento}
                   onChange={(e) => patch({ mesesReservaEmprendimiento: Number(e.target.value) })}
                   className="font-bold text-[#0B1F36] bg-teal-50 border border-teal-200 rounded px-1.5 py-0.5 mx-0.5"
                 >
-                  {[3, 6, 9, 12].map((m) => <option key={m} value={m}>{m} meses</option>)}
+                  {[3, 6, 9, 12].map((m) => (
+                    <option key={m} value={m}>{t('finance.editor.entrepreneurshipBridge.monthsOption', { count: m })}</option>
+                  ))}
                 </select>{' '}
-                de gastos esenciales ({formatMoney(resumen.reservaSeguridad, fin.moneda)}), este es tu capital máximo seguro para evaluar proyectos o franquicias.
+                {t('finance.editor.entrepreneurshipBridge.bodyAfter', { amount: formatMoney(resumen.reservaSeguridad, fin.moneda) })}
               </p>
             </div>
           </div>
           <div className="sm:text-right shrink-0">
             <p className="text-2xl font-black text-[#0B1F36]">{formatMoney(resumen.capitalInvertibleSeguro, fin.moneda)}</p>
-            <p className="text-[11px] text-slate-500">{fin.moneda} libres sobre reserva</p>
+            <p className="text-[11px] text-slate-500">{t('finance.editor.entrepreneurshipBridge.freeAboveReserve', { currency: fin.moneda })}</p>
           </div>
         </div>
       </div>
@@ -451,8 +459,10 @@ export default function EditorDiagnosticoFinanciero({
       <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-slate-500 flex items-center gap-1.5">
           <FilePdf size={16} weight="duotone" className="text-[#14B8C4] shrink-0" />
-          Al guardar se actualiza tu <strong>Reporte de Finanzas Personales</strong> en <strong>Mis Documentos</strong>
-          {mode === 'autoconocimiento' && ' y se habilita el acceso mensual en el menú.'}
+          <span>
+            <Trans i18nKey="finance.editor.footer.note" ns="modules" components={{ b: <strong /> }} />
+            {mode === 'autoconocimiento' && t('finance.editor.footer.noteSuffixAutoconocimiento')}
+          </span>
         </p>
         <button
           type="button"
@@ -463,11 +473,11 @@ export default function EditorDiagnosticoFinanciero({
           }`}
         >
           {justSaved ? (
-            <><CheckFat size={16} weight="fill" /> Guardado</>
+            <><CheckFat size={16} weight="fill" /> {t('finance.editor.footer.saved')}</>
           ) : saving ? (
-            'Guardando y generando reporte...'
+            t('finance.editor.footer.saving')
           ) : (
-            'Guardar y generar reporte ELVIA'
+            t('finance.editor.footer.saveCta')
           )}
         </button>
       </div>
@@ -479,10 +489,9 @@ export default function EditorDiagnosticoFinanciero({
           onClick={(e) => { if (e.target === e.currentTarget) setConfirmOptOut(false) }}
         >
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#0B1F36]">¿Omitir Finanzas Personales por ahora?</h3>
+            <h3 className="text-base font-bold text-[#0B1F36]">{t('finance.editor.confirmModal.title')}</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Respetamos totalmente tu privacidad. Esta sección quedará marcada como completada para no bloquear tu avance,
-              y podrás activarla cuando quieras desde el menú <strong>Finanzas Personales</strong>.
+              <Trans i18nKey="finance.editor.confirmModal.body" ns="modules" components={{ b: <strong /> }} />
             </p>
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -490,14 +499,14 @@ export default function EditorDiagnosticoFinanciero({
                 onClick={() => setConfirmOptOut(false)}
                 className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
               >
-                Cancelar
+                {t('finance.editor.confirmModal.cancel')}
               </button>
               <button
                 type="button"
                 onClick={handleOptOut}
                 className="px-4 py-2 rounded-xl bg-[#0B1F36] text-white text-sm font-bold hover:opacity-90 cursor-pointer"
               >
-                Sí, omitir por ahora
+                {t('finance.editor.confirmModal.confirm')}
               </button>
             </div>
           </div>

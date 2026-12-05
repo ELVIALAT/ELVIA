@@ -2,6 +2,7 @@
 // PASO 2 — Sala de Entrevista 2.0 estilo Videollamada:
 // Avatar SVG reactivo al audio real (Web Audio API) + Cámara local opcional del candidato
 // (100% privada en memoria) + Transcripción STT/texto + Feedback inmediato.
+import { Trans, useTranslation } from 'react-i18next'
 import {
   SpeakerHigh, SpeakerSimpleSlash, Spinner, ArrowRight,
   Microphone, MicrophoneSlash, ChatText, CheckCircle,
@@ -13,11 +14,12 @@ import Estrellas from './Estrellas'
 import BrowserPermisoHelp from './BrowserPermisoHelp'
 import AvatarEntrevistador from './AvatarEntrevistador'
 import EntornoCoachCard from './EntornoCoachCard'
-import { getEntrevistadorMeta, SIMULACION_DISCLAIMER } from '../constants'
+import { getEntrevistadorMeta } from '../constants'
 import { formatearDuracion } from '../speechMetrics'
 import { useEntrevistaCtx } from '../EntrevistaContext'
 
 export default function PasoEntrevista() {
+  const { t } = useTranslation('interview')
   const {
     preguntaActual, preguntaIdx, preguntas, progreso, entrevistador,
     hablando, nivelVoz, leerEnVoz, muted, toggleMute,
@@ -33,6 +35,8 @@ export default function PasoEntrevista() {
   } = useEntrevistaCtx()
 
   const meta = getEntrevistadorMeta(entrevistador)
+  const displayName = meta.nombre.replace(/®/g, '')
+  const roleShort = t(`interviewers.${meta.value}.roleShort`, { defaultValue: meta.rolCorto })
   const clipActual = grabaciones?.[preguntaIdx]
 
   return (
@@ -40,7 +44,7 @@ export default function PasoEntrevista() {
       {/* Encabezado */}
       <div className="flex items-center justify-between gap-3 flex-wrap bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-sm">
         <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
-          Sala de Entrevista
+          {t('room.title')}
           <HelpBadge id="entrevista.entrevista" />
         </h2>
         <div className="flex items-center gap-2">
@@ -54,12 +58,12 @@ export default function PasoEntrevista() {
             }`}
           >
             {camaraActiva ? <VideoCamera size={15} weight="fill" /> : <VideoCameraSlash size={15} />}
-            {camaraActiva ? 'Cámara activa' : 'Activar cámara'}
+            {camaraActiva ? t('room.cameraActive') : t('room.activateCamera')}
           </button>
           <button
             type="button"
             onClick={toggleMute}
-            title={muted ? 'Activar voz del entrevistador' : 'Silenciar entrevistador'}
+            title={muted ? t('room.unmuteTitle') : t('room.muteTitle')}
             aria-pressed={muted}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
               muted
@@ -68,7 +72,7 @@ export default function PasoEntrevista() {
             }`}
           >
             {muted ? <SpeakerSimpleSlash size={15} weight="duotone" /> : <SpeakerHigh size={15} weight="duotone" />}
-            {muted ? 'Silenciado' : 'Voz activa'}
+            {muted ? t('room.muted') : t('room.voiceActive')}
           </button>
         </div>
       </div>
@@ -76,10 +80,10 @@ export default function PasoEntrevista() {
       {/* Progreso */}
       <div>
         <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
-          <span>Pregunta {preguntaIdx + 1} de {preguntas.length}</span>
+          <span>{t('room.questionProgress', { current: preguntaIdx + 1, total: preguntas.length })}</span>
           <span className={`px-2 py-0.5 rounded-full font-semibold text-[10px] uppercase tracking-wide
             ${preguntaActual.tipo === 'tecnica' ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-purple-50 text-purple-600 border border-purple-100'}`}>
-            {preguntaActual.tipo === 'tecnica' ? 'Técnica' : 'Soft Skill'}
+            {preguntaActual.tipo === 'tecnica' ? t('room.questionTypeTechnical') : t('room.questionTypeSoft')}
           </span>
         </div>
         <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
@@ -99,11 +103,11 @@ export default function PasoEntrevista() {
         {/* Panel de cámara local del candidato (100% privado) */}
         <div className="rounded-2xl border border-slate-200 bg-slate-900 overflow-hidden flex flex-col justify-between min-h-[240px] relative shadow-sm">
           <div className="flex items-center justify-between px-3.5 py-2.5 bg-black/40 border-b border-white/10 z-10">
-            <span className="text-[11px] font-semibold text-white/85">Tu cámara (autoevaluación)</span>
+            <span className="text-[11px] font-semibold text-white/85">{t('room.yourCamera')}</span>
             {grabando && (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-300 bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 rounded-full animate-pulse">
                 <Record size={11} weight="fill" className="text-rose-400" />
-                REC {formatearDuracion(duracionActual)}
+                {t('room.recPrefix')} {formatearDuracion(duracionActual)}
               </span>
             )}
           </div>
@@ -123,7 +127,7 @@ export default function PasoEntrevista() {
                   <VideoCameraSlash size={24} weight="duotone" />
                 </div>
                 <p className="text-xs text-white/80 font-medium">
-                  Activa tu cámara para grabarte y revisar tu lenguaje corporal al final.
+                  {t('room.cameraPrompt')}
                 </p>
                 <button
                   type="button"
@@ -131,7 +135,7 @@ export default function PasoEntrevista() {
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-colors"
                 >
                   <VideoCamera size={14} weight="fill" />
-                  Encender cámara
+                  {t('room.turnOnCamera')}
                 </button>
               </div>
             )}
@@ -139,7 +143,7 @@ export default function PasoEntrevista() {
 
           <div className="px-3.5 py-2 bg-black/45 border-t border-white/10 flex items-center gap-1.5 text-[10px] text-emerald-300/90">
             <ShieldCheck size={13} weight="fill" className="shrink-0" />
-            <span>Grabación 100% local · nunca sale de tu navegador</span>
+            <span>{t('room.localRecordingBadge')}</span>
           </div>
         </div>
       </div>
@@ -165,7 +169,7 @@ export default function PasoEntrevista() {
       {/* Pregunta actual (subtítulo sincronizado con el avatar) */}
       <div className="card border-l-4 border-primary">
         <div className="flex items-center justify-between gap-2 mb-1.5">
-          <p className="text-xs font-bold text-primary uppercase tracking-wider">{meta.nombre} pregunta:</p>
+          <p className="text-xs font-bold text-primary uppercase tracking-wider">{t('room.interviewerAsks', { name: displayName })}</p>
           <button
             type="button"
             onClick={() => leerEnVoz(preguntaActual.pregunta)}
@@ -173,7 +177,7 @@ export default function PasoEntrevista() {
             className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <SpeakerHigh size={14} weight="duotone" />
-            Escuchar de nuevo
+            {t('room.replayQuestion')}
           </button>
         </div>
         <p className="text-base font-semibold text-gray-800 leading-snug">{preguntaActual.pregunta}</p>
@@ -183,14 +187,14 @@ export default function PasoEntrevista() {
       {loadingFeedbackInm && (
         <div className="card flex items-center gap-3 py-4">
           <Spinner size={18} className="animate-spin text-primary shrink-0" />
-          <p className="text-sm text-gray-500">Analizando tu respuesta...</p>
+          <p className="text-sm text-gray-500">{t('room.analyzingAnswer')}</p>
         </div>
       )}
 
       {feedbackInmediato && !loadingFeedbackInm && (
         <div className="card border-l-4 border-primary space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-bold text-gray-800">Feedback de {meta.nombre} ({meta.rolCorto})</p>
+            <p className="text-sm font-bold text-gray-800">{t('room.immediateFeedbackTitle', { name: displayName, role: roleShort })}</p>
             <Estrellas n={feedbackInmediato.calificacion || 3} />
           </div>
           <p className="text-sm text-gray-600 leading-relaxed">{feedbackInmediato.comentario}</p>
@@ -199,7 +203,7 @@ export default function PasoEntrevista() {
             <div className="rounded-xl bg-sky-50/90 border border-sky-200 p-3.5 space-y-1">
               <p className="text-xs font-bold text-sky-900 flex items-center gap-1.5">
                 <Lightbulb size={15} weight="fill" className="text-sky-600 shrink-0" />
-                En tu CV tienes experiencia que pudiste mencionar aquí
+                {t('room.cvReferenceTitle')}
               </p>
               <p className="text-xs text-sky-950/85 leading-relaxed">{feedbackInmediato.referencia_cv}</p>
             </div>
@@ -207,7 +211,7 @@ export default function PasoEntrevista() {
 
           <button onClick={avanzarTraseFeedback}
             className="w-full bg-primary text-white text-sm font-semibold py-2.5 rounded-xl hover:bg-primary/90 transition-colors flex items-center justify-center gap-2">
-            {preguntaIdx + 1 >= preguntas.length ? 'Ver evaluación final' : 'Siguiente pregunta'}
+            {preguntaIdx + 1 >= preguntas.length ? t('room.seeFinalEval') : t('room.nextQuestion')}
             <ArrowRight size={16} weight="bold" />
           </button>
         </div>
@@ -218,10 +222,13 @@ export default function PasoEntrevista() {
         <div className="card space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <p className="text-xs font-semibold text-gray-600">Tu respuesta</p>
+              <p className="text-xs font-semibold text-gray-600">{t('room.yourAnswer')}</p>
               {clipActual && !grabando && (
                 <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                  ✓ {clipActual.tieneVideo ? 'Video' : 'Audio'} guardado ({formatearDuracion(clipActual.duracionSeg)})
+                  {t('room.clipSaved', {
+                    media: clipActual.tieneVideo ? t('room.mediaVideo') : t('room.mediaAudio'),
+                    duration: formatearDuracion(clipActual.duracionSeg),
+                  })}
                 </span>
               )}
             </div>
@@ -229,7 +236,7 @@ export default function PasoEntrevista() {
               {escuchando && (
                 <span className="text-xs text-red-500 font-medium flex items-center gap-1 animate-pulse">
                   <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block"></span>
-                  Escuchando{grabando ? ` · ${formatearDuracion(duracionActual)}` : '...'}
+                  {t('room.listening')}{grabando ? ` · ${formatearDuracion(duracionActual)}` : '...'}
                 </span>
               )}
               <button
@@ -242,27 +249,27 @@ export default function PasoEntrevista() {
                 }`}
               >
                 {escuchando ? <MicrophoneSlash size={16} weight="fill" /> : <Microphone size={16} weight="duotone" />}
-                {escuchando ? 'Detener' : (camaraActiva ? 'Hablar y grabar' : 'Responder por voz')}
+                {escuchando ? t('room.stopMic') : (camaraActiva ? t('room.speakAndRecord') : t('room.answerByVoice'))}
               </button>
             </div>
           </div>
 
           {esBrave && (
             <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2">
-              ⚠ <strong>Brave bloquea el reconocimiento de voz</strong> por política de privacidad. Para usar voz: desactiva Shields para este sitio o usa <strong>Chrome / Edge</strong>. También puedes escribir tu respuesta directamente.
+              <Trans i18nKey="interview:room.braveNotice" components={{ strong: <strong /> }} />
             </p>
           )}
 
           <textarea ref={textareaRef} value={inputRespuesta}
             onChange={e => { setInputRespuesta(e.target.value); setRespuestaCorta(false) }} rows={5}
-            placeholder="Habla con el micrófono (se transcribe aquí en vivo) o escribe tu respuesta..."
+            placeholder={t('room.answerPlaceholder')}
             className={`w-full border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none bg-gray-50
               ${respuestaCorta ? 'border-amber-400 ring-1 ring-amber-300' : 'border-gray-200'}`} />
 
           {respuestaCorta && (
             <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-start gap-1.5">
               <span className="shrink-0 mt-0.5">⚠</span>
-              Tu respuesta es muy corta. Intenta dar más detalle (al menos {MIN_CHARS} caracteres) para recibir feedback útil.
+              {t('room.shortAnswer', { min: MIN_CHARS })}
             </p>
           )}
 
@@ -276,8 +283,8 @@ export default function PasoEntrevista() {
                   className="flex-1 bg-primary text-white text-sm font-semibold py-2.5 rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {loadingFeedbackInm
-                    ? <><Spinner size={15} className="animate-spin" /> Evaluando respuesta...</>
-                    : <><ChatText size={16} weight="duotone" /> Ver feedback</>}
+                    ? <><Spinner size={15} className="animate-spin" /> {t('room.evaluatingAnswer')}</>
+                    : <><ChatText size={16} weight="duotone" /> {t('room.seeFeedback')}</>}
                 </button>
                 <button
                   type="button"
@@ -290,7 +297,7 @@ export default function PasoEntrevista() {
                   disabled={loadingFeedbackInm}
                   className="border border-slate-300 text-slate-600 text-sm font-semibold px-4 py-2.5 rounded-xl hover:border-primary hover:text-primary transition-colors disabled:opacity-50 flex items-center gap-1.5"
                 >
-                  {preguntaIdx + 1 >= preguntas.length ? 'Finalizar' : <>Saltar <ArrowRight size={14} weight="bold" /></>}
+                  {preguntaIdx + 1 >= preguntas.length ? t('room.finish') : <>{t('room.skip')} <ArrowRight size={14} weight="bold" /></>}
                 </button>
               </>
             ) : (
@@ -305,7 +312,7 @@ export default function PasoEntrevista() {
                 disabled={loadingFeedbackInm}
                 className="flex-1 bg-primary text-white text-sm font-semibold py-2.5 rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                {preguntaIdx + 1 >= preguntas.length ? <><CheckCircle size={16} weight="fill" /> Finalizar entrevista</> : <>Siguiente <ArrowRight size={15} weight="bold" /></>}
+                {preguntaIdx + 1 >= preguntas.length ? <><CheckCircle size={16} weight="fill" /> {t('room.finishInterview')}</> : <>{t('room.next')} <ArrowRight size={15} weight="bold" /></>}
               </button>
             )}
           </div>
@@ -317,13 +324,13 @@ export default function PasoEntrevista() {
       {/* Terminar antes */}
       <button onClick={() => finalizarEntrevista()} disabled={loadingEval}
         className="w-full text-xs text-gray-400 hover:text-gray-600 transition-colors py-2">
-        {loadingEval ? <span className="flex items-center justify-center gap-2"><Spinner size={14} className="animate-spin" /> Evaluando...</span> : 'Terminar y ver evaluación →'}
+        {loadingEval ? <span className="flex items-center justify-center gap-2"><Spinner size={14} className="animate-spin" /> {t('room.evaluating')}</span> : t('room.endEarly')}
       </button>
 
       {/* Disclaimer de simulación */}
       <div className="flex items-start gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-[11px] text-slate-500 leading-relaxed">
         <Info size={14} weight="duotone" className="text-slate-400 shrink-0 mt-0.5" />
-        <p>{SIMULACION_DISCLAIMER}</p>
+        <p>{t('disclaimer')}</p>
       </div>
     </div>
   )

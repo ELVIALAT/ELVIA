@@ -1,29 +1,22 @@
 // Componente de renderizado para html2pdf — NO se muestra en la UI.
 // Recibe análisis completo + textos editables finales del usuario.
 import { forwardRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import '../features/linkedin/constants'
 
-const colorLabel = (score) => {
-  if (score >= 80) return { label: 'Excelente', color: '#059669', bg: '#ecfdf5', border: '#6ee7b7' }
-  if (score >= 60) return { label: 'Bueno',     color: '#2563eb', bg: '#eff6ff', border: '#93c5fd' }
-  if (score >= 40) return { label: 'Regular',   color: '#d97706', bg: '#fffbeb', border: '#fcd34d' }
-  return             { label: 'Urgente',   color: '#dc2626', bg: '#fef2f2', border: '#fca5a5' }
+const colorLabel = (score, t) => {
+  if (score >= 80) return { label: t('scores.excellent'), color: '#059669', bg: '#ecfdf5', border: '#6ee7b7' }
+  if (score >= 60) return { label: t('scores.good'),      color: '#2563eb', bg: '#eff6ff', border: '#93c5fd' }
+  if (score >= 40) return { label: t('scores.fair'),      color: '#d97706', bg: '#fffbeb', border: '#fcd34d' }
+  return             { label: t('scores.urgent'),    color: '#dc2626', bg: '#fef2f2', border: '#fca5a5' }
 }
-
-const SECCIONES_LABELS = {
-  titular:     'Titular (Headline)',
-  extracto:    'Extracto (About)',
-  experiencia: 'Experiencia',
-  habilidades: 'Aptitudes (Skills)',
-  idiomas:     'Idiomas (Languages)',
-  educacion:   'Educación',
-}
-
-const IDIOMAS_TIP = 'Es ideal determinar el nivel de inglés realista. Te recomendamos hacer algún test gratuito en línea de buena reputación o si tienes de alguna institución avalada del idioma, y tenerlo en cuenta para esta sección.'
 
 const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, editables, original }, ref) {
+  const { t, i18n } = useTranslation('linkedin')
   if (!analisis) return null
-  const colorG = colorLabel(analisis.puntaje_global || 0)
-  const fecha = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' })
+  const colorG = colorLabel(analisis.puntaje_global || 0, t)
+  const dateLocale = i18n.language === 'en' ? 'en-US' : 'es-MX'
+  const fecha = new Date().toLocaleDateString(dateLocale, { day: '2-digit', month: 'long', year: 'numeric' })
 
   const secciones = Object.entries(analisis.secciones || {}).filter(([, v]) => v && v.puntaje !== null)
 
@@ -36,7 +29,7 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
           <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style={{ height: '32px', objectFit: 'contain' }} />
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: '18px', fontWeight: '900', color: '#0f172a' }}>Análisis LinkedIn® Pro</div>
+          <div style={{ fontSize: '18px', fontWeight: '900', color: '#0f172a' }}>{t('pdf.title')}</div>
           <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>{fecha}</div>
         </div>
       </div>
@@ -49,7 +42,7 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
         </div>
         <div>
           <div style={{ fontSize: '14px', fontWeight: '800', color: '#0f172a', marginBottom: '4px' }}>
-            Puntaje Global — <span style={{ color: colorG.color }}>{colorG.label}</span>
+            {t('pdf.globalScore')} — <span style={{ color: colorG.color }}>{colorG.label}</span>
           </div>
           <div style={{ fontSize: '11px', color: '#475569', lineHeight: '1.5' }}>{analisis.resumen_global}</div>
         </div>
@@ -58,7 +51,7 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
       {/* Top acciones */}
       {analisis.top_acciones?.length > 0 && (
         <div style={{ background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: '10px', padding: '14px 18px', marginBottom: '20px' }}>
-          <div style={{ fontWeight: '800', fontSize: '11px', color: '#92400e', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>⚡ Top acciones para mejorar tu perfil</div>
+          <div style={{ fontWeight: '800', fontSize: '11px', color: '#92400e', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>{t('pdf.topActions')}</div>
           <ol style={{ margin: 0, paddingLeft: '18px' }}>
             {analisis.top_acciones.map((a, i) => (
               <li key={i} style={{ fontSize: '11px', color: '#78350f', marginBottom: '4px' }}>{a}</li>
@@ -69,14 +62,14 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
 
       {/* Disclaimer */}
       <div style={{ background: '#fef3c7', border: '1px solid #f59e0b', borderRadius: '8px', padding: '10px 14px', marginBottom: '24px' }}>
-        <span style={{ fontWeight: '800', color: '#92400e' }}>⚠️ Importante: </span>
-        <span style={{ color: '#78350f', fontSize: '10px' }}>Estas son sugerencias generadas con IA. Tómate tiempo para revisar cada propuesta antes de aplicarla. Cambiar mucho tu perfil de golpe puede confundir al mercado — implementa los cambios gradualmente.</span>
+        <span style={{ fontWeight: '800', color: '#92400e' }}>{t('pdf.importantPrefix')}</span>
+        <span style={{ color: '#78350f', fontSize: '10px' }}>{t('pdf.importantBody')}</span>
       </div>
 
       {/* Secciones */}
       {secciones.map(([secId, datos]) => {
-        const c = colorLabel(datos.puntaje || 0)
-        const label = SECCIONES_LABELS[secId] || secId
+        const c = colorLabel(datos.puntaje || 0, t)
+        const label = t(`sections.${secId}.label`, { defaultValue: secId })
         const esHabilidades = secId === 'habilidades'
         const esIdiomas = secId === 'idiomas'
         const habilidadesArray = esHabilidades
@@ -110,7 +103,7 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
               {/* Fortalezas */}
               {datos.fortalezas?.length > 0 && (
                 <div style={{ marginBottom: '8px' }}>
-                  <div style={{ fontSize: '10px', fontWeight: '800', color: '#059669', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>✓ Fortalezas</div>
+                  <div style={{ fontSize: '10px', fontWeight: '800', color: '#059669', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>{t('pdf.strengths')}</div>
                   {datos.fortalezas.map((f, i) => (
                     <div key={i} style={{ fontSize: '11px', color: '#374151', paddingLeft: '12px' }}>• {f}</div>
                   ))}
@@ -120,7 +113,7 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
               {/* Mejoras */}
               {datos.mejoras?.length > 0 && (
                 <div style={{ marginBottom: '10px' }}>
-                  <div style={{ fontSize: '10px', fontWeight: '800', color: '#d97706', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>→ Qué mejorar</div>
+                  <div style={{ fontSize: '10px', fontWeight: '800', color: '#d97706', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>{t('pdf.improvements')}</div>
                   {datos.mejoras.map((m, i) => (
                     <div key={i} style={{ fontSize: '11px', color: '#374151', paddingLeft: '12px' }}>→ {m}</div>
                   ))}
@@ -130,15 +123,15 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
               {/* Tip especial idiomas */}
               {esIdiomas && (
                 <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '8px', padding: '10px 12px', marginBottom: '10px' }}>
-                  <div style={{ fontSize: '10px', fontWeight: '800', color: '#0369a1', marginBottom: '4px' }}>💡 Tip ELVIA</div>
-                  <div style={{ fontSize: '10px', color: '#0c4a6e', lineHeight: '1.5' }}>{IDIOMAS_TIP}</div>
+                  <div style={{ fontSize: '10px', fontWeight: '800', color: '#0369a1', marginBottom: '4px' }}>{t('pdf.elviaTip')}</div>
+                  <div style={{ fontSize: '10px', color: '#0c4a6e', lineHeight: '1.5' }}>{t('sectionResult.languagesTip')}</div>
                 </div>
               )}
 
               {/* Sugerencia — habilidades como chips */}
               {esHabilidades && habilidadesArray.length > 0 && (
                 <div style={{ background: '#f0fdf4', border: '2px solid #86efac', borderRadius: '8px', padding: '10px 12px', marginBottom: '8px' }}>
-                  <div style={{ fontSize: '10px', fontWeight: '800', color: '#166534', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>Sugerencia</div>
+                  <div style={{ fontSize: '10px', fontWeight: '800', color: '#166534', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px' }}>{t('pdf.suggestion')}</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                     {habilidadesArray.map((s, i) => (
                       <span key={i} style={{ background: '#dcfce7', border: '1px solid #86efac', borderRadius: '20px', padding: '2px 10px', fontSize: '10px', color: '#15803d', fontWeight: '600' }}>{s}</span>
@@ -150,7 +143,7 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
               {/* Sugerencia — texto largo para las demás secciones */}
               {!esHabilidades && textoEditable && (
                 <div style={{ background: '#f0fdf4', border: '2px solid #86efac', borderRadius: '8px', padding: '10px 12px', marginBottom: '8px' }}>
-                  <div style={{ fontSize: '10px', fontWeight: '800', color: '#166534', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>Sugerencia</div>
+                  <div style={{ fontSize: '10px', fontWeight: '800', color: '#166534', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>{t('pdf.suggestion')}</div>
                   <div style={{ fontSize: '11px', color: '#15803d', lineHeight: '1.6', whiteSpace: 'pre-line' }}>{textoEditable}</div>
                 </div>
               )}
@@ -158,7 +151,7 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
               {/* Texto original */}
               {textoOriginal && textoOriginal.trim() && (
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 12px' }}>
-                  <div style={{ fontSize: '10px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Texto original tuyo</div>
+                  <div style={{ fontSize: '10px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>{t('pdf.originalText')}</div>
                   <div style={{ fontSize: '10px', color: '#64748b', lineHeight: '1.5', whiteSpace: 'pre-line' }}>{textoOriginal}</div>
                 </div>
               )}
@@ -171,8 +164,8 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
       <div style={{ borderTop: '2px solid #e2e8f0', marginTop: '24px', paddingTop: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style={{ height: '20px', objectFit: 'contain', filter: 'brightness(0) saturate(100%) invert(30%) sepia(50%) saturate(300%) hue-rotate(160deg)' }} />
         <div style={{ fontSize: '9px', color: '#94a3b8', textAlign: 'right' }}>
-          Generado por ELVIA® · {fecha}<br />
-          Sugerencias de IA — tu criterio es la palabra final
+          {t('pdf.generatedBy', { date: fecha })}<br />
+          {t('pdf.footerTagline')}
         </div>
       </div>
     </div>

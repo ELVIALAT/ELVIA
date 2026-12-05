@@ -183,17 +183,26 @@ describe('LocaleProvider y paridad ES/EN', () => {
     expect(screen.getByTestId('landingLang').textContent).toBe('en')
   })
 
-  test('todos los namespaces ES y EN tienen exactamente las mismas llaves y cero referencias ELVIA®', () => {
+  test('todos los namespaces ES y EN tienen exactamente las mismas llaves, español neutro (sin voseo/vosotros) y cero ELVIA®/Optima', () => {
     const namespaces = Object.keys(RESOURCES.es)
     expect(Object.keys(RESOURCES.en).sort()).toEqual(namespaces.sort())
+    const voseoOrPeninsularRe = /(?<![\p{L}])(vos|podés|tenés|contás|necesitás|querés|sabés|hacés|debés|venís|decís|sentís|mirá|fijate|ingresá|cargá|enviá|revisá|hablá|acá|vosotros|podéis|tenéis|necesitáis)(?![\p{L}])/iu
+    const legacyBrandRe = /\bOptima\b/i
 
     for (const ns of namespaces) {
       const esKeys = collectLeafKeys(RESOURCES.es[ns])
       const enKeys = collectLeafKeys(RESOURCES.en[ns])
       expect(enKeys).toEqual(esKeys)
 
-      const allText = [...collectLeafValues(RESOURCES.es[ns]), ...collectLeafValues(RESOURCES.en[ns])].join(' ')
+      const esValues = collectLeafValues(RESOURCES.es[ns])
+      const enValues = collectLeafValues(RESOURCES.en[ns])
+      const allText = [...esValues, ...enValues].join(' ')
       expect(allText).not.toContain('ELVIA®')
+      expect(allText).not.toMatch(legacyBrandRe)
+
+      for (const val of esValues) {
+        expect(val).not.toMatch(voseoOrPeninsularRe)
+      }
     }
   })
 })

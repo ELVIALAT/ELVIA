@@ -1,0 +1,750 @@
+{
+  "common": {
+    "pdf": "PDF",
+    "word": "Word",
+    "downloadPdf": "Descargar PDF",
+    "downloadWord": "Descargar Word",
+    "downloadPdfShort": "↓ PDF",
+    "downloadWordShort": "↓ Word",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "save": "Guardar",
+    "saving": "Guardando...",
+    "delete": "Eliminar",
+    "change": "Cambiar",
+    "loading": "Cargando...",
+    "analyzing": "Analizando...",
+    "generating": "Generando...",
+    "preview": "Vista previa",
+    "hide": "Ocultar",
+    "selectPlaceholder": "Seleccionar..."
+  },
+  "languages": {
+    "es": "Español",
+    "en": "Inglés",
+    "pt": "Portugués",
+    "fr": "Francés"
+  },
+  "catalogs": {
+    "countries": {
+      "México": "México",
+      "Colombia": "Colombia",
+      "Argentina": "Argentina",
+      "Chile": "Chile",
+      "Perú": "Perú",
+      "Brasil": "Brasil",
+      "España": "España",
+      "Estados Unidos": "Estados Unidos",
+      "Otro": "Otro"
+    },
+    "languages": {
+      "Español": "Español",
+      "Inglés": "Inglés",
+      "Francés": "Francés",
+      "Portugués": "Portugués",
+      "Alemán": "Alemán",
+      "Italiano": "Italiano",
+      "Japonés": "Japonés"
+    },
+    "cefr": {
+      "Nativo": "Nativo",
+      "C2": "C2",
+      "C1": "C1",
+      "B2": "B2",
+      "B1": "B1",
+      "A2": "A2",
+      "A1": "A1"
+    },
+    "pipelineStages": {
+      "Descubierto": "Descubierto",
+      "Apliqué": "Apliqué",
+      "Pruebas/Assessment": "Pruebas/Assessment",
+      "En entrevistas": "En entrevistas",
+      "Ofertado": "Ofertado"
+    }
+  },
+  "optimizer": {
+    "locked": {
+      "title": "Optimizador de CV",
+      "description": "Crea una versión de tu CV de alto impacto con formato Harvard, optimizada para ATS y revisada por nuestra IA."
+    },
+    "header": {
+      "title": "CV Optimizer",
+      "subtitle": "Sube tu CV y obtén una versión optimizada en formato Harvard. Sin inventar información."
+    },
+    "existing": {
+      "title": "Tus CVs optimizados",
+      "viewAllLink": "Ver todos en Mis documentos →",
+      "fallbackName": "CV optimizado"
+    },
+    "upload": {
+      "titleNew": "Subir nuevo CV",
+      "titleFirst": "Sube tu CV",
+      "formatsHint": "PDF, DOC o DOCX — máx. 5MB",
+      "profilePromptTitle": "Tienes un CV guardado en tu perfil",
+      "profileFallbackName": "CV de mi perfil",
+      "profilePromptQuestion": "¿Quieres optimizar ese CV o prefieres subir uno diferente?",
+      "useProfileCv": "Sí, usar este CV",
+      "uploadAnother": "No, subir otro",
+      "loadedFromProfile": "CV cargado desde tu perfil",
+      "optimizeCta": "Optimizar CV →",
+      "authRequired": "Necesitas <authLink>iniciar sesión</authLink> para analizar tu CV."
+    },
+    "errors": {
+      "profileLoadFailed": "No se pudo cargar el CV del perfil. Sube el archivo manualmente.",
+      "selectFileFirst": "Selecciona un archivo primero",
+      "limitReached": "Agotaste tus análisis gratuitos. Suscríbete para continuar.",
+      "accountSuspended": "Tu cuenta ha sido suspendida. Contacta a soporte.",
+      "serverConnection": "Error al conectar con el servidor"
+    },
+    "result": {
+      "title": "Tu CV optimizado",
+      "subtitle": "Listo para descargar o enviar",
+      "textView": "📄 Vista Texto",
+      "infographicView": "🎨 Vista Infográfica",
+      "cvVsJobCta": "CV vs Vacante →",
+      "tabs": {
+        "cv": "CV Optimizado",
+        "changes": "Cambios ({{count}})",
+        "recommendations": "Recomendaciones ({{count}})",
+        "weakBullets": "Bullets mejorados ({{count}})",
+        "checklist": "Checklist ATS"
+      },
+      "weakBullets": {
+        "intro": "Los 3 bullets más débiles de tu CV original y cómo los mejoró ELVIA.",
+        "before": "Antes",
+        "problem": "Problema:",
+        "after": "Después"
+      },
+      "checklist": {
+        "review": "Revisar",
+        "status": {
+          "complete": "Completa",
+          "incomplete": "Incompleta",
+          "needsWork": "Necesita trabajo"
+        },
+        "sections": {
+          "estructura": {
+            "label": "Estructura",
+            "checks": {
+              "resumen": "Resumen / objetivo ejecutivo",
+              "experiencia": "Sección de experiencia laboral",
+              "educacion": "Sección de educación",
+              "habilidades": "Sección de habilidades"
+            }
+          },
+          "contacto": {
+            "label": "Datos de contacto",
+            "checks": {
+              "email": "Email de contacto",
+              "telefono": "Teléfono",
+              "linkedin": "LinkedIn URL"
+            }
+          },
+          "contenido": {
+            "label": "Contenido",
+            "checks": {
+              "numeros": "Resultados medibles (%, $, cantidades)",
+              "longitud": "Longitud adecuada (estimado ≤ 2 pág.)",
+              "cliches": "Sin clichés (\"proactivo\", \"team player\")"
+            }
+          },
+          "formato": {
+            "label": "Formato ATS",
+            "checks": {
+              "fechas": "Fechas de experiencia detectadas",
+              "tablas": "Sin tablas ASCII (problemáticas en ATS)"
+            }
+          }
+        }
+      },
+      "sendByEmail": "Enviar por email:"
+    },
+    "confirmModal": {
+      "title": "¿Optimizar un nuevo CV?",
+      "body": "Al optimizar un nuevo CV, reemplazará el anterior del mismo idioma como tu versión activa. No te preocupes — los podrás encontrar todos en <strong>Mis documentos</strong> ordenados por fecha.",
+      "confirm": "Optimizar"
+    },
+    "stats": {
+      "eyebrow": "¿Por qué optimizar tu CV?",
+      "title": "La realidad del mercado laboral",
+      "items": {
+        "rejected": {
+          "label": "de CVs son rechazados",
+          "detail": "antes de llegar a un humano, filtrados por sistemas ATS"
+        },
+        "recruiterTime": {
+          "label": "dedica un reclutador",
+          "detail": "en promedio a revisar un CV en su primera lectura"
+        },
+        "interviews": {
+          "label": "más entrevistas",
+          "detail": "obtienen los profesionales con un CV en formato Harvard optimizado"
+        },
+        "atsPass": {
+          "label": "más probabilidad",
+          "detail": "de pasar el filtro ATS con palabras clave alineadas a la vacante"
+        }
+      },
+      "points": {
+        "keywords": {
+          "title": "Palabras clave que importan",
+          "desc": "Los sistemas ATS filtran CVs por términos específicos. Un CV optimizado habla el idioma correcto."
+        },
+        "harvard": {
+          "title": "Formato Harvard estándar",
+          "desc": "El formato más aceptado globalmente por reclutadores en LATAM, USA y Europa."
+        },
+        "impact": {
+          "title": "Impacto en 6 segundos",
+          "desc": "La primera impresión lo es todo. Un CV bien estructurado comunica valor desde el primer vistazo."
+        }
+      }
+    }
+  },
+  "vsJob": {
+    "locked": {
+      "title": "CV vs Vacante",
+      "description": "Mide qué tan compatible es tu CV con una vacante real y recibe sugerencias de optimización inmediata."
+    },
+    "header": {
+      "title": "CV vs Vacante",
+      "subtitle": "Adapta tu CV a una vacante específica y descubre tu % de compatibilidad."
+    },
+    "profileAlerts": {
+      "missingSkills": "Agrega al menos 2 Hard Skills y 2 Power Skills en el Gerente de Proyecto para que el análisis de compatibilidad sea más preciso.",
+      "missingOffer": "Completa tu Oferta de Valor en el Gerente de Proyecto para que el análisis identifique mejor tus fortalezas.",
+      "goToManager": "Ir al Gerente de Proyecto →"
+    },
+    "emptyCv": {
+      "title": "Aún no tienes un CV optimizado",
+      "description": "Para medir tu compatibilidad con vacantes, primero sube y optimiza tu CV con nuestra IA.",
+      "cta": "Ir al Optimizador de CV"
+    },
+    "cvSection": {
+      "title": "1. Tu CV",
+      "defaultName": "Mi CV",
+      "selectedBadge": "✓ Seleccionado",
+      "todayAt": "Hoy {{time}}",
+      "hideOtherCvs": "Ocultar otros CVs",
+      "useOtherCv": "Usar otro CV ({{count}} más)",
+      "types": {
+        "desde_cero": "CV de tu Proceso de Autoconocimiento",
+        "optimizacion_ia": "CV Optimizado con ELVIA",
+        "original": "CV subido por ti",
+        "default": "CV Optimizado"
+      }
+    },
+    "jobSection": {
+      "title": "2. Vacante",
+      "charCountNeedMore": "{{count}} caracteres — pega más detalle para mejor análisis",
+      "charCountOk": "{{count}} caracteres ✓",
+      "tip": "<strong>Tip:</strong> Abre la vacante en otra pestaña · selecciona todo el texto <kbdA>Ctrl+A</kbdA> · copia <kbdC>Ctrl+C</kbdC> · y pégalo aquí. Incluye título, empresa, ubicación y requisitos para un análisis más preciso.",
+      "placeholder": "Ejemplo:\n\nGerente de Marketing Digital — Empresa XYZ | Bogotá, Colombia\n\nBuscamos un profesional con 5+ años de experiencia en marketing digital, gestión de equipos y estrategia de contenidos. Requisitos: Google Analytics, Meta Ads, SEO/SEM, presupuesto >$100k USD..."
+    },
+    "actions": {
+      "analyze": "Analizar compatibilidad",
+      "analyzed": "Análisis realizado ✓"
+    },
+    "loadingSteps": {
+      "reading": "Leyendo CV...",
+      "matching": "Cruzando requerimientos de la vacante...",
+      "ats": "Cálculo de penalizaciones ATS..."
+    },
+    "errors": {
+      "selectCv": "Selecciona un CV optimizado para continuar.",
+      "pasteJob": "Pega la descripción de la vacante",
+      "limitReached": "Agotaste tus análisis gratuitos. Suscríbete para continuar.",
+      "accountSuspended": "Tu cuenta ha sido suspendida. Contacta a soporte.",
+      "serverConnection": "Error al conectar con el servidor",
+      "savePipelineFailed": "Error al guardar en Pipeline. Intenta de nuevo.",
+      "missingSavedId": "No se recibió el ID de la vacante guardada"
+    },
+    "duplicate": {
+      "title": "Ya analizaste esta vacante",
+      "description": "Tienes un análisis del {{date}} para esta misma vacante. ¿Qué deseas hacer?",
+      "viewPrevious": "Ver análisis anterior",
+      "analyzeAgain": "Analizar de nuevo"
+    },
+    "authWall": {
+      "title": "¡Análisis finalizado!",
+      "subtitle": "Regístrate gratis para ver tus resultados detallados.",
+      "cta": "Revelar mis resultados"
+    },
+    "result": {
+      "title": "3. Resultado",
+      "compatibility": "compatibilidad",
+      "goodMatchTitle": "¡Buena compatibilidad con esta vacante!",
+      "goodMatchDesc": "Puedes revisar el análisis y luego generar un CV adaptado partiendo de tu CV optimizado. Revisa las pestañas a continuación.",
+      "lowMatchTitle": "CV adaptado no disponible para esta vacante",
+      "lowMatchDesc": "Los requerimientos de la vacante no coinciden suficientemente con tu CV, por lo que no podemos generar un CV adaptado a esta vacante (compatibilidad {{score}}% — se requiere mínimo 75%). Revisa el análisis y las keywords faltantes para entender las brechas.",
+      "tabs": {
+        "analysis": "Análisis",
+        "keywords": "Keywords",
+        "tailoredCv": "CV Adaptado"
+      },
+      "dimensions": {
+        "title": "Desglose por dimensión",
+        "hard_skills": "Hard Skills",
+        "soft_skills": "Soft Skills",
+        "experiencia": "Experiencia",
+        "formato_ats": "Formato ATS"
+      },
+      "strengths": "Fortalezas",
+      "gaps": "Brechas",
+      "howToImprove": "Cómo mejorarlo:",
+      "howToImproveDesc": "Considera incluir esta competencia de forma explícita en tu CV — idealmente con un resultado medible (número, porcentaje o impacto concreto) que respalde tu perfil frente a esta vacante.",
+      "conclusion": "Conclusión",
+      "keywords": {
+        "critical": "Keywords Críticas",
+        "presentInCv": "✓ Presentes en tu CV ({{count}})",
+        "missingInCv": "✗ Faltan en tu CV ({{count}})",
+        "complementary": "Skills Complementarios",
+        "present": "✓ Presentes ({{count}})",
+        "toAdd": "→ Para agregar ({{count}})",
+        "unavailable": "Keywords no disponibles para este análisis."
+      },
+      "tailored": {
+        "downloadPdf": "↓ Descargar PDF",
+        "downloadWord": "↓ Descargar Word",
+        "savedAs": "Guardado en Mis Documentos como:",
+        "confidential": "Confidencial",
+        "adaptedSuffix": "CV Adaptado",
+        "alreadySaved": "Tu CV adaptado ya está guardado en <strong>Mis Documentos</strong>.",
+        "goToDocuments": "Ir a Mis Documentos →",
+        "unlockTitle": "Esta posición es susceptible para un CV adaptado",
+        "unlockDesc": "ELVIA generará tu CV adaptado partiendo de tu <strong>CV optimizado</strong> — no de cualquier versión. Este CV incorpora los keywords críticos de la vacante manteniendo tu narrativa profesional.",
+        "revealCta": "Ver mi CV adaptado",
+        "autoSaveNote": "Se guardará automáticamente en Mis Documentos"
+      }
+    },
+    "pipeline": {
+      "savedSuccess": "✓ Vacante guardada en tu Pipeline",
+      "goToPipeline": "Ir al Pipeline →",
+      "formTitle": "Guardar en Pipeline",
+      "companyPlaceholder": "Empresa",
+      "rolePlaceholder": "Posición / título",
+      "linkPlaceholder": "Enlace / URL de la vacante (ej: LinkedIn, Indeed...)",
+      "saveButton": "+ Guardar vacante en Pipeline",
+      "disabledTitle": "Compatibilidad insuficiente para guardar en Pipeline (mínimo 75%)"
+    },
+    "history": {
+      "title": "Análisis recientes",
+      "showLast": "Ver últimos {{count}}",
+      "jobFallback": "Vacante"
+    }
+  },
+  "documents": {
+    "locked": {
+      "title": "Mis documentos guardados",
+      "description": "Administra tus CVs optimizados, reportes ejecutivos e historial de compatibilidad."
+    },
+    "header": {
+      "title": "Mis Documentos",
+      "subtitle": "Tu ecosistema de carrera centralizado. Optimizado por expertos y tecnología ELVIA."
+    },
+    "tabs": {
+      "optimized": "CV Optimizado ({{count}})",
+      "original": "CV Inicial ({{count}})",
+      "reports": "Reportes ({{count}})",
+      "quickChecks": "Análisis Rápidos ({{count}})",
+      "match": "CV Adaptados ({{count}})"
+    },
+    "loadingHistory": "Cargando historial...",
+    "emptyStateNote": "Construido y optimizado por mentores de carrera expertos y tecnología de última generación.",
+    "unnamedCv": "CV sin nombre",
+    "defaultReportUser": "Ejecutivo",
+    "pdfGenerationError": "No se pudo generar el PDF. Intenta de nuevo.",
+    "downloadUnavailable": "No disponible (compatibilidad < 75%)",
+    "optimizedTab": {
+      "heading": "CVs Optimizados",
+      "emptyMessage": "Aún no tienes documentos generados.",
+      "emptyCta": "Crear mi CV ahora",
+      "badgeFromScratch": "Perfect Resume",
+      "badgeAiOptimized": "Optimizado con IA",
+      "baseCvBadge": "CV Base",
+      "previewLabelOptimized": "CV Optimizado"
+    },
+    "reportsTab": {
+      "interviewsHeading": "Simulaciones de Entrevista",
+      "availableDays": "· disponibles 14 días",
+      "interviewsEmpty": "Aún no tienes reportes de entrevista.",
+      "interviewsEmptyCta": "Practicar entrevista",
+      "interviewBadge": "Entrevista — {{interviewer}}",
+      "expired": "Expirado",
+      "daysRemaining": "{{count}}d restantes",
+      "interviewTitleFallback": "Entrevista {{role}}",
+      "viewReport": "Ver reporte",
+      "linkedinHeading": "Análisis de LinkedIn®",
+      "linkedinBadge": "Análisis LinkedIn",
+      "linkedinFallback": "Informe LinkedIn",
+      "infographicHeading": "Infografía de Autoconocimiento",
+      "infographicBadge": "Infografía",
+      "infographicFallback": "Plan de Carrera Ejecutivo.pdf",
+      "viewOrDownloadPdf": "Ver / Descargar PDF",
+      "financeHeading": "Reporte de Finanzas Personales",
+      "financeBadge": "Finanzas Personales",
+      "financeFallback": "Reporte Finanzas Personales ELVIA.pdf",
+      "financeModalTitle": "Reporte de Finanzas Personales",
+      "compensationHeading": "Reporte de Compensación",
+      "compensationBadge": "Compensación",
+      "compensationFallback": "Reporte de Compensacion.pdf",
+      "compensationModalTitle": "Reporte de Compensación",
+      "allEmptyMessage": "Aún no tienes reportes generados.",
+      "allEmptyCta": "Ir al simulador de entrevista"
+    },
+    "originalTab": {
+      "heading": "CV Iniciales (Originales)",
+      "emptyMessage": "Aún no has creado tu CV base.",
+      "emptyCta": "Crear mi CV ahora",
+      "badge": "Documento Inicial"
+    },
+    "checksTab": {
+      "heading": "Compatibilidad con Ofertas",
+      "emptyMessage": "Aún no has verificado compatibilidades.",
+      "emptyCta": "Buscar vacantes →",
+      "filterAll": "Todas ({{count}})",
+      "filterHigh": "≥ 70% ({{count}})",
+      "filterLow": "< 70% ({{count}})",
+      "deleteSelected": "Eliminar seleccionados ({{count}})",
+      "viewOriginalJob": "Ver vacante original",
+      "matchRate": "Match Rate",
+      "highlights": "Highlights del Análisis",
+      "selectAllLow": "Seleccionar todas < 70%"
+    },
+    "matchTab": {
+      "heading": "CV Adaptados a Vacante",
+      "emptyMessage": "Aún no tienes adaptaciones personalizadas.",
+      "emptyCta": "Nuevo CV vs Vacante",
+      "badge": "Adaptación Elite",
+      "matchScore": "Match score",
+      "previewLabel": "CV Adaptado a Vacante"
+    },
+    "previewModal": {
+      "ariaLabel": "Vista previa de {{title}}",
+      "closeAria": "Cerrar vista previa",
+      "closeReportAria": "Cerrar vista previa del reporte",
+      "noContent": "Sin contenido disponible para vista previa."
+    },
+    "jobInfo": {
+      "title": "Vacante",
+      "viewOriginal": "Ver vacante original",
+      "hideDescription": "Ocultar descripción",
+      "showDescription": "Ver descripción de la vacante"
+    }
+  },
+  "harvardPreview": {
+    "placeholders": {
+      "firstName": "Nombre",
+      "middleName": "2do nombre",
+      "lastName": "Apellido",
+      "secondLastName": "2do apellido",
+      "email": "Email",
+      "phone": "+52 55 1234 5678",
+      "city": "Ciudad",
+      "country": "País",
+      "summary": "Escribe tu resumen profesional...",
+      "role": "Cargo",
+      "startDate": "Inicio",
+      "endDate": "Fin / Actualidad",
+      "company": "Empresa",
+      "experienceDescription": "Descripción de logros y responsabilidades...",
+      "degree": "Título / Grado",
+      "year": "Año",
+      "institution": "Institución"
+    },
+    "sections": {
+      "summary": "Resumen Profesional",
+      "experience": "Experiencia Laboral",
+      "education": "Educación",
+      "skills": "Habilidades",
+      "languages": "Idiomas"
+    },
+    "present": "Actualidad"
+  },
+  "infographic": {
+    "downloadPng": "↓ Descargar PNG",
+    "filenamePrefix": "CV-Infografico",
+    "watermark": "ELVIA DEMO",
+    "nameNotDetected": "Nombre no detectado",
+    "jobMatch": "Match con vacante",
+    "sections": {
+      "summary": "Resumen Profesional",
+      "experience": "Experiencia Profesional",
+      "education": "Educación",
+      "differentiators": "Sus Diferenciadores",
+      "keySkills": "Habilidades Clave",
+      "languages": "Idiomas",
+      "achievements": "Logros Destacados",
+      "tools": "Herramientas"
+    },
+    "generatedBy": "Generado por"
+  },
+  "wizard": {
+    "loadingInfo": "Cargando tu información...",
+    "defaultUserName": "Usuario ELVIA",
+    "steps": {
+      "datos": "Datos Personales",
+      "resumen": "Resumen Profesional",
+      "experiencia": "Experiencia Laboral",
+      "educacion": "Educación",
+      "habilidades": "Habilidades",
+      "idiomas": "Idiomas",
+      "preview": "Vista Previa"
+    },
+    "selection": {
+      "backToOptimizer": "Volver al Optimizador de CV",
+      "titleUpload": "Sube tu CV",
+      "titleScratch": "Crea tu CV Inicial",
+      "subtitleUpload": "ELVIA analiza tu CV actual y lo combina con tu información del Gerente de Proyecto para entregarte una versión optimizada al estándar Harvard.",
+      "subtitleScratch": "Tu CV base con el estándar Harvard — el cimiento de tu transición con ELVIA.",
+      "analyzing": "Analizando tu CV...",
+      "cardUploadTitle": "Selecciona tu CV (PDF o Word)",
+      "cardUploadTitleLegacy": "Subir mi CV",
+      "cardUploadDesc": "Haz clic para escoger el archivo desde tu computadora. Lo procesamos y construimos un nuevo CV optimizado con tu contexto de ELVIA.",
+      "cardUploadDescLegacy": "Tengo un CV listo. ELVIA lo analiza, lo estructura y lo optimiza al estándar Harvard.",
+      "fileLimit": "PDF o Word · Máx. 5MB →",
+      "cardScratchTitle": "Empezar de cero",
+      "cardScratchDesc": "Construye tu CV paso a paso con la guía de ELVIA, campo por campo y con IA en cada sección.",
+      "cardScratchMeta": "6 pasos · ~15 minutos →",
+      "footerNote": "En ambos casos terminarás con una Vista Previa Harvard antes de generar tu CV final."
+    },
+    "existingAlert": {
+      "title": "¡Ya tienes un CV hecho!",
+      "description": "Detectamos que ya generaste tu CV profesional con nosotros. Si continúas, sobrescribiremos tu versión actual.",
+      "backToProject": "Volver al Proyecto",
+      "createAnyway": "Crear uno nuevo de todas formas"
+    },
+    "pendingDraftModal": {
+      "title": "Tienes un borrador en progreso",
+      "description": "Detectamos un CV que estabas construyendo antes. ¿Quieres continuar donde lo dejaste o empezar uno nuevo con la información actualizada de tu Gerente de Proyecto?",
+      "continue": "Continuar mi borrador",
+      "discardAndStart": "Empezar uno nuevo (descarta el anterior)",
+      "backToOptimizer": "Volver al Optimizador"
+    },
+    "layout": {
+      "titleUpload": "Optimiza tu CV",
+      "titleScratch": "Crea tu CV desde cero",
+      "stepCounter": "Paso {{current}} de {{total}} · {{icon}} {{label}}",
+      "completedPct": "{{pct}}% completado",
+      "savedAt": "✓ Guardado a las {{time}}",
+      "autoSaveNote": "Tus cambios se guardarán automáticamente...",
+      "backToEdit": "Volver a editar",
+      "previous": "Anterior",
+      "generateCv": "Generar CV",
+      "viewPreview": "Ver Vista Previa",
+      "next": "Siguiente"
+    },
+    "tipsTitle": "💡 Tips para mejorar esta sección:",
+    "stepPersonal": {
+      "title": "Datos Personales",
+      "uploadTitle": "¿Tienes un CV? Súbelo y llenamos el formulario",
+      "uploadHint": "PDF o Word · Máx. 5MB · Se respeta el idioma del CV",
+      "uploadButton": "Cargar CV",
+      "mismatchTitle": "El CV no corresponde al usuario registrado",
+      "mismatchBody": "No se puede subir información de terceros sin su previa autorización. Para mayor información lee nuestros <termsLink>Términos & Condiciones y Privacidad de Datos</termsLink>.",
+      "uploadAnother": "Cargar otro CV",
+      "extractedSuccess": "Datos extraídos de <file>{{fileName}}</file> — revisa y ajusta si es necesario",
+      "languageNotice": "Tu CV está en <lang>{{lang}}</lang>. Las sugerencias de resumen se generarán en ese idioma. Al llegar al último paso podrás elegir el idioma del CV final.",
+      "sectionLabel": "Datos personales",
+      "placeholders": {
+        "nombre": "Primer nombre *",
+        "nombre2": "Segundo nombre",
+        "apellido": "Primer apellido *",
+        "apellido2": "Segundo apellido",
+        "email": "Correo electrónico",
+        "telefono": "Teléfono",
+        "ciudad": "Ciudad",
+        "pais": "País",
+        "cargo_objetivo": "Cargo objetivo (ej. Gerente de Marketing, Analista Senior, CFO...)"
+      },
+      "seniorityPrefix": "Seniority: {{label}}",
+      "seniorityLevels": {
+        "cLevel": "C-Level / VP",
+        "senior": "Senior (Gerente/Director)",
+        "midSenior": "Mid-Senior (Jefe/Coordinador)",
+        "junior": "Junior (Analista/Asistente)"
+      }
+    },
+    "stepSummary": {
+      "title": "Resumen Profesional",
+      "extractedLabel": "A. Resumen extraído de tu CV",
+      "noExtractedSummary": "Tu CV no traía un resumen explícito.",
+      "valueOfferLabel": "B. Tu Oferta de Valor (Gerente de Proyecto)",
+      "noValueOffer": "Aún no has llenado Mi Oferta de Valor en el Gerente de Proyecto.",
+      "fusingCta": "Fusionando con ELVIA…",
+      "fuseCta": "Fusionar con ELVIA",
+      "fuseHelper": "ELVIA sintetiza ambos textos en un resumen ATS-optimizado. Cero alucinación: solo usa información presente en tus textos.",
+      "resultDivider": "C. Resultado",
+      "fusionProposalBadge": "Fusión Estratégica ELVIA",
+      "fusionProposalTitle": "Propuesta de Fusión (Editable)",
+      "fusionAddedWords": "Palabras estratégicas nuevas añadidas por ELVIA (en verde):",
+      "applyFusion": "Aplicar Fusión y Finalizar",
+      "discard": "Descartar",
+      "finalSummaryLabel": "Resumen profesional definitivo",
+      "draftLabel": "1. Tu borrador profesional",
+      "tooltip": "Escribe libremente tus logros y trayectoria. La IA te ayudará a pulirlo.",
+      "editAgain": "Editar de nuevo",
+      "scratchSuggestionNote": "Esta es la sugerencia que resulta de tu <bold>Autoconocimiento</bold>. Puedes modificarla y/o mejorarla con la ayuda de ELVIA.",
+      "uploadFusionNote": "Edita libremente o usa <bold>Fusionar con ELVIA</bold> arriba para combinar tu CV con tu Oferta de Valor.",
+      "placeholder": "Describe tu trayectoria...",
+      "lengthWarning": "Tu resumen tiene <bold>{{count}} caracteres</bold>. Para un CV de 1 página, lo ideal es mantenerlo entre 400 y 800. Considera acortarlo.",
+      "suggestImprovement": "Sugerencia de mejora",
+      "charCounter": "{{count}}/1000 caracteres",
+      "suggestionTitle": "Sugerencia de mejora (Editable)",
+      "detectedChanges": "Cambios detectados:",
+      "applyAndFinish": "Aplicar y Finalizar",
+      "ignore": "Ignorar",
+      "completedBadge": "Sección Completada",
+      "completedTitle": "Tu resumen profesional final"
+    },
+    "stepExperience": {
+      "title": "Experiencia Laboral",
+      "itemTitle": "Experiencia {{index}}",
+      "mostRecent": "más reciente",
+      "placeholders": {
+        "company": "Empresa",
+        "role": "Cargo",
+        "startDate": "Fecha inicio (ej: Ene 2020)",
+        "endDate": "Fecha fin (ej: Actualidad)",
+        "description": "Descripción y logros (en el idioma del CV)..."
+      },
+      "alreadyImproved": "Ya mejorado",
+      "improveWithElvia": "Mejorar con ELVIA",
+      "chars": "{{count}} chars",
+      "suggestionTitle": "Sugerencia IA (editable)",
+      "newWordsBold": "Palabras nuevas en negrita:",
+      "apply": "Aplicar",
+      "ignore": "Ignorar",
+      "addExperience": "Agregar experiencia"
+    },
+    "stepEducation": {
+      "title": "Educación",
+      "itemTitle": "Educación {{index}}",
+      "placeholders": {
+        "institution": "Institución / Universidad",
+        "degree": "Título / Grado",
+        "year": "Año"
+      },
+      "addEducation": "Agregar educación"
+    },
+    "stepSkills": {
+      "title": "Competencias y Habilidades",
+      "intro": "Estas son las competencias seleccionadas en tu pilar <bold>Competencias</bold> del Gerente de Proyecto. Puedes quitar las que no quieras incluir en este CV o agregar habilidades adicionales.",
+      "removeTitle": "Quitar de este CV",
+      "empty": "No tienes habilidades cargadas. Agrégalas debajo o ve al pilar Competencias para seleccionarlas.",
+      "addPlaceholder": "Agregar habilidad adicional..."
+    },
+    "stepLanguages": {
+      "title": "Idiomas",
+      "subtitle": "Idiomas que dominas",
+      "fromCvBadge": "Del CV"
+    },
+    "stepPreview": {
+      "title": "Borrador Final — Editable",
+      "disclaimerTitle": "Lee con detenimiento antes de generar",
+      "disclaimerBody": "Puedes editar directamente cualquier campo del documento — haz clic sobre el texto. Los cambios aquí <bold>no modifican los pasos anteriores</bold>. Si vuelves al formulario y regresas, este borrador se reiniciará. <bold>Nota:</bold> esta es una vista previa simplificada; el formato final del documento (PDF y Word) es estilo Harvard.",
+      "editableHint": "Los campos con subrayado azul punteado son editables"
+    },
+    "generatedView": {
+      "backToEdit": "Volver a editar",
+      "impactTitle": "Impacto del CV optimizado",
+      "before": "Antes",
+      "after": "Después",
+      "pointsDelta": "{{delta}} pts",
+      "changesMade": "Cambios realizados",
+      "recommendations": "Recomendaciones",
+      "confirmAndFinish": "Confirmar y Finalizar"
+    },
+    "analysisPanel": {
+      "title": "Análisis del CV",
+      "subtitle": "Análisis bajo estándares Harvard / LATAM 2026 y expertos mentores de carrera.",
+      "privacyNote": "Esta es información privada y solo tuya. Nuestras recomendaciones son parte del proceso, pero tú debes aprobar los cambios.",
+      "optimShort": "Optim.",
+      "areasToImprove": "Áreas a mejorar:",
+      "allGood": "Revisa cada sección para incluir actualizaciones, indicadores de gestión o información relevante. Después de esto, te generaremos un CV optimizado."
+    },
+    "modals": {
+      "placeholder": {
+        "title": "Marcadores sin completar",
+        "body": "El texto contiene marcadores sin completar (como <code1>[X%]</code1> o <code2>[#]</code2>). Reemplázalos con valores reales o elimínalos antes de aplicar.",
+        "understood": "Entendido"
+      },
+      "languageConfirm": {
+        "title": "CV en otro idioma",
+        "body": "Detectamos que tu CV está redactado en <strong>{{lang}}</strong>. El CV generado saldrá en ese idioma. ¿Confirmas o prefieres generarlo en español?",
+        "generateSpanish": "Generar en español",
+        "continueInLang": "Continuar en {{lang}}"
+      },
+      "cancel": {
+        "title": "¿Salir del formulario?",
+        "bodyUpload": "Perderás el progreso de optimización de este CV. Puedes volver al pilar Optimizador de CV y subir un CV distinto cuando quieras.",
+        "bodyScratch": "Perderás lo que llevas escrito en este CV desde cero. Si ya tienes un CV listo, puedes subirlo desde el pilar Optimizador de CV y dejar que ELVIA lo trabaje por ti.",
+        "exitAndUpload": "Salir y subir mi CV",
+        "exitWithoutSaving": "Salir sin guardar",
+        "backToForm": "Volver al formulario"
+      }
+    },
+    "errors": {
+      "loadFailed": "Error al cargar tus datos. Por favor recarga la página.",
+      "fusionNeedsText": "Necesitas al menos el resumen del CV o tu Oferta de Valor para fusionar.",
+      "fusionEmpty": "La fusión no devolvió texto.",
+      "fusionFailed": "No pudimos fusionar el resumen. Intenta de nuevo.",
+      "acceptedFormats": "Solo se aceptan PDF o Word (.pdf, .doc, .docx)",
+      "sessionExpired": "Sesión expirada. Recarga la página e intenta de nuevo.",
+      "fileTooLarge": "El archivo es muy grande. Máximo 5MB.",
+      "unsupportedFormat": "Formato no soportado. Sube un PDF o Word (.docx).",
+      "processFailed": "No pudimos procesar el CV. Intenta de nuevo.",
+      "generateFailed": "Error al generar CV",
+      "summaryMinLength": "Escribe al menos un borrador de tu resumen para optimizarlo.",
+      "optimizeSummaryFailed": "No pudimos optimizar tu resumen: {{message}}",
+      "optimizeExpFailed": "No pudimos optimizar la experiencia: {{message}}",
+      "saveUnexpected": "Ocurrió un error inesperado al guardar tu CV."
+    },
+    "quality": {
+      "status": {
+        "Excelente": "Excelente",
+        "Bueno": "Bueno",
+        "Incompleto": "Incompleto",
+        "Muy incompleto": "Muy incompleto"
+      },
+      "recs": {
+        "Completa tu nombre y apellido completo": "Completa tu nombre y apellido completo",
+        "Agrega un correo electrónico profesional (nombre.apellido@...)": "Agrega un correo electrónico profesional (nombre.apellido@...)",
+        "Agrega tu número de teléfono con código de área internacional": "Agrega tu número de teléfono con código de área internacional",
+        "Especifica tu ciudad y país (sin dirección exacta)": "Especifica tu ciudad y país (sin dirección exacta)",
+        "Agrega un resumen de valor (3-5 líneas): años de exp. + sector + logro cuantificado": "Agrega un resumen de valor (3-5 líneas): años de exp. + sector + logro cuantificado",
+        "Expande tu resumen — incluye años de experiencia, sector y al menos un logro con número": "Expande tu resumen — incluye años de experiencia, sector y al menos un logro con número",
+        "Agrega al menos una experiencia laboral con empresa, cargo y logros": "Agrega al menos una experiencia laboral con empresa, cargo y logros",
+        "Intenta agregar 2+ experiencias — refuerza mucho tu credibilidad": "Intenta agregar 2+ experiencias — refuerza mucho tu credibilidad",
+        "Describe tus logros en cada rol (fórmula STAR: Verbo de acción + Métrica + Resultado)": "Describe tus logros en cada rol (fórmula STAR: Verbo de acción + Métrica + Resultado)",
+        "Cuantifica al menos un logro con números o porcentajes (ej: \"Incrementé ventas en 18%\")": "Cuantifica al menos un logro con números o porcentajes (ej: \"Incrementé ventas en 18%\")",
+        "Empieza cada logro con un verbo de acción: Lideré, Implementé, Optimicé, Negocié...": "Empieza cada logro con un verbo de acción: Lideré, Implementé, Optimicé, Negocié...",
+        "Agrega tu formación académica (institución + título + año)": "Agrega tu formación académica (institución + título + año)",
+        "Agrega al menos 5 habilidades clave (técnicas + blandas) — mejora el score ATS": "Agrega al menos 5 habilidades clave (técnicas + blandas) — mejora el score ATS",
+        "Agrega idiomas con nivel CEFR (C1, B2, etc.) — el 75% de CVs sin idiomas son rechazados por ATS": "Agrega idiomas con nivel CEFR (C1, B2, etc.) — el 75% de CVs sin idiomas son rechazados por ATS"
+      }
+    },
+    "tips": {
+      "Agrega tu nombre y apellido completo": "Agrega tu nombre y apellido completo",
+      "Agrega un correo profesional (nombre.apellido@...)": "Agrega un correo profesional (nombre.apellido@...)",
+      "Incluye tu teléfono con código internacional (+52, +57, etc.)": "Incluye tu teléfono con código internacional (+52, +57, etc.)",
+      "Especifica ciudad y país — mejora el match con vacantes locales": "Especifica ciudad y país — mejora el match con vacantes locales",
+      "Escribe un resumen de 200–500 caracteres con años de experiencia + sector + logro clave": "Escribe un resumen de 200–500 caracteres con años de experiencia + sector + logro clave",
+      "Expande tu resumen: incluye sector, cargo objetivo y al menos un logro con número": "Expande tu resumen: incluye sector, cargo objetivo y al menos un logro con número",
+      "Agrega un dato cuantificable (%, $, años, personas a cargo, volumen de negocio)": "Agrega un dato cuantificable (%, $, años, personas a cargo, volumen de negocio)",
+      "Agrega al menos una experiencia laboral con cargo y empresa": "Agrega al menos una experiencia laboral con cargo y empresa",
+      "experienceMissingDesc": "{{count}} experiencia(s) sin descripción. Usa STAR: Acción + Métrica + Resultado (ej: \"Lideré migración que redujo costos 30%\")",
+      "Agrega métricas: % de crecimiento, equipo a cargo, presupuesto gestionado, # clientes": "Agrega métricas: % de crecimiento, equipo a cargo, presupuesto gestionado, # clientes",
+      "Usa verbos de impacto al inicio: \"Implementé\", \"Lideré\", \"Incrementé\", \"Reduje\", \"Gestioné\"": "Usa verbos de impacto al inicio: \"Implementé\", \"Lideré\", \"Incrementé\", \"Reduje\", \"Gestioné\"",
+      "Completa las fechas de inicio y fin para mostrar trayectoria clara": "Completa las fechas de inicio y fin para mostrar trayectoria clara",
+      "Agrega tu formación académica (institución, título, año)": "Agrega tu formación académica (institución, título, año)",
+      "Agrega el año de graduación en tus estudios para validar antigüedad": "Agrega el año de graduación en tus estudios para validar antigüedad",
+      "Agrega habilidades clave de tu industria (mínimo 5)": "Agrega habilidades clave de tu industria (mínimo 5)",
+      "skillsCountLow": "Tienes {{count}} habilidad(es). Agrega más hasta llegar a 8–12 para mejor match con vacantes",
+      "Agrega al menos tu idioma nativo y el nivel CEFR": "Agrega al menos tu idioma nativo y el nivel CEFR",
+      "El inglés (aunque sea B1) abre oportunidades en empresas multinacionales": "El inglés (aunque sea B1) abre oportunidades en empresas multinacionales",
+      "Si tienes algo de inglés, agrégalo — incluso nivel B1 puede ser diferenciador": "Si tienes algo de inglés, agrégalo — incluso nivel B1 puede ser diferenciador"
+    }
+  }
+}

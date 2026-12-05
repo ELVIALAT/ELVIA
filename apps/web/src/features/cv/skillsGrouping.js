@@ -40,9 +40,10 @@ export function deduplicarHabilidades(rawList = []) {
 
 // Prioridad ejecutiva: habilidades de negocio/estrategia/tecnología/liderazgo concreto
 // sobre habilidades blandas genéricas cuando el usuario supera el tope recomendado (12).
-const EXEC_CORE_RE = /\b(p&l|estrategia comercial|go-to-market|transformaci[oó]n organizacional|inteligencia artificial|b[uú]squeda ejecutiva|executive search)\b/i
-const HIGH_IMPACT_RE = /\b(ia|inteligencia artificial|machine learning|low-code|no-code|p&l|estrategia|presupuestos?|proyectos?|agile|scrum|go-to-market|comercial|ventas?|ingresos|transformaci[oó]n|b[uú]squeda ejecutiva|executive search|headhunting|atracci[oó]n de talento|marca empleadora|liderazgo|stakeholders?|negociaci[oó]n|procesos?|clientes?|datos|python|sql|finanzas|operaciones?)\b/i
-const SOFT_GENERIC_RE = /\b(aprendizaje continuo|curiosidad|empat[ií]a|escucha activa|gesti[oó]n del tiempo|trabajo en equipo|pensamiento cr[ií]tico)\b/i
+// Incluye equivalentes ES/EN para soportar CVs bilingües manteniendo el orden/scoring intacto.
+const EXEC_CORE_RE = /\b(p&l|estrategia comercial|commercial strategy|business strategy|go-to-market|transformaci[oó]n organizacional|organizational transformation|inteligencia artificial|artificial intelligence|b[uú]squeda ejecutiva|executive search)\b/i
+const HIGH_IMPACT_RE = /\b(ia|ai|inteligencia artificial|artificial intelligence|machine learning|low-code|no-code|p&l|estrategia|strateg(?:y|ic)|presupuestos?|budgets?|budgeting|proyectos?|projects?|project management|agile|scrum|go-to-market|comercial|commercial|ventas?|sales|ingresos|revenue|transformaci[oó]n|transformation|b[uú]squeda ejecutiva|executive search|headhunting|atracci[oó]n de talento|talent acquisition|marca empleadora|employer branding|liderazgo|leadership|stakeholders?|negociaci[oó]n|negotiation|procesos?|process(?:es)?|clientes?|clients?|customers?|datos|data|analytics|python|sql|finanzas|finance|financial|operaciones?|operations?|product management)\b/i
+const SOFT_GENERIC_RE = /\b(aprendizaje continuo|continuous learning|lifelong learning|curiosidad|curiosity|empat[ií]a|empathy|escucha activa|active listening|gesti[oó]n del tiempo|time management|trabajo en equipo|teamwork|team work|pensamiento cr[ií]tico|critical thinking)\b/i
 
 /**
  * Selecciona hasta `maxItems` (default 12) habilidades más relevantes y las reparte

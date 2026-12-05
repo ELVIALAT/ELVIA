@@ -4,6 +4,7 @@
 //   editable — boolean, activa inputs inline
 //   onChange — fn(nuevosDatos) — requerida cuando editable=true
 
+import { useTranslation } from 'react-i18next'
 import { prepararHabilidadesColumnas } from '../../features/cv/skillsGrouping'
 
 const S = {
@@ -172,6 +173,7 @@ function renderDescripcion(texto) {
 }
 
 export default function CVHarvardPreview({ datos, editable = false, onChange }) {
+  const { t } = useTranslation('cv')
   if (!datos) return null
 
   const upd = (field, value) => onChange && onChange({ ...datos, [field]: value })
@@ -213,10 +215,10 @@ export default function CVHarvardPreview({ datos, editable = false, onChange }) 
       <div>
         {editable ? (
           <div style={{ display: 'flex', gap: 4, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 4 }}>
-            <EditableInput value={datos.nombre}    onChange={v => upd('nombre', v)}    style={{ ...S.name, textAlign: 'center', maxWidth: 160 }} placeholder="Nombre" />
-            <EditableInput value={datos.nombre2}   onChange={v => upd('nombre2', v)}   style={{ ...S.name, textAlign: 'center', maxWidth: 120 }} placeholder="2do nombre" />
-            <EditableInput value={datos.apellido}  onChange={v => upd('apellido', v)}  style={{ ...S.name, textAlign: 'center', maxWidth: 140 }} placeholder="Apellido" />
-            <EditableInput value={datos.apellido2} onChange={v => upd('apellido2', v)} style={{ ...S.name, textAlign: 'center', maxWidth: 140 }} placeholder="2do apellido" />
+            <EditableInput value={datos.nombre}    onChange={v => upd('nombre', v)}    style={{ ...S.name, textAlign: 'center', maxWidth: 160 }} placeholder={t('harvardPreview.placeholders.firstName', 'Nombre')} />
+            <EditableInput value={datos.nombre2}   onChange={v => upd('nombre2', v)}   style={{ ...S.name, textAlign: 'center', maxWidth: 120 }} placeholder={t('harvardPreview.placeholders.middleName', '2do nombre')} />
+            <EditableInput value={datos.apellido}  onChange={v => upd('apellido', v)}  style={{ ...S.name, textAlign: 'center', maxWidth: 140 }} placeholder={t('harvardPreview.placeholders.lastName', 'Apellido')} />
+            <EditableInput value={datos.apellido2} onChange={v => upd('apellido2', v)} style={{ ...S.name, textAlign: 'center', maxWidth: 140 }} placeholder={t('harvardPreview.placeholders.secondLastName', '2do apellido')} />
           </div>
         ) : (
           <h1 style={S.name}>{nombre || '—'}</h1>
@@ -224,10 +226,10 @@ export default function CVHarvardPreview({ datos, editable = false, onChange }) 
 
         {editable ? (
           <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap', marginTop: 6 }}>
-            <EditableInput value={datos.email}   onChange={v => upd('email', v)}   style={{ ...S.contacto, maxWidth: 200 }} placeholder="Email" />
-            <EditableInput value={datos.telefono} onChange={v => upd('telefono', v)} style={{ ...S.contacto, maxWidth: 160 }} placeholder="+52 55 1234 5678" />
-            <EditableInput value={datos.ciudad}  onChange={v => upd('ciudad', v)}  style={{ ...S.contacto, maxWidth: 160 }} placeholder="Ciudad" />
-            <EditableInput value={datos.pais}    onChange={v => upd('pais', v)}    style={{ ...S.contacto, maxWidth: 100 }} placeholder="País" />
+            <EditableInput value={datos.email}   onChange={v => upd('email', v)}   style={{ ...S.contacto, maxWidth: 200 }} placeholder={t('harvardPreview.placeholders.email', 'Email')} />
+            <EditableInput value={datos.telefono} onChange={v => upd('telefono', v)} style={{ ...S.contacto, maxWidth: 160 }} placeholder={t('harvardPreview.placeholders.phone', '+52 55 1234 5678')} />
+            <EditableInput value={datos.ciudad}  onChange={v => upd('ciudad', v)}  style={{ ...S.contacto, maxWidth: 160 }} placeholder={t('harvardPreview.placeholders.city', 'Ciudad')} />
+            <EditableInput value={datos.pais}    onChange={v => upd('pais', v)}    style={{ ...S.contacto, maxWidth: 100 }} placeholder={t('harvardPreview.placeholders.country', 'País')} />
           </div>
         ) : (
           contacto && <p style={S.contacto}>{contacto}</p>
@@ -239,9 +241,9 @@ export default function CVHarvardPreview({ datos, editable = false, onChange }) 
       {/* ── Resumen Profesional ────────────────────────── */}
       {(datos.resumen || editable) && (
         <div style={S.section}>
-          <SectionTitle>Resumen Profesional</SectionTitle>
+          <SectionTitle>{t('harvardPreview.sections.summary', 'Resumen Profesional')}</SectionTitle>
           {editable
-            ? <EditableTextarea value={datos.resumen} onChange={v => upd('resumen', v)} style={{ ...S.resumen, fontSize: 11 }} placeholder="Escribe tu resumen profesional..." rows={5} />
+            ? <EditableTextarea value={datos.resumen} onChange={v => upd('resumen', v)} style={{ ...S.resumen, fontSize: 11 }} placeholder={t('harvardPreview.placeholders.summary', 'Escribe tu resumen profesional...')} rows={5} />
             : <p style={S.resumen}>{datos.resumen}</p>
           }
         </div>
@@ -250,28 +252,28 @@ export default function CVHarvardPreview({ datos, editable = false, onChange }) 
       {/* ── Experiencia Laboral ────────────────────────── */}
       {(exps.length > 0 || editable) && (
         <div style={S.section}>
-          <SectionTitle>Experiencia Laboral</SectionTitle>
+          <SectionTitle>{t('harvardPreview.sections.experience', 'Experiencia Laboral')}</SectionTitle>
           {(datos.experiencias || []).map((exp, i) => (
             <div key={i} style={{ marginBottom: i < (datos.experiencias.length - 1) ? 10 : 0 }}>
               {editable ? (
                 <>
                   <div style={S.expRow}>
-                    <EditableInput value={exp.cargo} onChange={v => updExp(i, 'cargo', v)} style={{ ...S.expCargo, maxWidth: '55%' }} placeholder="Cargo" />
+                    <EditableInput value={exp.cargo} onChange={v => updExp(i, 'cargo', v)} style={{ ...S.expCargo, maxWidth: '55%' }} placeholder={t('harvardPreview.placeholders.role', 'Cargo')} />
                     <div style={{ display: 'flex', gap: 4, ...S.expFechas }}>
-                      <EditableInput value={exp.fecha_inicio} onChange={v => updExp(i, 'fecha_inicio', v)} style={{ ...S.expFechas, width: 80 }} placeholder="Inicio" />
+                      <EditableInput value={exp.fecha_inicio} onChange={v => updExp(i, 'fecha_inicio', v)} style={{ ...S.expFechas, width: 80 }} placeholder={t('harvardPreview.placeholders.startDate', 'Inicio')} />
                       <span>–</span>
-                      <EditableInput value={exp.fecha_fin} onChange={v => updExp(i, 'fecha_fin', v)} style={{ ...S.expFechas, width: 80 }} placeholder="Fin / Actualidad" />
+                      <EditableInput value={exp.fecha_fin} onChange={v => updExp(i, 'fecha_fin', v)} style={{ ...S.expFechas, width: 80 }} placeholder={t('harvardPreview.placeholders.endDate', 'Fin / Actualidad')} />
                     </div>
                   </div>
-                  <EditableInput value={exp.empresa} onChange={v => updExp(i, 'empresa', v)} style={{ ...S.expEmpresa, display: 'block' }} placeholder="Empresa" />
-                  <EditableTextarea value={exp.descripcion} onChange={v => updExp(i, 'descripcion', v)} style={{ fontSize: 11 }} placeholder="Descripción de logros y responsabilidades..." rows={3} />
+                  <EditableInput value={exp.empresa} onChange={v => updExp(i, 'empresa', v)} style={{ ...S.expEmpresa, display: 'block' }} placeholder={t('harvardPreview.placeholders.company', 'Empresa')} />
+                  <EditableTextarea value={exp.descripcion} onChange={v => updExp(i, 'descripcion', v)} style={{ fontSize: 11 }} placeholder={t('harvardPreview.placeholders.experienceDescription', 'Descripción de logros y responsabilidades...')} rows={3} />
                 </>
               ) : (
                 <>
                   <div style={S.expRow}>
                     <span style={S.expCargo}>{exp.cargo || '—'}</span>
                     <span style={S.expFechas}>
-                      {[exp.fecha_inicio, exp.fecha_fin || 'Actualidad'].filter(Boolean).join(' – ')}
+                      {[exp.fecha_inicio, exp.fecha_fin || t('harvardPreview.present', 'Actualidad')].filter(Boolean).join(' – ')}
                     </span>
                   </div>
                   {exp.empresa && <div style={S.expEmpresa}>{exp.empresa}</div>}
@@ -286,16 +288,16 @@ export default function CVHarvardPreview({ datos, editable = false, onChange }) 
       {/* ── Educación ──────────────────────────────────── */}
       {(edus.length > 0 || editable) && (
         <div style={S.section}>
-          <SectionTitle>Educación</SectionTitle>
+          <SectionTitle>{t('harvardPreview.sections.education', 'Educación')}</SectionTitle>
           {(datos.educacion || []).map((edu, i) => (
             <div key={i} style={{ marginBottom: i < (datos.educacion.length - 1) ? 6 : 0 }}>
               {editable ? (
                 <>
                   <div style={S.eduRow}>
-                    <EditableInput value={edu.titulo} onChange={v => updEdu(i, 'titulo', v)} style={{ ...S.eduTitulo }} placeholder="Título / Grado" />
-                    <EditableInput value={edu.anio}   onChange={v => updEdu(i, 'anio', v)}   style={{ ...S.eduAnio, width: 60 }} placeholder="Año" />
+                    <EditableInput value={edu.titulo} onChange={v => updEdu(i, 'titulo', v)} style={{ ...S.eduTitulo }} placeholder={t('harvardPreview.placeholders.degree', 'Título / Grado')} />
+                    <EditableInput value={edu.anio}   onChange={v => updEdu(i, 'anio', v)}   style={{ ...S.eduAnio, width: 60 }} placeholder={t('harvardPreview.placeholders.year', 'Año')} />
                   </div>
-                  <EditableInput value={edu.institucion} onChange={v => updEdu(i, 'institucion', v)} style={{ ...S.eduInst, display: 'block' }} placeholder="Institución" />
+                  <EditableInput value={edu.institucion} onChange={v => updEdu(i, 'institucion', v)} style={{ ...S.eduInst, display: 'block' }} placeholder={t('harvardPreview.placeholders.institution', 'Institución')} />
                 </>
               ) : (
                 <>
@@ -316,7 +318,7 @@ export default function CVHarvardPreview({ datos, editable = false, onChange }) 
         const { columns } = prepararHabilidadesColumnas(habs, 12)
         return (
           <div style={S.section}>
-            <SectionTitle>Habilidades</SectionTitle>
+            <SectionTitle>{t('harvardPreview.sections.skills', 'Habilidades')}</SectionTitle>
             <div style={{
               display: 'grid',
               gridTemplateColumns: columns.length > 1 ? '1fr 1fr' : '1fr',
@@ -340,9 +342,13 @@ export default function CVHarvardPreview({ datos, editable = false, onChange }) 
       {/* ── Idiomas ────────────────────────────────────── */}
       {idiomas.length > 0 && (
         <div style={{ ...S.section, marginBottom: 0 }}>
-          <SectionTitle>Idiomas</SectionTitle>
+          <SectionTitle>{t('harvardPreview.sections.languages', 'Idiomas')}</SectionTitle>
           <p style={S.inlineList}>
-            {idiomas.map(l => `${l.idioma}${l.nivel ? ` (${l.nivel})` : ''}`).join(' · ')}
+            {idiomas.map((l) => {
+              const langName = t(`catalogs.languages.${l.idioma}`, l.idioma)
+              const levelName = l.nivel ? t(`catalogs.cefr.${l.nivel}`, l.nivel) : ''
+              return `${langName}${levelName ? ` (${levelName})` : ''}`
+            }).join(' · ')}
           </p>
         </div>
       )}
