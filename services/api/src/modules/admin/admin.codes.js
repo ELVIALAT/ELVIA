@@ -8,6 +8,7 @@ const crypto = require('node:crypto')
 const { z } = require('zod')
 const auth = require('../../middleware/auth')
 const requireStaffPermission = require('../../middleware/requireStaffPermission')
+const { hasStaffPermission } = require('../identity/staffPermissions')
 const { supabaseAdmin } = require('../../lib/supabase')
 const { resend, FROM_EMAIL } = require('../../platform/email/client')
 const { buildHrReferralRewardEmail } = require('../../platform/email/tenancy')
@@ -203,8 +204,12 @@ router.get('/referrals', auth, requireStaffPermission('codes:view'), async (req,
   }
 
   try {
+    const canViewAllCompanies = hasStaffPermission(req.staffRole, 'companies:view_all')
+    const canViewAssignedCompanies = hasStaffPermission(req.staffRole, 'companies:view_assigned')
     let assignedIds = null
-    if (req.staffRole === 'kam') {
+    let ownCreatedOnly = false
+
+    if (!canViewAllCompanies && canViewAssignedCompanies) {
       const { data: contracts, error: cErr } = await supabaseAdmin
         .from('company_contracts')
         .select('company_id')
@@ -215,6 +220,8 @@ router.get('/referrals', auth, requireStaffPermission('codes:view'), async (req,
       if (assignedIds.length === 0) {
         return res.json({ referrals: [] })
       }
+    } else if (!canViewAllCompanies) {
+      ownCreatedOnly = true
     }
 
     const isSuperAdmin = req.staffRole === 'super_admin'
@@ -229,6 +236,8 @@ router.get('/referrals', auth, requireStaffPermission('codes:view'), async (req,
 
     if (assignedIds) {
       q = q.in('referrer_company_id', assignedIds)
+    } else if (ownCreatedOnly) {
+      q = q.eq('created_by', req.user.id)
     }
 
     const { data, error } = await q.range(0, 199)
@@ -385,7 +394,10 @@ router.patch('/referrals/:id', auth, requireStaffPermission('codes:manage'), asy
       return res.status(409).json({ error: 'Este referido ya fue acreditado y no puede modificarse.' })
     }
 
-    if (req.staffRole === 'kam') {
+    const canViewAllCompanies = hasStaffPermission(req.staffRole, 'companies:view_all')
+    const canViewAssignedCompanies = hasStaffPermission(req.staffRole, 'companies:view_assigned')
+
+    if (!canViewAllCompanies && canViewAssignedCompanies) {
       const { data: contract, error: cErr } = await supabaseAdmin
         .from('company_contracts')
         .select('company_id')
@@ -396,6 +408,12 @@ router.patch('/referrals/:id', auth, requireStaffPermission('codes:manage'), asy
       if (!contract) {
         return res.status(403).json({
           error: 'Solo puedes modificar referidos de empresas asignadas a tu cartera.',
+        })
+      }
+    } else if (!canViewAllCompanies) {
+      if (existing.created_by !== req.user.id) {
+        return res.status(403).json({
+          error: 'Solo puedes modificar códigos de referido creados por tu cuenta.',
         })
       }
     }
@@ -420,10 +438,14 @@ router.patch('/referrals/:id', auth, requireStaffPermission('codes:manage'), asy
       .from('company_referrals')
       .update(updates)
       .eq('id', targetId)
+      .neq('status', 'rewarded')
       .select()
-      .single()
+      .maybeSingle()
 
     if (updErr) throw updErr
+    if (!updated) {
+      return res.status(409).json({ error: 'Este referido ya fue acreditado y no puede modificarse.' })
+    }
 
     await recordAuditEvent(
       {
@@ -474,6 +496,14 @@ router.post(
         const msg = String(rpcError.message || '')
         if (rpcError.code === 'P0002' || msg.includes('referral_not_found')) {
           return res.status(404).json({ error: 'Referido no encontrado.' })
+        }
+        if (
+          rpcError.code === '23505' ||
+          msg.includes('referred_company_already_rewarded')
+        ) {
+          return res.status(409).json({
+            error: 'Esta empresa referida ya generó cupos de cortesía en otro referido acreditado.',
+          })
         }
         if (
           rpcError.code === 'P0001' ||

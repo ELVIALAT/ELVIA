@@ -88,6 +88,7 @@ const CodesTab = ({
   const [refForm, setRefForm] = useState(INITIAL_REFERRAL_FORM)
   const [linkDrafts, setLinkDrafts] = useState({})
   const [busyRefId, setBusyRefId] = useState(null)
+  const [confirmApproveRef, setConfirmApproveRef] = useState(null)
 
   const getToken = useCallback(async () => {
     const { data: { session } } = await db.auth.getSession()
@@ -299,6 +300,7 @@ const CodesTab = ({
           ? `+${refRow.bonus_seats} cupos acreditados y correo de agradecimiento enviado`
           : `+${refRow.bonus_seats} cupos acreditados al contrato referente`
       )
+      setConfirmApproveRef(null)
       fetchReferralsAndCompanies()
     } catch (err) {
       toast.error(err?.message || 'Error acreditando cupos de referido')
@@ -650,6 +652,58 @@ const CodesTab = ({
             </form>
           )}
 
+          {confirmApproveRef && canApproveReferrals && (
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-label="Confirmar acreditación de referido HR"
+              className="rounded-3xl border border-emerald-500/40 bg-emerald-950/30 p-5 space-y-3"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <h4 className="text-sm font-black uppercase tracking-wider text-emerald-300">
+                    Confirmar acreditación de +{confirmApproveRef.bonus_seats} cupos ({confirmApproveRef.code})
+                  </h4>
+                  <p className="text-xs text-slate-200">
+                    Se sumarán <strong className="text-white">+{confirmApproveRef.bonus_seats} cupos</strong> al contrato de{' '}
+                    <strong className="text-white">{confirmApproveRef.referrer?.name || confirmApproveRef.referrer_company_id}</strong>{' '}
+                    por la vinculación de{' '}
+                    <strong className="text-white">{confirmApproveRef.referred?.name || confirmApproveRef.referred_company_id}</strong>.
+                  </p>
+                  <p className="text-xs text-emerald-200">
+                    {confirmApproveRef.referrer_contact_email ? (
+                      <>
+                        Destinatario del correo de agradecimiento:{' '}
+                        <strong className="font-mono text-white">{confirmApproveRef.referrer_contact_email}</strong>{' '}
+                        ({confirmApproveRef.referrer_contact_name})
+                      </>
+                    ) : (
+                      <>Sin correo electrónico registrado para {confirmApproveRef.referrer_contact_name} (no se enviará email).</>
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busyRefId === confirmApproveRef.id}
+                    onClick={() => setConfirmApproveRef(null)}
+                    className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-bold text-slate-300 hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyRefId === confirmApproveRef.id}
+                    onClick={() => handleApproveReferral(confirmApproveRef)}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-white disabled:opacity-50 cursor-pointer"
+                  >
+                    {busyRefId === confirmApproveRef.id ? 'Acreditando…' : 'Confirmar acreditación'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Referrals Table */}
           <div className="bg-[#111827] rounded-3xl border border-slate-800 overflow-x-auto shadow-2xl">
             <table className="w-full text-left">
@@ -739,7 +793,7 @@ const CodesTab = ({
                               <button
                                 type="button"
                                 disabled={isBusy}
-                                onClick={() => handleApproveReferral(r)}
+                                onClick={() => setConfirmApproveRef(r)}
                                 className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer whitespace-nowrap"
                               >
                                 Aprobar y Acreditar +{r.bonus_seats} Cupos

@@ -353,6 +353,7 @@ const UsersTab = ({
         const errJson = await res.json().catch(() => ({}))
         throw new Error(errJson?.error || 'No se pudo exportar el reporte CSV')
       }
+      const isTruncated = res.headers?.get?.('X-Export-Truncated') === 'true'
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
@@ -362,7 +363,11 @@ const UsersTab = ({
       anchor.click()
       anchor.remove()
       URL.revokeObjectURL(url)
-      toast.success('Reporte CSV descargado')
+      toast.success(
+        isTruncated
+          ? 'Reporte CSV descargado (primeros 2,000 registros; afina los filtros para lotes mayores)'
+          : 'Reporte CSV descargado'
+      )
       setShowCsvModal(false)
     } catch (err) {
       toast.error(err?.message || 'Error generando el reporte CSV')

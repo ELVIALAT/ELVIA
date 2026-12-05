@@ -365,7 +365,7 @@ describe('Phase 1 Admin Endpoints — Marketing Campaigns, Users, Cohorts & Cros
     })
 
     const okRes = await request(app).get('/api/admin/users?search=ana&limit=10&offset=0').expect(200)
-    expect(okRes.body).toMatchObject({ users: [{ id: 'p1', email_principal: 'ana@acme.com' }], total: 1 })
+    expect(okRes.body).toMatchObject({ users: [{ id: 'p1', email_principal: 'a***@acme.com' }], total: 1 })
     expect(profileCalls).toContainEqual([
       'or',
       'email_principal.ilike.%ana%,nombre1.ilike.%ana%,apellido1.ilike.%ana%',

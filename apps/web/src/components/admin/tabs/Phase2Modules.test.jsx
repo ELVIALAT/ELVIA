@@ -171,7 +171,9 @@ describe('Super Admin 2.0 Phase 2 Modules', () => {
       const endInput = screen.getByLabelText(/Fin de contrato/i)
       expect(startInput.value).toBe('2026-12-01')
       expect(endInput.value).toBe('2027-06-01')
+      expect(screen.getByLabelText(/Cupos contratados/i).value).toBe('50')
       expect(screen.getByText(/Incluye \+5 cupos de cortesía por Referidos HR/i)).toBeTruthy()
+      expect(screen.getByText(/55 cupos/i)).toBeTruthy()
 
       fireEvent.change(startInput, { target: { value: '2027-08-01' } })
       fireEvent.change(endInput, { target: { value: '2027-05-01' } })
@@ -432,6 +434,7 @@ describe('Super Admin 2.0 Phase 2 Modules', () => {
                   code: 'REF-ACME-12AB',
                   referrer_company_id: 'co-1',
                   referrer_contact_name: 'María HR',
+                  referrer_contact_email: 'maria@acme.com',
                   bonus_seats: 5,
                   referred_company_id: 'co-2',
                   status: 'pending_approval',
@@ -461,6 +464,9 @@ describe('Super Admin 2.0 Phase 2 Modules', () => {
       const approveBtn = screen.getByRole('button', { name: /Aprobar y Acreditar/i })
       expect(approveBtn).toBeTruthy()
       fireEvent.click(approveBtn)
+      expect(screen.getByRole('alertdialog', { name: /Confirmar acreditación/i })).toBeTruthy()
+      expect(screen.getByText('maria@acme.com')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: /Confirmar acreditación/i }))
       await waitFor(() => {
         expect(fetchMock).toHaveBeenCalledWith(
           'http://localhost:3001/api/admin/referrals/ref-1/approve',

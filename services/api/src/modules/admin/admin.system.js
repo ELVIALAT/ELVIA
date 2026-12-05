@@ -136,8 +136,13 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
   }
 
   try {
+    const canViewAllCompanies = hasStaffPermission(req.staffRole, 'companies:view_all')
+    const canViewAssignedCompanies = hasStaffPermission(req.staffRole, 'companies:view_assigned')
+    const canViewSupport = hasStaffPermission(req.staffRole, 'support:view')
+    const aggregateOnly = !canViewAllCompanies && !canViewAssignedCompanies
+
     let assignedIds = null
-    if (req.staffRole === 'kam') {
+    if (!canViewAllCompanies && canViewAssignedCompanies) {
       const { data: contracts, error: cErr } = await supabaseAdmin
         .from('company_contracts')
         .select('company_id')
@@ -186,6 +191,7 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
     const nowMs = Date.now()
     const since30d = new Date(nowMs - 30 * 86400000).toISOString()
     const canViewAiCost = hasStaffPermission(req.staffRole, 'ai_cost:view')
+    const includeSupportMetrics = canViewSupport || canViewAllCompanies
 
     const totalUsersPromise = (() => {
       let q = supabaseAdmin
@@ -214,14 +220,16 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       return q
     })()
 
-    const openTicketsPromise = (() => {
-      let q = supabaseAdmin
-        .from('company_support_tickets')
-        .select('id', { count: 'exact', head: true })
-        .neq('status', 'resolved')
-      if (assignedIds) q = q.in('company_id', assignedIds)
-      return q
-    })()
+    const openTicketsPromise = includeSupportMetrics
+      ? (() => {
+          let q = supabaseAdmin
+            .from('company_support_tickets')
+            .select('id', { count: 'exact', head: true })
+            .neq('status', 'resolved')
+          if (assignedIds) q = q.in('company_id', assignedIds)
+          return q
+        })()
+      : Promise.resolve({ count: 0, error: null })
 
     const portfolioPromise = (() => {
       let q = supabaseAdmin
@@ -258,13 +266,29 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
           .gte('created_at', since30d)
       : Promise.resolve({ count: 0, error: null })
 
-    const ticketRowsPromise = (() => {
-      let q = supabaseAdmin
-        .from('company_support_tickets')
-        .select('id,company_id,status,created_at,attended_at,companies(name)')
-      if (assignedIds) q = q.in('company_id', assignedIds)
-      return q.range(0, 999)
-    })()
+    const activeTicketRowsPromise = includeSupportMetrics
+      ? (() => {
+          let q = supabaseAdmin
+            .from('company_support_tickets')
+            .select('id,company_id,status,created_at,companies(name)')
+            .in('status', ['open', 'working'])
+            .order('created_at', { ascending: true })
+          if (assignedIds) q = q.in('company_id', assignedIds)
+          return q.range(0, 999)
+        })()
+      : Promise.resolve({ data: [], error: null })
+
+    const slaTicketRowsPromise = includeSupportMetrics
+      ? (() => {
+          let q = supabaseAdmin
+            .from('company_support_tickets')
+            .select('created_at,attended_at')
+            .gte('created_at', since30d)
+            .not('attended_at', 'is', null)
+          if (assignedIds) q = q.in('company_id', assignedIds)
+          return q.range(0, 1999)
+        })()
+      : Promise.resolve({ data: [], error: null })
 
     const feedbackPromise = (() => {
       let q = supabaseAdmin
@@ -287,7 +311,8 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       cv30dRes,
       li30dRes,
       ev30dRes,
-      ticketRowsRes,
+      activeTicketRowsRes,
+      slaTicketRowsRes,
       fbRes,
       aiCostRes,
     ] = await Promise.all([
@@ -299,7 +324,8 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       cv30dPromise,
       li30dPromise,
       ev30dPromise,
-      ticketRowsPromise,
+      activeTicketRowsPromise,
+      slaTicketRowsPromise,
       feedbackPromise,
       aiCostPromise,
     ])
@@ -329,17 +355,19 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       const { daysUntilRenewal, renewalStatus } = computeRenewalMeta(r.contract_ends_on, nowMs)
       if (renewalStatus === 'expiring_soon') {
         expiringContracts30d += 1
-        rawAlerts.push({
-          id: `contract_expiring:${r.company_id}`,
-          severity: 'warning',
-          type: 'contract_expiring',
-          title: `${r.name || 'Empresa'}: contrato por vencer`,
-          detail: `Renueva en ${daysUntilRenewal} día(s).`,
-          companyId: r.company_id,
-          companyName: r.name || 'Empresa',
-          targetTab: 'b2b',
-        })
-      } else if (renewalStatus === 'expired') {
+        if (!aggregateOnly) {
+          rawAlerts.push({
+            id: `contract_expiring:${r.company_id}`,
+            severity: 'warning',
+            type: 'contract_expiring',
+            title: `${r.name || 'Empresa'}: contrato por vencer`,
+            detail: `Renueva en ${daysUntilRenewal} día(s).`,
+            companyId: r.company_id,
+            companyName: r.name || 'Empresa',
+            targetTab: 'b2b',
+          })
+        }
+      } else if (renewalStatus === 'expired' && !aggregateOnly) {
         rawAlerts.push({
           id: `contract_expired:${r.company_id}`,
           severity: 'critical',
@@ -355,7 +383,7 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       const daysSinceCreated = r.created_at
         ? Math.floor((nowMs - Date.parse(r.created_at)) / 86400000)
         : 30
-      if (daysSinceCreated > 14 && seats >= 5 && act / seats < 0.3) {
+      if (!aggregateOnly && daysSinceCreated > 14 && seats >= 5 && act / seats < 0.3) {
         const pct = Math.round((act / seats) * 100)
         rawAlerts.push({
           id: `low_activation:${r.company_id}`,
@@ -373,7 +401,8 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
     const utilizationPct =
       contractedSeats > 0 ? Math.min(100, Math.round((activatedSeats / contractedSeats) * 100)) : 0
 
-    const ticketRows = Array.isArray(ticketRowsRes?.data) ? ticketRowsRes.data : []
+    const activeTicketRows = Array.isArray(activeTicketRowsRes?.data) ? activeTicketRowsRes.data : []
+    const slaTicketRows = Array.isArray(slaTicketRowsRes?.data) ? slaTicketRowsRes.data : []
     let openCount = 0
     let workingCount = 0
     let staleOver24hCount = 0
@@ -381,13 +410,13 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
     let responseCount = 0
     const staleByCompany = new Map()
 
-    for (const t of ticketRows) {
+    for (const t of activeTicketRows) {
       if (t.status === 'open') {
         openCount += 1
         if (t.created_at && nowMs - Date.parse(t.created_at) > 86400000) {
           staleOver24hCount += 1
           const cid = t.company_id
-          if (cid) {
+          if (cid && !aggregateOnly) {
             const cname =
               t.companies?.name || portfolioByCompany.get(cid)?.name || 'Cliente B2B'
             const prev = staleByCompany.get(cid) || { count: 0, name: cname }
@@ -397,7 +426,9 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       } else if (t.status === 'working') {
         workingCount += 1
       }
+    }
 
+    for (const t of slaTicketRows) {
       if (t.attended_at && t.created_at) {
         const diffMs = Date.parse(t.attended_at) - Date.parse(t.created_at)
         if (!Number.isNaN(diffMs) && diffMs >= 0) {
@@ -447,15 +478,17 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
     }
 
     const severityRank = { critical: 0, warning: 1 }
-    const alerts = rawAlerts
-      .sort((a, b) => (severityRank[a.severity] ?? 2) - (severityRank[b.severity] ?? 2))
-      .slice(0, 10)
+    const alerts = aggregateOnly
+      ? []
+      : rawAlerts
+          .sort((a, b) => (severityRank[a.severity] ?? 2) - (severityRank[b.severity] ?? 2))
+          .slice(0, 10)
 
     return res.json({
       totalUsers: totalRes.count || 0,
       b2bParticipants: b2bRes.count || 0,
       activeCompanies: compRes.count || 0,
-      openTickets: ticketRes.count || 0,
+      openTickets: includeSupportMetrics ? ticketRes.count || 0 : 0,
       role: req.staffRole,
       licenses: {
         contractedSeats,

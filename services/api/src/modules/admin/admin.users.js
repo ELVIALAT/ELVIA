@@ -16,7 +16,19 @@ const { sendOTPEmail } = require('../../services/resendService')
 
 const router = express.Router()
 
-const FORMULA_INJECTION_RE = /^[\s]*[=+\-@]/
+const FORMULA_INJECTION_RE = /^[=+\-@\t\r]|^\s+[=+\-@]/
+
+function escapeIlike(str) {
+  return String(str).replace(/[\\%_]/g, '\\$&')
+}
+
+function maskEmail(rawEmail) {
+  if (!rawEmail || typeof rawEmail !== 'string') return null
+  const trimmed = rawEmail.trim()
+  const atIdx = trimmed.indexOf('@')
+  if (atIdx <= 0 || atIdx === trimmed.length - 1) return '***'
+  return `${trimmed[0]}***@${trimmed.slice(atIdx + 1)}`
+}
 const ALLOWED_EXPORT_COLUMNS = [
   'nombre',
   'email',
@@ -97,7 +109,7 @@ async function resolveFilteredUsersQuery(queryParams = {}, { withCount = false }
     let allowlistQ = supabaseAdmin
       .from('company_allowlist')
       .select('activated_user_id')
-      .ilike('area', area)
+      .ilike('area', escapeIlike(area))
       .not('activated_user_id', 'is', null)
     if (companyId) allowlistQ = allowlistQ.eq('company_id', companyId)
     const { data: allowRows, error: allowErr } = await allowlistQ.range(0, 4999)
@@ -143,13 +155,14 @@ async function resolveFilteredUsersQuery(queryParams = {}, { withCount = false }
     if (rawSearch.includes('@')) {
       const safeEmail = rawSearch.replace(/[^\p{L}\p{N}@._+-]/gu, '').trim()
       if (safeEmail) {
-        query = query.ilike('email_principal', `%${safeEmail}%`)
+        query = query.ilike('email_principal', `%${escapeIlike(safeEmail)}%`)
       }
     } else {
       const safeTerm = rawSearch.replace(/[^\p{L}\p{N}._\s-]/gu, '').trim()
       if (safeTerm) {
+        const escapedTerm = escapeIlike(safeTerm)
         query = query.or(
-          `email_principal.ilike.%${safeTerm}%,nombre1.ilike.%${safeTerm}%,apellido1.ilike.%${safeTerm}%`
+          `email_principal.ilike.%${escapedTerm}%,nombre1.ilike.%${escapedTerm}%,apellido1.ilike.%${escapedTerm}%`
         )
       }
     }
@@ -158,7 +171,7 @@ async function resolveFilteredUsersQuery(queryParams = {}, { withCount = false }
   return { query }
 }
 
-async function enrichUsersWithAreaAndSanitize(rows = []) {
+async function enrichUsersWithAreaAndSanitize(rows = [], { includeRawEmail = false } = {}) {
   if (!Array.isArray(rows) || rows.length === 0) return []
   const userIds = rows.map((u) => u.id).filter(Boolean)
   const areaByUser = new Map()
@@ -184,6 +197,9 @@ async function enrichUsersWithAreaAndSanitize(rows = []) {
     const { salario_monto: _s, job_search_profile: _j, ...safe } = u || {}
     return {
       ...safe,
+      email_principal: includeRawEmail
+        ? u.email_principal || null
+        : maskEmail(u.email_principal),
       area: areaByUser.get(u.id) || u.area || null,
       preferred_locale: u.preferred_locale || null,
     }
@@ -243,7 +259,9 @@ router.get('/users', auth, requireStaffPermission('users:view'), async (req, res
     const { data, count, error } = await resolved.query.range(offset, offset + limit - 1)
     if (error) throw error
 
-    const users = await enrichUsersWithAreaAndSanitize(data || [])
+    const users = await enrichUsersWithAreaAndSanitize(data || [], {
+      includeRawEmail: req.staffRole === 'super_admin',
+    })
     return res.json({ users, total: count || 0 })
   } catch (err) {
     console.error('[Admin] Error listando usuarios:', err?.code || err?.name || 'Error')
@@ -289,11 +307,28 @@ router.get('/users/export', auth, requireStaffPermission('users:view'), async (r
       return res.status(400).json({ error: resolved.validationError })
     }
 
+    const isSuperAdmin = req.staffRole === 'super_admin'
     let enrichedRows = []
+    let truncated = false
     if (!resolved.empty) {
-      const { data, error } = await resolved.query.range(0, 1999)
+      const { data, error } = await resolved.query.range(0, 2000)
       if (error) throw error
-      enrichedRows = await enrichUsersWithAreaAndSanitize(data || [])
+      const rawRows = Array.isArray(data) ? data : []
+      truncated = rawRows.length > 2000
+      const limitedRows = truncated ? rawRows.slice(0, 2000) : rawRows
+      enrichedRows = await enrichUsersWithAreaAndSanitize(limitedRows, {
+        includeRawEmail: isSuperAdmin,
+      })
+    }
+
+    const appliedFilters = {
+      company_id: req.query.company_id ? String(req.query.company_id).trim() : null,
+      area: req.query.area ? String(req.query.area).trim().slice(0, 120) : null,
+      pais: req.query.pais ? String(req.query.pais).trim().slice(0, 80) : null,
+      locale: req.query.locale ? String(req.query.locale).trim().toLowerCase() : null,
+      role: req.query.role ? String(req.query.role).trim() : null,
+      status: req.query.status ? String(req.query.status).trim().toLowerCase() : null,
+      has_search: Boolean(req.query.search && String(req.query.search).trim()),
     }
 
     await recordAuditEvent(
@@ -301,7 +336,12 @@ router.get('/users/export', auth, requireStaffPermission('users:view'), async (r
         category: 'export',
         action: 'users.exported',
         severity: 'warning',
-        metadata: { count: enrichedRows.length, columns: effectiveColumns },
+        metadata: {
+          count: enrichedRows.length,
+          truncated,
+          columns: effectiveColumns,
+          filters: appliedFilters,
+        },
         req,
         statusCode: 200,
       },
@@ -318,6 +358,8 @@ router.get('/users/export', auth, requireStaffPermission('users:view'), async (r
     const csvBody = '\uFEFF' + [headerLine, ...dataLines].join('\r\n')
     res.set('Content-Type', 'text/csv; charset=utf-8')
     res.set('Content-Disposition', 'attachment; filename="elvia-usuarios-reporte.csv"')
+    res.set('X-Export-Truncated', truncated ? 'true' : 'false')
+    res.set('Access-Control-Expose-Headers', 'X-Export-Truncated')
     return res.status(200).send(csvBody)
   } catch (err) {
     console.error('[Admin] Error exportando usuarios:', err?.code || err?.name || 'Error')

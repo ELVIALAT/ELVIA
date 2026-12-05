@@ -519,4 +519,45 @@ describe('Executive Overview 2.0 — GET /api/admin/overview-summary', () => {
     })
     expect(res.body.alerts.every((a) => a.companyId === 'comp-kam-only')).toBe(true)
   })
+
+  test('marketing recibe solo agregados globales sin nombres de empresas en alerts ni tickets de soporte', async () => {
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') {
+        return makeChain({ data: { role: 'marketing', is_active: true }, error: null })
+      }
+      if (table === 'company_portfolio') {
+        return makeChain({
+          data: [
+            {
+              company_id: 'comp-secret',
+              name: 'Cliente Confidencial',
+              is_active: true,
+              created_at: '2026-01-01T00:00:00Z',
+              has_contract: true,
+              seat_count: 50,
+              activated: 5,
+              pending: 10,
+              contract_ends_on: '2020-01-01',
+            },
+          ],
+          error: null,
+        })
+      }
+      if (table === 'company_support_tickets') {
+        throw new Error('marketing no debe consultar company_support_tickets')
+      }
+      return makeChain({ count: 12, data: [], error: null })
+    })
+
+    const res = await request(app).get('/api/admin/overview-summary').expect(200)
+    expect(res.body.alerts).toEqual([])
+    expect(res.body.openTickets).toBe(0)
+    expect(res.body.support).toEqual({
+      openCount: 0,
+      workingCount: 0,
+      staleOver24hCount: 0,
+      avgFirstResponseHours: null,
+    })
+    expect(JSON.stringify(res.body)).not.toContain('Cliente Confidencial')
+  })
 })

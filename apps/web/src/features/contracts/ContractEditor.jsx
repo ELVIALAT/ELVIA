@@ -33,12 +33,18 @@ export default function ContractEditor({ company, db, base, onSaved, refreshSign
       ])
       if (controller.signal.aborted) return
       setManagers(Array.isArray(staff) ? staff : [])
-      setBonusSeats(Number(contract?.bonus_seats ?? company?.bonus_seats ?? 0))
+      const resolvedBonus = Number(contract?.bonus_seats ?? company?.bonus_seats ?? 0)
+      setBonusSeats(resolvedBonus)
       setForm((prev) => {
         if (dirtyRef.current && prev) return prev
+        const rawTotalSeats = contract?.seat_count
+        const baseSeats =
+          rawTotalSeats === undefined || rawTotalSeats === null || rawTotalSeats === ''
+            ? ''
+            : Math.max(0, Number(rawTotalSeats) - resolvedBonus)
         return {
           kam_id: contract?.kam_id || '',
-          seat_count: contract?.seat_count ?? '',
+          seat_count: baseSeats,
           license_days: contract?.license_days ?? company.default_license_days ?? 90,
           activation_calendar_days: contract?.activation_calendar_days ?? 10,
           timezone: contract?.timezone || 'America/Mexico_City',
@@ -69,6 +75,7 @@ export default function ContractEditor({ company, db, base, onSaved, refreshSign
       const { data: { session } } = await db.auth.getSession()
       const payload = {
         ...form,
+        seat_count: Number(form.seat_count || 0) + bonusSeats,
         contract_starts_on: form.contract_starts_on || null,
         contract_ends_on: form.contract_ends_on || null,
       }
@@ -149,6 +156,16 @@ export default function ContractEditor({ company, db, base, onSaved, refreshSign
               </label>
             ))}
           </div>
+
+          {bonusSeats > 0 && (
+            <p className="rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-200">
+              Total habilitado en el programa:{' '}
+              <strong className="text-white">
+                {Number(form.seat_count || 0) + bonusSeats} cupos
+              </strong>{' '}
+              ({Number(form.seat_count || 0)} contratados + {bonusSeats} de cortesía preservados al guardar).
+            </p>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">

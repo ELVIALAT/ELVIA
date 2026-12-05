@@ -151,13 +151,13 @@ describe('Users 2.0 — Multi-criteria filters & CSV Report Builder', () => {
 
     const res = await request(app)
       .get(
-        `/api/admin/users?company_id=${companyUuid}&area=Tecnología&pais=México&locale=en&role=user&status=active&search=Camila,role.eq.super_admin()`
+        `/api/admin/users?company_id=${companyUuid}&area=Tecnología%25_1&pais=México&locale=en&role=user&status=active&search=Camila_1,role.eq.super_admin()`
       )
       .expect(200)
 
     expect(res.headers['cache-control']).toBe('no-store')
     expect(allowlistIdx).toBeGreaterThanOrEqual(1)
-    expect(allowlistCalls).toContainEqual(['ilike', 'area', 'Tecnología'])
+    expect(allowlistCalls).toContainEqual(['ilike', 'area', 'Tecnología\\%\\_1'])
     expect(allowlistCalls).toContainEqual(['eq', 'company_id', companyUuid])
     expect(profileCalls).toContainEqual(['in', 'id', [userUuid]])
     expect(profileCalls).toContainEqual(['eq', 'pais', 'México'])
@@ -165,20 +165,46 @@ describe('Users 2.0 — Multi-criteria filters & CSV Report Builder', () => {
     expect(profileCalls).toContainEqual(['eq', 'role', 'user'])
     expect(profileCalls).toContainEqual(['eq', 'suspended', false])
 
-    // Verificar que los caracteres de inyección PostgREST (, y paréntesis) fueron eliminados
+    // Verificar que los caracteres de inyección PostgREST (, y paréntesis) fueron eliminados y _ escapado
     const orCall = profileCalls.find((c) => c[0] === 'or')
     expect(orCall).toBeDefined()
     expect(orCall[1]).not.toContain('(')
-    expect(orCall[1]).not.toContain('Camila,role')
+    expect(orCall[1]).not.toContain('Camila_1,role')
+    expect(orCall[1]).toContain('Camila\\_1')
 
     expect(res.body.total).toBe(1)
     expect(res.body.users[0]).toMatchObject({
       id: userUuid,
+      email_principal: 'c***@empresa.com',
       area: 'Tecnología',
       preferred_locale: 'en',
     })
     expect(res.body.users[0]).not.toHaveProperty('salario_monto')
     expect(res.body.users[0]).not.toHaveProperty('job_search_profile')
+
+    // super_admin sí recibe email_principal completo
+    requireStaffPermission._clearDedupForTests()
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') {
+        return makeChain({ data: { role: 'super_admin', is_active: true }, error: null })
+      }
+      if (table === 'profiles') {
+        return makeChain({
+          data: [
+            {
+              id: userUuid,
+              nombre1: 'Camila',
+              email_principal: 'camila@empresa.com',
+            },
+          ],
+          count: 1,
+          error: null,
+        })
+      }
+      return makeChain()
+    })
+    const saListRes = await request(app).get('/api/admin/users').expect(200)
+    expect(saListRes.body.users[0].email_principal).toBe('camila@empresa.com')
   })
 
   test('GET /api/admin/users devuelve vacío de inmediato si el filtro area no tiene usuarios activados', async () => {
@@ -214,7 +240,7 @@ describe('Users 2.0 — Multi-criteria filters & CSV Report Builder', () => {
                 nombre1: '=SUM(1,2)',
                 apellido1: 'Paz',
                 email_principal: 'confidencial@cliente.com',
-                pais: 'Chile',
+                pais: '\tChile',
                 preferred_locale: 'es',
                 role: 'user',
                 suspended: false,
@@ -253,7 +279,7 @@ describe('Users 2.0 — Multi-criteria filters & CSV Report Builder', () => {
     // 1. customer_success solicita nombre,email,empresa,area -> email se filtra silenciosamente
     setupExportMocks('customer_success')
     const csRes = await request(app)
-      .get('/api/admin/users/export?columns=nombre,email,empresa,area')
+      .get('/api/admin/users/export?columns=nombre,email,empresa,area,pais')
       .buffer(true)
       .parse(parseCsvBuffer)
       .expect(200)
@@ -264,15 +290,21 @@ describe('Users 2.0 — Multi-criteria filters & CSV Report Builder', () => {
     expect(csCsv.startsWith('\uFEFF')).toBe(true)
     expect(csCsv).not.toContain('confidencial@cliente.com')
     expect(csCsv).not.toContain('Correo electrónico')
-    // Neutralización de CSV formula injection (=, @, +)
+    // Neutralización de CSV formula injection (=, @, +, \t)
     expect(csCsv).toContain("'=SUM(1,2) Paz")
     expect(csCsv).toContain("'@MaliciousCorp")
     expect(csCsv).toContain("'+Finanzas")
+    expect(csCsv).toContain("'\tChile")
+    expect(csRes.headers['x-export-truncated']).toBe('false')
     expect(auditLogs[0]).toMatchObject({
       category: 'export',
       action: 'users.exported',
       severity: 'warning',
-      metadata: { count: 1, columns: ['nombre', 'empresa', 'area'] },
+      metadata: expect.objectContaining({
+        count: 1,
+        truncated: false,
+        columns: ['nombre', 'empresa', 'area', 'pais'],
+      }),
     })
 
     // 2. super_admin solicita nombre,email -> sí recibe columna email
@@ -394,6 +426,21 @@ describe('B2B HR Referrals ("HR Champions") — /api/admin/referrals', () => {
 
     const saRes = await request(app).get('/api/admin/referrals').expect(200)
     expect(saRes.body.referrals[0].referrer_contact_email).toBe('sofia@norte.com')
+
+    // marketing solo ve referidos creados por su propia cuenta (created_by)
+    requireStaffPermission._clearDedupForTests()
+    const mktCalls = []
+    mockSupabaseAdmin.from.mockImplementation((table) => {
+      if (table === 'administrators') {
+        return makeChain({ data: { role: 'marketing', is_active: true }, error: null })
+      }
+      if (table === 'company_referrals') {
+        return makeChain({ data: [], error: null }, mktCalls)
+      }
+      return makeChain()
+    })
+    await request(app).get('/api/admin/referrals').set('x-test-user', kamId).expect(200)
+    expect(mktCalls).toContainEqual(['eq', 'created_by', kamId])
   })
 
   test('POST /api/admin/referrals rechaza auto-referido (400), exige propiedad de cartera a KAM (403) y autogenera código en creación válida (201)', async () => {
@@ -566,19 +613,41 @@ describe('B2B HR Referrals ("HR Champions") — /api/admin/referrals', () => {
         return makeChain({ data: { role: 'marketing', is_active: true }, error: null })
       }
       if (table === 'company_referrals') {
+        let callNum = 0
         const q = makeChain({
           data: {
             id: referralId,
             referrer_company_id: ownCompanyId,
             referred_company_id: referredCompanyId,
+            created_by: '00000000-0000-4000-8000-000000000099',
             status: 'pending_approval',
           },
           error: null,
         })
-        q.maybeSingle = jest.fn(async () => ({
-          data: { id: referralId, referrer_company_id: ownCompanyId, status: 'active' },
-          error: null,
-        }))
+        q.maybeSingle = jest.fn(async () => {
+          callNum += 1
+          if (callNum === 1) {
+            return {
+              data: {
+                id: referralId,
+                referrer_company_id: ownCompanyId,
+                created_by: '00000000-0000-4000-8000-000000000099',
+                status: 'active',
+              },
+              error: null,
+            }
+          }
+          return {
+            data: {
+              id: referralId,
+              referrer_company_id: ownCompanyId,
+              referred_company_id: referredCompanyId,
+              created_by: '00000000-0000-4000-8000-000000000099',
+              status: 'pending_approval',
+            },
+            error: null,
+          }
+        })
         q.update = jest.fn((payload) => {
           updatePayload = payload
           return q
@@ -701,5 +770,12 @@ describe('B2B HR Referrals ("HR Champions") — /api/admin/referrals', () => {
     })
     const conflictRes = await request(app).post(`/api/admin/referrals/${referralId}/approve`).expect(409)
     expect(conflictRes.body.error).toMatch(/empresa referida/i)
+
+    mockSupabaseAdmin.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'P0001', message: 'referred_company_already_rewarded' },
+    })
+    const dupTargetRes = await request(app).post(`/api/admin/referrals/${referralId}/approve`).expect(409)
+    expect(dupTargetRes.body.error).toMatch(/ya generó cupos/i)
   })
 })
