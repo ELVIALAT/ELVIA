@@ -1,6 +1,7 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
-const { supabase } = require('../lib/supabase');
+const { supabaseAdmin } = require('../lib/supabase');
 
 // Eventos permitidos — evita que se inserte metadata arbitraria
 const ALLOWED_EVENTS = new Set([
@@ -13,12 +14,21 @@ const ALLOWED_EVENTS = new Set([
   'cta_click',
 ]);
 
+const eventsLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => res.status(200).json({ status: 'throttled' }),
+});
+
 /**
  * POST /api/events/track
- * Tracks a custom event from the landing page
+ * Tracks a sanitized anonymous event from the public landing page.
+ * Uses supabaseAdmin because public.landing_events is closed to anon/authenticated via RLS.
  */
-router.post('/track', async (req, res) => {
-  const { event_name, metadata } = req.body;
+router.post('/track', eventsLimiter, async (req, res) => {
+  const { event_name, metadata } = req.body || {};
 
   if (!event_name || !ALLOWED_EVENTS.has(event_name)) {
     return res.status(400).json({ error: 'event_name inválido o no permitido' });
@@ -34,7 +44,7 @@ router.post('/track', async (req, res) => {
   }
 
   try {
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('landing_events')
       .insert([{ event_name, metadata: safeMetadata, created_at: new Date().toISOString() }]);
 
@@ -42,7 +52,7 @@ router.post('/track', async (req, res) => {
 
     res.status(201).json({ status: 'ok' });
   } catch (err) {
-    console.error('Error tracking event:', err);
+    console.error('[Events] Error tracking event:', err?.code || err?.name || 'Error');
     // Silent fail para no romper UX
     res.status(200).json({ status: 'error' });
   }
