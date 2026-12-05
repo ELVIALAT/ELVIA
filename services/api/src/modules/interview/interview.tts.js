@@ -1,4 +1,4 @@
-// interview.tts — voz natural del entrevistador ELVIA®.
+// interview.tts — voz natural del entrevistador ELVIA.
 // Prioridad de proveedores:
 //   1. Google Cloud Text-to-Speech (Chirp 3: HD) si GOOGLE_TTS_API_KEY está configurada
 //      (1M chars/mes gratis ≈ ~600 entrevistas/mes a $0; voces femeninas LATAM ultra-naturales).
@@ -6,6 +6,8 @@
 //   3. Sin claves (o fallo de red/cuota) → lanza TTS_DISABLED y el controlador degrada a 503
 //      para que el navegador use voz femenina local sin interrumpir la entrevista.
 const OpenAI = require('openai');
+const costLedger = require('../../platform/ai/cost/ledger');
+const { getAiContext } = require('../../platform/ai/context');
 
 const GOOGLE_TTS_ENDPOINT = 'https://texttospeech.googleapis.com/v1/text:synthesize';
 const GOOGLE_DEFAULT_VOICE = 'es-US-Chirp3-HD-Aoede';
@@ -44,7 +46,7 @@ function getOpenAIClient() {
   return _openaiClient;
 }
 
-// Voz por defecto de ELVIA® (femenina cálida).
+// Voz por defecto de ELVIA (femenina cálida).
 const DEFAULT_VOICE = process.env.INTERVIEW_TTS_VOICE || 'nova';
 const ALLOWED_VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
 const MAX_CHARS = 4000; // tope de seguridad por request
@@ -133,14 +135,42 @@ async function synthesize(text, voice = DEFAULT_VOICE, locale = 'es') {
 
   if (googleKey) {
     try {
-      return await synthesizeGoogle(safeText, safeVoice, googleKey, locale);
+      const audioBuffer = await synthesizeGoogle(safeText, safeVoice, googleKey, locale);
+      try {
+        const aiCtx = getAiContext() || {};
+        costLedger.recordCost({
+          tenant: aiCtx.tenant || null,
+          userId: aiCtx.userId || null,
+          task: 'interview.tts',
+          provider: 'google_tts',
+          model: 'chirp-3-hd',
+          usage: { characters: safeText.length },
+        });
+      } catch {
+        // Telemetría fire-and-forget: jamás interrumpe la síntesis de audio.
+      }
+      return audioBuffer;
     } catch (err) {
       if (!openaiClient) throw err;
       console.warn('[interview.tts] Google TTS falló, intentando respaldo OpenAI:', err.status || err.code || err.message);
     }
   }
 
-  return synthesizeOpenAI(safeText, safeVoice, openaiClient);
+  const fallbackBuffer = await synthesizeOpenAI(safeText, safeVoice, openaiClient);
+  try {
+    const aiCtx = getAiContext() || {};
+    costLedger.recordCost({
+      tenant: aiCtx.tenant || null,
+      userId: aiCtx.userId || null,
+      task: 'interview.tts',
+      provider: 'openai_tts',
+      model: 'tts-1',
+      usage: { characters: safeText.length },
+    });
+  } catch {
+    // Telemetría fire-and-forget: jamás interrumpe la síntesis de audio.
+  }
+  return fallbackBuffer;
 }
 
 module.exports = {

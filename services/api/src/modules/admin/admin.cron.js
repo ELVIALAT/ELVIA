@@ -5,7 +5,9 @@
 
 const express = require('express')
 const crypto = require('crypto')
+const { supabaseAdmin } = require('../../lib/supabase')
 const { runEmailTriggers, runPurgeExpiredCVs } = require('../../controllers/cronController')
+const aiCostRouter = require('./admin.aiCost')
 
 const router = express.Router()
 
@@ -29,5 +31,25 @@ function requireCronSecret(req, res, next) {
 
 router.post('/cron/email-triggers', requireCronSecret, runEmailTriggers)
 router.post('/cron/purge-expired-cvs', requireCronSecret, runPurgeExpiredCVs)
+router.post('/cron/check-ai-budgets', requireCronSecret, async (_req, res) => {
+  res.set('Cache-Control', 'no-store')
+  if (!supabaseAdmin) {
+    return res.status(503).json({ ok: false, error: 'Supabase admin no configurado' })
+  }
+  try {
+    const { evaluatedCount, alertsTriggered } = await aiCostRouter.evaluateAiBudgetsAndNotify({
+      db: supabaseAdmin,
+    })
+    return res.json({
+      ok: true,
+      evaluatedCount,
+      alertsTriggered,
+      executed_at: new Date().toISOString(),
+    })
+  } catch (err) {
+    console.error('[Cron] check-ai-budgets error:', err?.code || err?.name || 'Error')
+    return res.status(500).json({ ok: false, error: 'Error evaluando presupuestos de IA' })
+  }
+})
 
 module.exports = router

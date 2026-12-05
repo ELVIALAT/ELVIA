@@ -21,7 +21,7 @@ import B2BSupportTab from '../components/admin/tabs/B2BSupportTab'
 import AuditTab from '../components/admin/tabs/AuditTab'
 import AiCostTab from '../components/admin/tabs/AiCostTab'
 import FranchisesTab from '../components/admin/tabs/FranchisesTab'
-import RevenuePlaceholderTab from '../components/admin/tabs/RevenuePlaceholderTab'
+import RevenueTab from '../components/admin/tabs/RevenueTab'
 
 // Client Supabase propio del admin
 const db = createClient(
@@ -371,7 +371,7 @@ function Dashboard({ adminUser, onLogout }) {
       case 'codigos':
         return <CodesTab {...commonProps} fmtDate={fmtDate} />
       case 'revenue':
-        return <RevenuePlaceholderTab {...commonProps} />
+        return <RevenueTab {...commonProps} onRefreshingChange={setTabRefreshing} />
       case 'ai-cost':
         return <AiCostTab {...commonProps} />
       case 'team':
