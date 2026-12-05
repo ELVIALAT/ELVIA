@@ -1237,7 +1237,7 @@ router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manag
         .eq('id', locked.id)
       return res.status(400).json({ error: 'No hay prospectos B2B suscritos con correo válido para el segmento elegido.' })
     }
-    if (recipients.length > MAX_CAMPAIGN_RECIPIENTS) {
+    if (allRawLeads.length > MAX_CAMPAIGN_RECIPIENTS || recipients.length > MAX_CAMPAIGN_RECIPIENTS) {
       await supabaseAdmin
         .from('marketing_email_campaigns')
         .update({ status: 'draft', updated_at: new Date().toISOString() })
@@ -1252,6 +1252,7 @@ router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manag
 
     let sentCount = 0
     let failedCount = 0
+    let processedCount = 0
 
     for (const lead of recipients) {
       const unsubscribeUrl = `${apiBase}/api/public/marketing/unsubscribe/${encodeURIComponent(lead.unsubscribe_token)}`
@@ -1285,6 +1286,15 @@ router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manag
         else sentCount += 1
       } catch {
         failedCount += 1
+      }
+
+      processedCount += 1
+      if (processedCount % 100 === 0 && processedCount < recipients.length) {
+        await supabaseAdmin
+          .from('marketing_email_campaigns')
+          .update({ updated_at: new Date().toISOString() })
+          .eq('id', locked.id)
+          .eq('status', 'sending')
       }
     }
 

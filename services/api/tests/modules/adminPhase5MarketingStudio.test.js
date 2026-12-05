@@ -408,6 +408,11 @@ describe('Super Admin v2 Fase 5 — ELVIA Marketing & GTM Studio', () => {
         expect(table).toBe('marketing_b2b_leads')
         return makeChain({ data: page2Leads, error: null }, leadsOps)
       })
+      // Heartbeat N1 al cumplir 100 envíos
+      .mockImplementationOnce((table) => {
+        expect(table).toBe('marketing_email_campaigns')
+        return makeChain({ data: null, error: null })
+      })
       // Cierre campaña
       .mockImplementationOnce(() =>
         makeChain({

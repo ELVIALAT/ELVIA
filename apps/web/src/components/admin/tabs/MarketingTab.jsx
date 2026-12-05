@@ -751,15 +751,22 @@ const MarketingTab = ({
       const res = await apiRequest(`/api/admin/marketing/email-campaigns/${campaignId}/send`, {
         method: 'POST',
       })
+      const updatedCamp = res?.campaign
       setEmailCampaigns((prev) =>
         prev.map((c) =>
           c.id === campaignId
-            ? { ...c, status: 'sent', sent_count: res?.sent_count ?? c.sent_count }
+            ? updatedCamp
+              ? { ...c, ...updatedCamp }
+              : { ...c, status: 'sent', sent_count: res?.sentCount ?? res?.sent_count ?? c.sent_count }
             : c
         )
       )
       setConfirmSendId(null)
-      toast.success('Campaña B2B enviada')
+      if (updatedCamp?.status === 'failed') {
+        toast.error('No se pudo entregar la campaña a los destinatarios')
+      } else {
+        toast.success('Campaña B2B enviada')
+      }
     } catch (err) {
       toast.error(err?.message || 'Error enviando campaña B2B')
     } finally {
