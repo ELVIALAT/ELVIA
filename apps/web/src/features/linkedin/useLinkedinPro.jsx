@@ -7,6 +7,7 @@
 import { useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../context/AuthContext'
 import { useProfile } from '../../context/ProfileContext'
 import { calcularProgreso } from '../../utils/progresoLaboral'
@@ -14,10 +15,11 @@ import { generarPdf } from '../../utils/pdf'
 import toast from 'react-hot-toast'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
 import LinkedinReportePDF from '../../components/LinkedinReportePDF'
-import { API } from './constants'
+import './constants'
 import { linkedinApi } from './api'
 
 export function useLinkedinPro() {
+  const { t } = useTranslation('linkedin')
   const { user } = useAuth()
   const { jpData, perfil } = useProfile()
   const navigate = useNavigate()
@@ -75,9 +77,9 @@ export function useLinkedinPro() {
 
       setCampos(data)
       setImportMode('manual') // Cambiar a manual para que vean los resultados
-      toast.success('¡Perfil importado con éxito!')
+      toast.success(t('toasts.pdfImported'))
     } catch (err) {
-      setError(err.message || 'Error al procesar el PDF. Asegúrate de que sea el "Guardar en PDF" de LinkedIn.')
+      setError(err.message || t('errors.pdfProcessFallback'))
     } finally {
       setIsExtracting(false)
     }
@@ -172,7 +174,7 @@ export function useLinkedinPro() {
 
       const root = createRoot(contenedor)
       const fecha = new Date().toISOString().slice(0, 10)
-      const nombreArchivo = `Analisis LinkedIn ${fecha}`
+      const nombreArchivo = t('report.filename', { date: fecha })
 
       await new Promise(resolve => {
         root.render(
@@ -197,10 +199,10 @@ export function useLinkedinPro() {
       await linkedinApi.guardarReporte({ analisis: resultado, editables, original: originalSnapshot, filename: nombreArchivo })
 
       setInformeGenerado(true)
-      toast.success('¡Informe creado! Puedes verlo en Mis Documentos', { duration: 5000, icon: '📄' })
+      toast.success(t('toasts.reportCreated'), { duration: 5000, icon: '📄' })
     } catch (err) {
       console.error('[generarInforme]', err)
-      toast.error('No se pudo generar el informe. Intenta de nuevo.')
+      toast.error(t('toasts.reportError'))
     } finally {
       setGenerandoInforme(false)
     }

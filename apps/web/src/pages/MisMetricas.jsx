@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import { dashboardApi } from '../features/dashboard/api'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -9,6 +10,23 @@ import HelpBadge from '../components/common/HelpBadge'
 
 const ETAPAS_ORDEN = ['Descubierto', 'Apliqué', 'Pruebas/Assessment', 'En entrevistas', 'Ofertado']
 const ETAPA_PERDIDA = 'No avanzó'
+
+const FUNNEL_STAGE_KEY = {
+  'Descubierto': 'stages.discovered',
+  'Apliqué': 'stages.applied',
+  'Pruebas/Assessment': 'stages.assessmentFull',
+  'En entrevistas': 'stages.interviewsShort',
+  'Ofertado': 'stages.offered',
+  [ETAPA_PERDIDA]: 'stages.notAdvanced',
+}
+
+const CONVERSION_STAGE_KEYS = [
+  'stages.discovered',
+  'stages.applied',
+  'stages.assessmentShort',
+  'stages.interviewsShort',
+  'stages.offerShort',
+]
 
 const ETAPA_COLORS = {
   'Descubierto':        'bg-slate-400',
@@ -64,6 +82,7 @@ function BarChart({ data, max, colorFn }) {
 }
 
 export default function MisMetricas() {
+  const { t } = useTranslation('jobs')
   const { user } = useAuth()
   const [loading, setLoading] = useState(true)
   const [jobs, setJobs] = useState([])
@@ -97,7 +116,7 @@ export default function MisMetricas() {
   })
 
   const funnelData = [...ETAPAS_ORDEN, ETAPA_PERDIDA].map(e => ({
-    label: e === 'En entrevistas' ? 'Entrevistas' : e,
+    label: t(FUNNEL_STAGE_KEY[e] || e),
     etapa: e,
     value: etapasCount[e] || 0,
   })).filter(d => d.value > 0)
@@ -123,7 +142,7 @@ export default function MisMetricas() {
       .filter(m => m.fecha.getTime() >= inicio && m.fecha.getTime() < fin)
       .map(m => m.score)
     const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0
-    const label = i === 0 ? 'Esta' : `S-${i}`
+    const label = i === 0 ? t('metrics.charts.thisWeek') : t('metrics.charts.weekOffset', { n: i })
     return { label, value: avg }
   }).reverse()
 
@@ -137,7 +156,7 @@ export default function MisMetricas() {
       const t = new Date(j.created_at).getTime()
       return t >= inicio && t < fin
     }).length
-    return { label: i === 0 ? 'Esta' : `S-${i}`, value: count }
+    return { label: i === 0 ? t('metrics.charts.thisWeek') : t('metrics.charts.weekOffset', { n: i }), value: count }
   }).reverse()
 
   const maxAct = Math.max(...actPorSemana.map(s => s.value), 1)
@@ -177,21 +196,21 @@ export default function MisMetricas() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2">
-          Mis Métricas
+          {t('metrics.title')}
           <HelpBadge id="metricas.main" />
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          Seguimiento de tu búsqueda activa — actualizado en tiempo real.
+          {t('metrics.subtitle')}
         </p>
       </div>
 
       {!tieneData ? (
         <div className="bg-gray-50 rounded-2xl border border-gray-100 p-10 text-center">
           <ChartBar size={40} className="text-gray-300 mx-auto mb-3" weight="duotone" />
-          <p className="text-sm font-semibold text-gray-500 mb-1">Aún no hay datos que mostrar</p>
-          <p className="text-xs text-gray-400 mb-4">Agrega vacantes al Pipeline y analiza CVs para ver tus métricas aquí.</p>
+          <p className="text-sm font-semibold text-gray-500 mb-1">{t('metrics.emptyTitle')}</p>
+          <p className="text-xs text-gray-400 mb-4">{t('metrics.emptyDesc')}</p>
           <Link to="/pipeline" className="text-xs text-primary font-semibold hover:underline flex items-center gap-1 justify-center">
-            Ir al Pipeline <ArrowRight size={12} />
+            {t('metrics.goToPipeline')} <ArrowRight size={12} />
           </Link>
         </div>
       ) : (
@@ -199,28 +218,28 @@ export default function MisMetricas() {
           {/* KPI Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <StatCard
-              label="Vacantes activas"
+              label={t('metrics.kpis.activeJobs')}
               value={totalActivas}
               icon={Kanban}
               color="text-blue-600"
             />
             <StatCard
-              label="En entrevistas"
+              label={t('metrics.kpis.inInterviews')}
               value={entrevistas}
               icon={CalendarCheck}
               color="text-amber-600"
             />
             <StatCard
-              label="Match promedio"
+              label={t('metrics.kpis.avgMatch')}
               value={avgScore ? `${avgScore}%` : '—'}
-              sub={scoresConFecha.length ? `${scoresConFecha.length} análisis` : 'Sin análisis aún'}
+              sub={scoresConFecha.length ? t('metrics.kpis.analysesCount', { count: scoresConFecha.length }) : t('metrics.kpis.noAnalysesYet')}
               icon={Target}
               color={avgScore >= 75 ? 'text-emerald-600' : avgScore >= 50 ? 'text-amber-600' : 'text-gray-700'}
             />
             <StatCard
-              label="Tasa de éxito"
+              label={t('metrics.kpis.successRate')}
               value={ofertados > 0 ? `${tasaExito}%` : '—'}
-              sub={ofertados > 0 ? `${ofertados} oferta${ofertados > 1 ? 's' : ''}` : 'Sin ofertas aún'}
+              sub={ofertados > 0 ? t('metrics.kpis.offersCount', { count: ofertados }) : t('metrics.kpis.noOffersYet')}
               icon={TrendUp}
               color={tasaExito >= 10 ? 'text-emerald-600' : 'text-gray-700'}
             />
@@ -229,7 +248,7 @@ export default function MisMetricas() {
           {/* Pipeline Funnel */}
           {funnelData.length > 0 && (
             <div className="bg-white rounded-2xl border border-gray-100 p-5">
-              <h2 className="text-sm font-bold text-gray-700 mb-4">Estado del Pipeline</h2>
+              <h2 className="text-sm font-bold text-gray-700 mb-4">{t('metrics.funnel.title')}</h2>
               <div className="space-y-2.5">
                 {funnelData.map(d => {
                   const pct = Math.round((d.value / (jobs.length || 1)) * 100)
@@ -249,7 +268,11 @@ export default function MisMetricas() {
               </div>
               {diasPromAplicadoEntrevista && (
                 <p className="text-xs text-gray-400 mt-4 border-t border-gray-50 pt-3">
-                  Tiempo promedio de <strong>Apliqué → Entrevista</strong>: {diasPromAplicadoEntrevista} días
+                  <Trans
+                    i18nKey="jobs:metrics.funnel.avgDaysAppliedToInterview"
+                    values={{ days: diasPromAplicadoEntrevista }}
+                    components={{ strong: <strong /> }}
+                  />
                 </p>
               )}
             </div>
@@ -258,9 +281,9 @@ export default function MisMetricas() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Match Score Trend */}
             <div className="bg-white rounded-2xl border border-gray-100 p-5">
-              <h2 className="text-sm font-bold text-gray-700 mb-4">Match Score — últimas 8 semanas</h2>
+              <h2 className="text-sm font-bold text-gray-700 mb-4">{t('metrics.charts.matchScoreTitle')}</h2>
               {scoresConFecha.length === 0 ? (
-                <p className="text-xs text-gray-400">Analiza CVs vs vacantes para ver la tendencia.</p>
+                <p className="text-xs text-gray-400">{t('metrics.charts.matchScoreEmpty')}</p>
               ) : (
                 <BarChart
                   data={scorePorSemana}
@@ -275,9 +298,9 @@ export default function MisMetricas() {
 
             {/* Actividad semanal */}
             <div className="bg-white rounded-2xl border border-gray-100 p-5">
-              <h2 className="text-sm font-bold text-gray-700 mb-4">Vacantes añadidas — últimas 8 semanas</h2>
+              <h2 className="text-sm font-bold text-gray-700 mb-4">{t('metrics.charts.weeklyActivityTitle')}</h2>
               {jobs.length === 0 ? (
-                <p className="text-xs text-gray-400">Agrega vacantes al Pipeline para ver tu actividad.</p>
+                <p className="text-xs text-gray-400">{t('metrics.charts.weeklyActivityEmpty')}</p>
               ) : (
                 <BarChart
                   data={actPorSemana}
@@ -291,19 +314,18 @@ export default function MisMetricas() {
           {/* Conversión por etapa */}
           {jobs.length > 0 && (
             <div className="bg-white rounded-2xl border border-gray-100 p-5">
-              <h2 className="text-sm font-bold text-gray-700 mb-1">Conversión por etapa</h2>
-              <p className="text-xs text-gray-400 mb-4">Del total de vacantes, cuántas llegaron a cada etapa.</p>
+              <h2 className="text-sm font-bold text-gray-700 mb-1">{t('metrics.conversion.title')}</h2>
+              <p className="text-xs text-gray-400 mb-4">{t('metrics.conversion.subtitle')}</p>
               <div className="flex flex-wrap justify-center gap-4 text-center">
                 {ETAPAS_ORDEN.map((etapa, i) => {
                   const cnt = etapasCount[etapa] || 0
                   const pct = jobs.length > 0 ? Math.round((cnt / jobs.length) * 100) : 0
-                  const labels = ['Descubierto', 'Apliqué', 'Assessment', 'Entrevistas', 'Oferta']
                   return (
                     <div key={etapa} className="flex flex-col items-center gap-1">
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold ${ETAPA_COLORS[etapa] || 'bg-gray-300'}`}>
                         {cnt}
                       </div>
-                      <span className="text-[10px] text-gray-500 leading-tight">{labels[i]}</span>
+                      <span className="text-[10px] text-gray-500 leading-tight">{t(CONVERSION_STAGE_KEYS[i])}</span>
                       <span className="text-[10px] font-bold text-gray-400">{pct}%</span>
                     </div>
                   )

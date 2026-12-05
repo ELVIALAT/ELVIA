@@ -1,12 +1,16 @@
 // interview.controller — capa HTTP. Delega al service y mapea errores.
 const svc = require('./interview.service');
 const tts = require('./interview.tts');
+const { getAiContext } = require('../../platform/ai/context');
 
 // POST /api/interview/tts — voz premium del entrevistador (devuelve audio mp3).
 async function speak(req, res, next) {
   try {
-    const { text, voice } = req.body; // validado por Zod
-    const audio = await tts.synthesize(text, voice);
+    const { text, voice, locale: bodyLocale } = req.body; // validado por Zod
+    const rawHeader = req.headers?.['x-elvia-locale'];
+    const headerLocale = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+    const locale = bodyLocale || headerLocale || getAiContext().locale || 'es';
+    const audio = await tts.synthesize(text, voice, locale);
     res.setHeader('Content-Type', 'audio/mpeg');
     res.setHeader('Content-Length', audio.length);
     res.setHeader('Cache-Control', 'no-store');

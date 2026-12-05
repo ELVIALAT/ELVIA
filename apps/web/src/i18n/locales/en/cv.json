@@ -1,0 +1,750 @@
+{
+  "common": {
+    "pdf": "PDF",
+    "word": "Word",
+    "downloadPdf": "Download PDF",
+    "downloadWord": "Download Word",
+    "downloadPdfShort": "↓ PDF",
+    "downloadWordShort": "↓ Word",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "saving": "Saving...",
+    "delete": "Delete",
+    "change": "Change",
+    "loading": "Loading...",
+    "analyzing": "Analyzing...",
+    "generating": "Generating...",
+    "preview": "Preview",
+    "hide": "Hide",
+    "selectPlaceholder": "Select..."
+  },
+  "languages": {
+    "es": "Spanish",
+    "en": "English",
+    "pt": "Portuguese",
+    "fr": "French"
+  },
+  "catalogs": {
+    "countries": {
+      "México": "Mexico",
+      "Colombia": "Colombia",
+      "Argentina": "Argentina",
+      "Chile": "Chile",
+      "Perú": "Peru",
+      "Brasil": "Brazil",
+      "España": "Spain",
+      "Estados Unidos": "United States",
+      "Otro": "Other"
+    },
+    "languages": {
+      "Español": "Spanish",
+      "Inglés": "English",
+      "Francés": "French",
+      "Portugués": "Portuguese",
+      "Alemán": "German",
+      "Italiano": "Italian",
+      "Japonés": "Japanese"
+    },
+    "cefr": {
+      "Nativo": "Native",
+      "C2": "C2",
+      "C1": "C1",
+      "B2": "B2",
+      "B1": "B1",
+      "A2": "A2",
+      "A1": "A1"
+    },
+    "pipelineStages": {
+      "Descubierto": "Discovered",
+      "Apliqué": "Applied",
+      "Pruebas/Assessment": "Tests / Assessment",
+      "En entrevistas": "Interviewing",
+      "Ofertado": "Offer Received"
+    }
+  },
+  "optimizer": {
+    "locked": {
+      "title": "Resume Optimizer",
+      "description": "Create a high-impact Harvard-format version of your resume, ATS-optimized and reviewed by our AI."
+    },
+    "header": {
+      "title": "Resume Optimizer",
+      "subtitle": "Upload your resume and get an optimized Harvard-format version. Zero fabricated information."
+    },
+    "existing": {
+      "title": "Your optimized resumes",
+      "viewAllLink": "View all in My Documents →",
+      "fallbackName": "Optimized Resume"
+    },
+    "upload": {
+      "titleNew": "Upload new resume",
+      "titleFirst": "Upload your resume",
+      "formatsHint": "PDF, DOC or DOCX — max. 5MB",
+      "profilePromptTitle": "You have a resume saved in your profile",
+      "profileFallbackName": "My profile resume",
+      "profilePromptQuestion": "Would you like to optimize this resume or upload a different one?",
+      "useProfileCv": "Yes, use this resume",
+      "uploadAnother": "No, upload another",
+      "loadedFromProfile": "Resume loaded from your profile",
+      "optimizeCta": "Optimize Resume →",
+      "authRequired": "You need to <authLink>sign in</authLink> to analyze your resume."
+    },
+    "errors": {
+      "profileLoadFailed": "Could not load your profile resume. Please upload the file manually.",
+      "selectFileFirst": "Select a file first",
+      "limitReached": "You have used all your free analyses. Subscribe to continue.",
+      "accountSuspended": "Your account has been suspended. Please contact support.",
+      "serverConnection": "Error connecting to the server"
+    },
+    "result": {
+      "title": "Your optimized resume",
+      "subtitle": "Ready to download or send",
+      "textView": "📄 Text View",
+      "infographicView": "🎨 Infographic View",
+      "cvVsJobCta": "Resume vs Job →",
+      "tabs": {
+        "cv": "Optimized Resume",
+        "changes": "Changes ({{count}})",
+        "recommendations": "Recommendations ({{count}})",
+        "weakBullets": "Improved Bullets ({{count}})",
+        "checklist": "ATS Checklist"
+      },
+      "weakBullets": {
+        "intro": "The 3 weakest bullets from your original resume and how ELVIA improved them.",
+        "before": "Before",
+        "problem": "Issue:",
+        "after": "After"
+      },
+      "checklist": {
+        "review": "Review",
+        "status": {
+          "complete": "Complete",
+          "incomplete": "Incomplete",
+          "needsWork": "Needs work"
+        },
+        "sections": {
+          "estructura": {
+            "label": "Structure",
+            "checks": {
+              "resumen": "Executive summary / objective",
+              "experiencia": "Work experience section",
+              "educacion": "Education section",
+              "habilidades": "Skills section"
+            }
+          },
+          "contacto": {
+            "label": "Contact Info",
+            "checks": {
+              "email": "Contact email",
+              "telefono": "Phone number",
+              "linkedin": "LinkedIn URL"
+            }
+          },
+          "contenido": {
+            "label": "Content",
+            "checks": {
+              "numeros": "Measurable results (%, $, amounts)",
+              "longitud": "Appropriate length (est. ≤ 2 pages)",
+              "cliches": "No clichés (\"proactive\", \"team player\")"
+            }
+          },
+          "formato": {
+            "label": "ATS Format",
+            "checks": {
+              "fechas": "Experience dates detected",
+              "tablas": "No ASCII tables (problematic for ATS)"
+            }
+          }
+        }
+      },
+      "sendByEmail": "Send by email:"
+    },
+    "confirmModal": {
+      "title": "Optimize a new resume?",
+      "body": "Optimizing a new resume will replace the previous one in the same language as your active version. Don't worry — you can find all of them in <strong>My Documents</strong> sorted by date.",
+      "confirm": "Optimize"
+    },
+    "stats": {
+      "eyebrow": "Why optimize your resume?",
+      "title": "The reality of the job market",
+      "items": {
+        "rejected": {
+          "label": "of resumes are rejected",
+          "detail": "before reaching a human reviewer, filtered out by ATS systems"
+        },
+        "recruiterTime": {
+          "label": "spent by a recruiter",
+          "detail": "on average reviewing a resume on the first scan"
+        },
+        "interviews": {
+          "label": "more interviews",
+          "detail": "are earned by professionals with an optimized Harvard-format resume"
+        },
+        "atsPass": {
+          "label": "higher likelihood",
+          "detail": "of passing ATS screening with job-aligned keywords"
+        }
+      },
+      "points": {
+        "keywords": {
+          "title": "Keywords that matter",
+          "desc": "ATS systems filter resumes by specific terms. An optimized resume speaks the right language."
+        },
+        "harvard": {
+          "title": "Standard Harvard format",
+          "desc": "The most widely accepted format among recruiters across LATAM, the US, and Europe."
+        },
+        "impact": {
+          "title": "Impact in 6 seconds",
+          "desc": "First impressions are everything. A well-structured resume communicates value at a glance."
+        }
+      }
+    }
+  },
+  "vsJob": {
+    "locked": {
+      "title": "Resume vs Job",
+      "description": "Measure how well your resume matches a real job posting and get instant tailoring suggestions."
+    },
+    "header": {
+      "title": "Resume vs Job",
+      "subtitle": "Tailor your resume to a specific job posting and discover your match percentage."
+    },
+    "profileAlerts": {
+      "missingSkills": "Add at least 2 Hard Skills and 2 Power Skills in your Career Project Manager so the match analysis is more accurate.",
+      "missingOffer": "Complete your Value Proposition in your Career Project Manager so the analysis better identifies your strengths.",
+      "goToManager": "Go to Career Project Manager →"
+    },
+    "emptyCv": {
+      "title": "You don't have an optimized resume yet",
+      "description": "To measure your compatibility with job postings, first upload and optimize your resume with our AI.",
+      "cta": "Go to Resume Optimizer"
+    },
+    "cvSection": {
+      "title": "1. Your Resume",
+      "defaultName": "My Resume",
+      "selectedBadge": "✓ Selected",
+      "todayAt": "Today {{time}}",
+      "hideOtherCvs": "Hide other resumes",
+      "useOtherCv": "Use another resume ({{count}} more)",
+      "types": {
+        "desde_cero": "Resume from your Self-Discovery Process",
+        "optimizacion_ia": "Resume Optimized with ELVIA",
+        "original": "Resume uploaded by you",
+        "default": "Optimized Resume"
+      }
+    },
+    "jobSection": {
+      "title": "2. Job Posting",
+      "charCountNeedMore": "{{count}} characters — paste more details for a better analysis",
+      "charCountOk": "{{count}} characters ✓",
+      "tip": "<strong>Tip:</strong> Open the job posting in another tab · select all text <kbdA>Ctrl+A</kbdA> · copy <kbdC>Ctrl+C</kbdC> · and paste it here. Include title, company, location, and requirements for a more accurate analysis.",
+      "placeholder": "Example:\n\nDigital Marketing Manager — Company XYZ | Austin, TX\n\nWe are looking for a professional with 5+ years of experience in digital marketing, team management, and content strategy. Requirements: Google Analytics, Meta Ads, SEO/SEM, budget >$100k USD..."
+    },
+    "actions": {
+      "analyze": "Analyze match",
+      "analyzed": "Analysis completed ✓"
+    },
+    "loadingSteps": {
+      "reading": "Reading resume...",
+      "matching": "Cross-checking job requirements...",
+      "ats": "Calculating ATS penalties..."
+    },
+    "errors": {
+      "selectCv": "Select an optimized resume to continue.",
+      "pasteJob": "Paste the job description",
+      "limitReached": "You have used all your free analyses. Subscribe to continue.",
+      "accountSuspended": "Your account has been suspended. Please contact support.",
+      "serverConnection": "Error connecting to the server",
+      "savePipelineFailed": "Error saving to Pipeline. Please try again.",
+      "missingSavedId": "The saved job ID was not returned"
+    },
+    "duplicate": {
+      "title": "You already analyzed this job posting",
+      "description": "You have an analysis from {{date}} for this same job posting. What would you like to do?",
+      "viewPrevious": "View previous analysis",
+      "analyzeAgain": "Analyze again"
+    },
+    "authWall": {
+      "title": "Analysis complete!",
+      "subtitle": "Sign up for free to view your detailed results.",
+      "cta": "Reveal my results"
+    },
+    "result": {
+      "title": "3. Result",
+      "compatibility": "match",
+      "goodMatchTitle": "Great match for this job!",
+      "goodMatchDesc": "You can review the analysis and generate a tailored resume based on your optimized resume. Check the tabs below.",
+      "lowMatchTitle": "Tailored resume not available for this job",
+      "lowMatchDesc": "The job requirements do not align closely enough with your resume, so we cannot generate a tailored resume for this role (match {{score}}% — minimum 75% required). Review the analysis and missing keywords to understand the gaps.",
+      "tabs": {
+        "analysis": "Analysis",
+        "keywords": "Keywords",
+        "tailoredCv": "Tailored Resume"
+      },
+      "dimensions": {
+        "title": "Breakdown by dimension",
+        "hard_skills": "Hard Skills",
+        "soft_skills": "Soft Skills",
+        "experiencia": "Experience",
+        "formato_ats": "ATS Format"
+      },
+      "strengths": "Strengths",
+      "gaps": "Gaps",
+      "howToImprove": "How to improve it:",
+      "howToImproveDesc": "Consider including this competency explicitly in your resume — ideally with a measurable outcome (number, percentage, or concrete impact) that supports your profile for this role.",
+      "conclusion": "Conclusion",
+      "keywords": {
+        "critical": "Critical Keywords",
+        "presentInCv": "✓ Present in your resume ({{count}})",
+        "missingInCv": "✗ Missing from your resume ({{count}})",
+        "complementary": "Complementary Skills",
+        "present": "✓ Present ({{count}})",
+        "toAdd": "→ To add ({{count}})",
+        "unavailable": "Keywords unavailable for this analysis."
+      },
+      "tailored": {
+        "downloadPdf": "↓ Download PDF",
+        "downloadWord": "↓ Download Word",
+        "savedAs": "Saved in My Documents as:",
+        "confidential": "Confidential",
+        "adaptedSuffix": "Tailored Resume",
+        "alreadySaved": "Your tailored resume is already saved in <strong>My Documents</strong>.",
+        "goToDocuments": "Go to My Documents →",
+        "unlockTitle": "This role qualifies for a tailored resume",
+        "unlockDesc": "ELVIA will generate your tailored resume starting from your <strong>optimized resume</strong> — not just any version. This resume weaves in the role's critical keywords while preserving your professional narrative.",
+        "revealCta": "View my tailored resume",
+        "autoSaveNote": "It will be saved automatically in My Documents"
+      }
+    },
+    "pipeline": {
+      "savedSuccess": "✓ Job saved to your Pipeline",
+      "goToPipeline": "Go to Pipeline →",
+      "formTitle": "Save to Pipeline",
+      "companyPlaceholder": "Company",
+      "rolePlaceholder": "Role / title",
+      "linkPlaceholder": "Job posting URL (e.g., LinkedIn, Indeed...)",
+      "saveButton": "+ Save job to Pipeline",
+      "disabledTitle": "Insufficient match to save to Pipeline (minimum 75%)"
+    },
+    "history": {
+      "title": "Recent analyses",
+      "showLast": "View last {{count}}",
+      "jobFallback": "Job Posting"
+    }
+  },
+  "documents": {
+    "locked": {
+      "title": "My Saved Documents",
+      "description": "Manage your optimized resumes, executive reports, and match history."
+    },
+    "header": {
+      "title": "My Documents",
+      "subtitle": "Your centralized career ecosystem. Powered by career experts and ELVIA technology."
+    },
+    "tabs": {
+      "optimized": "Optimized Resume ({{count}})",
+      "original": "Initial Resume ({{count}})",
+      "reports": "Reports ({{count}})",
+      "quickChecks": "Quick Checks ({{count}})",
+      "match": "Tailored Resumes ({{count}})"
+    },
+    "loadingHistory": "Loading history...",
+    "emptyStateNote": "Built and optimized by expert career mentors and cutting-edge technology.",
+    "unnamedCv": "Untitled Resume",
+    "defaultReportUser": "Executive",
+    "pdfGenerationError": "Could not generate the PDF. Please try again.",
+    "downloadUnavailable": "Unavailable (match < 75%)",
+    "optimizedTab": {
+      "heading": "Optimized Resumes",
+      "emptyMessage": "You don't have any generated documents yet.",
+      "emptyCta": "Create my resume now",
+      "badgeFromScratch": "Perfect Resume",
+      "badgeAiOptimized": "AI Optimized",
+      "baseCvBadge": "Base Resume",
+      "previewLabelOptimized": "Optimized Resume"
+    },
+    "reportsTab": {
+      "interviewsHeading": "Interview Simulations",
+      "availableDays": "· available for 14 days",
+      "interviewsEmpty": "You don't have any interview reports yet.",
+      "interviewsEmptyCta": "Practice interview",
+      "interviewBadge": "Interview — {{interviewer}}",
+      "expired": "Expired",
+      "daysRemaining": "{{count}}d left",
+      "interviewTitleFallback": "Interview {{role}}",
+      "viewReport": "View report",
+      "linkedinHeading": "LinkedIn® Analysis",
+      "linkedinBadge": "LinkedIn Analysis",
+      "linkedinFallback": "LinkedIn Report",
+      "infographicHeading": "Self-Discovery Infographic",
+      "infographicBadge": "Infographic",
+      "infographicFallback": "Executive Career Plan.pdf",
+      "viewOrDownloadPdf": "View / Download PDF",
+      "financeHeading": "Personal Finance Report",
+      "financeBadge": "Personal Finance",
+      "financeFallback": "ELVIA Personal Finance Report.pdf",
+      "financeModalTitle": "Personal Finance Report",
+      "compensationHeading": "Compensation Report",
+      "compensationBadge": "Compensation",
+      "compensationFallback": "Compensation Report.pdf",
+      "compensationModalTitle": "Compensation Report",
+      "allEmptyMessage": "You don't have any generated reports yet.",
+      "allEmptyCta": "Go to interview simulator"
+    },
+    "originalTab": {
+      "heading": "Initial Resumes (Originals)",
+      "emptyMessage": "You haven't created your base resume yet.",
+      "emptyCta": "Create my resume now",
+      "badge": "Initial Document"
+    },
+    "checksTab": {
+      "heading": "Job Compatibility",
+      "emptyMessage": "You haven't checked any job matches yet.",
+      "emptyCta": "Search jobs →",
+      "filterAll": "All ({{count}})",
+      "filterHigh": "≥ 70% ({{count}})",
+      "filterLow": "< 70% ({{count}})",
+      "deleteSelected": "Delete selected ({{count}})",
+      "viewOriginalJob": "View original job posting",
+      "matchRate": "Match Rate",
+      "highlights": "Analysis Highlights",
+      "selectAllLow": "Select all < 70%"
+    },
+    "matchTab": {
+      "heading": "Job-Tailored Resumes",
+      "emptyMessage": "You don't have any tailored resumes yet.",
+      "emptyCta": "New Resume vs Job",
+      "badge": "Elite Tailoring",
+      "matchScore": "Match score",
+      "previewLabel": "Job-Tailored Resume"
+    },
+    "previewModal": {
+      "ariaLabel": "Preview of {{title}}",
+      "closeAria": "Close preview",
+      "closeReportAria": "Close report preview",
+      "noContent": "No content available for preview."
+    },
+    "jobInfo": {
+      "title": "Job Posting",
+      "viewOriginal": "View original job posting",
+      "hideDescription": "Hide description",
+      "showDescription": "View job description"
+    }
+  },
+  "harvardPreview": {
+    "placeholders": {
+      "firstName": "First name",
+      "middleName": "Middle name",
+      "lastName": "Last name",
+      "secondLastName": "Second last name",
+      "email": "Email",
+      "phone": "+1 555 123 4567",
+      "city": "City",
+      "country": "Country",
+      "summary": "Write your professional summary...",
+      "role": "Job Title",
+      "startDate": "Start",
+      "endDate": "End / Present",
+      "company": "Company",
+      "experienceDescription": "Description of achievements and responsibilities...",
+      "degree": "Degree / Program",
+      "year": "Year",
+      "institution": "Institution"
+    },
+    "sections": {
+      "summary": "Professional Summary",
+      "experience": "Work Experience",
+      "education": "Education",
+      "skills": "Skills",
+      "languages": "Languages"
+    },
+    "present": "Present"
+  },
+  "infographic": {
+    "downloadPng": "↓ Download PNG",
+    "filenamePrefix": "Resume-Infographic",
+    "watermark": "ELVIA DEMO",
+    "nameNotDetected": "Name not detected",
+    "jobMatch": "Job Match",
+    "sections": {
+      "summary": "Professional Summary",
+      "experience": "Professional Experience",
+      "education": "Education",
+      "differentiators": "Key Differentiators",
+      "keySkills": "Core Skills",
+      "languages": "Languages",
+      "achievements": "Key Achievements",
+      "tools": "Tools"
+    },
+    "generatedBy": "Generated by"
+  },
+  "wizard": {
+    "loadingInfo": "Loading your information...",
+    "defaultUserName": "ELVIA User",
+    "steps": {
+      "datos": "Personal Details",
+      "resumen": "Professional Summary",
+      "experiencia": "Work Experience",
+      "educacion": "Education",
+      "habilidades": "Skills",
+      "idiomas": "Languages",
+      "preview": "Preview"
+    },
+    "selection": {
+      "backToOptimizer": "Back to Resume Optimizer",
+      "titleUpload": "Upload your resume",
+      "titleScratch": "Build your Initial Resume",
+      "subtitleUpload": "ELVIA analyzes your current resume and combines it with your Career Project Manager details to deliver a version optimized to the Harvard standard.",
+      "subtitleScratch": "Your Harvard-standard base resume — the foundation of your career transition with ELVIA.",
+      "analyzing": "Analyzing your resume...",
+      "cardUploadTitle": "Select your resume (PDF or Word)",
+      "cardUploadTitleLegacy": "Upload my resume",
+      "cardUploadDesc": "Click to choose a file from your computer. We process it and build an optimized resume using your ELVIA profile context.",
+      "cardUploadDescLegacy": "I have a resume ready. ELVIA analyzes, structures, and optimizes it to the Harvard standard.",
+      "fileLimit": "PDF or Word · Max. 5MB →",
+      "cardScratchTitle": "Start from scratch",
+      "cardScratchDesc": "Build your resume step by step with ELVIA's guidance, field by field and with AI support in every section.",
+      "cardScratchMeta": "6 steps · ~15 minutes →",
+      "footerNote": "In either option, you will review a Harvard Preview before generating your final resume."
+    },
+    "existingAlert": {
+      "title": "You already have a resume!",
+      "description": "We detected that you already generated your professional resume with us. If you continue, we will overwrite your current version.",
+      "backToProject": "Back to Career Project",
+      "createAnyway": "Create a new one anyway"
+    },
+    "pendingDraftModal": {
+      "title": "You have a draft in progress",
+      "description": "We found a resume you were building earlier. Would you like to continue where you left off or start fresh with the latest information from your Career Project Manager?",
+      "continue": "Continue my draft",
+      "discardAndStart": "Start fresh (discards previous draft)",
+      "backToOptimizer": "Back to Optimizer"
+    },
+    "layout": {
+      "titleUpload": "Optimize your resume",
+      "titleScratch": "Build your resume from scratch",
+      "stepCounter": "Step {{current}} of {{total}} · {{icon}} {{label}}",
+      "completedPct": "{{pct}}% complete",
+      "savedAt": "✓ Saved at {{time}}",
+      "autoSaveNote": "Your changes will be saved automatically...",
+      "backToEdit": "Back to editing",
+      "previous": "Previous",
+      "generateCv": "Generate Resume",
+      "viewPreview": "View Preview",
+      "next": "Next"
+    },
+    "tipsTitle": "💡 Tips to improve this section:",
+    "stepPersonal": {
+      "title": "Personal Details",
+      "uploadTitle": "Have a resume? Upload it and we'll pre-fill the form",
+      "uploadHint": "PDF or Word · Max. 5MB · Resume language is preserved",
+      "uploadButton": "Upload Resume",
+      "mismatchTitle": "This resume does not match the registered user",
+      "mismatchBody": "Third-party personal data cannot be uploaded without prior authorization. For more information, read our <termsLink>Terms & Conditions and Data Privacy</termsLink>.",
+      "uploadAnother": "Upload another resume",
+      "extractedSuccess": "Data extracted from <file>{{fileName}}</file> — review and adjust if needed",
+      "languageNotice": "Your resume is in <lang>{{lang}}</lang>. Summary suggestions will be generated in that language. In the final step, you can choose the final resume language.",
+      "sectionLabel": "Personal details",
+      "placeholders": {
+        "nombre": "First name *",
+        "nombre2": "Middle name",
+        "apellido": "Last name *",
+        "apellido2": "Second last name",
+        "email": "Email address",
+        "telefono": "Phone number",
+        "ciudad": "City",
+        "pais": "Country",
+        "cargo_objetivo": "Target role (e.g., Marketing Manager, Senior Analyst, CFO...)"
+      },
+      "seniorityPrefix": "Seniority: {{label}}",
+      "seniorityLevels": {
+        "cLevel": "C-Level / VP",
+        "senior": "Senior (Manager / Director)",
+        "midSenior": "Mid-Senior (Lead / Coordinator)",
+        "junior": "Junior (Analyst / Assistant)"
+      }
+    },
+    "stepSummary": {
+      "title": "Professional Summary",
+      "extractedLabel": "A. Summary extracted from your resume",
+      "noExtractedSummary": "Your resume did not include an explicit summary.",
+      "valueOfferLabel": "B. Your Value Proposition (Career Project Manager)",
+      "noValueOffer": "You haven't filled out My Value Proposition in the Career Project Manager yet.",
+      "fusingCta": "Merging with ELVIA…",
+      "fuseCta": "Merge with ELVIA",
+      "fuseHelper": "ELVIA synthesizes both texts into an ATS-optimized summary. Zero hallucination: only uses information present in your texts.",
+      "resultDivider": "C. Result",
+      "fusionProposalBadge": "ELVIA Strategic Merge",
+      "fusionProposalTitle": "Merged Draft (Editable)",
+      "fusionAddedWords": "New strategic keywords added by ELVIA (in green):",
+      "applyFusion": "Apply Merge & Finish",
+      "discard": "Discard",
+      "finalSummaryLabel": "Final professional summary",
+      "draftLabel": "1. Your professional draft",
+      "tooltip": "Write your achievements and background freely. AI will help you polish it.",
+      "editAgain": "Edit again",
+      "scratchSuggestionNote": "This suggestion is generated from your <bold>Self-Discovery</bold>. You can edit or enhance it with ELVIA's help.",
+      "uploadFusionNote": "Edit freely or use <bold>Merge with ELVIA</bold> above to combine your resume with your Value Proposition.",
+      "placeholder": "Describe your career background...",
+      "lengthWarning": "Your summary is <bold>{{count}} characters</bold>. For a 1-page resume, 400 to 800 characters is ideal. Consider shortening it.",
+      "suggestImprovement": "Suggest improvement",
+      "charCounter": "{{count}}/1000 characters",
+      "suggestionTitle": "Improvement suggestion (Editable)",
+      "detectedChanges": "Detected changes:",
+      "applyAndFinish": "Apply & Finish",
+      "ignore": "Ignore",
+      "completedBadge": "Section Completed",
+      "completedTitle": "Your final professional summary"
+    },
+    "stepExperience": {
+      "title": "Work Experience",
+      "itemTitle": "Experience {{index}}",
+      "mostRecent": "most recent",
+      "placeholders": {
+        "company": "Company",
+        "role": "Job Title",
+        "startDate": "Start date (e.g., Jan 2020)",
+        "endDate": "End date (e.g., Present)",
+        "description": "Description and achievements (in the resume language)..."
+      },
+      "alreadyImproved": "Already improved",
+      "improveWithElvia": "Enhance with ELVIA",
+      "chars": "{{count}} chars",
+      "suggestionTitle": "AI Suggestion (editable)",
+      "newWordsBold": "New words in bold:",
+      "apply": "Apply",
+      "ignore": "Ignore",
+      "addExperience": "Add experience"
+    },
+    "stepEducation": {
+      "title": "Education",
+      "itemTitle": "Education {{index}}",
+      "placeholders": {
+        "institution": "Institution / University",
+        "degree": "Degree / Program",
+        "year": "Year"
+      },
+      "addEducation": "Add education"
+    },
+    "stepSkills": {
+      "title": "Competencies & Skills",
+      "intro": "These are the competencies selected in your <bold>Competencies</bold> pillar of the Career Project Manager. You can remove any you don't want on this resume or add extra skills.",
+      "removeTitle": "Remove from this resume",
+      "empty": "You have no skills loaded. Add them below or go to the Competencies pillar to select them.",
+      "addPlaceholder": "Add additional skill..."
+    },
+    "stepLanguages": {
+      "title": "Languages",
+      "subtitle": "Languages you speak",
+      "fromCvBadge": "From Resume"
+    },
+    "stepPreview": {
+      "title": "Final Draft — Editable",
+      "disclaimerTitle": "Review carefully before generating",
+      "disclaimerBody": "You can directly edit any field in the document — just click on the text. Changes here <bold>do not modify previous steps</bold>. If you return to the form and come back, this draft will reset. <bold>Note:</bold> this is a simplified preview; the final document (PDF and Word) uses Harvard formatting.",
+      "editableHint": "Fields with a dotted blue underline are editable"
+    },
+    "generatedView": {
+      "backToEdit": "Back to editing",
+      "impactTitle": "Optimized resume impact",
+      "before": "Before",
+      "after": "After",
+      "pointsDelta": "{{delta}} pts",
+      "changesMade": "Changes made",
+      "recommendations": "Recommendations",
+      "confirmAndFinish": "Confirm & Finish"
+    },
+    "analysisPanel": {
+      "title": "Resume Analysis",
+      "subtitle": "Analysis based on Harvard / LATAM 2026 standards and expert career mentors.",
+      "privacyNote": "This information is private and yours alone. Our recommendations guide the process, but you approve every change.",
+      "optimShort": "Score",
+      "areasToImprove": "Areas to improve:",
+      "allGood": "Review each section to include updates, performance metrics, or relevant details. Afterward, we'll generate an optimized resume for you."
+    },
+    "modals": {
+      "placeholder": {
+        "title": "Unfilled placeholders",
+        "body": "The text contains unfilled placeholders (such as <code1>[X%]</code1> or <code2>[#]</code2>). Replace them with real figures or remove them before applying.",
+        "understood": "Got it"
+      },
+      "languageConfirm": {
+        "title": "Resume in another language",
+        "body": "We detected that your resume is written in <strong>{{lang}}</strong>. The generated resume will be output in that language. Do you confirm, or would you prefer to generate it in Spanish?",
+        "generateSpanish": "Generate in Spanish",
+        "continueInLang": "Continue in {{lang}}"
+      },
+      "cancel": {
+        "title": "Leave the form?",
+        "bodyUpload": "You will lose your optimization progress for this resume. You can return to the Resume Optimizer pillar and upload a different resume anytime.",
+        "bodyScratch": "You will lose what you have written in this resume from scratch. If you already have a resume ready, you can upload it from the Resume Optimizer pillar and let ELVIA handle it for you.",
+        "exitAndUpload": "Exit and upload my resume",
+        "exitWithoutSaving": "Exit without saving",
+        "backToForm": "Back to form"
+      }
+    },
+    "errors": {
+      "loadFailed": "Error loading your data. Please reload the page.",
+      "fusionNeedsText": "You need at least a resume summary or your Value Proposition to merge.",
+      "fusionEmpty": "The merge returned no text.",
+      "fusionFailed": "We couldn't merge the summary. Please try again.",
+      "acceptedFormats": "Only PDF or Word (.pdf, .doc, .docx) files are accepted",
+      "sessionExpired": "Session expired. Reload the page and try again.",
+      "fileTooLarge": "The file is too large. Maximum 5MB.",
+      "unsupportedFormat": "Unsupported format. Upload a PDF or Word (.docx).",
+      "processFailed": "We couldn't process the resume. Please try again.",
+      "generateFailed": "Error generating resume",
+      "summaryMinLength": "Write at least a draft of your summary to optimize it.",
+      "optimizeSummaryFailed": "We couldn't optimize your summary: {{message}}",
+      "optimizeExpFailed": "We couldn't optimize this experience: {{message}}",
+      "saveUnexpected": "An unexpected error occurred while saving your resume."
+    },
+    "quality": {
+      "status": {
+        "Excelente": "Excellent",
+        "Bueno": "Good",
+        "Incompleto": "Incomplete",
+        "Muy incompleto": "Very incomplete"
+      },
+      "recs": {
+        "Completa tu nombre y apellido completo": "Complete your full first and last name",
+        "Agrega un correo electrónico profesional (nombre.apellido@...)": "Add a professional email address (first.last@...)",
+        "Agrega tu número de teléfono con código de área internacional": "Add your phone number with international dialing code",
+        "Especifica tu ciudad y país (sin dirección exacta)": "Specify your city and country (no street address)",
+        "Agrega un resumen de valor (3-5 líneas): años de exp. + sector + logro cuantificado": "Add a value summary (3–5 lines): years of exp. + industry + quantified achievement",
+        "Expande tu resumen — incluye años de experiencia, sector y al menos un logro con número": "Expand your summary — include years of experience, industry, and at least one quantified achievement",
+        "Agrega al menos una experiencia laboral con empresa, cargo y logros": "Add at least one work experience with company, job title, and achievements",
+        "Intenta agregar 2+ experiencias — refuerza mucho tu credibilidad": "Try adding 2+ work experiences — it strongly boosts your credibility",
+        "Describe tus logros en cada rol (fórmula STAR: Verbo de acción + Métrica + Resultado)": "Describe your achievements in each role (STAR formula: Action Verb + Metric + Result)",
+        "Cuantifica al menos un logro con números o porcentajes (ej: \"Incrementé ventas en 18%\")": "Quantify at least one achievement with numbers or percentages (e.g., \"Increased sales by 18%\")",
+        "Empieza cada logro con un verbo de acción: Lideré, Implementé, Optimicé, Negocié...": "Start each bullet with an action verb: Led, Implemented, Optimized, Negotiated...",
+        "Agrega tu formación académica (institución + título + año)": "Add your academic background (institution + degree + year)",
+        "Agrega al menos 5 habilidades clave (técnicas + blandas) — mejora el score ATS": "Add at least 5 key skills (technical + soft) — improves your ATS score",
+        "Agrega idiomas con nivel CEFR (C1, B2, etc.) — el 75% de CVs sin idiomas son rechazados por ATS": "Add languages with CEFR level (C1, B2, etc.) — 75% of resumes without languages are rejected by ATS"
+      }
+    },
+    "tips": {
+      "Agrega tu nombre y apellido completo": "Add your full first and last name",
+      "Agrega un correo profesional (nombre.apellido@...)": "Add a professional email (first.last@...)",
+      "Incluye tu teléfono con código internacional (+52, +57, etc.)": "Include your phone number with country code (+1, +52, etc.)",
+      "Especifica ciudad y país — mejora el match con vacantes locales": "Specify city and country — improves matching with local roles",
+      "Escribe un resumen de 200–500 caracteres con años de experiencia + sector + logro clave": "Write a 200–500 character summary with years of experience + industry + key achievement",
+      "Expande tu resumen: incluye sector, cargo objetivo y al menos un logro con número": "Expand your summary: include industry, target role, and at least one quantified achievement",
+      "Agrega un dato cuantificable (%, $, años, personas a cargo, volumen de negocio)": "Add a quantifiable metric (%, $, years, team size, business volume)",
+      "Agrega al menos una experiencia laboral con cargo y empresa": "Add at least one work experience with job title and company",
+      "experienceMissingDesc": "{{count}} experience(s) without description. Use STAR: Action + Metric + Result (e.g., \"Led migration that cut costs by 30%\")",
+      "Agrega métricas: % de crecimiento, equipo a cargo, presupuesto gestionado, # clientes": "Add metrics: % growth, team size, budget managed, # of clients",
+      "Usa verbos de impacto al inicio: \"Implementé\", \"Lideré\", \"Incrementé\", \"Reduje\", \"Gestioné\"": "Start with impact verbs: \"Implemented\", \"Led\", \"Increased\", \"Reduced\", \"Managed\"",
+      "Completa las fechas de inicio y fin para mostrar trayectoria clara": "Fill in start and end dates to show a clear career timeline",
+      "Agrega tu formación académica (institución, título, año)": "Add your academic background (institution, degree, year)",
+      "Agrega el año de graduación en tus estudios para validar antigüedad": "Add your graduation year to validate timeline",
+      "Agrega habilidades clave de tu industria (mínimo 5)": "Add key skills from your industry (minimum 5)",
+      "skillsCountLow": "You have {{count}} skill(s). Add more to reach 8–12 for better job matching",
+      "Agrega al menos tu idioma nativo y el nivel CEFR": "Add at least your native language and CEFR level",
+      "El inglés (aunque sea B1) abre oportunidades en empresas multinacionales": "English (even at B1) opens doors at multinational companies",
+      "Si tienes algo de inglés, agrégalo — incluso nivel B1 puede ser diferenciador": "If you have some English proficiency, add it — even B1 can set you apart"
+    }
+  }
+}

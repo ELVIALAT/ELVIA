@@ -2,6 +2,7 @@
 // Control real mes a mes de Ingresos y Egresos (Fijos, Variables y Búsqueda),
 // con precarga desde el presupuesto base y saldo restante actualizado de liquidación.
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CalendarBlank, CopySimple, Plus, Trash, CheckFat, TrendUp, TrendDown } from '@phosphor-icons/react'
 import {
   normalizeFinanzas,
@@ -14,14 +15,25 @@ import {
   currentYearMonth,
 } from '../calculos'
 
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function fmtYmLocale(ym, lang) {
+  if (lang === 'en' && /^\d{4}-\d{2}$/.test(ym || '')) {
+    const [y, m] = ym.split('-').map(Number)
+    return `${EN_MONTHS[(m - 1) % 12]} ${y}`
+  }
+  return formatYearMonth(ym)
+}
+
 function MonthSection({ title, items, onUpdate, onAdd, onDelete, symbol, tone = 'slate' }) {
+  const { t, i18n } = useTranslation('modules')
   const total = items.reduce((s, x) => s + (Number(x.monto) || 0), 0)
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
       <div className="flex items-center justify-between">
         <h4 className="text-sm font-bold text-[#0B1F36]">{title}</h4>
         <span className={`text-xs font-extrabold ${tone === 'emerald' ? 'text-emerald-700' : 'text-slate-700'}`}>
-          {symbol}{Math.round(total).toLocaleString('es-MX')}
+          {symbol}{Math.round(total).toLocaleString(i18n.language === 'en' ? 'en-US' : 'es-MX')}
         </span>
       </div>
       <div className="space-y-2">
@@ -31,7 +43,7 @@ function MonthSection({ title, items, onUpdate, onAdd, onDelete, symbol, tone = 
               type="text"
               value={item.nombre}
               onChange={(e) => onUpdate(item.id, 'nombre', e.target.value)}
-              placeholder="Concepto..."
+              placeholder={t('finance.monthly.conceptPlaceholder')}
               className="flex-1 min-w-0 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-[#14B8C4] focus:bg-white"
             />
             <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
@@ -52,7 +64,7 @@ function MonthSection({ title, items, onUpdate, onAdd, onDelete, symbol, tone = 
             <button
               type="button"
               onClick={() => onDelete(item.id)}
-              aria-label={`Eliminar ${item.nombre}`}
+              aria-label={t('finance.monthly.deleteAria', { name: item.nombre })}
               className="p-1.5 text-slate-300 hover:text-rose-500 cursor-pointer"
             >
               <Trash size={14} />
@@ -65,13 +77,14 @@ function MonthSection({ title, items, onUpdate, onAdd, onDelete, symbol, tone = 
         onClick={onAdd}
         className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1F36] hover:text-[#14B8C4] cursor-pointer"
       >
-        <Plus size={13} weight="bold" /> Agregar
+        <Plus size={13} weight="bold" /> {t('finance.monthly.addButton')}
       </button>
     </div>
   )
 }
 
 export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = false, justSaved = false }) {
+  const { t, i18n } = useTranslation('modules')
   const fin = normalizeFinanzas(finanzas)
   const [selectedYm, setSelectedYm] = useState(() => {
     const keys = Object.keys(fin.meses || {}).sort()
@@ -128,6 +141,7 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
   }
 
   const savedMonths = Object.keys(fin.meses || {}).filter((k) => /^\d{4}-\d{2}$/.test(k)).sort()
+  const ymLabel = fmtYmLocale(selectedYm, i18n.language)
 
   return (
     <div className="space-y-6">
@@ -136,7 +150,7 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <CalendarBlank size={20} weight="duotone" className="text-[#14B8C4]" />
-            <label htmlFor="mes-selector" className="text-sm font-bold text-[#0B1F36]">Mes a registrar:</label>
+            <label htmlFor="mes-selector" className="text-sm font-bold text-[#0B1F36]">{t('finance.monthly.monthLabel')}</label>
             <input
               id="mes-selector"
               type="month"
@@ -151,21 +165,21 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
             onClick={() => setDraft(crearMesDesdeBase(fin))}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
-            <CopySimple size={14} weight="bold" /> Precargar presupuesto base
+            <CopySimple size={14} weight="bold" /> {t('finance.monthly.preloadBase')}
           </button>
         </div>
 
         <div className="flex items-center gap-5">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Saldo restante real</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('finance.monthly.remainingBalance')}</p>
             <p className="text-lg font-black text-[#0B1F36]">
               {formatMoney(evolucion.saldoRestanteActual, fin.moneda)}
             </p>
           </div>
           {evolucion.runwayActualizadoMeses !== null && (
             <div className="border-l border-slate-200 pl-4">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Oxígeno actualizado</p>
-              <p className="text-lg font-black text-emerald-700">{evolucion.runwayActualizadoMeses} meses</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('finance.monthly.updatedRunway')}</p>
+              <p className="text-lg font-black text-emerald-700">{t('finance.monthly.monthsValue', { count: evolucion.runwayActualizadoMeses })}</p>
             </div>
           )}
         </div>
@@ -174,7 +188,7 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
       {/* Chips de meses ya registrados */}
       {savedMonths.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500">Meses guardados:</span>
+          <span className="text-xs font-semibold text-slate-500">{t('finance.monthly.savedMonths')}</span>
           {savedMonths.map((ym) => (
             <button
               key={ym}
@@ -186,7 +200,7 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
                   : 'bg-white text-slate-700 border-slate-200 hover:border-[#14B8C4]'
               }`}
             >
-              {formatYearMonth(ym)}
+              {fmtYmLocale(ym, i18n.language)}
             </button>
           ))}
         </div>
@@ -196,14 +210,14 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
       {currentStats && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Ingresos ({formatYearMonth(selectedYm)})</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">{t('finance.monthly.kpiIncome', { month: ymLabel })}</p>
             <p className="text-xl font-black text-emerald-700 mt-1">+{formatMoney(currentStats.ingresos, fin.moneda)}</p>
           </div>
           <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Egresos totales</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{t('finance.monthly.kpiOutflows')}</p>
             <p className="text-xl font-black text-[#0B1F36] mt-1">-{formatMoney(currentStats.egresos, fin.moneda)}</p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              vs presupuesto ({formatMoney(resumenBase.totalEgresosNormal, fin.moneda)}):{' '}
+              {t('finance.monthly.vsBudget', { amount: formatMoney(resumenBase.totalEgresosNormal, fin.moneda) })}{' '}
               <strong className={currentStats.variacionVsPresupuesto <= 0 ? 'text-emerald-700' : 'text-rose-600'}>
                 {currentStats.variacionVsPresupuesto <= 0 ? '' : '+'}{formatMoney(currentStats.variacionVsPresupuesto, fin.moneda)}
               </strong>
@@ -212,7 +226,7 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
           <div className="bg-white border border-slate-200 rounded-xl p-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
               {currentStats.balance >= 0 ? <TrendUp size={13} className="text-emerald-600" /> : <TrendDown size={13} className="text-rose-600" />}
-              Balance del mes
+              {t('finance.monthly.kpiBalance')}
             </p>
             <p className={`text-xl font-black mt-1 ${currentStats.balance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
               {currentStats.balance >= 0 ? '+' : '-'}{formatMoney(Math.abs(currentStats.balance), fin.moneda)}
@@ -224,7 +238,7 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
       {/* Formularios del mes */}
       <div className="grid lg:grid-cols-2 gap-4">
         <MonthSection
-          title="Ingresos reales del mes"
+          title={t('finance.monthly.sections.income')}
           items={draft.ingresos || []}
           onUpdate={(id, f, v) => updateList('ingresos', id, f, v)}
           onAdd={() => addItem('ingresos')}
@@ -233,7 +247,7 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
           tone="emerald"
         />
         <MonthSection
-          title="Gastos fijos reales"
+          title={t('finance.monthly.sections.fixed')}
           items={draft.gastosFijos || []}
           onUpdate={(id, f, v) => updateList('gastosFijos', id, f, v)}
           onAdd={() => addItem('gastosFijos')}
@@ -241,7 +255,7 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
           symbol={symbol}
         />
         <MonthSection
-          title="Gastos variables reales"
+          title={t('finance.monthly.sections.variable')}
           items={draft.gastosVariables || []}
           onUpdate={(id, f, v) => updateList('gastosVariables', id, f, v)}
           onAdd={() => addItem('gastosVariables')}
@@ -249,7 +263,7 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
           symbol={symbol}
         />
         <MonthSection
-          title="Gastos de búsqueda laboral del mes"
+          title={t('finance.monthly.sections.search')}
           items={draft.gastosBusqueda || []}
           onUpdate={(id, f, v) => updateList('gastosBusqueda', id, f, v)}
           onAdd={() => addItem('gastosBusqueda')}
@@ -261,14 +275,14 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
       {/* Notas del mes */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4">
         <label htmlFor="mes-notas" className="block text-xs font-bold text-slate-700 mb-1.5">
-          Notas o aprendizajes del mes (opcional)
+          {t('finance.monthly.notesLabel')}
         </label>
         <textarea
           id="mes-notas"
           rows={2}
           value={draft.notas || ''}
           onChange={(e) => setDraft((prev) => ({ ...prev, notas: e.target.value }))}
-          placeholder="Ej. Renegocié suscripciones, ingresó una asesoría puntual..."
+          placeholder={t('finance.monthly.notesPlaceholder')}
           className="w-full text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#14B8C4] focus:bg-white"
         />
       </div>
@@ -278,24 +292,24 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           <div className="px-5 py-3 bg-slate-50 border-b border-slate-200">
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-              Evolución Mensual de tu Colchón
+              {t('finance.monthly.historyTitle')}
             </h4>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-xs text-slate-500 border-b border-slate-100">
-                  <th className="text-left px-4 py-2.5">Mes</th>
-                  <th className="text-right px-4 py-2.5">Ingresos</th>
-                  <th className="text-right px-4 py-2.5">Egresos</th>
-                  <th className="text-right px-4 py-2.5">Balance</th>
-                  <th className="text-right px-4 py-2.5">Saldo restante</th>
+                  <th className="text-left px-4 py-2.5">{t('finance.monthly.columns.month')}</th>
+                  <th className="text-right px-4 py-2.5">{t('finance.monthly.columns.income')}</th>
+                  <th className="text-right px-4 py-2.5">{t('finance.monthly.columns.outflows')}</th>
+                  <th className="text-right px-4 py-2.5">{t('finance.monthly.columns.balance')}</th>
+                  <th className="text-right px-4 py-2.5">{t('finance.monthly.columns.remaining')}</th>
                 </tr>
               </thead>
               <tbody>
                 {evolucion.historial.map((h) => (
                   <tr key={h.ym} className={`border-b border-slate-100 ${h.ym === selectedYm ? 'bg-sky-50/40' : ''}`}>
-                    <td className="px-4 py-2.5 font-bold text-[#0B1F36]">{formatYearMonth(h.ym)}</td>
+                    <td className="px-4 py-2.5 font-bold text-[#0B1F36]">{fmtYmLocale(h.ym, i18n.language)}</td>
                     <td className="px-4 py-2.5 text-right text-emerald-700 font-semibold">{formatMoney(h.ingresos, fin.moneda)}</td>
                     <td className="px-4 py-2.5 text-right text-slate-700">{formatMoney(h.egresos, fin.moneda)}</td>
                     <td className={`px-4 py-2.5 text-right font-bold ${h.balance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
@@ -321,11 +335,11 @@ export default function SeguimientoMensual({ finanzas, onSaveFinanzas, saving = 
           }`}
         >
           {justSaved ? (
-            <><CheckFat size={16} weight="fill" /> Mes guardado y reporte actualizado</>
+            <><CheckFat size={16} weight="fill" /> {t('finance.monthly.saved')}</>
           ) : saving ? (
-            'Guardando mes...'
+            t('finance.monthly.saving')
           ) : (
-            `Guardar cierre de ${formatYearMonth(selectedYm)}`
+            t('finance.monthly.saveMonth', { month: ymLabel })
           )}
         </button>
       </div>

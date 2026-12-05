@@ -4,13 +4,13 @@
 // Nota: HABILIDADES_COMUNES del original quedó fuera por estar sin uso (dead code).
 
 export const PASOS = [
-  { id: 'datos',       label: 'Datos Personales',    icon: '👤' },
-  { id: 'resumen',     label: 'Resumen Profesional',  icon: '📝' },
-  { id: 'experiencia', label: 'Experiencia Laboral',  icon: '💼' },
-  { id: 'educacion',   label: 'Educación',            icon: '🎓' },
-  { id: 'habilidades', label: 'Habilidades',          icon: '⭐' },
-  { id: 'idiomas',     label: 'Idiomas',              icon: '🌍' },
-  { id: 'preview',     label: 'Vista Previa',         icon: '👁️' },
+  { id: 'datos',       label: 'Datos Personales',    labelKey: 'wizard.steps.datos',       icon: '👤' },
+  { id: 'resumen',     label: 'Resumen Profesional', labelKey: 'wizard.steps.resumen',     icon: '📝' },
+  { id: 'experiencia', label: 'Experiencia Laboral', labelKey: 'wizard.steps.experiencia', icon: '💼' },
+  { id: 'educacion',   label: 'Educación',           labelKey: 'wizard.steps.educacion',   icon: '🎓' },
+  { id: 'habilidades', label: 'Habilidades',         labelKey: 'wizard.steps.habilidades', icon: '⭐' },
+  { id: 'idiomas',     label: 'Idiomas',             labelKey: 'wizard.steps.idiomas',     icon: '🌍' },
+  { id: 'preview',     label: 'Vista Previa',        labelKey: 'wizard.steps.preview',     icon: '👁️' },
 ]
 
 export const NIVELES_CEFR   = ['Nativo', 'C2', 'C1', 'B2', 'B1', 'A2', 'A1']

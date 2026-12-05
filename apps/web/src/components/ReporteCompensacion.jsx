@@ -1,4 +1,5 @@
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import { calcularCompensacion, formatearDinero, getMonedaSymbol } from '../features/career-project/compensacion'
 import { detectarMoneda, formatearMonto } from '../features/career-project/utils'
 
@@ -39,7 +40,10 @@ function Section({ title, color, children }) {
   )
 }
 
-export default function ReporteCompensacion({ data, nombre, reporteRef, titulo = 'Reporte de Compensación' }) {
+export default function ReporteCompensacion({ data, nombre, reporteRef, titulo }) {
+  const { t, i18n } = useTranslation('modules')
+  const displayTitle = titulo || t('compensationReport.defaultTitle')
+  const displayExecutive = nombre || t('compensationReport.defaultExecutive')
   const perfil = data?.perfil || {}
   const calc = calcularCompensacion(perfil, perfil)
 
@@ -56,7 +60,7 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
   const recursosActivos = recursos.filter((r) => !r.b2cOnly && r.tengo && Number(r.costo) > 0)
   const totalRecursos = recursosActivos.reduce((s, r) => s + (Number(r.costo) || 0), 0)
 
-  const fecha = new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' })
+  const fecha = new Date().toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'es-MX', { year: 'numeric', month: 'long', day: 'numeric' })
 
   return (
     <div ref={reporteRef} style={{
@@ -77,11 +81,11 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
           {(nombre || 'U')[0].toUpperCase()}
         </div>
         <div>
-          <div style={{ fontSize: 20, fontWeight: 800, color: C.slate, fontFamily: FONT }}>{nombre || 'Ejecutivo'}</div>
-          <div style={{ fontSize: 11, color: C.muted, fontFamily: FONT, marginTop: 2 }}>{titulo} · {fecha}</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: C.slate, fontFamily: FONT }}>{displayExecutive}</div>
+          <div style={{ fontSize: 11, color: C.muted, fontFamily: FONT, marginTop: 2 }}>{displayTitle} · {fecha}</div>
         </div>
         <img
-          src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®"
+          src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt={t('compensationReport.logoAlt')}
           style={{
             height: 28, width: 'auto', objectFit: 'contain',
             filter: 'brightness(0) saturate(100%) invert(13%) sepia(50%) saturate(700%) hue-rotate(192deg) brightness(90%)',
@@ -96,15 +100,15 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
           background: C.bg, borderBottom: `1px solid ${C.hairline}`,
         }}>
           <div style={{ padding: '14px 24px', borderRight: `1px solid ${C.hairline}` }}>
-            <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: C.muted2 }}>Salario Base Mensual</div>
+            <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: C.muted2 }}>{t('compensationReport.kpis.monthlyBase')}</div>
             <div style={{ fontSize: 18, fontWeight: 800, color: C.navy, marginTop: 4 }}>{calc.salarioMensualTexto || '—'}</div>
           </div>
           <div style={{ padding: '14px 24px', borderRight: `1px solid ${C.hairline}`, background: C.emeraldSoft }}>
-            <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: C.emerald }}>Compensación Anual Total</div>
+            <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: C.emerald }}>{t('compensationReport.kpis.annualTotal')}</div>
             <div style={{ fontSize: 18, fontWeight: 800, color: C.emerald, marginTop: 4 }}>{calc.totalAnualTexto || '—'}</div>
           </div>
           <div style={{ padding: '14px 24px', background: C.indigoSoft }}>
-            <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: C.indigo }}>Expectativa Mensual Bruta</div>
+            <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: C.indigo }}>{t('compensationReport.kpis.expectedMonthly')}</div>
             <div style={{ fontSize: 18, fontWeight: 800, color: C.indigo, marginTop: 4 }}>{calc.expectativaMensualTexto || '—'}</div>
           </div>
         </div>
@@ -114,15 +118,15 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
       <div style={{ padding: '24px 36px', flex: 1 }}>
 
         {/* Salario Base */}
-        <Section title="Salario Base Actual" color={C.blue}>
-          <Row label="Salario bruto mensual" value={calc.salarioMensualTexto} highlight />
-          <Row label="Moneda" value={calc.moneda} />
-          {calc.paisPrestaciones && <Row label="País / Región de prestaciones" value={calc.paisPrestaciones} />}
+        <Section title={t('compensationReport.sections.baseSalary')} color={C.blue}>
+          <Row label={t('compensationReport.sections.grossMonthly')} value={calc.salarioMensualTexto} highlight />
+          <Row label={t('compensationReport.sections.currency')} value={calc.moneda} />
+          {calc.paisPrestaciones && <Row label={t('compensationReport.sections.benefitsRegion')} value={calc.paisPrestaciones} />}
         </Section>
 
         {/* Prestaciones */}
         {calc.prestacionesItems.length > 0 && (
-          <Section title={`Prestaciones${calc.paisPrestaciones ? ` — ${calc.paisPrestaciones}` : ''}`} color={C.emerald}>
+          <Section title={`${t('compensationReport.sections.benefits')}${calc.paisPrestaciones ? ` — ${calc.paisPrestaciones}` : ''}`} color={C.emerald}>
             {calc.prestacionesItems.map((p) => (
               <Row key={p.label} label={p.label} value={p.value} />
             ))}
@@ -131,7 +135,7 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
 
         {/* Bonos e Incentivos Variables */}
         {calc.bonosDescripciones.length > 0 && (
-          <Section title="Bonos e Incentivos Variables" color={C.amber}>
+          <Section title={t('compensationReport.sections.bonuses')} color={C.amber}>
             {calc.bonosDescripciones.map((b, i) => (
               <div key={i} style={{
                 padding: '8px 12px', marginBottom: 6, borderRadius: 8,
@@ -143,7 +147,7 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
 
         {/* Desglose Salario Anualizado Total */}
         {calc.lineasAnuales.length > 0 && (
-          <Section title="Salario Anualizado Total" color={C.emerald}>
+          <Section title={t('compensationReport.sections.annualizedTotal')} color={C.emerald}>
             <div style={{
               background: C.emeraldSoft, border: `1px solid ${C.emerald}33`,
               borderRadius: 12, padding: '12px 16px',
@@ -161,7 +165,7 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                 marginTop: 8, paddingTop: 10, borderTop: `2px solid ${C.emerald}44`,
               }}>
-                <span style={{ fontSize: 13, fontWeight: 800, color: C.navy }}>Total Anual Estimado</span>
+                <span style={{ fontSize: 13, fontWeight: 800, color: C.navy }}>{t('compensationReport.sections.estimatedAnnualTotal')}</span>
                 <span style={{ fontSize: 17, fontWeight: 900, color: C.emerald }}>{calc.totalAnualTexto}</span>
               </div>
             </div>
@@ -170,7 +174,7 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
 
         {/* Otros Beneficios */}
         {calc.otrosBeneficios && (
-          <Section title="Otros Beneficios" color={C.blue}>
+          <Section title={t('compensationReport.sections.otherBenefits')} color={C.blue}>
             <div style={{
               background: C.bg, borderLeft: `3px solid ${C.blue}`,
               borderRadius: 8, padding: '10px 14px',
@@ -181,23 +185,23 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
 
         {/* Expectativa Salarial (Próxima Posición) */}
         {(calc.expectativaMensual > 0 || calc.expectativaPrestaciones) && (
-          <Section title="Mi Expectativa Salarial (Próxima Posición)" color={C.indigo}>
+          <Section title={t('compensationReport.sections.salaryExpectation')} color={C.indigo}>
             {calc.expectativaMensual > 0 && (
-              <Row label="Expectativa mensual bruta" value={calc.expectativaMensualTexto} highlight />
+              <Row label={t('compensationReport.sections.expectedGrossMonthly')} value={calc.expectativaMensualTexto} highlight />
             )}
             {calc.expectativaPrestaciones && (
-              <Row label="Expectativa de prestaciones" value={calc.expectativaPrestaciones} />
+              <Row label={t('compensationReport.sections.expectedBenefits')} value={calc.expectativaPrestaciones} />
             )}
           </Section>
         )}
 
         {/* Inversión en la búsqueda (moneda propia de Gastos) */}
         {recursosActivos.length > 0 && (
-          <Section title={`Inversión en la Búsqueda (mensual · ${recursosMoneda})`} color={C.muted}>
+          <Section title={t('compensationReport.sections.searchInvestment', { currency: recursosMoneda })} color={C.muted}>
             {recursosActivos.map((r) => (
               <Row
                 key={r.id || r.nombre}
-                label={r.nombre || 'Recurso'}
+                label={r.nombre || t('compensationReport.sections.defaultResource')}
                 value={`${recursosMoneda} ${recursosSym}${formatearMonto(String(Math.round(Number(r.costo))), recursosMoneda)}`}
               />
             ))}
@@ -206,7 +210,7 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
               marginTop: 8, padding: '8px 12px', borderRadius: 8,
               background: C.bg, fontFamily: FONT,
             }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: C.slate }}>Total mensual estimado</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: C.slate }}>{t('compensationReport.sections.estimatedMonthlyTotal')}</span>
               <span style={{ fontSize: 14, fontWeight: 800, color: C.navy }}>
                 {recursosMoneda} {recursosSym}{formatearMonto(String(Math.round(totalRecursos)), recursosMoneda)}
               </span>
@@ -220,7 +224,7 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
           background: '#fff7ed', borderLeft: `3px solid ${C.amber}`,
           fontSize: 10, color: C.muted, fontFamily: FONT, lineHeight: 1.6,
         }}>
-          <strong style={{ color: C.amber }}>Nota ELVIA®:</strong> Este reporte es un resumen de la información proporcionada por el usuario para su búsqueda laboral. Los montos y prestaciones son referencias personales y no constituyen una oferta de empleo.
+          <strong style={{ color: C.amber }}>{t('compensationReport.disclaimerTitle')}</strong> {t('compensationReport.disclaimerBody')}
         </div>
       </div>
 
@@ -229,9 +233,9 @@ export default function ReporteCompensacion({ data, nombre, reporteRef, titulo =
         padding: '12px 36px', background: C.navy,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       }}>
-        <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.65)', fontFamily: FONT }}>{titulo} · Generado con ELVIA®</span>
+        <span style={{ fontSize: 10, color: 'rgba(255,255,255,0.65)', fontFamily: FONT }}>{t('compensationReport.footer', { title: displayTitle })}</span>
         <img
-          src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®"
+          src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt={t('compensationReport.logoAlt')}
           style={{ height: 20, width: 'auto', objectFit: 'contain', filter: 'brightness(0) invert(1)', opacity: 0.85 }}
         />
       </div>

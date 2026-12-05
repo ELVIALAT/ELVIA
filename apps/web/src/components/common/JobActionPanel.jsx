@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { api } from '../../services/api'
 import { descargarCV, matchCVVacante } from '../../services/cvService'
 import Button from './Button'
@@ -18,6 +19,7 @@ export default function JobActionPanel({
   onSave,
   onCompatibilidadCalculada,
 }) {
+  const { t } = useTranslation('jobs')
   const [loadingCompat, setLoadingCompat] = useState(false)
   const [loadingMatch, setLoadingMatch]   = useState(false)
   const [resultadoCompat, setResultadoCompat] = useState(compatibilidadInicial)
@@ -25,7 +27,7 @@ export default function JobActionPanel({
   const [error, setError] = useState('')
 
   const verificarCompatibilidad = async () => {
-    if (!cvText) return setError('Selecciona un CV primero')
+    if (!cvText) return setError(t('actionPanel.selectCvFirst'))
     setLoadingCompat(true)
     setError('')
     try {
@@ -44,14 +46,14 @@ export default function JobActionPanel({
       if (!data.fromCache && onRefreshUsage) onRefreshUsage()
       if (onSave) onSave()
     } catch {
-      setError('Error al calcular compatibilidad')
+      setError(t('actionPanel.compatError'))
     } finally {
       setLoadingCompat(false)
     }
   }
 
   const generarCV = async () => {
-    if (!cvId) return setError('Selecciona un CV del historial')
+    if (!cvId) return setError(t('actionPanel.selectCvFromHistory'))
     setLoadingMatch(true)
     setError('')
     try {
@@ -59,7 +61,7 @@ export default function JobActionPanel({
       const data = await matchCVVacante(cvId, jobText)
       if (data.error) {
         if (data.error === 'LIMIT_REACHED') {
-          setError('Has alcanzado tu límite diario de análisis. Intenta nuevamente mañana.')
+          setError(t('actionPanel.dailyLimitReached'))
         } else {
           setError(data.error)
         }
@@ -68,7 +70,7 @@ export default function JobActionPanel({
       setResultadoMatch(data)
       if (onRefreshUsage) onRefreshUsage()
     } catch (err) {
-      setError(err.message || 'Error al conectar con el servidor')
+      setError(err.message || t('actionPanel.connectionError'))
     } finally {
       setLoadingMatch(false)
     }
@@ -88,7 +90,7 @@ export default function JobActionPanel({
       {!tieneAnalisis && (
         <button onClick={verificarCompatibilidad} disabled={loadingCompat}
           className="flex items-center gap-2 text-xs font-medium text-primary hover:underline transition-all">
-          Ver compatibilidad con mi CV →
+          {t('actionPanel.checkCompatibility')}
         </button>
       )}
 
@@ -98,7 +100,7 @@ export default function JobActionPanel({
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
           </svg>
-          Analizando compatibilidad...
+          {t('actionPanel.analyzing')}
         </div>
       )}
 
@@ -106,9 +108,9 @@ export default function JobActionPanel({
         <div className={`rounded-xl border p-4 ${colorScore(resultadoCompat.score).bg}`}>
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-gray-600 uppercase tracking-wider">Compatibilidad</span>
+              <span className="text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('actionPanel.compatibilityLabel')}</span>
               {resultadoCompat.fromCache && (
-                <span className="text-[10px] bg-white text-gray-400 px-1.5 py-0.5 rounded-full border font-medium">Historial</span>
+                <span className="text-[10px] bg-white text-gray-400 px-1.5 py-0.5 rounded-full border font-medium">{t('actionPanel.cachedHistory')}</span>
               )}
             </div>
             <span className={`text-xl font-bold ${colorScore(resultadoCompat.score).text}`}>{resultadoCompat.score}%</span>
@@ -127,18 +129,18 @@ export default function JobActionPanel({
             {resultadoCompat.score >= 75 ? (
               <>
                 <Button onClick={generarCV} loading={loadingMatch} variant="primary" className="w-full text-xs py-2">
-                  Generar CV adaptado para esta vacante →
+                  {t('actionPanel.generateTailoredCv')}
                 </Button>
                 <p className="text-[10px] text-gray-400 text-center mt-2 italic">
-                  Se creará una versión optimizada de tu CV para los requisitos de este puesto.
+                  {t('actionPanel.tailoredCvHint')}
                 </p>
               </>
             ) : (
               <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5">
                 <span className="text-red-500 text-base shrink-0">✕</span>
                 <div>
-                  <p className="text-xs font-bold text-red-800">CV adaptado no disponible para esta vacante</p>
-                  <p className="text-xs text-red-700 mt-0.5">Los requerimientos de la vacante no coinciden suficientemente con tu CV, por lo que no podemos generar un CV adaptado a esta vacante (compatibilidad {resultadoCompat.score}% — se requiere mínimo 75%). Revisa el análisis para entender las brechas.</p>
+                  <p className="text-xs font-bold text-red-800">{t('actionPanel.unavailableTitle')}</p>
+                  <p className="text-xs text-red-700 mt-0.5">{t('actionPanel.unavailableBody', { score: resultadoCompat.score })}</p>
                 </div>
               </div>
             )}
@@ -152,17 +154,17 @@ export default function JobActionPanel({
             <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            ¡CV Adaptado con éxito!
+            {t('actionPanel.successTitle')}
           </div>
           <p className="text-xs text-blue-700 mb-4">
-            El CV ha sido guardado en tu sección de <strong>Mis documentos</strong>. También puedes descargarlo ahora:
+            <Trans i18nKey="jobs:actionPanel.successBody" components={{ strong: <strong /> }} />
           </p>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => descargarCV(resultadoMatch.id, 'pdf')} className="flex-1 text-xs">
-              ↓ PDF
+              {t('actionPanel.downloadPdf')}
             </Button>
             <Button variant="outline" onClick={() => descargarCV(resultadoMatch.id, 'word')} className="flex-1 text-xs">
-              ↓ Word
+              {t('actionPanel.downloadWord')}
             </Button>
           </div>
         </div>

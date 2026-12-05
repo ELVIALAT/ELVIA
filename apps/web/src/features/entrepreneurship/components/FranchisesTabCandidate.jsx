@@ -1,16 +1,9 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Storefront, SealCheck, ArrowSquareOut, Compass, CurrencyDollar, Clock } from '@phosphor-icons/react'
 
 const SECTORS = ['todos', 'Alimentos y Bebidas', 'Salud y Bienestar', 'Educación', 'Servicios B2B', 'Retail', 'Tecnología', 'Otros']
-const COUNTRIES = [
-  { value: 'todos', label: 'Todos los países' },
-  { value: 'MX', label: 'México' },
-  { value: 'CO', label: 'Colombia' },
-  { value: 'CL', label: 'Chile' },
-  { value: 'PE', label: 'Perú' },
-  { value: 'ES', label: 'España' },
-  { value: 'US', label: 'USA' },
-]
+const COUNTRY_CODES = ['todos', 'MX', 'CO', 'CL', 'PE', 'ES', 'US']
 
 function fmtUsd(val) {
   if (val == null || val === '') return null
@@ -18,6 +11,7 @@ function fmtUsd(val) {
 }
 
 export default function FranchisesTabCandidate({ franchises, loading, onFilter }) {
+  const { t } = useTranslation('modules')
   const [sector, setSector] = useState('todos')
   const [country, setCountry] = useState('todos')
   const [maxInvestment, setMaxInvestment] = useState('')
@@ -37,10 +31,10 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter }
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Storefront size={20} weight="duotone" className="text-amber-600" />
-            Franquicias y Modelos de Negocio Probados
+            {t('entrepreneurship.franchises.title')}
           </h2>
           <p className="text-sm text-slate-600 mt-0.5">
-            Oportunidades curadas de inversión y emprendimiento estructurado (preparado para catálogo verificado de asociaciones como la <strong>Asociación Mexicana de Franquicias</strong>).
+            <Trans i18nKey="entrepreneurship.franchises.subtitle" ns="modules" components={{ b: <strong /> }} />
           </p>
         </div>
 
@@ -55,7 +49,7 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter }
                 className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
               >
                 {SECTORS.map((s) => (
-                  <option key={s} value={s}>{s === 'todos' ? 'Todos los sectores' : s}</option>
+                  <option key={s} value={s}>{t(`entrepreneurship.franchises.sectors.${s}`)}</option>
                 ))}
               </select>
 
@@ -65,8 +59,8 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter }
                 onChange={(e) => applyFilter({ country: e.target.value })}
                 className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
               >
-                {COUNTRIES.map((c) => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
+                {COUNTRY_CODES.map((code) => (
+                  <option key={code} value={code}>{t(`entrepreneurship.franchises.countries.${code}`)}</option>
                 ))}
               </select>
 
@@ -76,11 +70,11 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter }
                 onChange={(e) => applyFilter({ maxInvestment: e.target.value })}
                 className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
               >
-                <option value="">Cualquier inversión</option>
-                <option value="25000">Hasta USD $25,000</option>
-                <option value="50000">Hasta USD $50,000</option>
-                <option value="100000">Hasta USD $100,000</option>
-                <option value="250000">Hasta USD $250,000</option>
+                <option value="">{t('entrepreneurship.franchises.investment.any')}</option>
+                <option value="25000">{t('entrepreneurship.franchises.investment.upTo25k')}</option>
+                <option value="50000">{t('entrepreneurship.franchises.investment.upTo50k')}</option>
+                <option value="100000">{t('entrepreneurship.franchises.investment.upTo100k')}</option>
+                <option value="250000">{t('entrepreneurship.franchises.investment.upTo250k')}</option>
               </select>
             </div>
           )
@@ -90,36 +84,36 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter }
       {/* Catálogo o guía educativa MVP en estado vacío */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
-          Cargando catálogo de franquicias...
+          {t('entrepreneurship.franchises.loading')}
         </div>
       ) : (franchises || []).length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
           <div className="flex items-start gap-3">
             <Compass size={24} weight="duotone" className="text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-base font-bold text-slate-900">Catálogo de Franquicias en curación activa</h3>
+              <h3 className="text-base font-bold text-slate-900">{t('entrepreneurship.franchises.empty.title')}</h3>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                Próximamente incorporaremos oportunidades verificadas junto a asociaciones regionales de franquicias. Mientras tanto, usa esta guía ejecutiva para evaluar cualquier modelo de franquicia durante tu transición laboral:
+                {t('entrepreneurship.franchises.empty.body')}
               </p>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1">
-              <p className="font-bold text-slate-900">1. Capital y colchón operativo</p>
+              <p className="font-bold text-slate-900">{t('entrepreneurship.franchises.empty.step1Title')}</p>
               <p className="text-slate-600 leading-relaxed">
-                Nunca inviertas el 100% de tu liquidación: reserva al menos 6–12 meses de gastos personales más capital de trabajo inicial.
+                {t('entrepreneurship.franchises.empty.step1Body')}
               </p>
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1">
-              <p className="font-bold text-slate-900">2. Due Diligence y COF</p>
+              <p className="font-bold text-slate-900">{t('entrepreneurship.franchises.empty.step2Title')}</p>
               <p className="text-slate-600 leading-relaxed">
-                Solicita la Circular de Oferta de Franquicia (COF), verifica registro de marca vigente y entrevista a 3 franquiciatarios actuales.
+                {t('entrepreneurship.franchises.empty.step2Body')}
               </p>
             </div>
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1">
-              <p className="font-bold text-slate-900">3. Rol operativo vs. inversionista</p>
+              <p className="font-bold text-slate-900">{t('entrepreneurship.franchises.empty.step3Title')}</p>
               <p className="text-slate-600 leading-relaxed">
-                Confirma si el negocio exige operación de tiempo completo o permite gestión semipasiva compatible con consultoría o roles fractional.
+                {t('entrepreneurship.franchises.empty.step3Body')}
               </p>
             </div>
           </div>
@@ -135,7 +129,7 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter }
                       <h3 className="text-base font-extrabold text-slate-900">{f.name}</h3>
                       {f.partner_verified && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
-                          <SealCheck size={12} weight="fill" /> Verificada {f.partner_name ? `· ${f.partner_name}` : ''}
+                          <SealCheck size={12} weight="fill" /> {t('entrepreneurship.franchises.verified')} {f.partner_name ? `· ${f.partner_name}` : ''}
                         </span>
                       )}
                     </div>
@@ -149,13 +143,13 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter }
                   {f.investment_min_usd != null && (
                     <span className="inline-flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg">
                       <CurrencyDollar size={13} />
-                      Inversión: {fmtUsd(f.investment_min_usd)}{f.investment_max_usd ? ` – ${fmtUsd(f.investment_max_usd)}` : '+'}
+                      {t('entrepreneurship.franchises.investmentLabel')} {fmtUsd(f.investment_min_usd)}{f.investment_max_usd ? ` – ${fmtUsd(f.investment_max_usd)}` : '+'}
                     </span>
                   )}
                   {f.estimated_roi_months && (
                     <span className="inline-flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg">
                       <Clock size={13} />
-                      ROI est.: {f.estimated_roi_months} meses
+                      {t('entrepreneurship.franchises.roiLabel', { months: f.estimated_roi_months })}
                     </span>
                   )}
                 </div>
@@ -168,7 +162,7 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter }
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400">{f.royalty_info || 'Regalías bajo ficha técnica'}</span>
+                <span className="text-[11px] text-slate-400">{f.royalty_info || t('entrepreneurship.franchises.royaltyFallback')}</span>
                 {f.info_url && (
                   <a
                     href={f.info_url}
@@ -176,7 +170,7 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter }
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 hover:text-amber-900"
                   >
-                    Ver información oficial <ArrowSquareOut size={14} weight="bold" />
+                    {t('entrepreneurship.franchises.officialInfo')} <ArrowSquareOut size={14} weight="bold" />
                   </a>
                 )}
               </div>

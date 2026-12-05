@@ -1,51 +1,55 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
+import { useLocale } from '../../context/LocaleStore';
 import { Sparkle, X, PaperPlaneRight, Robot, User, CornersOut, CornersIn, Briefcase, MagnifyingGlass, Microphone, Star, LinkedinLogo, Notepad, Target, BookOpen, ChatCircle } from '@phosphor-icons/react';
 import { useChat } from '../../hooks/useChat';
 import { shouldShowCandidateChat } from '../../routes/decisions';
 import ReactMarkdown from 'react-markdown';
 
-const TIPS_POR_RUTA = {
+const TIP_STYLES_BY_ROUTE = {
   '/cv-optimizer': [
-    { titulo: 'Resumen con impacto', subtitulo: '¿Cómo describir mis logros con métricas?', mensaje: 'Cómo redactar el resumen de mi CV con logros y métricas concretas que impresionen', Icon: Star, bg: 'bg-amber-50', text: 'text-amber-500' },
-    { titulo: 'Palabras clave ATS', subtitulo: 'Para pasar los filtros automáticos', mensaje: 'Qué son las palabras clave ATS y cómo incluirlas correctamente en mi CV', Icon: MagnifyingGlass, bg: 'bg-blue-50', text: 'text-blue-500' },
-    { titulo: 'Formato ideal', subtitulo: '¿Qué diseño recomiendas para mi industria?', mensaje: 'Qué formato y estructura de CV es más efectivo para destacar en procesos de selección', Icon: Notepad, bg: 'bg-green-50', text: 'text-green-500' },
+    { Icon: Star, bg: 'bg-amber-50', text: 'text-amber-500' },
+    { Icon: MagnifyingGlass, bg: 'bg-blue-50', text: 'text-blue-500' },
+    { Icon: Notepad, bg: 'bg-green-50', text: 'text-green-500' },
   ],
   '/cv-vs-job': [
-    { titulo: 'Interpretar mi score', subtitulo: '¿Qué significa mi % de compatibilidad?', mensaje: 'Explícame qué significa mi porcentaje de compatibilidad con una vacante y cómo interpretarlo', Icon: Target, bg: 'bg-purple-50', text: 'text-purple-500' },
-    { titulo: 'Mejorar el match', subtitulo: 'Estrategia para adaptar mi CV', mensaje: 'Dame estrategias concretas para mejorar mi compatibilidad con una vacante específica', Icon: MagnifyingGlass, bg: 'bg-blue-50', text: 'text-blue-500' },
-    { titulo: 'Palabras clave críticas', subtitulo: 'Las que no debo omitir en mi CV', mensaje: 'Cuáles son las palabras clave más importantes que debo incluir en mi CV para mejorar mi match con vacantes', Icon: Star, bg: 'bg-amber-50', text: 'text-amber-500' },
+    { Icon: Target, bg: 'bg-purple-50', text: 'text-purple-500' },
+    { Icon: MagnifyingGlass, bg: 'bg-blue-50', text: 'text-blue-500' },
+    { Icon: Star, bg: 'bg-amber-50', text: 'text-amber-500' },
   ],
   '/entrevista': [
-    { titulo: 'Método STAR', subtitulo: 'Responde con ejemplos concretos', mensaje: 'Explícame el método STAR para responder preguntas de entrevista con ejemplos poderosos', Icon: Star, bg: 'bg-amber-50', text: 'text-amber-500' },
-    { titulo: 'Preguntas difíciles', subtitulo: 'Debilidades, salario, despido...', mensaje: 'Cómo responder preguntas difíciles en entrevista como cuál es tu mayor debilidad o por qué dejaste tu trabajo', Icon: Microphone, bg: 'bg-blue-50', text: 'text-blue-500' },
-    { titulo: 'Preguntas al entrevistador', subtitulo: '¿Qué debo preguntar al final?', mensaje: 'Qué preguntas inteligentes puedo hacerle al entrevistador al final de la entrevista para destacar', Icon: Robot, bg: 'bg-green-50', text: 'text-green-500' },
+    { Icon: Star, bg: 'bg-amber-50', text: 'text-amber-500' },
+    { Icon: Microphone, bg: 'bg-blue-50', text: 'text-blue-500' },
+    { Icon: Robot, bg: 'bg-green-50', text: 'text-green-500' },
   ],
   '/linkedin-pro': [
-    { titulo: 'Titular que atrae', subtitulo: '¿Cómo destacar en LinkedIn®?', mensaje: 'Dame tips para escribir un titular de LinkedIn que atraiga reclutadores y oportunidades', Icon: LinkedinLogo, bg: 'bg-blue-50', text: 'text-blue-600' },
-    { titulo: 'Conectar con reclutadores', subtitulo: 'Networking efectivo sin ser invasivo', mensaje: 'Cómo conectar con reclutadores en LinkedIn de forma efectiva y profesional', Icon: Briefcase, bg: 'bg-purple-50', text: 'text-purple-500' },
-    { titulo: 'Extracto que vende', subtitulo: 'Redacta tu "Acerca de" con impacto', mensaje: 'Cómo redactar el extracto de LinkedIn que cuente mi historia y atraiga las oportunidades que busco', Icon: Notepad, bg: 'bg-green-50', text: 'text-green-500' },
+    { Icon: LinkedinLogo, bg: 'bg-blue-50', text: 'text-blue-600' },
+    { Icon: Briefcase, bg: 'bg-purple-50', text: 'text-purple-500' },
+    { Icon: Notepad, bg: 'bg-green-50', text: 'text-green-500' },
   ],
   '/pipeline': [
-    { titulo: 'Avanzar en el proceso', subtitulo: 'Estrategias por etapa del pipeline', mensaje: 'Dame estrategias para avanzar en cada etapa de un proceso de selección', Icon: Briefcase, bg: 'bg-blue-50', text: 'text-blue-500' },
-    { titulo: 'Negociar mi oferta', subtitulo: '¿Cómo defender mi valor salarial?', mensaje: 'Cómo negociar una oferta de trabajo y defender el salario que merezco con confianza', Icon: Star, bg: 'bg-amber-50', text: 'text-amber-500' },
-    { titulo: 'Manejar el rechazo', subtitulo: '¿Qué hacer cuando no avanzas?', mensaje: 'Cómo manejar el rechazo en procesos de selección y mantener la motivación', Icon: Sparkle, bg: 'bg-green-50', text: 'text-green-500' },
+    { Icon: Briefcase, bg: 'bg-blue-50', text: 'text-blue-500' },
+    { Icon: Star, bg: 'bg-amber-50', text: 'text-amber-500' },
+    { Icon: Sparkle, bg: 'bg-green-50', text: 'text-green-500' },
   ],
   '/proyecto-laboral': [
-    { titulo: 'Plan semanal efectivo', subtitulo: '¿Cómo organizar mi búsqueda?', mensaje: 'Ayúdame a crear un plan semanal efectivo para mi búsqueda de empleo', Icon: Target, bg: 'bg-teal-50', text: 'text-teal-500' },
-    { titulo: '¿Por dónde empezar?', subtitulo: 'Pilares prioritarios para mi situación', mensaje: 'Por cuál pilar del proyecto laboral debería empezar y cómo organizarme para avanzar más rápido', Icon: Briefcase, bg: 'bg-blue-50', text: 'text-blue-500' },
-    { titulo: 'Medir mi progreso', subtitulo: '¿Cómo sé si voy bien?', mensaje: 'Cómo medir el progreso de mi búsqueda de empleo y saber si mis acciones están dando resultados', Icon: Star, bg: 'bg-amber-50', text: 'text-amber-500' },
+    { Icon: Target, bg: 'bg-teal-50', text: 'text-teal-500' },
+    { Icon: Briefcase, bg: 'bg-blue-50', text: 'text-blue-500' },
+    { Icon: Star, bg: 'bg-amber-50', text: 'text-amber-500' },
   ],
-}
+};
 
-const TIPS_DEFAULT = [
-  { titulo: 'Preguntas sobre la app', subtitulo: '¿Cómo optimizar mi CV o buscar vacantes?', mensaje: 'Preguntas sobre la app', Icon: Robot, bg: 'bg-blue-50', text: 'text-blue-500' },
-  { titulo: 'Procesos de selección', subtitulo: 'Tips para entrevistas y LinkedIn', mensaje: 'Sobre procesos de selección', Icon: Sparkle, bg: 'bg-green-50', text: 'text-green-500' },
-  { titulo: 'Frase motivadora', subtitulo: 'Una dosis de inspiración extra', mensaje: 'Quieres una frase motivadora', Icon: Sparkle, bg: 'bg-amber-50', text: 'text-amber-500' },
-]
+const TIP_STYLES_DEFAULT = [
+  { Icon: Robot, bg: 'bg-blue-50', text: 'text-blue-500' },
+  { Icon: Sparkle, bg: 'bg-green-50', text: 'text-green-500' },
+  { Icon: Sparkle, bg: 'bg-amber-50', text: 'text-amber-500' },
+];
 
 export default function AiChatBot() {
+  const { t } = useTranslation('modules');
+  const { locale } = useLocale();
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -77,13 +81,26 @@ export default function AiChatBot() {
   // No renderizar en activación, login, landings B2B ni consolas administrativas
   if (!shouldShowCandidateChat(location.pathname)) return null;
 
+  const greetingContent = mode === 'manual'
+    ? t('chat.greetingManual', { lng: locale })
+    : (location.pathname === '/dashboard'
+      ? t('chat.greetingDashboard', { lng: locale })
+      : t('chat.greetingGeneral', { lng: locale }));
+
+  const routeTipsRaw = t('chat.tipsByRoute', { returnObjects: true, lng: locale });
+  const defaultTipsRaw = t('chat.tipsDefault', { returnObjects: true, lng: locale });
+  const routeStyles = TIP_STYLES_BY_ROUTE[location.pathname];
+  const activeTips = (routeStyles && Array.isArray(routeTipsRaw?.[location.pathname]))
+    ? routeTipsRaw[location.pathname].map((tip, idx) => ({ ...tip, ...(routeStyles[idx] || TIP_STYLES_DEFAULT[idx]) }))
+    : (Array.isArray(defaultTipsRaw) ? defaultTipsRaw.map((tip, idx) => ({ ...tip, ...TIP_STYLES_DEFAULT[idx] })) : []);
+
   return (
     <>
       {/* Botón Flotante FAB */}
       <button
         onClick={() => setIsOpen(true)}
         className={`fixed bottom-6 right-6 z-50 w-16 h-16 rounded-full bg-[#0A3D2A] text-white shadow-float hover:scale-105 transition-all duration-300 flex items-center justify-center overflow-hidden border-2 border-[#0A3D2A] ${isOpen ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100 delay-100'}`}
-        aria-label="Abrir asistente IA"
+        aria-label={t('chat.fabAria', { lng: locale })}
       >
         <img src="/Avatar-Elvia-HD.webp" alt="ELVIA" className="w-full h-full object-cover rounded-full" />
         <span className="absolute top-0 right-0 w-3 h-3 bg-[#E8541A] rounded-full border-2 border-surface animate-pulse"></span>
@@ -106,29 +123,29 @@ export default function AiChatBot() {
             </div>
             <div>
               <h3 className="text-white text-sm font-bold tracking-tight">ELVIA</h3>
-              <p className="text-white/70 text-[10px] uppercase tracking-widest font-bold">Tu mentora 24X7</p>
+              <p className="text-white/70 text-[10px] uppercase tracking-widest font-bold">{t('chat.subtitle', { lng: locale })}</p>
             </div>
           </div>
           <div className="flex items-center gap-1">
             <button
               onClick={() => switchMode(mode === 'manual' ? 'general' : 'manual')}
               className="px-2 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[10px] font-semibold flex items-center gap-1 transition-colors"
-              title={mode === 'manual' ? 'Cambiar a conversación general' : 'Preguntar sobre cómo usar ELVIA'}
+              title={mode === 'manual' ? t('chat.switchToGeneralTitle', { lng: locale }) : t('chat.switchToManualTitle', { lng: locale })}
             >
               {mode === 'manual' ? <ChatCircle size={12} weight="bold" /> : <BookOpen size={12} weight="bold" />}
-              {mode === 'manual' ? 'General' : 'Manual'}
+              {mode === 'manual' ? t('chat.modeGeneral', { lng: locale }) : t('chat.modeManual', { lng: locale })}
             </button>
             <button
               onClick={() => setIsExpanded(!isExpanded)}
               className="w-8 h-8 rounded-full hover:bg-white/20 text-white flex items-center justify-center transition-colors"
-              title={isExpanded ? "Minimizar" : "Expandir"}
+              title={isExpanded ? t('chat.minimize', { lng: locale }) : t('chat.expand', { lng: locale })}
             >
               {isExpanded ? <CornersIn size={16} weight="bold" /> : <CornersOut size={16} weight="bold" />}
             </button>
             <button
               onClick={() => { setIsOpen(false); setIsExpanded(false); }}
               className="w-8 h-8 rounded-full hover:bg-white/20 text-white flex items-center justify-center transition-colors"
-              title="Cerrar"
+              title={t('chat.close', { lng: locale })}
             >
               <X size={16} weight="bold" />
             </button>
@@ -166,11 +183,11 @@ export default function AiChatBot() {
                         blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-primary/30 pl-3 italic text-gray-600 my-2" {...props} />
                       }}
                     >
-                      {msg.content}
+                      {i === 0 ? greetingContent : msg.content}
                     </ReactMarkdown>
                     {msg.citas && msg.citas.length > 0 && (
                       <div className="mt-3 pt-2 border-t border-outline-variant/30">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">Fuente del manual:</p>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1.5">{t('chat.manualSource', { lng: locale })}</p>
                         <div className="flex flex-wrap gap-1.5">
                           {msg.citas.map((c, idx) => (
                             <button
@@ -190,7 +207,7 @@ export default function AiChatBot() {
                           onClick={() => navigate('/expertos')}
                           className="text-[12px] px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-semibold transition-colors"
                         >
-                          🙋 Hablar con un mentor experto
+                          🙋 {t('chat.escalateCta', { lng: locale })}
                         </button>
                       </div>
                     )}
@@ -204,9 +221,9 @@ export default function AiChatBot() {
           {messages.length === 1 && !loading && (
             <div className="flex flex-col gap-2.5 mt-2 ml-10 animate-fade-in">
               <p className="text-[11px] text-on-surface-variant font-semibold uppercase tracking-wider mb-0.5 opacity-70">
-                Sugerencias para empezar:
+                {t('chat.suggestionsTitle', { lng: locale })}
               </p>
-              {(TIPS_POR_RUTA[location.pathname] || TIPS_DEFAULT).map((tip, i) => {
+              {activeTips.map((tip, i) => {
                 const Icon = tip.Icon
                 return (
                   <button
@@ -252,7 +269,7 @@ export default function AiChatBot() {
               type="text"
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
-              placeholder="Pregunta sobre RRHH, CVs..."
+              placeholder={t('chat.inputPlaceholder', { lng: locale })}
               className="flex-1 bg-transparent text-sm text-on-surface focus:outline-none py-2 placeholder-on-surface-variant/50"
               disabled={loading}
             />
@@ -265,9 +282,9 @@ export default function AiChatBot() {
             </button>
           </form>
           <div className="flex items-center justify-between mt-2 px-1">
-            <span className="text-[10px] text-on-surface-variant/50 font-medium">ELVIA AI</span>
+            <span className="text-[10px] text-on-surface-variant/50 font-medium">{t('chat.brandFooter', { lng: locale })}</span>
             <span className={`text-[10px] font-semibold ${limitAlcanzado ? 'text-red-400' : mensajesUsuario >= maxMensajes * 0.8 ? 'text-amber-500' : 'text-on-surface-variant/40'}`}>
-              {mensajesUsuario}/{maxMensajes} mensajes
+              {t('chat.messageCounter', { count: mensajesUsuario, max: maxMensajes, lng: locale })}
             </span>
           </div>
         </div>

@@ -1,0 +1,284 @@
+{
+  "locked": {
+    "title": "Preparación para Entrevistas",
+    "description": "Practica entrevistas simuladas con IA, recibe feedback personalizado y llega preparado a cualquier proceso de selección."
+  },
+  "authRequired": {
+    "message": "Necesitas iniciar sesión para usar esta función.",
+    "cta": "Iniciar sesión"
+  },
+  "disclaimer": "Esta es una simulación asistida por IA con fines de práctica y preparación. En una entrevista real el estilo, los criterios y el resultado pueden variar según el entrevistador y la empresa; toma estas observaciones como sugerencias orientativas.",
+  "interviewers": {
+    "HR": {
+      "label": "HR / Recursos Humanos",
+      "desc": "Cultura, motivación y fit",
+      "roleShort": "HR Business Partner"
+    },
+    "Hiring Manager": {
+      "label": "Hiring Manager",
+      "desc": "Técnico y casos prácticos",
+      "roleShort": "Hiring Manager"
+    },
+    "Headhunter": {
+      "label": "Headhunter",
+      "desc": "Logros y propuesta de valor",
+      "roleShort": "Executive Search Partner"
+    }
+  },
+  "feedbackTypes": {
+    "final": {
+      "label": "Al final",
+      "desc": "Recibe todo el feedback al terminar"
+    },
+    "pregunta": {
+      "label": "Por pregunta",
+      "desc": "Feedback inmediato tras cada respuesta"
+    }
+  },
+  "header": {
+    "title": "Simulador de Entrevista",
+    "subtitle": "Practica con ELVIA y recibe feedback profesional en tiempo real.",
+    "exit": "Salir"
+  },
+  "exitModal": {
+    "title": "¿Salir de la entrevista?",
+    "body": "Se perderá todo el progreso de esta sesión, incluyendo tus respuestas.",
+    "continue": "Continuar entrevista",
+    "confirm": "Sí, salir"
+  },
+  "loadingOverlay": {
+    "title": "Analizando tu entrevista...",
+    "subtitle": "ELVIA está evaluando tus respuestas"
+  },
+  "avatar": {
+    "alt": "Entrevistadora virtual {{name}} ({{role}})",
+    "liveBadge": "IA en vivo",
+    "status": {
+      "speaking": "Hablando...",
+      "listening": "Escuchándote...",
+      "ready": "En sala · lista"
+    }
+  },
+  "setup": {
+    "title": "Configurar Simulación",
+    "savedJobsTitle": "Practicar con una vacante guardada",
+    "savedJobsHint": "Solo se muestran vacantes con compatibilidad ≥ 75%",
+    "clearSelection": "× Limpiar selección",
+    "jobDataTitle": "Datos de la vacante (editables)",
+    "interviewDataTitle": "Datos de la entrevista",
+    "companyLabel": "Empresa",
+    "companyPlaceholder": "Ej. Google, FEMSA...",
+    "roleLabel": "Cargo *",
+    "rolePlaceholder": "Ej. Gerente de Operaciones",
+    "interviewerLabel": "¿Con quién te entrevistas?",
+    "descriptionLabel": "Descripción o link de la vacante",
+    "descriptionOptional": "(opcional pero recomendado)",
+    "descriptionPlaceholder": "Pega aquí la descripción de la vacante o el link...",
+    "numQuestionsLabel": "Número de preguntas",
+    "questionsSplit": "50% técnicas · 50% soft skills",
+    "feedbackTimingLabel": "¿Cuándo quieres el feedback?",
+    "generatingQuestions": "Generando preguntas...",
+    "startButton": "Comenzar entrevista"
+  },
+  "room": {
+    "title": "Sala de Entrevista",
+    "cameraActive": "Cámara activa",
+    "activateCamera": "Activar cámara",
+    "unmuteTitle": "Activar voz del entrevistador",
+    "muteTitle": "Silenciar entrevistador",
+    "muted": "Silenciado",
+    "voiceActive": "Voz activa",
+    "questionProgress": "Pregunta {{current}} de {{total}}",
+    "questionTypeTechnical": "Técnica",
+    "questionTypeSoft": "Soft Skill",
+    "yourCamera": "Tu cámara (autoevaluación)",
+    "recPrefix": "REC",
+    "cameraPrompt": "Activa tu cámara para grabarte y revisar tu lenguaje corporal al final.",
+    "turnOnCamera": "Encender cámara",
+    "localRecordingBadge": "Grabación 100% local · nunca sale de tu navegador",
+    "interviewerAsks": "{{name}} pregunta:",
+    "replayQuestion": "Escuchar de nuevo",
+    "analyzingAnswer": "Analizando tu respuesta...",
+    "immediateFeedbackTitle": "Feedback de {{name}} ({{role}})",
+    "cvReferenceTitle": "En tu CV tienes experiencia que pudiste mencionar aquí",
+    "seeFinalEval": "Ver evaluación final",
+    "nextQuestion": "Siguiente pregunta",
+    "yourAnswer": "Tu respuesta",
+    "clipSaved": "✓ {{media}} guardado ({{duration}})",
+    "mediaVideo": "Video",
+    "mediaAudio": "Audio",
+    "listening": "Escuchando",
+    "stopMic": "Detener",
+    "speakAndRecord": "Hablar y grabar",
+    "answerByVoice": "Responder por voz",
+    "braveNotice": "⚠ <strong>Brave bloquea el reconocimiento de voz</strong> por política de privacidad. Para usar voz: desactiva Shields para este sitio o usa <strong>Chrome / Edge</strong>. También puedes escribir tu respuesta directamente.",
+    "answerPlaceholder": "Habla con el micrófono (se transcribe aquí en vivo) o escribe tu respuesta...",
+    "shortAnswer": "Tu respuesta es muy corta. Intenta dar más detalle (al menos {{min}} caracteres) para recibir feedback útil.",
+    "evaluatingAnswer": "Evaluando respuesta...",
+    "seeFeedback": "Ver feedback",
+    "finish": "Finalizar",
+    "skip": "Saltar",
+    "finishInterview": "Finalizar entrevista",
+    "next": "Siguiente",
+    "evaluating": "Evaluando...",
+    "endEarly": "Terminar y ver evaluación →"
+  },
+  "micHelp": {
+    "iconAria": "micrófono",
+    "title": "Acceso al micrófono bloqueado",
+    "intro": "Por seguridad, las aplicaciones web <strong>no pueden forzar la apertura</strong> de la configuración del navegador. Debes permitir el acceso manualmente siguiendo estos sencillos pasos:",
+    "tabs": {
+      "chrome": "Chrome / Edge",
+      "safari": "Safari",
+      "firefox": "Firefox",
+      "mobile": "Celular / Tablet"
+    },
+    "chrome": {
+      "step1": "En la barra de direcciones superior, a la izquierda de la dirección de la web, haz clic en el icono de <strong>Ajustes del Sitio / Controles</strong> que parece dos deslizadores horizontales:",
+      "badge": "Ajustes del sitio (🎛️)",
+      "step2": "En la pequeña ventana que se abre, localiza la opción de <strong>Micrófono</strong> y activa el interruptor o cámbialo a <allow>\"Permitir\"</allow>.",
+      "step3": "Si no ves la opción rápida, haz clic en <strong>Configuración del sitio</strong> al final de esa misma pequeña ventana y cambia el permiso de <strong>Micrófono</strong> a <strong>\"Permitir\"</strong>."
+    },
+    "safari": {
+      "step1": "En la barra de menús superior de tu Mac, haz clic en <strong>Safari</strong> y selecciona <strong>Configuración para este sitio web...</strong>",
+      "step2": "En la ventana emergente, busca la opción de <strong>Micrófono</strong> y cámbiala a <allow>\"Permitir\"</allow> (Allow).",
+      "step3": "Si estás en un dispositivo móvil iPhone o iPad, consulta la pestaña <strong>Celular / Tablet</strong> arriba."
+    },
+    "firefox": {
+      "step1": "Haz clic en el icono del <strong>candado (🔒)</strong> o del <strong>micrófono tachado</strong> ubicado a la izquierda de la barra de direcciones.",
+      "step2": "En la sección de permisos, busca \"Usar el micrófono\" y haz clic en la <strong>\"X\"</strong> que aparece al lado de \"Bloqueado Temporalmente\" o \"Bloqueado\".",
+      "step3": "Haz clic en el botón de <strong>\"Probar de nuevo\"</strong> abajo y cuando el navegador te pregunte por permiso, marca la casilla \"Recordar esta decisión\" y haz clic en <allow>\"Permitir\"</allow>."
+    },
+    "mobile": {
+      "iosTag": "iOS",
+      "ios": "Ve a la aplicación de <strong>Ajustes</strong> de tu iPhone/iPad > desplázate hasta la app de <strong>Safari</strong> > toca en <strong>Micrófono</strong> y selecciona <allow>\"Permitir\"</allow>.",
+      "androidTag": "Android",
+      "android": "Abre Chrome > toca los 3 puntos verticales > <strong>Configuración</strong> > <strong>Configuración de sitios</strong> > <strong>Micrófono</strong> > selecciona elvia.lat y establécelo en \"Permitir\".",
+      "systemTag": "Sist.",
+      "system": "Asegúrate de que tu navegador tenga permiso de acceso al micrófono en los Ajustes del Sistema > Privacidad y Seguridad > Micrófono."
+    },
+    "footerHint": "Una vez permitida la opción en el navegador, presiona el botón para continuar.",
+    "retryButton": "Probar de nuevo",
+    "deniedError": "Permiso de micrófono denegado. Actívalo en la configuración del navegador."
+  },
+  "environment": {
+    "light": {
+      "oscura": {
+        "label": "Iluminación baja",
+        "suggestion": "Tu rostro se ve oscuro. Enciende una luz frontal o colócate frente a una ventana."
+      },
+      "contraluz": {
+        "label": "Posible contraluz",
+        "suggestion": "El fondo es mucho más brillante que tu rostro. Cierra cortinas detrás de ti o gira hacia la fuente de luz."
+      },
+      "sobreexpuesta": {
+        "label": "Luz muy intensa",
+        "suggestion": "Hay demasiada luz directa en tu rostro. Suaviza la fuente de luz para evitar reflejos."
+      },
+      "optima": {
+        "label": "Buena iluminación",
+        "suggestion": "Iluminación frontal equilibrada para videollamada."
+      }
+    },
+    "noise": {
+      "alto": {
+        "label": "Ruido ambiental alto",
+        "suggestion": "Se detecta ruido de fondo considerable. Usa audífonos con micrófono o busca un espacio más silencioso."
+      },
+      "moderado": {
+        "label": "Ruido moderado",
+        "suggestion": "Hay algo de ruido ambiente. Si puedes, cierra ventanas o activa la cancelación de ruido de tu equipo."
+      },
+      "bajo": {
+        "label": "Audio silencioso",
+        "suggestion": "Ambiente silencioso, ideal para que tu voz se escuche con claridad."
+      }
+    }
+  },
+  "environmentCard": {
+    "title": "Coach de entorno y presencia en cámara",
+    "privateBadge": "100% privado",
+    "measuring": "Midiendo...",
+    "checkLocal": "Revisar luz y audio",
+    "aiTooltip": "Envía 1 solo fotograma efímero a Claude Vision para evaluar tu fondo, luz y encuadre (no se guarda)",
+    "analyzingAi": "Analizando entorno...",
+    "checkAi": "Evaluar fondo y encuadre con IA",
+    "privacyNotice": "La revisión de luz y ruido corre <strong>en tu navegador</strong>. Al pulsar <strong>Evaluar fondo y encuadre con IA</strong> autorizas enviar 1 solo fotograma efímero que <strong>nunca se guarda</strong>.",
+    "aiResultsTitle": "Sugerencias de entorno en cámara (IA)",
+    "reviewedDefault": "Revisado"
+  },
+  "feedback": {
+    "title": "Evaluación y Feedback",
+    "resultTitle": "Resultado de tu entrevista",
+    "roleLabel": "Cargo:",
+    "savedBadge": "✓ Reporte guardado · disponible 14 días en Mis Documentos",
+    "deliveryTitle": "Comunicación y Presencia",
+    "paceBadge": {
+      "optimo": "Ritmo ejecutivo óptimo",
+      "rapido": "Ritmo acelerado",
+      "lento": "Ritmo pausado",
+      "sin_datos": "Evaluado por texto"
+    },
+    "avgPaceLabel": "Ritmo promedio",
+    "wpmUnit": "ppm",
+    "optimalPaceHint": "Óptimo: 115–165 palabras/min",
+    "avgDurationLabel": "Duración promedio",
+    "idealStarHint": "Ideal STAR: 60s – 120s",
+    "fillerWordsLabel": "Muletillas detectadas",
+    "cleanDelivery": "Excelente limpieza verbal",
+    "localClipsBanner": "Tienes <strong>{{count}} grabación(es)</strong> lista(s) abajo para autoevaluar tu postura y tono. Son <strong>100% locales</strong> y se borrarán automáticamente al salir.",
+    "strengths": "Fortalezas",
+    "areasToImprove": "Áreas de mejora",
+    "recommendations": "Recomendaciones para mejorar",
+    "perQuestionTitle": "Detalle por pregunta y autoevaluación",
+    "cvReferenceTitle": "En tu CV tienes experiencia que pudiste mencionar aquí",
+    "fillerCount": "{{count}} muletilla(s)",
+    "hideRecording": "Ocultar grabación",
+    "watchVideo": "Ver mi video",
+    "listenAudio": "Ver mi audio",
+    "downloadClip": "Descargar",
+    "newInterview": "Nueva entrevista",
+    "viewInMyDocs": "Ver en Mis Documentos →"
+  },
+  "errors": {
+    "turnOnCameraFirst": "Enciende primero tu cámara para analizar el entorno.",
+    "waitForCameraFrame": "Espera un segundo a que cargue la imagen de tu cámara e intenta de nuevo.",
+    "aiEnvironmentFailed": "No pudimos completar el análisis visual ahora. Puedes seguir usando las lecturas locales de luz y audio.",
+    "speechNotSupported": "Tu navegador no soporta reconocimiento de voz. Usa Chrome o Edge.",
+    "micInaccessible": "Micrófono inaccesible [{{name}}]: {{message}}. Verifica el permiso en el candado de la barra de dirección y recarga.",
+    "micBlocked": "Micrófono bloqueado. Si usas Brave: desactiva Shields para este sitio. En Chrome: candado → Micrófono → Permitir y recarga.",
+    "noSpeech": "No se detectó voz. Asegúrate de hablar cerca del micrófono.",
+    "speechNetwork": "Error de red con el servicio de voz. Brave bloquea este servicio — prueba en Chrome o Edge.",
+    "micGeneric": "Error de micrófono [{{code}}]. Prueba en Chrome o Edge.",
+    "micAlreadyActive": "El micrófono ya estaba activo. Intenta de nuevo.",
+    "micStartFailed": "No se pudo iniciar el micrófono [{{name}}]: {{message}}",
+    "unexpected": "Error inesperado [{{name}}]: {{message}}",
+    "roleRequired": "Escribe el cargo para continuar",
+    "generateQuestionsFailed": "Error al generar las preguntas. Intenta de nuevo.",
+    "answerRequired": "Debes responder antes de continuar.",
+    "evaluateAnswerFailed": "No pudimos evaluar esta respuesta ahora. Puedes intentarlo de nuevo o continuar.",
+    "evaluateInterviewFailed": "Error al evaluar la entrevista."
+  },
+  "pdf": {
+    "scoreLabels": {
+      "outstanding": "Sobresaliente",
+      "competitive": "Competitivo",
+      "needsWork": "Oportunidad de mejora"
+    },
+    "defaultName": "Ejecutivo",
+    "defaultRole": "Posición objetivo",
+    "eyebrow": "Simulador de Entrevistas · {{interviewer}}",
+    "overallEval": "Evaluación General",
+    "competencyPerformance": "Desempeño por Competencia",
+    "strengths": "✓ Fortalezas",
+    "areasToImprove": "→ Áreas de mejora",
+    "strengthsUpper": "✓ FORTALEZAS",
+    "areasToImproveUpper": "→ ÁREAS DE MEJORA",
+    "priorityRecommendations": "Recomendaciones Prioritarias",
+    "perQuestionDetail": "Detalle por Pregunta",
+    "defaultQuestion": "Pregunta",
+    "cvReference": "Experiencia de tu CV que pudiste mencionar aquí:",
+    "importantNotice": "Aviso importante:",
+    "footerBrand": "Reporte de Entrevista Simulada · Generado con ELVIA"
+  }
+}

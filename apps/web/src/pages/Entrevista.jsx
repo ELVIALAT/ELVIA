@@ -6,6 +6,7 @@
 // preservando el comportamiento original (page_view se trackea aunque esté bloqueado;
 // los efectos pesados sólo corren cuando EntrevistaApp se monta = desbloqueado).
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { useTrackEvent } from '../hooks/useTrackEvent'
@@ -14,6 +15,7 @@ import FeatureLocked from '../components/common/FeatureLocked'
 import EntrevistaApp from '../features/interview/EntrevistaApp'
 
 export default function Entrevista() {
+  const { t } = useTranslation('interview')
   const { loading: authLoading } = useAuth()
   const { featuresDesbloqueadas } = useProfile()
   const track = useTrackEvent()
@@ -25,8 +27,8 @@ export default function Entrevista() {
   if (!featuresDesbloqueadas) {
     return (
       <FeatureLocked
-        titulo="Preparación para Entrevistas"
-        descripcion="Practica entrevistas simuladas con IA, recibe feedback personalizado y llega preparado a cualquier proceso de selección."
+        titulo={t('locked.title')}
+        descripcion={t('locked.description')}
         icono={<MicrophoneStage size={40} className="text-on-surface-variant/60" />}
       />
     )

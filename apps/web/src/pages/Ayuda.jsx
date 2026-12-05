@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { parseManualSections, slugify } from '../utils/parseManual';
 import ManualSearch from '../components/help/ManualSearch';
 import ManualToc from '../components/help/ManualToc';
 import { useTrackEvent } from '../hooks/useTrackEvent';
 
 export default function Ayuda() {
+  const { t } = useTranslation('modules');
   const [markdown, setMarkdown] = useState('');
   const [activeAnchor, setActiveAnchor] = useState(null);
   const location = useLocation();
@@ -19,10 +21,10 @@ export default function Ayuda() {
 
   useEffect(() => {
     fetch('/manual/manual-elvia.md', { cache: 'no-cache' })
-      .then(r => r.ok ? r.text() : Promise.reject(new Error('No se pudo cargar el manual')))
+      .then(r => r.ok ? r.text() : Promise.reject(new Error(t('help.loadError'))))
       .then(setMarkdown)
       .catch(err => setMarkdown(`# Error\n\n${err.message}`));
-  }, []);
+  }, [t]);
 
   const sections = useMemo(() => parseManualSections(markdown), [markdown]);
 
@@ -65,8 +67,8 @@ export default function Ayuda() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <header className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-on-surface mb-2">Manual de Uso — ELVIA</h1>
-        <p className="text-sm text-on-surface-variant">Aprende a sacar el máximo provecho de cada módulo. También puedes preguntarle a ELVIA en el chat.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-on-surface mb-2">{t('help.title')}</h1>
+        <p className="text-sm text-on-surface-variant">{t('help.subtitle')}</p>
       </header>
 
       <div className="mb-6 max-w-2xl">

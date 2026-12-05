@@ -5,6 +5,7 @@
 // - Incluye Diagnóstico & Colchón Base + Seguimiento Mensual (Ingresos y Egresos) + PDF en Mis Documentos.
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
 import { Wallet, CalendarBlank, ChartPieSlice, Lock, FilePdf, ArrowRight } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
@@ -16,6 +17,7 @@ import SeguimientoMensual from '../features/finance/components/SeguimientoMensua
 import { renderizarYGuardarReporteFinanzasPDF } from '../features/finance/components/ReporteFinanzasPDF'
 
 export default function FinanzasPersonales() {
+  const { t } = useTranslation('modules')
   const { user } = useAuth()
   const { perfil, jpData, jpLoaded, refreshJpData, finanzasDesbloqueadas } = useProfile()
 
@@ -25,11 +27,11 @@ export default function FinanzasPersonales() {
   const [justSaved, setJustSaved] = useState(false)
 
   const pais = perfil?.pais_prestaciones || perfil?.pais || ''
-  const nombreUsuario = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || 'Participante'
+  const nombreUsuario = perfil?.nombre || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ') || t('finance.defaultParticipant')
 
   useEffect(() => {
-    document.title = 'Finanzas Personales · ELVIA'
-  }, [])
+    document.title = t('finance.pageTitle')
+  }, [t])
 
   // Sincronizar con jpData cada vez que carga o cambia
   useEffect(() => {
@@ -63,14 +65,14 @@ export default function FinanzasPersonales() {
       setJustSaved(true)
       toast.success(
         nextFinanzas.optOut
-          ? 'Preferencia guardada.'
-          : 'Finanzas guardadas y Reporte ELVIA actualizado en Mis Documentos.',
+          ? t('finance.toasts.savedOptOut')
+          : t('finance.toasts.savedReport'),
         { duration: 3000 },
       )
       setTimeout(() => setJustSaved(false), 2500)
     } catch (e) {
       console.error('Error guardando finanzas:', e)
-      toast.error('No pudimos guardar tus finanzas. Intenta de nuevo.')
+      toast.error(t('finance.toasts.saveError'))
     } finally {
       setSaving(false)
     }
@@ -92,16 +94,15 @@ export default function FinanzasPersonales() {
           <div className="w-14 h-14 rounded-2xl bg-[#0B1F36]/10 text-[#0B1F36] flex items-center justify-center mx-auto">
             <Lock size={28} weight="duotone" />
           </div>
-          <h1 className="text-xl font-extrabold text-[#0B1F36]">Completa tu diagnóstico inicial en Autoconocimiento</h1>
+          <h1 className="text-xl font-extrabold text-[#0B1F36]">{t('finance.gate.title')}</h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Tu control mensual de <strong>Finanzas Personales</strong> se activa automáticamente en cuanto guardas la sección
-            inicial dentro de <strong>Autoconocimiento</strong> (incluso si decides omitir tus cifras por privacidad).
+            <Trans i18nKey="finance.gate.body" ns="modules" components={{ b: <strong /> }} />
           </p>
           <Link
             to="/proyecto-laboral"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0B1F36] text-white text-sm font-bold hover:opacity-90 transition"
           >
-            Ir a Autoconocimiento <ArrowRight size={16} weight="bold" />
+            {t('finance.gate.cta')} <ArrowRight size={16} weight="bold" />
           </Link>
         </div>
       </div>
@@ -114,11 +115,11 @@ export default function FinanzasPersonales() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#14B8C4] mb-1">
-            <Wallet size={14} weight="duotone" /> Control Patrimonial de Transición
+            <Wallet size={14} weight="duotone" /> {t('finance.header.eyebrow')}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F36] tracking-tight">Finanzas Personales</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F36] tracking-tight">{t('finance.header.title')}</h1>
           <p className="text-sm text-slate-600 mt-1">
-            Actualiza tu colchón, lleva tu registro mensual de ingresos y egresos, y mantén sincronizado tu reporte en Mis Documentos.
+            {t('finance.header.subtitle')}
           </p>
         </div>
 
@@ -127,7 +128,7 @@ export default function FinanzasPersonales() {
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#0B1F36] hover:border-[#14B8C4] transition shrink-0 self-start sm:self-auto"
         >
           <FilePdf size={16} weight="duotone" className="text-[#14B8C4]" />
-          Ver reporte en Mis Documentos
+          {t('finance.header.viewReport')}
         </Link>
       </div>
 
@@ -141,7 +142,7 @@ export default function FinanzasPersonales() {
           }`}
         >
           <ChartPieSlice size={16} weight="duotone" />
-          Diagnóstico y Presupuesto Base
+          {t('finance.tabs.diagnosis')}
         </button>
         <button
           type="button"
@@ -152,7 +153,7 @@ export default function FinanzasPersonales() {
           }`}
         >
           <CalendarBlank size={16} weight="duotone" />
-          Seguimiento Mensual
+          {t('finance.tabs.monthly')}
         </button>
       </div>
 

@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '../../context/LocaleStore'
 import { descargarPng } from '../../utils/pdf'
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -14,6 +16,9 @@ const puntosIdioma = (puntos = 0) =>
 // ── Componente principal ────────────────────────────────────────────────────
 
 export default function CVInfographic({ datos, matchScore, jobData, analisis, watermark }) {
+  const { t } = useTranslation('cv')
+  const { locale } = useLocale()
+  const dateLocale = locale === 'en' ? 'en-US' : 'es-MX'
   const ref = useRef(null)
   const [descargando, setDescargando] = useState(false)
 
@@ -22,7 +27,7 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
     setDescargando(true)
     try {
       await descargarPng(ref.current, {
-        filename: `CV-Infografico-${datos.nombre?.split(' ')[0] || 'CV'}.png`,
+        filename: `${t('infographic.filenamePrefix', 'CV-Infografico')}-${datos.nombre?.split(' ')[0] || 'CV'}.png`,
       })
     } finally {
       setDescargando(false)
@@ -45,10 +50,10 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
           {descargando ? (
             <>
               <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
-              Generando...
+              {t('common.generating', 'Generando...')}
             </>
           ) : (
-            <>↓ Descargar PNG</>
+            <>{t('infographic.downloadPng', '↓ Descargar PNG')}</>
           )}
         </button>
       </div>
@@ -81,7 +86,7 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
               userSelect: 'none',
               whiteSpace: 'nowrap',
             }}>
-              ELVIA DEMO
+              {t('infographic.watermark', 'ELVIA DEMO')}
             </div>
           </div>
         )}
@@ -109,7 +114,7 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
 
           <div>
             <div style={{ fontSize: 28, fontWeight: 800, color: 'white', marginBottom: 4, letterSpacing: '-0.3px' }}>
-              {datos.nombre || 'Nombre no detectado'}
+              {datos.nombre || t('infographic.nameNotDetected', 'Nombre no detectado')}
             </div>
             <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', marginBottom: 16, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               {datos.cargo || ''}
@@ -145,7 +150,7 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
           }}>
             <div>
               <div style={{ fontSize: 11, color: '#718096', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                Match con vacante
+                {t('infographic.jobMatch', 'Match con vacante')}
               </div>
               {jobData?.title && (
                 <div style={{ fontSize: 11, color: '#a0aec0', marginTop: 2 }}>
@@ -192,14 +197,14 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
 
             {/* Resumen */}
             {datos.resumen && (
-              <Section title="Resumen Profesional">
+              <Section title={t('infographic.sections.summary', 'Resumen Profesional')}>
                 <p style={{ fontSize: 13, lineHeight: 1.7, color: '#4a5568' }}>{datos.resumen}</p>
               </Section>
             )}
 
             {/* Experiencia */}
             {datos.experiencia?.length > 0 && (
-              <Section title="Experiencia Profesional">
+              <Section title={t('infographic.sections.experience', 'Experiencia Profesional')}>
                 <div style={{ position: 'relative' }}>
                   <div style={{
                     position: 'absolute', left: 7, top: 8, bottom: 8,
@@ -241,7 +246,7 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
 
             {/* Educación */}
             {datos.educacion?.length > 0 && (
-              <Section title="Educación">
+              <Section title={t('infographic.sections.education', 'Educación')}>
                 {datos.educacion.map((edu, i) => (
                   <div key={i} style={{ marginBottom: 12 }}>
                     <div style={{ fontSize: 14, fontWeight: 600, color: '#1a202c' }}>{edu.titulo}</div>
@@ -259,7 +264,7 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
 
             {/* Diferenciadores */}
             {datos.diferenciadores?.length > 0 && (
-              <Section title="Sus Diferenciadores">
+              <Section title={t('infographic.sections.differentiators', 'Sus Diferenciadores')}>
                 {datos.diferenciadores.map((d, i) => (
                   <div key={i} style={{
                     background: 'white',
@@ -278,7 +283,7 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
 
             {/* Habilidades */}
             {datos.habilidades?.length > 0 && (
-              <Section title="Habilidades Clave">
+              <Section title={t('infographic.sections.keySkills', 'Habilidades Clave')}>
                 {datos.habilidades.map((h, i) => (
                   <div key={i} style={{ marginBottom: 9 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 500, color: '#2d3748', marginBottom: 4 }}>
@@ -299,7 +304,7 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
 
             {/* Idiomas */}
             {datos.idiomas?.length > 0 && (
-              <Section title="Idiomas">
+              <Section title={t('infographic.sections.languages', 'Idiomas')}>
                 {datos.idiomas.map((lang, i) => (
                   <div key={i} style={{ marginBottom: 10 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
@@ -328,7 +333,7 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
 
             {/* Logros */}
             {datos.logros?.length > 0 && (
-              <Section title="Logros Destacados">
+              <Section title={t('infographic.sections.achievements', 'Logros Destacados')}>
                 {datos.logros.map((logro, i) => (
                   <div key={i} style={{
                     background: 'white', border: '1px solid #e2e8f0',
@@ -345,7 +350,7 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
 
             {/* Herramientas */}
             {datos.herramientas?.length > 0 && (
-              <Section title="Herramientas">
+              <Section title={t('infographic.sections.tools', 'Herramientas')}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {datos.herramientas.map((h, i) => (
                     <span key={i} style={{
@@ -370,10 +375,10 @@ export default function CVInfographic({ datos, matchScore, jobData, analisis, wa
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         }}>
           <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)' }}>
-            Generado por <span style={{ color: '#52b788', fontWeight: 700 }}>ELVIA</span>
+            {t('infographic.generatedBy', 'Generado por')} <span style={{ color: '#52b788', fontWeight: 700 }}>ELVIA</span>
           </div>
           <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)' }}>
-            {new Date().toLocaleDateString('es-MX', { month: 'short', year: 'numeric' })}
+            {new Date().toLocaleDateString(dateLocale, { month: 'short', year: 'numeric' })}
           </div>
         </div>
 

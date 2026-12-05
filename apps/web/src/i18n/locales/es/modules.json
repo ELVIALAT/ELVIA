@@ -1,0 +1,1358 @@
+{
+  "wellbeing": {
+    "locked": {
+      "title": "Ecosistema de Bienestar",
+      "description": "Herramientas de salud mental, control de ansiedad y meditación guiada diseñadas específicamente para candidatos en transición."
+    },
+    "hero": {
+      "eyebrow": "Tu proyecto laboral",
+      "badge": "Nuevo",
+      "title": "Bienestar Emocional",
+      "subtitle": "La búsqueda de empleo es una maratón, no un sprint. Gestionar tu energía emocional es tan importante como actualizar tu CV. Aquí tienes herramientas prácticas para mantenerte <b>estable, enfocado y resiliente</b> durante todo el proceso.",
+      "stats": {
+        "techniquesValue": "3 técnicas",
+        "techniquesLabel": "de respiración guiada",
+        "readingsValue": "7 lecturas",
+        "readingsLabel": "de apoyo emocional",
+        "radarValue": "Radar diario",
+        "radarLabel": "de bienestar"
+      },
+      "tipTitle": "Recuerda: tu bienestar no es un lujo",
+      "tipBody": "Los candidatos que cuidan su salud mental toman mejores decisiones, proyectan más confianza y encuentran roles más alineados con lo que realmente quieren."
+    },
+    "tabs": {
+      "checkin": {
+        "label": "Check-in",
+        "subtitle": "Registra cómo te sientes hoy y observa tu progreso emocional"
+      },
+      "respiracion": {
+        "label": "Respiración",
+        "subtitle": "Tres técnicas clínicas para regular tu sistema nervioso"
+      },
+      "radar": {
+        "label": "Radar",
+        "subtitle": "Evalúa tus 5 dimensiones de bienestar esta semana"
+      },
+      "lecturas": {
+        "label": "Lecturas",
+        "subtitle": "Perspectivas que cambian la mentalidad durante la búsqueda"
+      },
+      "videos": {
+        "label": "Videos",
+        "subtitle": "Guías audiovisuales de meditación, resiliencia y motivación"
+      }
+    },
+    "emotions": {
+      "confiado": "Confiado",
+      "motivado": "Motivado",
+      "tranquilo": "Tranquilo",
+      "cansado": "Cansado",
+      "ansioso": "Ansioso",
+      "frustrado": "Frustrado",
+      "triste": "Triste"
+    },
+    "checkin": {
+      "title": "¿Cómo te sientes hoy?",
+      "subtitle": "Registra tu estado emocional. Sin juicios, solo observación.",
+      "notePlaceholder": "Una frase de cómo te encuentras hoy (opcional)...",
+      "saving": "Guardando...",
+      "saved": "¡Registrado!",
+      "saveButton": "Guardar check-in",
+      "last7Days": "Últimos 7 días",
+      "today": "Hoy",
+      "yesterday": "Ayer"
+    },
+    "breathing": {
+      "phases": {
+        "inhale": "inhala",
+        "hold": "sostén",
+        "exhale": "exhala",
+        "pause": "pausa"
+      },
+      "ready": "Respira tranquilo, listo cuando quieras",
+      "stop": "Detener",
+      "start": "Comenzar {{name}}",
+      "techniques": {
+        "478": {
+          "name": "4-7-8 — Anti-ansiedad",
+          "shortName": "4-7-8",
+          "description": "Activa el sistema parasimpático. Ideal para calmarte antes de una entrevista o después de un rechazo.",
+          "steps": {
+            "inhale": "Inhala por la nariz",
+            "hold": "Sostén la respiración",
+            "exhale": "Exhala lentamente"
+          }
+        },
+        "box": {
+          "name": "Box Breathing — Foco",
+          "shortName": "Box Breathing",
+          "description": "Técnica usada por fuerzas especiales y atletas olímpicos. 4×4×4×4 para recuperar el control mental.",
+          "steps": {
+            "inhale": "Inhala contando hasta 4",
+            "hold": "Sostén contando hasta 4",
+            "exhale": "Exhala contando hasta 4",
+            "pause": "Pausa contando hasta 4"
+          }
+        },
+        "cardiaca": {
+          "name": "Coherencia Cardiaca — Pre-entrevista",
+          "shortName": "Coherencia Cardiaca",
+          "description": "5 segundos de inhalación, 5 de exhalación. 6 ciclos/min. Sincroniza corazón y mente en 3 minutos.",
+          "steps": {
+            "inhale": "Inhala suavemente",
+            "exhale": "Exhala completamente"
+          }
+        }
+      }
+    },
+    "radar": {
+      "eyebrow": "Esta semana",
+      "title": "¿Cómo estás en cada área?",
+      "avgSuffix": "/ 5 promedio",
+      "saved": "Guardado",
+      "saveButton": "Guardar evaluación semanal",
+      "footer": "La evaluación se reinicia cada semana. Monitorear estas métricas te ayuda a gestionar tu energía a lo largo del proceso.",
+      "axes": {
+        "energia": "Energía",
+        "confianza": "Confianza",
+        "enfoque": "Enfoque",
+        "ansiedad": "Ansiedad",
+        "resiliencia": "Resiliencia"
+      }
+    },
+    "readings": [
+      {
+        "titulo": "La regla del 5×5 para reducir la ansiedad",
+        "desc": "Si el problema no te importará en 5 años, no le dediques más de 5 minutos de angustia hoy. Cambia tu perspectiva temporal.",
+        "tag": "Ansiedad",
+        "color": "border-l-amber-400"
+      },
+      {
+        "titulo": "Síndrome del impostor en la búsqueda de empleo",
+        "desc": "Sentir que no mereces el puesto es más común de lo que crees. No es una señal de incompetencia, es una señal de autoconciencia sana.",
+        "tag": "Autoconcepto",
+        "color": "border-l-violet-400"
+      },
+      {
+        "titulo": "Cómo transformar el \"no\" en datos",
+        "desc": "Cada rechazo es información. Analiza el proceso sin tomarlo personal. El candidato exitoso aprende de cada ciclo.",
+        "tag": "Resiliencia",
+        "color": "border-l-emerald-400"
+      },
+      {
+        "titulo": "El poder de las micro-victorias diarias",
+        "desc": "Celebra cada paso, no solo la oferta final. Aplicar, practicar una entrevista o actualizar tu LinkedIn cuenta.",
+        "tag": "Motivación",
+        "color": "border-l-blue-400"
+      },
+      {
+        "titulo": "Burnout en la búsqueda de empleo",
+        "desc": "El agotamiento es tan peligroso como la inacción. Si aplicas más de 8 horas al día sin descanso, tu calidad baja drásticamente.",
+        "tag": "Energía",
+        "color": "border-l-rose-400"
+      },
+      {
+        "titulo": "Manejar la incertidumbre sin paralizarte",
+        "desc": "La incertidumbre no es el enemigo. Es un estado temporal. Ancla tu identidad en tus valores, no en el estatus de tu candidatura.",
+        "tag": "Incertidumbre",
+        "color": "border-l-teal-400"
+      },
+      {
+        "titulo": "El descanso estratégico como parte del proceso",
+        "desc": "Los mejores candidatos saben cuándo parar. Un fin de semana sin LinkedIn es inversión, no pérdida de tiempo.",
+        "tag": "Descanso",
+        "color": "border-l-slate-400"
+      }
+    ],
+    "videos": [
+      {
+        "titulo": "Meditación antes de tu entrevista",
+        "duracion": "8 min",
+        "url": "https://www.youtube.com/embed/inpok4MKVLM",
+        "tag": "Pre-entrevista"
+      },
+      {
+        "titulo": "Cómo manejar el rechazo laboral",
+        "duracion": "10 min",
+        "url": "https://www.youtube.com/embed/RcGyVTAoXEU",
+        "tag": "Rechazo"
+      },
+      {
+        "titulo": "Motivación para la búsqueda",
+        "duracion": "6 min",
+        "url": "https://www.youtube.com/embed/u6XAPnuFjJc",
+        "tag": "Motivación"
+      }
+    ]
+  },
+  "finance": {
+    "pageTitle": "Finanzas Personales · ELVIA",
+    "defaultParticipant": "Participante",
+    "toasts": {
+      "savedOptOut": "Preferencia guardada.",
+      "savedReport": "Finanzas guardadas y Reporte ELVIA actualizado en Mis Documentos.",
+      "saveError": "No pudimos guardar tus finanzas. Intenta de nuevo."
+    },
+    "gate": {
+      "title": "Completa tu diagnóstico inicial en Autoconocimiento",
+      "body": "Tu control mensual de <b>Finanzas Personales</b> se activa automáticamente en cuanto guardas la sección inicial dentro de <b>Autoconocimiento</b> (incluso si decides omitir tus cifras por privacidad).",
+      "cta": "Ir a Autoconocimiento"
+    },
+    "header": {
+      "eyebrow": "Control Patrimonial de Transición",
+      "title": "Finanzas Personales",
+      "subtitle": "Actualiza tu colchón, lleva tu registro mensual de ingresos y egresos, y mantén sincronizado tu reporte en Mis Documentos.",
+      "viewReport": "Ver reporte en Mis Documentos"
+    },
+    "tabs": {
+      "diagnosis": "Diagnóstico y Presupuesto Base",
+      "monthly": "Seguimiento Mensual"
+    },
+    "semaforo": {
+      "positivo": "Flujo positivo",
+      "solido": "Posición sólida",
+      "atencion": "Zona de enfoque",
+      "alerta": "Alerta temprana",
+      "sin_datos": "Completa tus cifras"
+    },
+    "editor": {
+      "conceptPlaceholder": "Concepto...",
+      "amountAria": "Monto {{name}}",
+      "amountFallbackName": "concepto",
+      "deleteAria": "Eliminar {{name}}",
+      "addConcept": "Agregar concepto",
+      "optOut": {
+        "title": "Elegiste omitir tus finanzas personales por ahora",
+        "body": "Esta sección está marcada como completada para no bloquear tu avance. Cuando quieras calcular tu runway de liquidación, organizar tus gastos mensuales o conocer tu capital seguro para emprender, puedes activarla aquí mismo.",
+        "cta": "Activar Finanzas Personales"
+      },
+      "privacy": {
+        "title": "Información 100% confidencial y opcional",
+        "badge": "Solo tú puedes verla",
+        "body": "Este ejercicio es exclusivamente para darte claridad financiera durante tu transición. <b>Ninguna empresa, equipo de RR. HH. ni universidad tiene acceso a tus cifras.</b> Si prefieres no ingresar datos financieros, puedes omitir esta sección sin afectar tu avance en ELVIA.",
+        "currencyLabel": "Moneda:",
+        "optOutLink": "Prefiero no registrar mis finanzas por ahora"
+      },
+      "cushion": {
+        "title": "1. Tu colchón inicial de transición",
+        "subtitle": "Dinero líquido disponible hoy para sostener tu transición sin presiones.",
+        "severanceLabel": "Liquidación / Finiquito neto recibido",
+        "severanceHint": "Monto libre de impuestos que recibiste o estimas recibir.",
+        "severanceAria": "Liquidación neta",
+        "savingsLabel": "Otros ahorros líquidos disponibles",
+        "savingsHint": "Ahorros de libre disposición que podrías usar si los necesitaras.",
+        "savingsAria": "Ahorros líquidos disponibles"
+      },
+      "income": {
+        "title": "2. Ingresos mensuales actuales (opcional)",
+        "subtitle": "Si hoy no tienes ingresos recurrentes, déjalo en 0 para calcular tu runway puro con liquidación.",
+        "badge": "Total: {{amount}}"
+      },
+      "fixed": {
+        "title": "3. Gastos fijos esenciales (mensuales)",
+        "subtitle": "Lo indispensable para tu estabilidad y la de tu familia. Sirve de base para tu escenario de austeridad y reserva.",
+        "badge": "Total: {{amount}}"
+      },
+      "variable": {
+        "title": "4. Gastos variables / discrecionales (mensuales)",
+        "subtitle": "Rubros que podrías reducir temporalmente si activas un plan de austeridad para ganar meses extra.",
+        "badge": "Total: {{amount}}"
+      },
+      "search": {
+        "title": "5. Gastos de tu búsqueda laboral (integrados al P&L)",
+        "subtitle": "Activa los que realmente usas o pagarás cada mes; se suman automáticamente a tu presupuesto total.",
+        "placeholder": "Recurso o gasto de búsqueda...",
+        "costAria": "Costo mensual {{name}}",
+        "deleteAria": "Eliminar {{name}}",
+        "addButton": "Agregar gasto de búsqueda"
+      },
+      "dashboard": {
+        "eyebrow": "Tu Diagnóstico en Tiempo Real",
+        "title": "Runway y Proyección Patrimonial",
+        "cushionTitle": "Colchón total",
+        "cushionSub": "{{currency}} disponibles",
+        "outflowTitle": "Egreso mensual total",
+        "outflowBalance": "Balance: {{sign}}{{amount}}/mes",
+        "runwayNormalTitle": "Runway (Normal)",
+        "positiveFlow": "Flujo positivo",
+        "monthsValue": "{{count}} meses",
+        "runwayNormalSub": "Sin nuevos ingresos",
+        "runwayAusterityTitle": "Runway (Austeridad)",
+        "extraMonths": "+{{count}} meses recortando variables",
+        "onlyFixedSearch": "Solo fijos + búsqueda"
+      },
+      "entrepreneurshipBridge": {
+        "eyebrow": "Capital Invertible Seguro (si decides emprender)",
+        "reserveAria": "Meses de reserva intocable",
+        "monthsOption": "{{count}} meses",
+        "bodyBefore": "Protegiendo una reserva intocable de",
+        "bodyAfter": "de gastos esenciales ({{amount}}), este es tu capital máximo seguro para evaluar proyectos o franquicias.",
+        "freeAboveReserve": "{{currency}} libres sobre reserva"
+      },
+      "footer": {
+        "note": "Al guardar se actualiza tu <b>Reporte de Finanzas Personales</b> en <b>Mis Documentos</b>",
+        "noteSuffixAutoconocimiento": " y se habilita el acceso mensual en el menú.",
+        "saved": "Guardado",
+        "saving": "Guardando y generando reporte...",
+        "saveCta": "Guardar y generar reporte ELVIA"
+      },
+      "confirmModal": {
+        "title": "¿Omitir Finanzas Personales por ahora?",
+        "body": "Respetamos totalmente tu privacidad. Esta sección quedará marcada como completada para no bloquear tu avance, y podrás activarla cuando quieras desde el menú <b>Finanzas Personales</b>.",
+        "cancel": "Cancelar",
+        "confirm": "Sí, omitir por ahora"
+      }
+    },
+    "monthly": {
+      "conceptPlaceholder": "Concepto...",
+      "deleteAria": "Eliminar {{name}}",
+      "addButton": "Agregar",
+      "monthLabel": "Mes a registrar:",
+      "preloadBase": "Precargar presupuesto base",
+      "remainingBalance": "Saldo restante real",
+      "updatedRunway": "Oxígeno actualizado",
+      "monthsValue": "{{count}} meses",
+      "savedMonths": "Meses guardados:",
+      "kpiIncome": "Ingresos ({{month}})",
+      "kpiOutflows": "Egresos totales",
+      "vsBudget": "vs presupuesto ({{amount}}):",
+      "kpiBalance": "Balance del mes",
+      "sections": {
+        "income": "Ingresos reales del mes",
+        "fixed": "Gastos fijos reales",
+        "variable": "Gastos variables reales",
+        "search": "Gastos de búsqueda laboral del mes"
+      },
+      "notesLabel": "Notas o aprendizajes del mes (opcional)",
+      "notesPlaceholder": "Ej. Renegocié suscripciones, ingresó una asesoría puntual...",
+      "historyTitle": "Evolución Mensual de tu Colchón",
+      "columns": {
+        "month": "Mes",
+        "income": "Ingresos",
+        "outflows": "Egresos",
+        "balance": "Balance",
+        "remaining": "Saldo restante"
+      },
+      "saved": "Mes guardado y reporte actualizado",
+      "saving": "Guardando mes...",
+      "saveMonth": "Guardar cierre de {{month}}"
+    },
+    "pdf": {
+      "defaultTitle": "Reporte de Finanzas Personales",
+      "filename": "Reporte Finanzas Personales ELVIA.pdf",
+      "headerEyebrow": "Planificación Financiera en Transición",
+      "cutoff": "Corte: {{date}}",
+      "currency": "Moneda:",
+      "semaforo": {
+        "positivo": "Flujo Positivo",
+        "solido": "Posición Sólida",
+        "atencion": "Zona de Enfoque",
+        "alerta": "Alerta Temprana",
+        "sin_datos": "En preparación"
+      },
+      "positiveFlow": "Flujo positivo",
+      "monthsValue": "{{count}} meses",
+      "kpis": {
+        "cushion": "Colchón Disponible",
+        "cushionSub": "Liquidación: {{amount}}",
+        "outflow": "Egreso Mensual Total",
+        "outflowSub": "Búsqueda: {{amount}}",
+        "runwayNormal": "Runway (Normal)",
+        "runwayAusterity": "Runway (Austeridad)",
+        "extraMonths": "+{{count}} meses extra",
+        "onlyEssentialSearch": "Solo esenciales + búsqueda"
+      },
+      "plTitle": "Estado de Resultados Personal Mensual (P&L Base)",
+      "plRows": {
+        "income": "Ingresos Mensuales Actuales",
+        "fixed": "Gastos Fijos Esenciales",
+        "variable": "Gastos Variables / Discrecionales",
+        "search": "Gastos de Búsqueda Laboral",
+        "netBalance": "Balance Mensual Neto",
+        "surplus": "Superávit",
+        "deficit": "Consumo de colchón"
+      },
+      "entrepreneurship": {
+        "eyebrow": "Proyección para Emprendimiento / Autonomía",
+        "body": "Protegiendo una reserva intocable de <b>{{months}} meses</b> de gastos esenciales ({{amount}}), este es el capital máximo que podrías evaluar invertir sin comprometer tu estabilidad familiar:",
+        "label": "Capital Invertible Seguro"
+      },
+      "history": {
+        "titleOne": "Seguimiento Mensual Real (1 mes)",
+        "titleMany": "Seguimiento Mensual Real ({{count}} meses)",
+        "columns": {
+          "month": "Mes",
+          "income": "Ingresos",
+          "outflows": "Egresos",
+          "balance": "Balance",
+          "remaining": "Saldo Restante"
+        }
+      },
+      "footerLeft": "Documento estrictamente confidencial · Uso personal exclusivo del participante",
+      "footerRight": "ELVIA · Planificación de Transición Laboral"
+    }
+  },
+  "compensationReport": {
+    "defaultTitle": "Reporte de Compensación",
+    "defaultExecutive": "Ejecutivo",
+    "logoAlt": "ELVIA",
+    "kpis": {
+      "monthlyBase": "Salario Base Mensual",
+      "annualTotal": "Compensación Anual Total",
+      "expectedMonthly": "Expectativa Mensual Bruta"
+    },
+    "sections": {
+      "baseSalary": "Salario Base Actual",
+      "grossMonthly": "Salario bruto mensual",
+      "currency": "Moneda",
+      "benefitsRegion": "País / Región de prestaciones",
+      "benefits": "Prestaciones",
+      "bonuses": "Bonos e Incentivos Variables",
+      "annualizedTotal": "Salario Anualizado Total",
+      "estimatedAnnualTotal": "Total Anual Estimado",
+      "otherBenefits": "Otros Beneficios",
+      "salaryExpectation": "Mi Expectativa Salarial (Próxima Posición)",
+      "expectedGrossMonthly": "Expectativa mensual bruta",
+      "expectedBenefits": "Expectativa de prestaciones",
+      "searchInvestment": "Inversión en la Búsqueda (mensual · {{currency}})",
+      "defaultResource": "Recurso",
+      "estimatedMonthlyTotal": "Total mensual estimado"
+    },
+    "disclaimerTitle": "Nota ELVIA:",
+    "disclaimerBody": "Este reporte es un resumen de la información proporcionada por el usuario para su búsqueda laboral. Los montos y prestaciones son referencias personales y no constituyen una oferta de empleo.",
+    "footer": "{{title}} · Generado con ELVIA"
+  },
+  "entrepreneurship": {
+    "header": {
+      "eyebrow": "ELVIA · Rutas Independientes y Globales",
+      "title": "Emprendimiento",
+      "subtitle": "Explora alternativas de alto valor más allá de la búsqueda tradicional: consultoría independiente, liderazgo fractional, vacantes remotas en tus idiomas y modelos de franquicia."
+    },
+    "financialBridge": {
+      "eyebrow": "Referencia privada desde Finanzas Personales",
+      "label": "Capital invertible seguro:",
+      "description": "Calculado protegiendo tu reserva de {{months}} meses de gastos esenciales ({{amount}}).",
+      "cta": "Ajustar en Finanzas"
+    },
+    "tabsAria": "Secciones de Emprendimiento",
+    "tabs": {
+      "consultoria": "Consultoría IA",
+      "fractional": "Fractional + Plataformas",
+      "remoto": "Vacantes Remotas",
+      "franquicias": "Franquicias"
+    },
+    "loading": "Cargando tu espacio de Emprendimiento...",
+    "errors": {
+      "remoteJobs": "No pudimos consultar las vacantes remotas.",
+      "consultingPlan": "No pudimos generar el plan de consultoría.",
+      "fractionalOffer": "No pudimos generar la oferta Fractional."
+    },
+    "consulting": {
+      "filename": "ELVIA_Plan_Consultoria_IA.pdf",
+      "banner": {
+        "title": "Enriquece tu plan con tu CV y Autoconocimiento",
+        "body": "Puedes generar tu plan ahora agregando un enfoque abajo, o completar primero tu Proyecto Laboral para resultados mucho más precisos.",
+        "cta": "Ir a Proyecto Laboral →"
+      },
+      "title": "Consultoría Independiente con IA",
+      "subtitle": "Convierte tu experiencia real y tu Autoconocimiento en <b>3 líneas de consultoría monetizables</b> con mini plan de negocio 30-60-90 días.",
+      "generatingPdf": "Generando PDF...",
+      "downloadPdf": "Descargar PDF",
+      "focusPlaceholder": "Opcional: agrega un nicho o enfoque (ej. transformación comercial B2B, cadenas de suministro, finanzas PyME)...",
+      "generating": "Diseñando tu plan...",
+      "regenerate": "Regenerar Plan",
+      "generate": "Generar Plan de Consultoría",
+      "badge": "ELVIA · Mini Business Plan de Consultoría",
+      "lineLabel": "Línea #{{index}} · {{industry}}",
+      "criticalProblem": "Problema crítico que resuelves",
+      "idealClient": "Cliente Ideal (ICP)",
+      "deliverables": "Entregables empaquetados",
+      "validation": "Validación sin inversión esta semana",
+      "days30": "Primeros 30 días",
+      "days60": "Días 31 – 60",
+      "days90": "Días 61 – 90",
+      "retentionNote": "Nota: los rangos de precios son orientativos y se guardan durante 180 días conforme a la política de retención de ELVIA."
+    },
+    "fractional": {
+      "filename": "ELVIA_Oferta_Valor_Fractional.pdf",
+      "specialties": {
+        "all": "Todas",
+        "Finanzas": "Finanzas",
+        "Operaciones": "Operaciones",
+        "Tecnología": "Tecnología",
+        "Marketing": "Marketing",
+        "Comercial": "Comercial",
+        "RRHH": "RR. HH.",
+        "Estrategia": "Estrategia"
+      },
+      "title": "Oferta de Valor como Ejecutivo Fractional",
+      "subtitle": "Empaqueta tu liderazgo senior en <b>3 formatos de dedicación</b> (8h, 20h y 40h/mes), pitch de 60 segundos y mensaje de prospección para LinkedIn®.",
+      "generatingPdf": "Generando PDF...",
+      "downloadPdf": "Descargar PDF",
+      "rolePlaceholder": "Rol Fractional objetivo (ej. Fractional CFO, Fractional VP Comercial, Fractional CHRO)...",
+      "generating": "Construyendo oferta...",
+      "regenerate": "Regenerar Oferta",
+      "generate": "Generar Oferta Fractional",
+      "badge": "Posicionamiento Fractional",
+      "expectedKpis": "KPIs esperados",
+      "pitchTitle": "Pitch de 60 segundos",
+      "linkedinTitle": "Mensaje de prospección LinkedIn®",
+      "copied": "Copiado",
+      "copy": "Copiar",
+      "legalTitle": "Checklist orientativo legal y fiscal (no constituye asesoría legal/contable)",
+      "directoryTitle": "Directorio Curado de Plataformas Fractional",
+      "directorySubtitle": "Plataformas verificadas para mandatos ejecutivos fractional y consultoría senior con enlaces directos.",
+      "tipPrefix": "Tip ELVIA:",
+      "languagesLabel": "Idiomas:",
+      "exploreCta": "Explorar oportunidades"
+    },
+    "franchises": {
+      "title": "Franquicias y Modelos de Negocio Probados",
+      "subtitle": "Oportunidades curadas de inversión y emprendimiento estructurado (preparado para catálogo verificado de asociaciones como la <b>Asociación Mexicana de Franquicias</b>).",
+      "sectors": {
+        "todos": "Todos los sectores",
+        "Alimentos y Bebidas": "Alimentos y Bebidas",
+        "Salud y Bienestar": "Salud y Bienestar",
+        "Educación": "Educación",
+        "Servicios B2B": "Servicios B2B",
+        "Retail": "Retail",
+        "Tecnología": "Tecnología",
+        "Otros": "Otros"
+      },
+      "countries": {
+        "todos": "Todos los países",
+        "MX": "México",
+        "CO": "Colombia",
+        "CL": "Chile",
+        "PE": "Perú",
+        "ES": "España",
+        "US": "EE. UU."
+      },
+      "investment": {
+        "any": "Cualquier inversión",
+        "upTo25k": "Hasta USD $25,000",
+        "upTo50k": "Hasta USD $50,000",
+        "upTo100k": "Hasta USD $100,000",
+        "upTo250k": "Hasta USD $250,000"
+      },
+      "loading": "Cargando catálogo de franquicias...",
+      "empty": {
+        "title": "Catálogo de Franquicias en curación activa",
+        "body": "Próximamente incorporaremos oportunidades verificadas junto a asociaciones regionales de franquicias. Mientras tanto, usa esta guía ejecutiva para evaluar cualquier modelo de franquicia durante tu transición laboral:",
+        "step1Title": "1. Capital y colchón operativo",
+        "step1Body": "Nunca inviertas el 100% de tu liquidación: reserva al menos 6–12 meses de gastos personales más capital de trabajo inicial.",
+        "step2Title": "2. Due Diligence y COF",
+        "step2Body": "Solicita la Circular de Oferta de Franquicia (COF), verifica registro de marca vigente y entrevista a 3 franquiciatarios actuales.",
+        "step3Title": "3. Rol operativo vs. inversionista",
+        "step3Body": "Confirma si el negocio exige operación de tiempo completo o permite gestión semipasiva compatible con consultoría o roles fractional."
+      },
+      "verified": "Verificada",
+      "investmentLabel": "Inversión:",
+      "roiLabel": "ROI est.: {{months}} meses",
+      "royaltyFallback": "Regalías bajo ficha técnica",
+      "officialInfo": "Ver información oficial"
+    },
+    "remote": {
+      "languages": {
+        "es": "Español",
+        "en": "Inglés",
+        "pt": "Portugués",
+        "fr": "Francés",
+        "de": "Alemán",
+        "it": "Italiano"
+      },
+      "saveError": "No pudimos guardar la vacante en tu Pipeline.",
+      "title": "Vacantes Remotas Internacionales por Idioma",
+      "subtitle": "Agregadas desde APIs públicas y feeds oficiales, filtradas automáticamente por tus idiomas <b>Nativo + Avanzados (C1/C2)</b>.",
+      "editLanguages": "Editar mis idiomas →",
+      "eligibleLanguages": "Tus idiomas elegibles:",
+      "allLanguages": "Todos ({{count}})",
+      "assumedSpanishNotice": "Aún no registras idiomas en tu perfil: estamos mostrando <b>Español (Nativo)</b> por defecto. Agrega Inglés (C1/C2/B2) u otros idiomas en <b>Mi Perfil</b> para ampliar tus vacantes internacionales.",
+      "searchPlaceholder": "Buscar por rol o palabra clave (ej. Product, Finance, Marketing, Engineering)...",
+      "searchButton": "Buscar",
+      "includeB2Prefix": "Incluir también mis idiomas nivel",
+      "includeB2Level": "B2",
+      "latamOnly": "Solo vacantes <b>Worldwide / LATAM / Américas</b>",
+      "loading": "Consultando fuentes oficiales de empleo remoto...",
+      "emptyTitle": "No encontramos vacantes remotas con esos filtros",
+      "emptyBody": "Prueba quitando palabras clave muy específicas, activando tus idiomas B2 o agregando Inglés C1/C2 en Mi Perfil.",
+      "showingCount": "Mostrando <b>{{count}}</b> vacantes remotas compatibles con tus idiomas",
+      "sources": "Fuentes: {{sources}}",
+      "viaSource": "vía {{source}}",
+      "viewOriginal": "Ver oferta original",
+      "compareCv": "Medir compatibilidad (CV vs Vacante)",
+      "savedPipeline": "Guardada en Pipeline",
+      "savingPipeline": "Guardando...",
+      "savePipeline": "Guardar en Pipeline"
+    }
+  },
+  "library": {
+    "locked": {
+      "title": "Biblioteca de Recursos",
+      "description": "Accede a guías exclusivas, infografías y artículos creados por expertos para acelerar tu búsqueda laboral."
+    },
+    "header": {
+      "title": "Biblioteca",
+      "count": "{{count}} artículos",
+      "subtitle": "Conocimiento práctico para acelerar tu carrera profesional."
+    },
+    "searchPlaceholder": "Buscar por tema, título o etiqueta...",
+    "categories": {
+      "Todos": "Todos",
+      "CV": "CV",
+      "LinkedIn": "LinkedIn",
+      "Entrevistas": "Entrevistas",
+      "Networking": "Networking"
+    },
+    "emptyTitle": "No encontramos artículos para \"{{query}}\"",
+    "emptySubtitle": "Intenta con otro término o explora todas las categorías",
+    "readTimeModal": "{{minutes}} min de lectura",
+    "readTimeCard": "{{minutes}} min",
+    "readCta": "Leer",
+    "close": "Cerrar",
+    "infographicsTitle": "Infografías",
+    "infographicsSubtitle": "Referencia visual rápida — guárdalas o compártelas",
+    "viewFull": "Ver completa",
+    "download": "Descargar",
+    "comingSoonTitle": "Más artículos en camino",
+    "comingSoonBody": "Próximamente: negociación salarial, personal branding, cambio de carrera a Tech y más.",
+    "infographics": [
+      {
+        "id": "cv",
+        "titulo": "Anatomía del CV Perfecto",
+        "descripcion": "Estructura visual de una hoja de vida optimizada para sistemas ATS y reclutadores en 2026.",
+        "src": "/info_cv.png",
+        "tags": ["cv", "ats", "formato"],
+        "categoria": "CV"
+      },
+      {
+        "id": "ats",
+        "titulo": "Cómo Piensa un ATS",
+        "descripcion": "Mapa visual del proceso de escaneo y parseo de palabras clave que realiza un ATS.",
+        "src": "/info_ats.png",
+        "tags": ["ats", "parsing", "keywords"],
+        "categoria": "CV"
+      },
+      {
+        "id": "transicion",
+        "titulo": "Ruta Estratégica de Transición de Carrera",
+        "descripcion": "El paso a paso en 5 fases clave para lograr una recolocación exitosa y de alto nivel.",
+        "src": "/info_ruta_carrera.png",
+        "tags": ["transicion", "estrategia", "carrera"],
+        "categoria": "Carrera"
+      }
+    ],
+    "articles": [
+      {
+        "id": 1,
+        "titulo": "CV Harvard de Alto Impacto: Menos es Más",
+        "categoria": "CV",
+        "tiempo_lectura": 4,
+        "descripcion": "Estructura tu currículum en una sola página con el estándar que prefieren los reclutadores internacionales.",
+        "tags": ["cv", "formato", "harvard", "impacto"],
+        "fecha": "Mayo 2026",
+        "color": "purple",
+        "secciones": [
+          { "t": "intro", "v": "En el reclutamiento ejecutivo, la brevedad es sinónimo de claridad. Un currículum sobrecargado de funciones rutinarias solo logra diluir tus verdaderos logros. El estándar Harvard de una sola página te obliga a destacar únicamente lo que genera valor real." },
+          { "t": "h2", "v": "Estructura Esencial de un CV de Alto Impacto" },
+          { "t": "ol", "v": [
+            "Datos de contacto y LinkedIn optimizados en el encabezado.",
+            "Resumen ejecutivo (Summary) de máximo 3 o 4 líneas que declare tu propuesta de valor.",
+            "Experiencia profesional en orden cronológico inverso, enfocada en resultados, no en tareas.",
+            "Educación formal y certificaciones de alta relevancia para la vacante.",
+            "Habilidades técnicas y competencias clave agrupadas de manera limpia."
+          ] },
+          { "t": "tip", "title": "REGLA DE ORO", "v": "Si una experiencia de hace más de 10 años no aporta directamente al rol que buscas hoy, redúcela a una sola línea o elimínala. Tu CV no es un registro histórico, es un documento de mercadeo personal." }
+        ]
+      },
+      {
+        "id": 2,
+        "titulo": "Cómo Superar los Filtros ATS en Latinoamérica",
+        "categoria": "CV",
+        "tiempo_lectura": 5,
+        "descripcion": "Entiende cómo leen los sistemas automatizados de reclutamiento para evitar que descarten tu perfil.",
+        "tags": ["ats", "filtro", "keywords", "tecnologia"],
+        "fecha": "Mayo 2026",
+        "color": "purple",
+        "secciones": [
+          { "t": "intro", "v": "Más del 70% de las hojas de vida enviadas a vacantes corporativas son descartadas por un software ATS (Applicant Tracking System) antes de llegar a ojos humanos. Comprender cómo operan estos algoritmos es clave para que tu postulación avance." },
+          { "t": "h2", "v": "Estrategias Clave para Ser Aprobado por el ATS" },
+          { "t": "ul", "v": [
+            "Formato Lineal y Limpio: Evita a toda costa plantillas con dos columnas, tablas complejas, iconos, barras de nivel o imágenes. Los ATS leen de izquierda a derecha y de arriba a abajo, por lo que las columnas mezclan la lectura.",
+            "Coincidencia de Palabras Clave: Utiliza los términos exactos de la oferta de empleo. Si la vacante solicita \"Dirección de Proyectos\", no lo traduzcas a \"Project Management\" en tu CV de forma aislada; mantén la terminología nativa de la vacante.",
+            "Tipografías Estándar: Usa fuentes universales como Arial, Calibri o Inter. Evita fuentes de diseño que el software no logre codificar adecuadamente."
+          ] },
+          { "t": "tip", "title": "ALERTA DE SEGURIDAD", "v": "Nunca intentes engañar al sistema copiando la vacante completa en letras blancas al fondo del archivo. Los ATS modernos extraen el texto sin formato y esta práctica te descalificará de inmediato por manipulación de información." }
+        ]
+      },
+      {
+        "id": 3,
+        "titulo": "La Fórmula de Impacto de Google (X-Y-Z) en Español",
+        "categoria": "CV",
+        "tiempo_lectura": 4,
+        "descripcion": "Aprende a redactar tus logros profesionales de forma cuantitativa y altamente persuasiva.",
+        "tags": ["cv", "logros", "xyz", "google"],
+        "fecha": "Mayo 2026",
+        "color": "purple",
+        "secciones": [
+          { "t": "intro", "v": "Las viñetas de tu experiencia profesional deben demostrar tu impacto directo en el negocio. En lugar de listar tareas, utiliza la famosa fórmula X-Y-Z popularizada por los líderes de reclutamiento de Google." },
+          { "t": "h2", "v": "¿Cómo funciona la Fórmula X-Y-Z?" },
+          { "t": "p", "v": "La estructura lógica que debes aplicar en cada uno de tus logros profesionales es la siguiente:" },
+          { "t": "tip", "title": "FÓRMULA MÁGICA", "v": "Logré [X], medido cuantitativamente por [Y], mediante la realización de [Z]." },
+          { "t": "h2", "v": "Ejemplos de Transformación en Español" },
+          { "t": "ul", "v": [
+            "Antes (Enfoque en tarea): \"Encargado del envío de campañas de correo electrónico institucional y newsletters de la empresa.\"",
+            "Después (Fórmula X-Y-Z): \"Incrementé la tasa de apertura en un 25% (X) al depurar la base de contactos y rediseñar los asuntos (Z) en un periodo de 3 meses (Y).\"",
+            "Antes (Enfoque en tarea): \"Lideré la migración de la base de datos de clientes corporativos del equipo de ventas.\"",
+            "Después (Fórmula X-Y-Z): \"Reduje el tiempo de consulta de registros en un 40% (X) al diseñar y migrar la arquitectura de datos corporativa (Z) beneficiando a más de 50 usuarios internos (Y).\""
+          ] }
+        ]
+      },
+      {
+        "id": 4,
+        "titulo": "Marca Personal en LinkedIn: Estrategia de Visibilidad",
+        "categoria": "LinkedIn",
+        "tiempo_lectura": 5,
+        "descripcion": "Configura tu perfil con enfoque semántico para posicionarte en la mira de los mejores reclutadores.",
+        "tags": ["linkedin", "perfil", "algoritmo", "ssi"],
+        "fecha": "Mayo 2026",
+        "color": "teal",
+        "secciones": [
+          { "t": "intro", "v": "LinkedIn en 2026 no es un currículum estático en línea; es un buscador semántico potenciado por Inteligencia Artificial. Los reclutadores buscan talento mediante descripciones de habilidades complejas. Si tu perfil no está optimizado, serás invisible." },
+          { "t": "h2", "v": "Puntos Críticos para Optimizar tu Perfil" },
+          { "t": "ol", "v": [
+            "Titular Profesional (Headline): Tienes 220 caracteres. No escribas \"En búsqueda activa\". En su lugar, usa la fórmula: [Cargo Core] | [Especialidad o Industria] | [3 Palabras Clave] | [Breve propuesta de valor con logro].",
+            "Sección Acerca de (About): Redacta tu historia profesional en primera persona. Captura la atención en las primeras 3 líneas. Explica tus motivaciones, tu trayectoria, 3 hitos clave con números y cierra con tu correo de contacto.",
+            "Habilidades (Skills): Selecciona hasta 50 habilidades de gran demanda técnica. Las 3 principales deben ser las más críticas del mercado para tu rol deseado."
+          ] },
+          { "t": "tip", "title": "DATO TÉCNICO", "v": "El SSI (Social Selling Index) mide tu actividad en LinkedIn. Mantener un puntaje superior a 70 en tu sector incrementa exponencialmente la prioridad con la que apareces en las búsquedas de los reclutadores." }
+        ]
+      },
+      {
+        "id": 5,
+        "titulo": "Storytelling para Transición y Cambio de Carrera",
+        "categoria": "LinkedIn",
+        "tiempo_lectura": 5,
+        "descripcion": "Conecta tus habilidades transferibles de manera atractiva para proyectar coherencia ante nuevos retos.",
+        "tags": ["storytelling", "transicion", "carrera", "cambio"],
+        "fecha": "Mayo 2026",
+        "color": "teal",
+        "secciones": [
+          { "t": "intro", "v": "Cambiar de rol o industria no significa empezar desde cero. El reto principal consiste en explicar tu trayectoria previa de una manera que adquiera un sentido lógico y de alto valor para tu nuevo objetivo profesional." },
+          { "t": "h2", "v": "Cómo Construir un Relato de Transición Coherente" },
+          { "t": "ul", "v": [
+            "Identifica tus Habilidades Transferibles: Gestión de proyectos, liderazgo de equipos, optimización de presupuestos o metodologías ágiles son de alto valor en cualquier sector. Destaca estas destrezas por encima del conocimiento técnico ultra-específico.",
+            "Enfócate en la Solución del Dolor: Investiga cuáles son los problemas comunes de la industria a la que aspiras ingresar. Ajusta tu narrativa demostrando cómo resolviste problemas similares en el pasado.",
+            "Usa el Resumen de tu Perfil para dar Contexto: Redacta abiertamente: \"Luego de más de 8 años liderando el área de operaciones en consumo masivo, he decidido canalizar mi experiencia en optimización de procesos hacia el sector de tecnología (Fintech)...\""
+          ] },
+          { "t": "tip", "title": "CONSEJO DE LIDERAZGO", "v": "No trates tu pasado profesional como un error que debes ocultar. La diversidad de experiencia es altamente valorada en las organizaciones modernas por aportar perspectivas frescas e innovadoras." }
+        ]
+      },
+      {
+        "id": 6,
+        "titulo": "Contenido de Valor B2B: Destaca con Autenticidad",
+        "categoria": "LinkedIn",
+        "tiempo_lectura": 4,
+        "descripcion": "Comparte tu experiencia técnica y aprendizajes profesionales de forma auténtica y profesional.",
+        "tags": ["linkedin", "contenido", "b2b", "networking"],
+        "fecha": "Mayo 2026",
+        "color": "teal",
+        "secciones": [
+          { "t": "intro", "v": "Escribir en LinkedIn genera un gran temor a \"parecer pretencioso\". Sin embargo, menos del 3% de los profesionales activos comparte contenido semanalmente. Crear publicaciones enfocadas en valor y educación te posicionará de inmediato como un referente en tu sector." },
+          { "t": "h2", "v": "Tipos de Publicaciones de Alto Impacto" },
+          { "t": "ol", "v": [
+            "Casos de Estudio Breves: Explica un problema real que enfrentó tu equipo, qué alternativas evaluaron, cómo lo solucionaron y cuál fue el resultado numérico.",
+            "Lecciones de un Fracaso: Comparte un error operativo que costó tiempo o recursos, qué aprendiste de ello y qué procesos implementaste para prevenir que vuelva a suceder. Esto proyecta madurez y honestidad intelectual.",
+            "Herramientas o Recursos Prácticos: Haz una lista corta de tus lecturas de industria recomendadas o herramientas digitales que hayan optimizado tus actividades semanales."
+          ] },
+          { "t": "tip", "title": "FÓRMULA DE REDACCIÓN", "v": "Comienza siempre con un gancho potente en las primeras dos líneas (ej: \"Optimizar la base de datos nos ahorró un 40% de tiempo operativo. Aquí el paso a paso...\"). Si no capturas al usuario allí, no dará clic en \"ver más\"." }
+        ]
+      },
+      {
+        "id": 7,
+        "titulo": "El Método STAR para Responder Preguntas Conductuales",
+        "categoria": "Entrevistas",
+        "tiempo_lectura": 4,
+        "descripcion": "Domina las preguntas sobre comportamiento y resolución de problemas estructurando tus respuestas en 2 minutos.",
+        "tags": ["entrevista", "star", "metodologia", "comportamiento"],
+        "fecha": "Mayo 2026",
+        "color": "blue",
+        "secciones": [
+          { "t": "intro", "v": "Las preguntas que inician con \"Cuéntame de alguna ocasión en la que tuviste que...\" buscan evaluar tus competencias a través de tu comportamiento real en el pasado. Responder sin una estructura clara puede hacer que divagues y pierdas el enfoque del entrevistador." },
+          { "t": "h2", "v": "La Estructura STAR al Detalle" },
+          { "t": "ul", "v": [
+            "Situación: Describe brevemente el contexto del problema o proyecto. Debe tomar el 15% del tiempo de tu respuesta.",
+            "Tarea: Explica cuál era tu responsabilidad u objetivo específico frente a dicha situación (15% del tiempo).",
+            "Acción: Detalla las acciones concretas que ejecutaste para resolver el problema de manera individual o liderando a otros. Es la parte más importante (50% del tiempo). Usa \"yo\", no \"nosotros\".",
+            "Resultado: Muestra el impacto directo de tus acciones respaldado por datos cuantitativos o aprendizajes corporativos (20% del tiempo)."
+          ] },
+          { "t": "tip", "title": "RECOMENDACIÓN CLAVE", "v": "Prepara con anticipación de 4 a 5 historias de tu carrera profesional usando esta plantilla. Asegúrate de tener al menos una historia sobre un logro destacado, una situación de conflicto, un error solucionado y un cambio imprevisto." }
+        ]
+      },
+      {
+        "id": 8,
+        "titulo": "Respuestas de Alto Impacto para Preguntas Clave",
+        "categoria": "Entrevistas",
+        "tiempo_lectura": 5,
+        "descripcion": "Aprende a formular respuestas seguras, concisas y orientadas a resultados ante los desafíos de la entrevista.",
+        "tags": ["entrevista", "respuestas", "preparacion", "tips"],
+        "fecha": "Mayo 2026",
+        "color": "blue",
+        "secciones": [
+          { "t": "intro", "v": "Existen preguntas clásicas que siguen siendo el filtro principal para evaluar el fit cultural y la estabilidad del candidato. Una respuesta improvisada puede enviar señales de alerta involuntarias al reclutador." },
+          { "t": "h2", "v": "Tres Preguntas Clave y Cómo Abordarlas" },
+          { "t": "ol", "v": [
+            "\"Háblame de ti\": No recites tu currículum de memoria. Enfoca tu respuesta en tus últimos 3 años de trayectoria, tu principal área de especialidad y por qué esta vacante en particular representa el paso lógico y natural en tu carrera.",
+            "\"¿Por qué saliste de tu último empleo?\": Nunca hables de forma negativa sobre tus jefes anteriores o la cultura de tu empresa anterior. Enmarca tu salida como una búsqueda consciente de mayor crecimiento profesional, nuevos retos técnicos o reestructuración organizacional.",
+            "\"¿Cuál es tu mayor área de mejora?\": Evita clichés como \"soy perfeccionista\". Menciona una debilidad técnica o de proceso real en la que estés trabajando activamente para mitigar (ej: \"Antes solía centralizar muchas tareas; ahora utilizo herramientas de gestión para delegar de forma estructurada\")."
+          ] },
+          { "t": "tip", "title": "PRÁCTICA ACTIVA", "v": "Grábate con el celular o utiliza el Simulador de Entrevista de ELVIA para responder estas preguntas en voz alta. Escuchar tu propio tono de voz te ayudará a ganar solidez y corregir muletillas." }
+        ]
+      },
+      {
+        "id": 9,
+        "titulo": "Negociación Salarial: Defiende tu Valor de Mercado",
+        "categoria": "Entrevistas",
+        "tiempo_lectura": 5,
+        "descripcion": "Aprende a gestionar la expectativa salarial de manera estratégica para no dejar dinero sobre la mesa.",
+        "tags": ["salario", "negociacion", "oferta", "estrategia"],
+        "fecha": "Mayo 2026",
+        "color": "blue",
+        "secciones": [
+          { "t": "intro", "v": "La negociación salarial comienza desde el primer contacto telefónico con el reclutador, no al recibir la oferta final. Dar un número exacto muy temprano puede descartarte por exceder el presupuesto o subvaluar tu talento." },
+          { "t": "h2", "v": "Estrategias de Negociación Efectiva" },
+          { "t": "ul", "v": [
+            "Indaga Primero: Si te preguntan tu expectativa económica al inicio, puedes responder de forma diplomática: \"Antes de hablar de una cifra exacta, me encantaría conocer a detalle el alcance del rol y el paquete de compensación total. ¿Cuál es el rango presupuestado para esta posición?\".",
+            "Usa el Rango Asimétrico: Si te ves obligado a dar una cifra, presenta siempre un rango donde tu número objetivo ideal sea el límite inferior (ej: si deseas percibir $4,000, solicita \"un rango de entre $4,100 y $4,800 de acuerdo con las responsabilidades\").",
+            "Evalúa la Compensación Total: Considera que el salario base es solo una parte de la ecuación. Los días adicionales de vacaciones, bonos de desempeño, seguro médico de gastos mayores o presupuesto para educación formal pueden compensar un salario base ligeramente menor."
+          ] },
+          { "t": "tip", "title": "PERSPECTIVA", "v": "Una oferta de trabajo inicial rara vez es inamovible. Las empresas serias suelen reservar un margen de negociación de entre un 10% y un 15% para los candidatos que demuestran un valor excepcional durante el proceso de selección." }
+        ]
+      },
+      {
+        "id": 10,
+        "titulo": "El Mapa del Mercado Oculto de Empleo",
+        "categoria": "Networking",
+        "tiempo_lectura": 4,
+        "descripcion": "Accede al 70% de las vacantes profesionales que nunca se publican de forma abierta.",
+        "tags": ["networking", "mercado oculto", "estrategia", "vacantes"],
+        "fecha": "Mayo 2026",
+        "color": "amber",
+        "secciones": [
+          { "t": "intro", "v": "La mayoría de los profesionales enfoca el 100% de su esfuerzo diario en postular a través de portales de empleo tradicionales. Sin embargo, más de dos tercios de las vacantes a nivel gerencial o de especialización técnica se cubren por referidos directos o búsqueda ejecutiva (headhunting)." },
+          { "t": "h2", "v": "Cómo Conectarte con el Mercado Oculto" },
+          { "t": "ol", "v": [
+            "Identifica tus 15 Empresas Objetivo: No busques vacantes genéricas. Diseña una lista con las empresas donde realmente deseas laborar basándote en tu perfil e industria.",
+            "Mapea a los Tomadores de Decisión: Utiliza los filtros de LinkedIn para encontrar a los directores o gerentes del área en la que trabajarías (Hiring Managers), no solo al equipo de Recursos Humanos.",
+            "Solicita Entrevistas Informativas: Conéctate con profesionales de tu área en esas empresas objetivo con el fin de conocer sus retos operativos cotidianos, no para pedirles trabajo directamente."
+          ] },
+          { "t": "tip", "title": "CLAVE DE ACCESO", "v": "Al conversar con un colega de tu sector en otra empresa, pregúntale: \"¿Qué tipo de retos o necesidades técnicas están enfrentando en su departamento este trimestre?\". Esa simple pregunta te revelará vacantes ocultas antes de que se redacten y publiquen." }
+        ]
+      },
+      {
+        "id": 11,
+        "titulo": "Mensajes en Frío (Cold Outreach) que Sí se Responden",
+        "categoria": "Networking",
+        "tiempo_lectura": 4,
+        "descripcion": "Aprende a redactar plantillas cortas y respetuosas de 3 oraciones para conectar con tomadores de decisión.",
+        "tags": ["cold outreach", "linkedin", "mensajes", "networking"],
+        "fecha": "Mayo 2026",
+        "color": "amber",
+        "secciones": [
+          { "t": "intro", "v": "Enviar tu currículum sin presentación previa a un directivo saturado de mensajes es el camino rápido hacia la papelera de reciclaje. El \"Cold Outreach\" exitoso debe ser corto, de muy baja fricción para el receptor y enfocado en generar conversación." },
+          { "t": "h2", "v": "La Estructura Perfecta de 3 Oraciones" },
+          { "t": "ul", "v": [
+            "Oración 1 (El Contexto/Gancho): Conexión directa y personalizada (ej: \"Hola [Nombre], sigo con mucho interés tus aportaciones sobre transformación digital en el sector retail...\").",
+            "Oración 2 (El Valor/Propuesta): Tu especialidad sintetizada orientada a sus posibles retos (ej: \"Llevo más de 6 años liderando la migración a la nube de e-commerce locales logrando reducir costos operativos...\").",
+            "Oración 3 (La Llamada a la Acción de Baja Fricción): No solicites trabajo ni una llamada de una hora. Pide algo mínimo (ej: \"¿Estarías abierto a conectar para intercambiar mejores prácticas sobre la gestión de infraestructura la próxima semana?\")."
+          ] },
+          { "t": "tip", "title": "PLANTILLA DE EJEMPLO", "v": "\"Hola Carlos. Leí tu reciente publicación sobre los retos de escalabilidad en microservicios. Como DevOps Engineer especializado en Kubernetes en LATAM, me encantaría sumar tu perfil a mi red para compartir aprendizajes de la industria. ¡Saludos!\"" }
+        ]
+      },
+      {
+        "id": 12,
+        "titulo": "Networking con Sentido: La Rutina de 15 Minutos",
+        "categoria": "Networking",
+        "tiempo_lectura": 4,
+        "descripcion": "Implementa un hábito diario simple para nutrir tu red profesional de manera orgánica y sin presiones.",
+        "tags": ["networking", "rutina", "habito", "relaciones"],
+        "fecha": "Mayo 2026",
+        "color": "amber",
+        "secciones": [
+          { "t": "intro", "v": "El gran error del networking es iniciarlo únicamente cuando te encuentras desempleado o necesitas un favor urgente. La forma más sana e inteligente de construir una red sólida es aportar valor de manera constante y desinteresada en tu día a día." },
+          { "t": "h2", "v": "La Rutina Diaria de 15 Minutos" },
+          { "t": "ol", "v": [
+            "Minuto 1 a 5 (Aportación de Valor): Abre tu feed de LinkedIn y deja 2 comentarios significativos y técnicos en publicaciones de profesionales de tu interés. Evita el \"Excelente post\"; aporta datos adicionales.",
+            "Minuto 8 a 10 (Conexión Genuina): Envía una solicitud de contacto personalizada a un colega de tu sector en otra empresa de tu interés sin intenciones de venta o postulación.",
+            "Minuto 11 a 15 (Mantenimiento de Relación): Escribe un mensaje breve a un antiguo compañero de trabajo o jefe para saludarle, felicitarle por un nuevo logro corporativo o compartirle un artículo técnico de valor."
+          ] },
+          { "t": "tip", "title": "EFECTO COMPUESTO", "v": "Hacer esto de lunes a viernes sumará más de 40 interacciones de valor al mes. Cuando surja una posición idónea en sus empresas, no serás un desconocido postulando a ciegas; serás un colega activo y respetado." }
+        ]
+      }
+    ]
+  },
+  "infographics": {
+    "titlePrefix": "Infografías de",
+    "titleHighlight": "Carrera",
+    "subtitle": "Explora conceptos complejos de reclutamiento, optimización de perfiles y procesos de selección a través de visualizaciones claras y accionables.",
+    "items": [
+      { "id": 1, "img": "/info_ats.png", "titulo": "Cómo Vencer los Filtros ATS", "tag": "CV & Formato" },
+      { "id": 2, "img": "/info_cv.png", "titulo": "Estructura Perfecta del CV", "tag": "CV & Formato" },
+      { "id": 3, "img": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=800&auto=format&fit=crop", "titulo": "Preparación Pre-Entrevista", "tag": "Entrevistas" },
+      { "id": 4, "img": "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=800&auto=format&fit=crop", "titulo": "Dominando el Método STAR", "tag": "Entrevistas" },
+      { "id": 5, "img": "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=800&auto=format&fit=crop", "titulo": "Negociación Salarial Pro", "tag": "Ofertas" },
+      { "id": 6, "img": "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop", "titulo": "¿Aceptar la Contraoferta?", "tag": "Ofertas" },
+      { "id": 7, "img": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=800&auto=format&fit=crop", "titulo": "Networking en LinkedIn", "tag": "Networking" },
+      { "id": 8, "img": "https://images.unsplash.com/photo-1551836022-d5d88e9218df?q=80&w=800&auto=format&fit=crop", "titulo": "Entrevistas Conductuales", "tag": "Entrevistas" },
+      { "id": 9, "img": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=800&auto=format&fit=crop", "titulo": "El Mercado Laboral Oculto", "tag": "Networking" },
+      { "id": 10, "img": "https://images.unsplash.com/photo-1578574577315-3fbf0ee5ab06?q=80&w=800&auto=format&fit=crop", "titulo": "Seguimiento Post-Entrevista", "tag": "Estrategia" }
+    ]
+  },
+  "experts": {
+    "privacyModal": {
+      "title": "Política de Privacidad y Tratamiento de Datos",
+      "subtitle": "Sesión de Mentoría — ELVIA",
+      "updated": "Última actualización: Marzo 2026",
+      "s1Title": "1. Datos recopilados",
+      "s1Body": "Para la prestación del servicio de mentoría, ELVIA recopila únicamente los datos que proporcionas voluntariamente en el formulario de solicitud: nombre de usuario, tipo de asesoría solicitada y la descripción detallada de tu requerimiento. <b>Solo comparte información que consideres que puedes compartir libremente con un profesional de confianza.</b>",
+      "s2Title": "2. Finalidad del tratamiento",
+      "s2Intro": "La información proporcionada se utiliza exclusivamente para:",
+      "s2Items": [
+        "Asignar al mentor más adecuado según el tipo de asesoría solicitada",
+        "Preparar la sesión con contexto previo y maximizar su valor",
+        "Dar seguimiento posterior si el usuario así lo solicita"
+      ],
+      "s3Title": "3. Confidencialidad absoluta",
+      "s3Body": "Toda la información compartida durante la sesión y en el formulario de solicitud es <b>estrictamente confidencial</b>. El mentor asignado está sujeto a un acuerdo de no divulgación (NDA). Tu información jamás será compartida con terceros, empleadores, ni ninguna entidad externa.",
+      "s4Title": "4. Bases legales",
+      "s4Body": "El tratamiento de tus datos se realiza con base en el consentimiento explícito del usuario, conforme a las regulaciones aplicables de protección de datos, incluyendo el <b>Reglamento General de Protección de Datos (GDPR) de la Unión Europea</b>, la <b>Ley Federal de Protección de Datos Personales (México)</b> y demás leyes internacionales aplicables.",
+      "s5Title": "5. Derechos del usuario (ARCO)",
+      "s5Body": "Tienes derecho en todo momento a: <b>Acceder</b> a tus datos, <b>Rectificarlos</b>, <b>Cancelar</b> su tratamiento y <b>Oponerte</b> al mismo. Para ejercer estos derechos, contacta a:",
+      "s6Title": "6. Alcance y limitaciones del servicio",
+      "s6Body": "La sesión de mentoría está limitada a temas relacionados con: orientación de entrevistas, análisis de carta oferta, evaluación de vacantes y transición laboral. <b>No aplica para asesoría legal, normativa laboral, situaciones personales-emocionales ni temas controversiales de naturaleza laboral o legal.</b>",
+      "notice": "Al agendar tu sesión, confirmas haber leído y aceptado esta política. Tus datos están protegidos y tu sesión es 100% privada y encriptada.",
+      "acceptButton": "Entendido, continuar"
+    },
+    "hero": {
+      "badge": "Sesión 1-a-1 con Mentor Experto",
+      "titleLine1": "Tu carrera necesita",
+      "titleLine2": "un experto de tu lado",
+      "subtitle": "Una sesión de <b>50 minutos</b> con un mentor senior de la industria, enfocada 100% en tu momento actual. Sin plantillas, sin respuestas genéricas — solo orientación real y accionable.",
+      "coveredTitle": "Esto cubrimos",
+      "coveredItems": [
+        "Preparación de entrevistas",
+        "Análisis de tu carta oferta",
+        "Revisión de vacante objetivo",
+        "Tu CV y propuesta de valor",
+        "Estrategia de transición laboral"
+      ],
+      "excludedTitle": "Fuera de alcance",
+      "excludedItems": [
+        "Asesoría legal o normativa",
+        "Situaciones personales / emocionales",
+        "Conflictos laborales controversiales",
+        "Temas fuera del ámbito de la app"
+      ],
+      "stats": {
+        "durationLabel": "50 min",
+        "durationSub": "de sesión enfocada",
+        "qualityLabel": "Top 1%",
+        "qualitySub": "de la industria",
+        "privacyLabel": "100% privado",
+        "privacySub": "sesión encriptada"
+      },
+      "imageAlt": "Mentor ELVIA",
+      "floatingTitle": "Sesión 1-a-1 exclusiva",
+      "floatingSub": "Feedback directo y accionable"
+    },
+    "form": {
+      "title": "Solicitar mi sesión de mentoría",
+      "subtitle": "Completa el formulario y te contactamos en menos de 24 horas",
+      "confidentialityWarning": "<b>Comparte solo lo que puedes compartir libremente.</b> No incluyas contraseñas, información salarial de terceros, datos personales de colegas ni nada que consideres confidencial para tu empresa actual.",
+      "serviceLabel": "Tipo de asesoría *",
+      "servicePlaceholder": "Selecciona el tipo de asesoría...",
+      "services": {
+        "asesoria_entrevista": "Asesoría de Entrevista",
+        "asesoria_carta_oferta": "Asesoría de Carta Oferta",
+        "revision_cv": "Revisión de CV y Posicionamiento",
+        "analisis_vacante": "Análisis de Vacante Objetivo",
+        "transicion_laboral": "Estrategia de Transición Laboral"
+      },
+      "detailsLabel": "Describe tu requerimiento en detalle *",
+      "detailsPlaceholder": "Ej: Tengo una entrevista final con [empresa] en 3 días para un puesto de [cargo]. Es una entrevista conductual y técnica. Me gustaría practicar respuestas STAR, en particular para preguntas de liderazgo y manejo de conflicto. Mi experiencia más relevante es...",
+      "charCount": "{{count}} caracteres",
+      "minChars": "(mínimo 20)",
+      "sealTitle": "Sello de Confidencialidad ELVIA",
+      "sealBody": "Tus datos están protegidos bajo las leyes internacionales de privacidad (GDPR · LFPDPPP). Esta sesión es <b>100% privada y encriptada</b>. La información que compartas es estrictamente confidencial y nunca será divulgada a terceros.",
+      "privacyLink": "Leer política completa de privacidad y protección de datos",
+      "sentButton": "¡Solicitud enviada! Te contactamos pronto",
+      "submitButton": "Agendar mi sesión de mentoría →",
+      "mailtoSubject": "Solicitud de Mentoría — {{service}}",
+      "mailtoBody": "Tipo de asesoría: {{service}}\n\nDetalle del requerimiento:\n{{details}}"
+    }
+  },
+  "help": {
+    "title": "Manual de Uso — ELVIA",
+    "subtitle": "Aprende a sacar el máximo provecho de cada módulo. También puedes preguntarle a ELVIA en el chat.",
+    "loadError": "No se pudo cargar el manual",
+    "searchPlaceholder": "Busca en el manual (ej. cómo guardar CV)",
+    "tocTitle": "Contenido"
+  },
+  "chat": {
+    "fabAria": "Abrir asistente IA",
+    "subtitle": "Tu mentora 24/7",
+    "switchToGeneralTitle": "Cambiar a conversación general",
+    "switchToManualTitle": "Preguntar sobre cómo usar ELVIA",
+    "modeGeneral": "General",
+    "modeManual": "Manual",
+    "minimize": "Minimizar",
+    "expand": "Expandir",
+    "close": "Cerrar",
+    "manualSource": "Fuente del manual:",
+    "escalateCta": "Hablar con un mentor experto",
+    "suggestionsTitle": "Sugerencias para empezar:",
+    "inputPlaceholder": "Pregunta sobre RR. HH., CVs...",
+    "brandFooter": "ELVIA AI",
+    "messageCounter": "{{count}}/{{max}} mensajes",
+    "greetingDashboard": "¡Hola! Soy **ELVIA**, tu mentora de carrera 24/7. 👋\n\nEstás en tu **Dashboard** — tu centro de control.\n\nEste es el mejor momento para dedicar el tiempo que necesitas a completar **Mi Proyecto Laboral**. Ahí construyes tu estrategia completa: perfil, competencias, recursos, semana de búsqueda y propuesta de valor.\n\n¿En qué te puedo ayudar hoy?",
+    "greetingGeneral": "Hola, soy **ELVIA**, tu asistente y mentora en todo tu proceso de transición y crecimiento profesional. Puedes preguntarme cómo usar cualquier función de la plataforma o pedirme consejos sobre tu carrera.",
+    "greetingManual": "📖 **Modo manual activado.** Respondo solo con información oficial del manual de uso de ELVIA. Si no encuentro la respuesta ahí, te lo digo y te conecto con un mentor.",
+    "limitReached": "Has alcanzado el límite de {{max}} mensajes por sesión. Recarga la página para iniciar una nueva conversación.",
+    "sessionExpired": "Tu sesión ha expirado. Por favor, recarga la página e inicia sesión nuevamente.",
+    "serverError": "Lo siento, hubo un error al conectar con mis sistemas. Intenta de nuevo más tarde.",
+    "networkError": "Error de red. Asegúrate de tener conexión.",
+    "tipsByRoute": {
+      "/cv-optimizer": [
+        {
+          "titulo": "Resumen con impacto",
+          "subtitulo": "¿Cómo describir mis logros con métricas?",
+          "mensaje": "Cómo redactar el resumen de mi CV con logros y métricas concretas que impresionen"
+        },
+        {
+          "titulo": "Palabras clave ATS",
+          "subtitulo": "Para pasar los filtros automáticos",
+          "mensaje": "Qué son las palabras clave ATS y cómo incluirlas correctamente en mi CV"
+        },
+        {
+          "titulo": "Formato ideal",
+          "subtitulo": "¿Qué diseño recomiendas para mi industria?",
+          "mensaje": "Qué formato y estructura de CV es más efectivo para destacar en procesos de selección"
+        }
+      ],
+      "/cv-vs-job": [
+        {
+          "titulo": "Interpretar mi score",
+          "subtitulo": "¿Qué significa mi % de compatibilidad?",
+          "mensaje": "Explícame qué significa mi porcentaje de compatibilidad con una vacante y cómo interpretarlo"
+        },
+        {
+          "titulo": "Mejorar el match",
+          "subtitulo": "Estrategia para adaptar mi CV",
+          "mensaje": "Dame estrategias concretas para mejorar mi compatibilidad con una vacante específica"
+        },
+        {
+          "titulo": "Palabras clave críticas",
+          "subtitulo": "Las que no debo omitir en mi CV",
+          "mensaje": "Cuáles son las palabras clave más importantes que debo incluir en mi CV para mejorar mi match con vacantes"
+        }
+      ],
+      "/entrevista": [
+        {
+          "titulo": "Método STAR",
+          "subtitulo": "Responde con ejemplos concretos",
+          "mensaje": "Explícame el método STAR para responder preguntas de entrevista con ejemplos poderosos"
+        },
+        {
+          "titulo": "Preguntas difíciles",
+          "subtitulo": "Debilidades, salario, despido...",
+          "mensaje": "Cómo responder preguntas difíciles en entrevista como cuál es tu mayor debilidad o por qué dejaste tu trabajo"
+        },
+        {
+          "titulo": "Preguntas al entrevistador",
+          "subtitulo": "¿Qué debo preguntar al final?",
+          "mensaje": "Qué preguntas inteligentes puedo hacerle al entrevistador al final de la entrevista para destacar"
+        }
+      ],
+      "/linkedin-pro": [
+        {
+          "titulo": "Titular que atrae",
+          "subtitulo": "¿Cómo destacar en LinkedIn®?",
+          "mensaje": "Dame tips para escribir un titular de LinkedIn que atraiga reclutadores y oportunidades"
+        },
+        {
+          "titulo": "Conectar con reclutadores",
+          "subtitulo": "Networking efectivo sin ser invasivo",
+          "mensaje": "Cómo conectar con reclutadores en LinkedIn de forma efectiva y profesional"
+        },
+        {
+          "titulo": "Extracto que vende",
+          "subtitulo": "Redacta tu \"Acerca de\" con impacto",
+          "mensaje": "Cómo redactar el extracto de LinkedIn que cuente mi historia y atraiga las oportunidades que busco"
+        }
+      ],
+      "/pipeline": [
+        {
+          "titulo": "Avanzar en el proceso",
+          "subtitulo": "Estrategias por etapa del pipeline",
+          "mensaje": "Dame estrategias para avanzar en cada etapa de un proceso de selección"
+        },
+        {
+          "titulo": "Negociar mi oferta",
+          "subtitulo": "¿Cómo defender mi valor salarial?",
+          "mensaje": "Cómo negociar una oferta de trabajo y defender el salario que merezco con confianza"
+        },
+        {
+          "titulo": "Manejar el rechazo",
+          "subtitulo": "¿Qué hacer cuando no avanzas?",
+          "mensaje": "Cómo manejar el rechazo en procesos de selección y mantener la motivación"
+        }
+      ],
+      "/proyecto-laboral": [
+        {
+          "titulo": "Plan semanal efectivo",
+          "subtitulo": "¿Cómo organizar mi búsqueda?",
+          "mensaje": "Ayúdame a crear un plan semanal efectivo para mi búsqueda de empleo"
+        },
+        {
+          "titulo": "¿Por dónde empezar?",
+          "subtitulo": "Pilares prioritarios para mi situación",
+          "mensaje": "Por cuál pilar del proyecto laboral debería empezar y cómo organizarme para avanzar más rápido"
+        },
+        {
+          "titulo": "Medir mi progreso",
+          "subtitulo": "¿Cómo sé si voy bien?",
+          "mensaje": "Cómo medir el progreso de mi búsqueda de empleo y saber si mis acciones están dando resultados"
+        }
+      ]
+    },
+    "tipsDefault": [
+      {
+        "titulo": "Preguntas sobre la app",
+        "subtitulo": "¿Cómo optimizar mi CV o buscar vacantes?",
+        "mensaje": "Preguntas sobre cómo usar las herramientas de la plataforma"
+      },
+      {
+        "titulo": "Procesos de selección",
+        "subtitulo": "Tips para entrevistas y LinkedIn",
+        "mensaje": "Dame consejos sobre procesos de selección y entrevistas"
+      },
+      {
+        "titulo": "Frase motivadora",
+        "subtitulo": "Una dosis de inspiración extra",
+        "mensaje": "Compárteme una frase motivadora para mi búsqueda laboral"
+      }
+    ]
+  },
+  "common": {
+    "helpBadge": {
+      "ariaOpen": "Ayuda contextual",
+      "ariaClose": "Cerrar ayuda",
+      "items": {
+        "dashboard_main": {
+          "title": "Tu Panel Principal",
+          "description": "Aquí tienes una vista rápida de tu progreso, herramientas sugeridas y estado de tus postulaciones. Es tu centro de control en ELVIA."
+        },
+        "perfil_personal": {
+          "title": "Datos Personales",
+          "description": "Tu información básica de contacto. Mantenerla actualizada asegura que los reclutadores puedan comunicarse contigo fácilmente."
+        },
+        "perfil_compensacion": {
+          "title": "Compensación Deseada",
+          "description": "Define tus expectativas salariales y beneficios. Usamos esto para filtrar ofertas de trabajo que se adapten a lo que buscas."
+        },
+        "perfil_aspiraciones": {
+          "title": "Aspiraciones Profesionales",
+          "description": "Indica tu puesto ideal, industrias y modalidad de trabajo preferida para recibir las recomendaciones más precisas de nuestra IA."
+        },
+        "perfil_plan": {
+          "title": "Tu Suscripción",
+          "description": "Revisa el estado de tu plan activo, créditos disponibles para optimizar documentos y opciones para invitar a tus colegas."
+        },
+        "proyecto_datos": {
+          "title": "Datos del Proyecto",
+          "description": "Verifica tu información clave de contacto. Esta aparecerá al frente de todos los reportes profesionales que exportes."
+        },
+        "proyecto_comp": {
+          "title": "Expectativas del Proyecto",
+          "description": "Configura tus aspiraciones económicas y de prestaciones para que tu Proyecto Laboral tenga una base financiera sólida."
+        },
+        "proyecto_asp": {
+          "title": "Metas del Proyecto",
+          "description": "Determina hacia dónde quieres dirigir tu carrera. Tu reporte de viabilidad y compatibilidad se estructurará basándose en esto."
+        },
+        "proyecto_ikigai": {
+          "title": "Método IKIGAI",
+          "description": "Descubre tu propósito profesional uniendo lo que amas hacer, en lo que eres bueno, lo que el mundo necesita y por lo que te pueden pagar."
+        },
+        "cvoptimizer_main": {
+          "title": "Optimizar tu CV",
+          "description": "Sube tu CV en PDF o Word. Nuestra IA lo transformará al formato profesional Harvard, mejorando redacción, verbos de acción y diseño."
+        },
+        "cvdesdecero_datos": {
+          "title": "Tus Datos de Contacto",
+          "description": "Completa tu nombre y datos de localización. Este bloque se situará en la parte superior de tu CV de manera elegante."
+        },
+        "cvdesdecero_resumen": {
+          "title": "Resumen Profesional",
+          "description": "Un párrafo corto (3 a 5 líneas) que capta la atención del reclutador explicando tu propuesta de valor, experiencia y objetivos."
+        },
+        "cvdesdecero_experiencia": {
+          "title": "Tu Historial Laboral",
+          "description": "Añade tus empleos en orden cronológico inverso. Describe tus responsabilidades y logros medibles (por ejemplo: ventas o ahorros)."
+        },
+        "cvdesdecero_educacion": {
+          "title": "Educación y Estudios",
+          "description": "Agrega tu formación académica formal, diplomados y certificaciones vigentes que den solidez técnica a tu postulación."
+        },
+        "cvdesdecero_habilidades": {
+          "title": "Habilidades Destacadas",
+          "description": "Selecciona tanto habilidades técnicas (software, metodologías) como blandas (comunicación, liderazgo) acordes a tu rol."
+        },
+        "cvdesdecero_idiomas": {
+          "title": "Idiomas",
+          "description": "Registra los idiomas que dominas indicando tu nivel real de conversación. Sé honesto para evitar inconvenientes en entrevistas."
+        },
+        "cvvsjob_main": {
+          "title": "CV Personalizado para la Vacante",
+          "description": "Copia la descripción de una vacante de interés y la IA adaptará tu CV para resaltar las palabras clave y requisitos de ese puesto."
+        },
+        "miscvs_optimizados": {
+          "title": "Tus CVs Harvard",
+          "description": "Aquí tienes listos para descargar todos los currículums que han sido estructurados y optimizados profesionalmente por ELVIA."
+        },
+        "miscvs_original": {
+          "title": "Documentos de Respaldo",
+          "description": "Aquí guardamos las versiones originales de tus archivos subidos antes de cualquier procesamiento de nuestra IA."
+        },
+        "miscvs_reportes": {
+          "title": "Tus Reportes Laborales",
+          "description": "Accede a los planes de carrera ejecutivos e infografías profesionales generados a partir de tu Proyecto Laboral."
+        },
+        "miscvs_compatibilidades": {
+          "title": "Historial de Compatibilidad",
+          "description": "Revisa las puntuaciones de compatibilidad obtenidas en las vacantes que has escaneado. Un puntaje alto aumenta tus probabilidades."
+        },
+        "miscvs_match": {
+          "title": "CVs Adaptados a Ofertas",
+          "description": "Currículums creados y modificados especialmente para vacantes específicas con el fin de superar filtros de ATS."
+        },
+        "entrevista_setup": {
+          "title": "Configurar Simulación",
+          "description": "Elige la empresa, el rol al que aspiras y el temperamento del reclutador. Nuestra IA creará un escenario realista a tu medida."
+        },
+        "entrevista_entrevista": {
+          "title": "Sala de Entrevista",
+          "description": "Responde a las preguntas utilizando tu micrófono o teclado. Puedes escuchar las preguntas en voz alta para practicar la escucha."
+        },
+        "entrevista_feedback": {
+          "title": "Evaluación y Feedback",
+          "description": "Revisa tu calificación final, tus aciertos y sugerencias puntuales de respuesta por cada pregunta para mejorar en la vida real."
+        },
+        "pipeline_main": {
+          "title": "Tablero Kanban de Postulaciones",
+          "description": "Organiza visualmente tus vacantes activas. Arrastra las tarjetas entre columnas para saber en qué etapa del proceso te encuentras."
+        },
+        "jobs_main": {
+          "title": "Buscador Inteligente de Empleos",
+          "description": "Explora ofertas laborales de múltiples portales en tiempo real. La IA de ELVIA te dirá el nivel de compatibilidad con tu perfil."
+        },
+        "linkedin_titular": {
+          "title": "Tu Titular Profesional",
+          "description": "La frase corta debajo de tu foto. Debe ser directa, atractiva y contener palabras clave de tu industria para que te encuentren."
+        },
+        "linkedin_extracto": {
+          "title": "Extracto o \"Acerca de\"",
+          "description": "Tu carta de presentación en LinkedIn. Cuenta tu historia, logros destacados y qué tipo de problemas sabes resolver."
+        },
+        "linkedin_experiencia": {
+          "title": "Sección de Experiencia",
+          "description": "Optimiza la descripción de tus roles anteriores para que se lean de forma dinámica y orientada a logros, facilitando la lectura."
+        },
+        "linkedin_habilidades": {
+          "title": "Habilidades de LinkedIn",
+          "description": "Sugerencias de competencias técnicas y metodologías clave que los reclutadores buscan activamente en tu especialidad."
+        },
+        "linkedin_educacion": {
+          "title": "Educación y Logros Académicos",
+          "description": "Cómo redactar tus títulos, cursos y certificaciones de manera que refuercen tus competencias principales."
+        },
+        "bienestar_checkin": {
+          "title": "Check-in de Estado de Ánimo",
+          "description": "Registrar diariamente cómo te sientes te ayuda a ser consciente de tu estado mental y a gestionar el estrés de la búsqueda laboral."
+        },
+        "bienestar_respiracion": {
+          "title": "Técnicas de Respiración",
+          "description": "Ejercicios guiados para relajar tu sistema nervioso antes de una entrevista importante o cuando sientas sobrecarga."
+        },
+        "bienestar_radar": {
+          "title": "Radar de Bienestar",
+          "description": "Evalúa tus niveles de resiliencia, energía, concentración y confianza cada semana para tomar mejores pausas cuando sea necesario."
+        },
+        "bienestar_lecturas": {
+          "title": "Lecturas de Apoyo",
+          "description": "Artículos cortos y recomendaciones de expertos en psicología laboral para afrontar el rechazo y mantenerte motivado."
+        },
+        "bienestar_videos": {
+          "title": "Videos Recomendados",
+          "description": "Contenido audiovisual seleccionado para brindarte herramientas prácticas de motivación, meditación y manejo del estrés."
+        },
+        "metricas_main": {
+          "title": "Tus Estadísticas en ELVIA",
+          "description": "Visualiza la cantidad de CVs creados, simulaciones completadas y búsquedas realizadas para evaluar tu nivel de actividad."
+        },
+        "reporte_main": {
+          "title": "Generar Reporte Profesional",
+          "description": "Exporta de forma consolidada toda la información de tu Proyecto Laboral para compartirla con un mentor o imprimirla."
+        },
+        "biblioteca_main": {
+          "title": "Biblioteca de Recursos",
+          "description": "Guías, plantillas gratuitas, ejemplos de cartas de presentación y material exclusivo para llevar tu búsqueda al siguiente nivel."
+        }
+      }
+    },
+    "featureLocked": {
+      "badge": "Acceso en Progreso",
+      "defaultModule": "Módulo",
+      "headlineBefore": "Desbloquea",
+      "headlineHighlight": "llevando tu proyecto al 100%",
+      "defaultDescription": "Estamos configurando tu ecosistema de carrera para que sea de alto impacto. Completa tu Gerente de Búsqueda para activar esta herramienta.",
+      "managerTitle": "Gerente de Búsqueda",
+      "statusLabel": "Estatus actual",
+      "goalHint": "Meta: 100% para activar el ecosistema Premium completo.",
+      "completeCta": "Completar mi Gerente de Búsqueda",
+      "backDashboard": "Regresar al Dashboard"
+    },
+    "cookieConsent": {
+      "title": "Cookies y privacidad",
+      "body": "Usamos cookies esenciales para seguridad, sesión y preferencias de idioma, sin rastreadores publicitarios de terceros. Consulta los detalles en nuestra",
+      "link": "Política de Cookies",
+      "decline": "Solo esenciales",
+      "accept": "Aceptar",
+      "closeAria": "Cerrar"
+    },
+    "watermarkBadge": {
+      "label": "Incluye marca de agua"
+    },
+    "fileUpload": {
+      "invalidType": "Solo se aceptan archivos PDF, DOC o DOCX",
+      "tooLarge": "El archivo no debe superar {{max}}MB",
+      "dropTitle": "Arrastra tu CV aquí",
+      "dropSubtitle": "o haz clic para seleccionar",
+      "dropHint": "PDF, DOC o DOCX — máx. {{max}}MB"
+    },
+    "footer": {
+      "copyright": "© {{year}} ELVIA — México · Colombia · Argentina · EE. UU.",
+      "terms": "Términos",
+      "privacy": "Privacidad"
+    },
+    "languageSelector": {
+      "label": "Idioma del CV:",
+      "detected": "El idioma detectado",
+      "languages": {
+        "es": "Español",
+        "en": "English",
+        "pt": "Português"
+      }
+    }
+  }
+}

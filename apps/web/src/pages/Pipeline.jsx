@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { jobsApi } from '../features/jobs/api'
@@ -7,7 +8,7 @@ import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
 import DetalleVacanteDrawer from '../components/common/DetalleVacanteDrawer'
 import { Kanban, Headphones, Trash } from '@phosphor-icons/react'
-import BarraEtapas, { ETAPAS, ETAPA_PERDIDA, colorEtapa, formatFechaCorta } from '../components/pipeline/BarraEtapas'
+import BarraEtapas, { ETAPAS, ETAPA_PERDIDA, colorEtapa, formatFechaCorta, getStageLabel } from '../components/pipeline/BarraEtapas'
 
 const badgeScore = (score) => {
   if (score >= 75) return 'bg-green-100 text-green-700 border-green-200'
@@ -16,6 +17,7 @@ const badgeScore = (score) => {
 }
 
 function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContacto, onAbrirDetalle, onNavigate }) {
+  const { t, i18n } = useTranslation('jobs')
   const job     = item.job_data || {}
   const check   = item.check
   const estado  = item.estado || 'Descubierto'
@@ -61,18 +63,18 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
             <h3 className={`font-semibold text-base leading-snug ${!perdida ? 'text-primary hover:underline cursor-pointer' : 'text-gray-900'}`}>{job.title || '—'}</h3>
             {check && (
               <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${badgeScore(check.score)}`}>
-                {check.score}% · {check.score >= 75 ? 'Top Match' : check.score >= 50 ? 'Buen Match' : 'Bajo Match'}
+                {check.score}% · {check.score >= 75 ? t('pipeline.card.matchTop') : check.score >= 50 ? t('pipeline.card.matchGood') : t('pipeline.card.matchLow')}
               </span>
             )}
             {perdida && (
-              <span className="text-xs bg-red-50 text-red-500 border border-red-200 rounded-full px-2 py-0.5 font-medium">No avanzó</span>
+              <span className="text-xs bg-red-50 text-red-500 border border-red-200 rounded-full px-2 py-0.5 font-medium">{t('stages.notAdvanced')}</span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1">
             {job.company  && <span className="text-sm text-gray-600">{job.company}</span>}
             {job.location && <span className="text-xs text-gray-400">{job.location}</span>}
             {job.via      && <span className="text-xs text-gray-400 bg-gray-50 border border-gray-100 rounded px-1.5 py-0.5">{job.via}</span>}
-            {item.created_at && <span className="text-xs text-gray-400">Descubierta: {formatFechaCorta(item.created_at)}</span>}
+            {item.created_at && <span className="text-xs text-gray-400">{t('pipeline.card.discoveredDate', { date: formatFechaCorta(item.created_at, i18n.language) })}</span>}
           </div>
         </div>
         <div className="shrink-0 flex items-center gap-1.5">
@@ -80,7 +82,7 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
             <button
               className="sm:hidden text-gray-400 hover:text-gray-600 p-1 rounded-lg"
               onClick={(e) => { e.stopPropagation(); setMostrarMenu(m => !m) }}
-              aria-label="Acciones"
+              aria-label={t('pipeline.card.actionsAria')}
             >
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/>
@@ -95,20 +97,20 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
                   onClick={(e) => { e.stopPropagation(); sessionStorage.setItem('vacante_prefill', JSON.stringify({ texto: job.full_description || job.description || job.snippet || '' })); onNavigate('/cv-vs-job') }}
                   className="text-xs text-gray-600 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 transition-colors whitespace-nowrap"
                 >
-                  Ver compatibilidad
+                  {t('pipeline.card.checkCompatibility')}
                 </button>
               )}
               <button
                 onClick={(e) => { e.stopPropagation(); sessionStorage.setItem('entrevista_prefill', JSON.stringify({ empresa: job.company, cargo: job.title, descripcion: job.full_description || job.description || job.snippet || '', jobId: item.id })); onNavigate('/entrevista') }}
                 className="text-xs text-gray-600 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 transition-colors whitespace-nowrap flex items-center gap-1"
               >
-                <Headphones size={12} /> Entrevista
+                <Headphones size={12} /> {t('pipeline.card.interview')}
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); onMover(item, ETAPA_PERDIDA) }}
                 className="text-xs text-red-500 border border-red-200 rounded-lg px-2.5 py-1.5 hover:bg-red-50 transition-colors whitespace-nowrap flex items-center gap-1"
               >
-                <Trash size={12} /> Archivar
+                <Trash size={12} /> {t('pipeline.card.archive')}
               </button>
             </>
           ) : (
@@ -117,7 +119,7 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
               {job.link && (
                 <a href={job.link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
                   className="text-xs font-medium text-primary border border-primary rounded-lg px-3 py-1.5 hover:bg-primary hover:text-white transition-colors flex items-center gap-1">
-                  Ver
+                  {t('pipeline.card.view')}
                   <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                   </svg>
@@ -126,7 +128,7 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
               {perdida && (
                 <button onClick={(e) => { e.stopPropagation(); onMover(item, 'Apliqué') }}
                   className="text-xs border border-gray-300 text-gray-500 hover:border-primary hover:text-primary rounded-lg px-3 py-1.5 transition-colors">
-                  Reactivar
+                  {t('pipeline.card.reactivate')}
                 </button>
               )}
               <button onClick={(e) => { e.stopPropagation(); onEliminar(item) }} className="text-gray-300 hover:text-red-400 transition-colors p-1">
@@ -157,8 +159,8 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
             <svg className="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd"/>
             </svg>
-            {dias === 1 ? '1 día en entrevistas' : `${dias} días en entrevistas`}
-            {urgente && ' — considera hacer seguimiento'}
+            {t('pipeline.card.daysInInterviews', { count: dias })}
+            {urgente && t('pipeline.card.followUpHint')}
           </div>
         )
       })()}
@@ -168,16 +170,16 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
         {editandoNota ? (
           <div className="space-y-2">
             <textarea value={nota} onChange={e => setNota(e.target.value)}
-              placeholder="Agrega notas sobre esta vacante..."
+              placeholder={t('pipeline.card.notesPlaceholder')}
               rows={3}
               className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary resize-none"
               autoFocus />
             <div className="flex gap-2 justify-end">
               <button onClick={() => { setNota(item.notas || ''); setEditando(false) }}
-                className="text-xs text-gray-400 hover:text-gray-600 px-3 py-1.5">Cancelar</button>
+                className="text-xs text-gray-400 hover:text-gray-600 px-3 py-1.5">{t('pipeline.card.cancel')}</button>
               <button onClick={guardarNota} disabled={guardando}
                 className="text-xs bg-primary text-white rounded-lg px-3 py-1.5 hover:bg-primary-dark disabled:opacity-50 transition-colors">
-                {guardando ? 'Guardando...' : 'Guardar nota'}
+                {guardando ? t('pipeline.card.saving') : t('pipeline.card.saveNote')}
               </button>
             </div>
           </div>
@@ -195,7 +197,7 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/>
                 </svg>
-                Agregar comentario
+                {t('pipeline.card.addComment')}
               </span>
             )}
           </button>
@@ -208,27 +210,27 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
             </svg>
-            {contacto.nombre ? `Contacto: ${contacto.nombre} ${contacto.apellido || ''}`.trim() : 'Agregar contacto de la vacante'}
+            {contacto.nombre ? t('pipeline.card.contactLabel', { name: `${contacto.nombre} ${contacto.apellido || ''}`.trim() }) : t('pipeline.card.addContact')}
           </button>
 
           {mostrarContacto && (
             <div className="mt-2 p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Datos del contacto</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('pipeline.card.contactInfoTitle')}</p>
               <div className="grid grid-cols-2 gap-2">
                 <input value={contacto.nombre || ''} onChange={e => setContacto(c => ({...c, nombre: e.target.value}))}
-                  placeholder="Nombre" className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
+                  placeholder={t('pipeline.card.contactFirstName')} className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
                 <input value={contacto.apellido || ''} onChange={e => setContacto(c => ({...c, apellido: e.target.value}))}
-                  placeholder="Apellido" className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
+                  placeholder={t('pipeline.card.contactLastName')} className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
                 <input value={contacto.email || ''} onChange={e => setContacto(c => ({...c, email: e.target.value}))}
-                  placeholder="Email" type="email" className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
+                  placeholder={t('pipeline.card.contactEmail')} type="email" className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
                 <input value={contacto.telefono || ''} onChange={e => setContacto(c => ({...c, telefono: e.target.value}))}
-                  placeholder="Teléfono" className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
+                  placeholder={t('pipeline.card.contactPhone')} className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
               </div>
               <div className="flex gap-2 justify-end">
-                <button onClick={() => setMostrarContacto(false)} className="text-xs text-gray-400 px-2 py-1">Cancelar</button>
+                <button onClick={() => setMostrarContacto(false)} className="text-xs text-gray-400 px-2 py-1">{t('pipeline.card.cancel')}</button>
                 <button onClick={guardarContactoHandler} disabled={guardandoContacto}
                   className="text-xs bg-primary text-white rounded-lg px-3 py-1.5 disabled:opacity-50 transition-colors">
-                  {guardandoContacto ? 'Guardando...' : 'Guardar'}
+                  {guardandoContacto ? t('pipeline.card.saving') : t('pipeline.card.save')}
                 </button>
               </div>
             </div>
@@ -240,8 +242,24 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
 }
 
 // Genera y descarga CSV con el resumen de vacantes
-const exportarExcel = (vacantes) => {
-  const headers = ['Título', 'Empresa', 'Ubicación', 'Etapa', 'Compatibilidad %', 'Fecha descubierta', 'Fecha Apliqué', 'Fecha Pruebas', 'Fecha Entrevistas', 'Fecha Oferta', 'Notas', 'Contacto Nombre', 'Contacto Email', 'Contacto Tel']
+const exportarExcel = (vacantes, t, lang = 'es') => {
+  const dateLocale = String(lang || '').startsWith('en') ? 'en-US' : 'es-MX'
+  const headers = [
+    t('pipeline.csvHeaders.title'),
+    t('pipeline.csvHeaders.company'),
+    t('pipeline.csvHeaders.location'),
+    t('pipeline.csvHeaders.stage'),
+    t('pipeline.csvHeaders.matchPct'),
+    t('pipeline.csvHeaders.dateDiscovered'),
+    t('pipeline.csvHeaders.dateApplied'),
+    t('pipeline.csvHeaders.dateAssessment'),
+    t('pipeline.csvHeaders.dateInterviews'),
+    t('pipeline.csvHeaders.dateOffer'),
+    t('pipeline.csvHeaders.notes'),
+    t('pipeline.csvHeaders.contactName'),
+    t('pipeline.csvHeaders.contactEmail'),
+    t('pipeline.csvHeaders.contactPhone'),
+  ]
   const rows = vacantes.map(v => {
     const job = v.job_data || {}
     const ef  = v.etapas_fechas || {}
@@ -250,13 +268,13 @@ const exportarExcel = (vacantes) => {
       job.title || '',
       job.company || '',
       job.location || '',
-      v.estado || 'Descubierto',
+      getStageLabel(v.estado || 'Descubierto', t),
       v.check?.score || '',
-      v.created_at ? new Date(v.created_at).toLocaleDateString('es-MX') : '',
-      ef['Apliqué'] ? new Date(ef['Apliqué']).toLocaleDateString('es-MX') : '',
-      ef['Pruebas/Assessment'] ? new Date(ef['Pruebas/Assessment']).toLocaleDateString('es-MX') : '',
-      ef['En entrevistas'] ? new Date(ef['En entrevistas']).toLocaleDateString('es-MX') : '',
-      ef['Ofertado'] ? new Date(ef['Ofertado']).toLocaleDateString('es-MX') : '',
+      v.created_at ? new Date(v.created_at).toLocaleDateString(dateLocale) : '',
+      ef['Apliqué'] ? new Date(ef['Apliqué']).toLocaleDateString(dateLocale) : '',
+      ef['Pruebas/Assessment'] ? new Date(ef['Pruebas/Assessment']).toLocaleDateString(dateLocale) : '',
+      ef['En entrevistas'] ? new Date(ef['En entrevistas']).toLocaleDateString(dateLocale) : '',
+      ef['Ofertado'] ? new Date(ef['Ofertado']).toLocaleDateString(dateLocale) : '',
       v.notas || '',
       ct.nombre || '',
       ct.email || '',
@@ -277,12 +295,13 @@ const exportarExcel = (vacantes) => {
   const url  = URL.createObjectURL(blob)
   const a    = document.createElement('a')
   a.href = url
-  a.download = `Pipeline_${new Date().toLocaleDateString('es-MX').replace(/\//g, '')}.csv`
+  a.download = `Pipeline_${new Date().toLocaleDateString(dateLocale).replace(/\//g, '')}.csv`
   a.click()
   URL.revokeObjectURL(url)
 }
 
 export default function Pipeline() {
+  const { t, i18n } = useTranslation('jobs')
   const { user, loading: authLoading } = useAuth()
   const { featuresDesbloqueadas } = useProfile()
   const navigate = useNavigate()
@@ -333,8 +352,8 @@ export default function Pipeline() {
   if (!featuresDesbloqueadas) {
     return (
       <FeatureLocked
-        titulo="Pipeline de Aplicaciones"
-        descripcion="Sigue el estado de cada una de tus aplicaciones en tiempo real y gestiona tu proceso como un profesional."
+        titulo={t('pipeline.locked.title')}
+        descripcion={t('pipeline.locked.description')}
         icono={<Kanban size={44} weight="light" />}
       />
     )
@@ -350,7 +369,7 @@ export default function Pipeline() {
   }
 
   const eliminar = async (item) => {
-    if (!confirm(`¿Eliminar "${item.job_data?.title}"?`)) return
+    if (!confirm(t('pipeline.confirmDelete', { title: item.job_data?.title }))) return
     await jobsApi.eliminarVacante(item.id)
     setVacantes(prev => prev.filter(v => v.id !== item.id))
   }
@@ -384,26 +403,26 @@ export default function Pipeline() {
       <div className="mb-6 flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
-            Pipeline
+            {t('pipeline.title')}
             <HelpBadge id="pipeline.main" />
           </h1>
-          <p className="mt-1 text-gray-500 text-sm">Seguimiento de tu búsqueda de empleo.</p>
+          <p className="mt-1 text-gray-500 text-sm">{t('pipeline.subtitle')}</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => exportarExcel(vacantes)}
+          <button onClick={() => exportarExcel(vacantes, t, i18n.language)}
             className="text-sm border border-gray-300 text-gray-600 rounded-lg px-3 py-2 hover:border-primary hover:text-primary transition-colors flex items-center gap-1.5">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
             </svg>
-            Exportar CSV
+            {t('pipeline.exportCsv')}
           </button>
           <button onClick={() => navigate('/mis-vacantes')}
             className="text-sm border border-gray-300 text-gray-500 rounded-lg px-3 py-2 hover:border-primary hover:text-primary transition-colors">
-            Lista
+            {t('pipeline.listView')}
           </button>
           <button onClick={() => navigate('/jobs')}
             className="text-sm bg-primary text-white font-medium rounded-lg px-4 py-2 hover:bg-primary-dark transition-colors">
-            + Vacantes
+            {t('pipeline.addJobs')}
           </button>
         </div>
       </div>
@@ -415,14 +434,14 @@ export default function Pipeline() {
             onClick={() => { setFiltro(false); setFiltroEtapa(null) }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors
               ${!filtroPerdidas && !filtroEtapa ? 'bg-primary text-white border-primary' : 'bg-white text-gray-500 border-gray-200 hover:border-primary hover:text-primary'}`}>
-            Todas ({activas.length})
+            {t('pipeline.filterAll', { count: activas.length })}
           </button>
 
           {/* Por etapa — clickeables */}
           {ETAPAS.map(etapa => {
             const c = colorEtapa(etapa)
             const activo = !filtroPerdidas && filtroEtapa === etapa
-            const etiqueta = etapa === 'Pruebas/Assessment' ? 'Pruebas' : etapa
+            const etiqueta = getStageLabel(etapa, t)
             return (
               <button
                 key={etapa}
@@ -442,22 +461,22 @@ export default function Pipeline() {
               onClick={() => { setFiltro(true); setFiltroEtapa(null) }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors
                 ${filtroPerdidas ? 'bg-red-500 text-white border-red-500' : 'bg-white text-red-500 border-red-200 hover:border-red-300'}`}>
-              No avanzó ({perdidas.length})
+              {t('pipeline.filterNotAdvanced', { count: perdidas.length })}
             </button>
           )}
         </div>
       )}
 
       {loading ? (
-        <div className="text-center py-20 text-gray-400 text-sm">Cargando pipeline...</div>
+        <div className="text-center py-20 text-gray-400 text-sm">{t('pipeline.loading')}</div>
       ) : visibles.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-gray-200">
           <p className="text-gray-400 text-sm mb-3">
-            {filtroPerdidas ? 'No tienes vacantes marcadas como No avanzó.' : 'No tienes vacantes activas en seguimiento.'}
+            {filtroPerdidas ? t('pipeline.emptyNotAdvanced') : t('pipeline.emptyActive')}
           </p>
           {!filtroPerdidas && (
             <button onClick={() => navigate('/jobs')} className="text-sm text-primary font-medium hover:underline">
-              Buscar vacantes →
+              {t('pipeline.searchJobsCta')}
             </button>
           )}
         </div>

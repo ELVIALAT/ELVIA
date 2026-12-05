@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { useCV } from '../context/CVContext'
@@ -8,12 +9,14 @@ import JobActionPanel from '../components/common/JobActionPanel'
 import FeatureLocked from '../components/common/FeatureLocked'
 import { MagnifyingGlass } from '@phosphor-icons/react'
 
-const formatFecha = (iso) => {
+const formatFecha = (iso, lang = 'es') => {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
+  const dateLocale = String(lang || '').startsWith('en') ? 'en-US' : 'es-MX'
+  return new Date(iso).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 export default function MisVacantes() {
+  const { t, i18n } = useTranslation('jobs')
   const { user, loading: authLoading } = useAuth()
   const { refreshUsage, featuresDesbloqueadas } = useProfile()
   const { resultadoOptimize, resultadoMatch } = useCV()
@@ -34,16 +37,16 @@ export default function MisVacantes() {
   if (!featuresDesbloqueadas) {
     return (
       <FeatureLocked
-        titulo="Mis Vacantes Guardadas"
-        descripcion="Seguimiento detallado de todas las oportunidades que te interesan y análisis de compatibilidad por IA."
+        titulo={t('myJobs.locked.title')}
+        descripcion={t('myJobs.locked.description')}
         icono={<MagnifyingGlass size={44} weight="light" />}
       />
     )
   }
 
   const extraerNombre = (contenido) => {
-    if (!contenido) return 'CV sin nombre'
-    return contenido.split('\n').find(l => l.trim().length > 2)?.trim() || 'CV sin nombre'
+    if (!contenido) return t('myJobs.unnamedCv')
+    return contenido.split('\n').find(l => l.trim().length > 2)?.trim() || t('myJobs.unnamedCv')
   }
 
   const cvTextContexto = resultadoOptimize?.optimizedCV || resultadoMatch?.tailoredCV || ''
@@ -132,17 +135,17 @@ export default function MisVacantes() {
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Mis Vacantes</h1>
-          <p className="mt-2 text-gray-600">Seguimiento de vacantes guardadas y compatibilidades verificadas.</p>
+          <h1 className="text-3xl font-bold text-gray-900">{t('myJobs.title')}</h1>
+          <p className="mt-2 text-gray-600">{t('myJobs.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <button onClick={() => navigate('/pipeline')}
             className="text-sm font-medium border border-gray-300 text-gray-600 rounded-lg px-4 py-2 hover:border-primary hover:text-primary transition-colors">
-            Ver pipeline →
+            {t('myJobs.viewPipeline')}
           </button>
           <button onClick={() => navigate('/jobs')}
             className="text-sm text-primary font-medium border border-primary rounded-lg px-4 py-2 hover:bg-primary hover:text-white transition-colors">
-            Buscar vacantes →
+            {t('myJobs.searchJobs')}
           </button>
         </div>
       </div>
@@ -155,7 +158,7 @@ export default function MisVacantes() {
               <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              CV de sesión actual en uso para compatibilidad
+              {t('myJobs.sessionCvActive')}
             </div>
           ) : cvSeleccionado ? (
             <div className="relative" ref={selectorRef}>
@@ -164,19 +167,19 @@ export default function MisVacantes() {
                 <svg className="w-3.5 h-3.5 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                <span className="text-gray-700">CV para comparar: <strong>{cvSeleccionado.nombre}</strong></span>
+                <span className="text-gray-700">{t('myJobs.cvToCompare')} <strong>{cvSeleccionado.nombre}</strong></span>
                 <svg className={`w-3.5 h-3.5 text-gray-400 transition-transform ${mostrarSelector ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
               {mostrarSelector && (
                 <div className="absolute left-0 top-full mt-1 w-80 bg-white border border-gray-200 rounded-xl shadow-lg z-10 overflow-hidden">
-                  <p className="text-xs text-gray-400 px-3 pt-2 pb-1">Selecciona el CV para comparar:</p>
+                  <p className="text-xs text-gray-400 px-3 pt-2 pb-1">{t('myJobs.selectCvToCompare')}</p>
                   {cvsSaved.map(cv => (
                     <button key={cv.id} onClick={() => { setCvSeleccionado({ id: cv.id, nombre: extraerNombre(cv.contenido), contenido: cv.contenido }); setMostrarSelector(false) }}
                       className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center justify-between gap-2 ${cvSeleccionado?.id === cv.id ? 'bg-blue-50 text-primary' : 'text-gray-700'}`}>
                       <span className="truncate">{extraerNombre(cv.contenido)}</span>
-                      <span className="text-xs text-gray-400 shrink-0">{cv.tipo === 'match' ? 'vs Vacante' : 'Optimizado'}</span>
+                      <span className="text-xs text-gray-400 shrink-0">{cv.tipo === 'match' ? t('myJobs.cvTypeMatch') : t('myJobs.cvTypeOptimized')}</span>
                     </button>
                   ))}
                 </div>
@@ -187,7 +190,7 @@ export default function MisVacantes() {
               <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              No tienes CVs guardados para comparar.
+              {t('myJobs.noSavedCvs')}
             </div>
           )}
         </div>
@@ -196,31 +199,31 @@ export default function MisVacantes() {
       {/* Tabs */}
       <div className="flex gap-1 mb-6 bg-gray-100 rounded-xl p-1 w-fit">
         {[
-          { key: 'todas',          label: `Todas (${vacantes.length})` },
-          { key: 'liked',          label: `Guardadas (${vacantes.filter(v => v.liked).length})` },
-          { key: 'compatibilidad', label: `Con análisis (${vacantes.filter(v => v.check).length})` },
-        ].map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`text-sm font-medium py-2 px-4 rounded-lg transition-colors ${tab === t.key ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
-            {t.label}
+          { key: 'todas',          label: t('myJobs.tabs.all', { count: vacantes.length }) },
+          { key: 'liked',          label: t('myJobs.tabs.liked', { count: vacantes.filter(v => v.liked).length }) },
+          { key: 'compatibilidad', label: t('myJobs.tabs.withAnalysis', { count: vacantes.filter(v => v.check).length }) },
+        ].map(tb => (
+          <button key={tb.key} onClick={() => setTab(tb.key)}
+            className={`text-sm font-medium py-2 px-4 rounded-lg transition-colors ${tab === tb.key ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
+            {tb.label}
           </button>
         ))}
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-gray-400 text-sm">Cargando vacantes...</div>
+        <div className="text-center py-16 text-gray-400 text-sm">{t('myJobs.loading')}</div>
       ) : filtradas.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center">
           <svg className="w-10 h-10 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
           <p className="text-sm text-gray-400 mb-3">
-            {tab === 'liked' ? 'No has marcado vacantes como favoritas.' :
-             tab === 'compatibilidad' ? 'No has verificado compatibilidades.' :
-             'No tienes vacantes guardadas aún.'}
+            {tab === 'liked' ? t('myJobs.empty.liked') :
+             tab === 'compatibilidad' ? t('myJobs.empty.withAnalysis') :
+             t('myJobs.empty.all')}
           </p>
           <button onClick={() => navigate('/jobs')} className="text-sm text-primary font-medium hover:underline">
-            Buscar vacantes →
+            {t('myJobs.searchJobs')}
           </button>
         </div>
       ) : (
@@ -243,7 +246,7 @@ export default function MisVacantes() {
                             {item.job_data.location}
                           </span>
                         )}
-                        <span className="text-xs text-gray-400">Descubierta: {formatFecha(item.created_at)}</span>
+                        <span className="text-xs text-gray-400">{t('myJobs.discoveredDate', { date: formatFecha(item.created_at, i18n.language) })}</span>
                       </div>
                     </div>
                   </div>
@@ -272,12 +275,12 @@ export default function MisVacantes() {
                     <svg className="w-3.5 h-3.5" fill={item.liked ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                     </svg>
-                    {item.liked ? 'Favorita' : 'Guardar'}
+                    {item.liked ? t('myJobs.favorite') : t('myJobs.save')}
                   </button>
                   {item.job_data?.link && (
                     <a href={item.job_data.link} target="_blank" rel="noopener noreferrer"
                       className="flex items-center justify-center gap-1.5 text-xs font-semibold text-primary border border-primary rounded-lg px-3 py-2 hover:bg-primary hover:text-white transition-colors">
-                      Ver vacante
+                      {t('myJobs.viewJob')}
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                       </svg>
@@ -285,7 +288,7 @@ export default function MisVacantes() {
                   )}
                   <button onClick={() => eliminar(item)}
                     className="text-xs text-gray-400 hover:text-red-500 transition-colors text-center py-2 border border-transparent hover:border-red-100 rounded-lg">
-                    Eliminar de la lista
+                    {t('myJobs.removeFromList')}
                   </button>
                 </div>
               </div>

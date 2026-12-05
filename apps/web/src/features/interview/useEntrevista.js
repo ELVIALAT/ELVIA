@@ -6,8 +6,10 @@
 // EntrevistaApp llama useEntrevista() y provee el resultado por EntrevistaContext.
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../context/AuthContext'
 import { useProfile } from '../../context/ProfileContext'
+import { useLocale } from '../../context/LocaleStore'
 import { entrevistaApi } from './api'
 import { api } from '../../services/api'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
@@ -17,6 +19,8 @@ import { analizarEntregaRespuesta, resumirEntregaGlobal } from './speechMetrics'
 import { analizarFrameLocal, medirRuidoAmbiental, capturarSnapshotJpeg } from './environmentCheck'
 
 export function useEntrevista() {
+  const { t } = useTranslation('interview')
+  const { locale } = useLocale()
   const { user } = useAuth()
   const { jpData } = useProfile()
   const navigate = useNavigate()
@@ -265,13 +269,15 @@ export function useEntrevista() {
       const accessToken = await entrevistaApi.getAccessToken()
       const rawUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3001').trim().replace(/\/+$/, '')
       const apiUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`
+      const activeLocale = locale === 'en' ? 'en' : 'es'
       const res = await fetch(`${apiUrl}/api/interview/tts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-ELVIA-Locale': activeLocale,
           ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
-        body: JSON.stringify({ text: texto, voice: meta.voice }),
+        body: JSON.stringify({ text: texto, voice: meta.voice, locale: activeLocale }),
       })
       if (!res.ok) {
         if (res.status >= 500) ttsBackendFallidoRef.current = true
@@ -299,34 +305,53 @@ export function useEntrevista() {
     setHablando(false)
   }
 
-  // ── Fallback: voz femenina neuronal del navegador (coherente con avatar ELVIA®) ──
+  // ── Fallback: voz femenina neuronal del navegador (coherente con avatar ELVIA) ──
   const leerEnVozBrowser = (texto) => {
     if (muted) return
     if (!window.speechSynthesis) return
     const voces = vocesRef.current
 
-    const esLatam = v => /es-(MX|US|419|AR|CO|CL|PE)/i.test(v.lang)
     const esNeural = v => /Natural|Online|Neural/i.test(v.name)
     const esGoogle = v => /Google/i.test(v.name)
-    const esEspanol = v => /^es/i.test(v.lang)
-    const esVozMasculina = v => /\b(Jorge|Alonso|Ra[uú]l|Pablo|Diego|Emilio|Tom[aá]s|Gonzalo|[AÁ]lvaro|Carlos|Juan|Miguel|Dario|Gerardo|Male|Hombre)\b/i.test(v.name)
-    const esFemenina = v => !esVozMasculina(v)
+    let vozBuena = null
 
-    const vozBuena =
-         voces.find(v => esLatam(v) && esNeural(v) && esFemenina(v))
-      || voces.find(v => esLatam(v) && esGoogle(v) && esFemenina(v))
-      || voces.find(v => esEspanol(v) && esNeural(v) && esFemenina(v))
-      || voces.find(v => esEspanol(v) && esGoogle(v) && esFemenina(v))
-      || voces.find(v => esEspanol(v) && esFemenina(v))
-      || voces.find(v => esLatam(v) && esNeural(v))
-      || voces.find(v => esEspanol(v))
+    if (locale === 'en') {
+      const enUS = v => /^en-US/i.test(v.lang)
+      const enAny = v => /^en/i.test(v.lang)
+      const enMale = v => /\b(David|Mark|George|Daniel|Alex|Fred|Tom|Arthur|Oliver|James|Ryan|Guy|Christopher|Eric|Male|Man)\b/i.test(v.name)
+      const isFemale = v => !enMale(v)
+
+      vozBuena =
+           voces.find(v => enUS(v) && esNeural(v) && isFemale(v))
+        || voces.find(v => enUS(v) && esGoogle(v) && isFemale(v))
+        || voces.find(v => enAny(v) && esNeural(v) && isFemale(v))
+        || voces.find(v => enAny(v) && esGoogle(v) && isFemale(v))
+        || voces.find(v => enUS(v) && isFemale(v))
+        || voces.find(v => enAny(v) && isFemale(v))
+        || voces.find(v => enUS(v) && esNeural(v))
+        || voces.find(v => enAny(v))
+    } else {
+      const esLatam = v => /es-(MX|US|419|AR|CO|CL|PE)/i.test(v.lang)
+      const esEspanol = v => /^es/i.test(v.lang)
+      const esVozMasculina = v => /\b(Jorge|Alonso|Ra[uú]l|Pablo|Diego|Emilio|Tom[aá]s|Gonzalo|[AÁ]lvaro|Carlos|Juan|Miguel|Dario|Gerardo|Male|Hombre)\b/i.test(v.name)
+      const esFemenina = v => !esVozMasculina(v)
+
+      vozBuena =
+           voces.find(v => esLatam(v) && esNeural(v) && esFemenina(v))
+        || voces.find(v => esLatam(v) && esGoogle(v) && esFemenina(v))
+        || voces.find(v => esEspanol(v) && esNeural(v) && esFemenina(v))
+        || voces.find(v => esEspanol(v) && esGoogle(v) && esFemenina(v))
+        || voces.find(v => esEspanol(v) && esFemenina(v))
+        || voces.find(v => esLatam(v) && esNeural(v))
+        || voces.find(v => esEspanol(v))
+    }
 
     if (!vozBuena) return
 
     window.speechSynthesis.cancel()
     const utt = new SpeechSynthesisUtterance(texto)
     utt.voice = vozBuena
-    utt.lang  = vozBuena.lang
+    utt.lang  = vozBuena.lang || (locale === 'en' ? 'en-US' : 'es-MX')
     utt.rate  = 0.95
     utt.pitch = 1.0
     utt.onstart = () => { setHablando(true); iniciarOndaSintetica() }
@@ -364,7 +389,7 @@ export function useEntrevista() {
   const analizarEntornoConIA = async () => {
     const videoEl = recorder.getVideoElement()
     if (!videoEl) {
-      setErrorEntorno('Enciende primero tu cámara para analizar el entorno.')
+      setErrorEntorno(t('errors.turnOnCameraFirst'))
       return
     }
     setErrorEntorno('')
@@ -373,7 +398,7 @@ export function useEntrevista() {
       const locales = entornoLocal || (await analizarEntornoLocal())
       const snapshot = capturarSnapshotJpeg(videoEl, 480, 0.62)
       if (!snapshot) {
-        setErrorEntorno('Espera un segundo a que cargue la imagen de tu cámara e intenta de nuevo.')
+        setErrorEntorno(t('errors.waitForCameraFrame'))
         return
       }
       const res = await api.post('/api/interview/analizar-entorno', {
@@ -392,7 +417,7 @@ export function useEntrevista() {
       })
       setEntornoIA(res)
     } catch {
-      setErrorEntorno('No pudimos completar el análisis visual ahora. Puedes seguir usando las lecturas locales de luz y audio.')
+      setErrorEntorno(t('errors.aiEnvironmentFailed'))
     } finally {
       setLoadingEntornoIA(false)
     }
@@ -414,7 +439,7 @@ export function useEntrevista() {
 
     try {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition
-      if (!SR) { setError('Tu navegador no soporta reconocimiento de voz. Usa Chrome o Edge.'); return }
+      if (!SR) { setError(t('errors.speechNotSupported')); return }
 
       // Verificar permiso explícitamente si no tenemos ya stream de cámara activo
       if (!recorder.camaraActiva) {
@@ -422,7 +447,7 @@ export function useEntrevista() {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
           stream.getTracks().forEach(t => t.stop())
         } catch (err) {
-          setError(`Micrófono inaccesible [${err?.name}]: ${err?.message}. Verifica el permiso en el candado de la barra de dirección y recarga.`)
+          setError(t('errors.micInaccessible', { name: err?.name, message: err?.message }))
           return
         }
       }
@@ -433,7 +458,7 @@ export function useEntrevista() {
       recorder.iniciarGrabacion(preguntaIdx)
 
       const rec = new SR()
-      rec.lang = 'es-MX'
+      rec.lang = locale === 'en' ? 'en-US' : 'es-MX'
       rec.continuous = true
       rec.interimResults = true
       rec.onstart  = () => { setEscuchando(true); setError('') }
@@ -462,13 +487,13 @@ export function useEntrevista() {
         setEscuchando(false)
         recorder.detenerGrabacion()
         if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-          setError('Micrófono bloqueado. Si usas Brave: desactiva Shields para este sitio. En Chrome: candado → Micrófono → Permitir y recarga.')
+          setError(t('errors.micBlocked'))
         } else if (e.error === 'no-speech') {
-          setError('No se detectó voz. Asegúrate de hablar cerca del micrófono.')
+          setError(t('errors.noSpeech'))
         } else if (e.error === 'network') {
-          setError('Error de red con el servicio de voz. Brave bloquea este servicio — prueba en Chrome o Edge.')
+          setError(t('errors.speechNetwork'))
         } else {
-          setError(`Error de micrófono [${e.error}]. Prueba en Chrome o Edge.`)
+          setError(t('errors.micGeneric', { code: e.error }))
         }
       }
       try {
@@ -479,21 +504,21 @@ export function useEntrevista() {
         recorder.detenerGrabacion()
         if (err?.name === 'InvalidStateError') {
           recognitionRef.current?.stop()
-          setError('El micrófono ya estaba activo. Intenta de nuevo.')
+          setError(t('errors.micAlreadyActive'))
         } else {
-          setError(`No se pudo iniciar el micrófono [${err?.name}]: ${err?.message}`)
+          setError(t('errors.micStartFailed', { name: err?.name, message: err?.message }))
         }
       }
     } catch (err) {
       setEscuchando(false)
       recorder.detenerGrabacion()
-      setError(`Error inesperado [${err?.name}]: ${err?.message}`)
+      setError(t('errors.unexpected', { name: err?.name, message: err?.message }))
     }
   }
 
   // ── Generar preguntas ──────────────────────────────────────────────────
   const iniciarEntrevista = async () => {
-    if (!cargo.trim()) { setError('Escribe el cargo para continuar'); return }
+    if (!cargo.trim()) { setError(t('errors.roleRequired')); return }
     setError('')
     setLoadingPreguntas(true)
     track('feature_used', 'entrevista', { cargo, entrevistador })
@@ -509,7 +534,7 @@ export function useEntrevista() {
       setPaso('entrevista')
       setTimeout(() => leerEnVoz(qs[0].pregunta), 600)
     } catch {
-      setError('Error al generar las preguntas. Intenta de nuevo.')
+      setError(t('errors.generateQuestionsFailed'))
     } finally {
       setLoadingPreguntas(false)
     }
@@ -519,7 +544,7 @@ export function useEntrevista() {
   const MIN_CHARS = 30
   const validarRespuesta = () => {
     const txt = inputRespuesta.trim()
-    if (!txt) { setError('Debes responder antes de continuar.'); return false }
+    if (!txt) { setError(t('errors.answerRequired')); return false }
     if (txt.length < MIN_CHARS) { setRespuestaCorta(true); return false }
     setRespuestaCorta(false)
     setError('')
@@ -567,7 +592,7 @@ export function useEntrevista() {
         })
         setFeedbackInmediato(res.detalle?.[0] || null)
       } catch {
-        setError('No pudimos evaluar esta respuesta ahora. Puedes intentarlo de nuevo o continuar.')
+        setError(t('errors.evaluateAnswerFailed'))
       } finally { setLoadingFeedbackInm(false) }
     }
 
@@ -625,7 +650,7 @@ export function useEntrevista() {
       // El reporte se guarda automáticamente en el backend (cv_results, TTL 14 días)
       setGuardadoEnPipeline(true)
     } catch {
-      setError('Error al evaluar la entrevista.')
+      setError(t('errors.evaluateInterviewFailed'))
     } finally {
       setLoadingEval(false)
     }

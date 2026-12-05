@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   GlobeHemisphereWest, MagnifyingGlass, ArrowSquareOut,
   BookmarkSimple, Check, Sparkle, Translate, ArrowClockwise,
 } from '@phosphor-icons/react'
-
-const LANG_LABELS = { es: 'Español', en: 'Inglés', pt: 'Portugués', fr: 'Francés', de: 'Alemán', it: 'Italiano' }
 
 export default function RemoteJobsTab({
   data,
@@ -22,6 +21,7 @@ export default function RemoteJobsTab({
   onSearch,
   onSaveToPipeline,
 }) {
+  const { t } = useTranslation('modules')
   const navigate = useNavigate()
   const [savedIds, setSavedIds] = useState({})
   const [savingId, setSavingId] = useState(null)
@@ -35,7 +35,7 @@ export default function RemoteJobsTab({
     if (res?.ok) {
       setSavedIds((prev) => ({ ...prev, [job.id]: true }))
     } else {
-      setSaveError(res?.error || 'No pudimos guardar la vacante en tu Pipeline.')
+      setSaveError(res?.error || t('entrepreneurship.remote.saveError'))
     }
   }
 
@@ -67,24 +67,24 @@ export default function RemoteJobsTab({
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <GlobeHemisphereWest size={20} weight="duotone" className="text-teal-600" />
-              Vacantes Remotas Internacionales por Idioma
+              {t('entrepreneurship.remote.title')}
             </h2>
             <p className="text-sm text-slate-600 mt-0.5">
-              Agregadas desde APIs públicas y feeds oficiales, filtradas automáticamente por tus idiomas <strong>Nativo + Avanzados (C1/C2)</strong>.
+              <Trans i18nKey="entrepreneurship.remote.subtitle" ns="modules" components={{ b: <strong /> }} />
             </p>
           </div>
           <Link
             to="/proyecto-laboral"
             className="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-xl hover:bg-teal-100 transition-colors shrink-0 self-start"
           >
-            Editar mis idiomas →
+            {t('entrepreneurship.remote.editLanguages')}
           </Link>
         </div>
 
         {/* Idiomas detectados */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <span className="text-xs font-bold text-slate-500 flex items-center gap-1 mr-1">
-            <Translate size={15} /> Tus idiomas elegibles:
+            <Translate size={15} /> {t('entrepreneurship.remote.eligibleLanguages')}
           </span>
           <button
             type="button"
@@ -93,7 +93,7 @@ export default function RemoteJobsTab({
               langFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            Todos ({activeCodes.length})
+            {t('entrepreneurship.remote.allLanguages', { count: activeCodes.length })}
           </button>
           {eligible.map((l) => (
             <button
@@ -123,7 +123,7 @@ export default function RemoteJobsTab({
 
         {assumedSpanish && (
           <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-            Aún no registras idiomas en tu perfil: estamos mostrando <strong>Español (Nativo)</strong> por defecto. Agrega Inglés (C1/C2/B2) u otros idiomas en <strong>Mi Perfil</strong> para ampliar tus vacantes internacionales.
+            <Trans i18nKey="entrepreneurship.remote.assumedSpanishNotice" ns="modules" components={{ b: <strong /> }} />
           </p>
         )}
 
@@ -138,7 +138,7 @@ export default function RemoteJobsTab({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar por rol o palabra clave (ej. Product, Finance, Marketing, Engineering)..."
+              placeholder={t('entrepreneurship.remote.searchPlaceholder')}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
@@ -148,7 +148,7 @@ export default function RemoteJobsTab({
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-primary text-white hover:opacity-95 disabled:opacity-50 shrink-0"
           >
             {loading ? <ArrowClockwise size={16} className="animate-spin" /> : <MagnifyingGlass size={16} weight="bold" />}
-            Buscar
+            {t('entrepreneurship.remote.searchButton')}
           </button>
         </form>
 
@@ -165,7 +165,7 @@ export default function RemoteJobsTab({
               className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
             />
             <span>
-              Incluir también mis idiomas nivel <strong>B2</strong>
+              {t('entrepreneurship.remote.includeB2Prefix')} <strong>{t('entrepreneurship.remote.includeB2Level')}</strong>
               {b2Languages.length > 0 ? ` (${b2Languages.map((l) => l.label).join(', ')})` : ''}
             </span>
           </label>
@@ -181,7 +181,9 @@ export default function RemoteJobsTab({
               }}
               className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
             />
-            <span>Solo vacantes <strong>Worldwide / LATAM / Américas</strong></span>
+            <span>
+              <Trans i18nKey="entrepreneurship.remote.latamOnly" ns="modules" components={{ b: <strong /> }} />
+            </span>
           </label>
         </div>
 
@@ -195,21 +197,23 @@ export default function RemoteJobsTab({
       {/* Lista de vacantes */}
       {loading ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
-          Consultando fuentes oficiales de empleo remoto...
+          {t('entrepreneurship.remote.loading')}
         </div>
       ) : jobs.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
-          <p className="text-sm font-bold text-slate-800">No encontramos vacantes remotas con esos filtros</p>
+          <p className="text-sm font-bold text-slate-800">{t('entrepreneurship.remote.emptyTitle')}</p>
           <p className="text-xs text-slate-500">
-            Prueba quitando palabras clave muy específicas, activando tus idiomas B2 o agregando Inglés C1/C2 en Mi Perfil.
+            {t('entrepreneurship.remote.emptyBody')}
           </p>
         </div>
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-between text-xs text-slate-500 px-1">
-            <span>Mostrando <strong>{jobs.length}</strong> vacantes remotas compatibles con tus idiomas</span>
+            <span>
+              <Trans i18nKey="entrepreneurship.remote.showingCount" ns="modules" values={{ count: jobs.length }} components={{ b: <strong /> }} />
+            </span>
             {Array.isArray(data?.sources) && data.sources.length > 0 && (
-              <span>Fuentes: {data.sources.join(' · ')}</span>
+              <span>{t('entrepreneurship.remote.sources', { sources: data.sources.join(' · ') })}</span>
             )}
           </div>
 
@@ -225,10 +229,10 @@ export default function RemoteJobsTab({
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
-                      {LANG_LABELS[job.language] || job.language}
+                      {t(`entrepreneurship.remote.languages.${job.language}`, { defaultValue: job.language })}
                     </span>
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                      vía {job.source}
+                      {t('entrepreneurship.remote.viaSource', { source: job.source })}
                     </span>
                     {job.salary && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -249,7 +253,7 @@ export default function RemoteJobsTab({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition-colors"
                   >
-                    Ver oferta original <ArrowSquareOut size={14} weight="bold" />
+                    {t('entrepreneurship.remote.viewOriginal')} <ArrowSquareOut size={14} weight="bold" />
                   </a>
                   <button
                     type="button"
@@ -257,7 +261,7 @@ export default function RemoteJobsTab({
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition-colors"
                   >
                     <Sparkle size={14} weight="duotone" />
-                    Medir compatibilidad (CV vs Vacante)
+                    {t('entrepreneurship.remote.compareCv')}
                   </button>
                   <button
                     type="button"
@@ -266,9 +270,9 @@ export default function RemoteJobsTab({
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-60"
                   >
                     {savedIds[job.id] ? (
-                      <><Check size={14} weight="bold" className="text-emerald-600" /> Guardada en Pipeline</>
+                      <><Check size={14} weight="bold" className="text-emerald-600" /> {t('entrepreneurship.remote.savedPipeline')}</>
                     ) : (
-                      <><BookmarkSimple size={14} weight="bold" /> {savingId === job.id ? 'Guardando...' : 'Guardar en Pipeline'}</>
+                      <><BookmarkSimple size={14} weight="bold" /> {savingId === job.id ? t('entrepreneurship.remote.savingPipeline') : t('entrepreneurship.remote.savePipeline')}</>
                     )}
                   </button>
                 </div>

@@ -1,0 +1,196 @@
+{
+  "locked": {
+    "title": "LinkedIn® Pro",
+    "description": "Optimiza tu presencia en la red profesional más grande del mundo con análisis de keywords y estructura de alto impacto."
+  },
+  "sections": {
+    "titular": {
+      "label": "Titular (Headline)",
+      "placeholder": "Ej: Senior Product Manager | SaaS B2B | +8 años liderando equipos de producto en LATAM",
+      "description": "La línea debajo de tu nombre. Máx 220 caracteres."
+    },
+    "extracto": {
+      "label": "Extracto (About)",
+      "placeholder": "Pega aquí tu sección \"Acerca de\" completa...",
+      "description": "Tu resumen personal. Máx 2.600 caracteres."
+    },
+    "experiencia": {
+      "label": "Experiencia",
+      "placeholder": "Empresa ABC · Gerente de Marketing Digital\nene. 2022 – presente · 3 años\nBogotá, Colombia\nLideré un equipo de 8 personas y aumenté la tasa de conversión en 35%...\n\nEmpresa XYZ · Jefe de Producto\nmar. 2019 – dic. 2021 · 2 años 10 meses\nMedellín, Colombia\nDesarrollé el roadmap de producto SaaS para 50 000 usuarios activos...",
+      "description": "Copia cada cargo con empresa, fechas y descripción. Ordena del más reciente al más antiguo."
+    },
+    "habilidades": {
+      "label": "Aptitudes (Skills)",
+      "placeholder": "Ej: Product Management, Agile, Scrum, SQL, Tableau, Liderazgo de equipos...",
+      "description": "Lista tus aptitudes principales, separadas por coma. LinkedIn las llama \"Skills\"."
+    },
+    "idiomas": {
+      "label": "Idiomas (Languages)",
+      "placeholder": "Ej: Español (Nativo), Inglés (B2 – Avanzado), Portugués (A2 – Básico)...",
+      "description": "Idiomas que manejas y nivel de dominio."
+    },
+    "educacion": {
+      "label": "Educación",
+      "placeholder": "Institución — Título | Año\nActividades o logros relevantes...",
+      "description": "Instituciones, títulos y años."
+    }
+  },
+  "scores": {
+    "excellent": "Excelente",
+    "good": "Bueno",
+    "fair": "Regular",
+    "urgent": "Urgente",
+    "unrated": "Sin evaluar"
+  },
+  "copy": {
+    "success": "{{label}} copiado al portapapeles",
+    "error": "No pudimos copiar — intenta seleccionar el texto manualmente"
+  },
+  "toasts": {
+    "pdfImported": "¡Perfil importado con éxito!",
+    "reportCreated": "¡Informe creado! Puedes verlo en Mis Documentos",
+    "reportError": "No se pudo generar el informe. Intenta de nuevo."
+  },
+  "errors": {
+    "pdfProcessFallback": "Error al procesar el PDF. Asegúrate de que sea el \"Guardar en PDF\" de LinkedIn."
+  },
+  "report": {
+    "filename": "Analisis LinkedIn {{date}}"
+  },
+  "replaceModal": {
+    "title": "Ya tienes un análisis guardado",
+    "body": "Tu análisis del <strong>{{date}}</strong> será reemplazado por este nuevo. Esta acción usará uno de tus análisis del mes.",
+    "cancel": "Cancelar",
+    "confirm": "Sí, reemplazar"
+  },
+  "history": {
+    "title": "Historial de análisis",
+    "count_one": "{{count}} análisis guardado",
+    "count_other": "{{count}} análisis guardados",
+    "view": "Ver"
+  },
+  "header": {
+    "badge": "Sintonización de Perfil con IA Elite · 2026",
+    "subtitle": "Transforma tu perfil en un imán de oportunidades. Analizamos tu contenido contra estándares de reclutadores expertos para que destaques en el mercado.",
+    "disclaimer": "Construido y optimizado por mentores de carrera expertos y tecnología de última generación."
+  },
+  "notices": {
+    "valueProp": "Completa tu Oferta de Valor en el Gerente de Proyecto — enriquece el análisis con tu propuesta de valor única.",
+    "skills": "Agrega al menos 2 Hard Skills y 2 Power Skills para que el análisis identifique mejor las brechas de tu perfil.",
+    "goToManager": "Ir al Gerente de Proyecto →"
+  },
+  "modes": {
+    "pdf": "Carga PDF",
+    "manual": "Manual"
+  },
+  "pdfSteps": {
+    "title": "Cómo descargar TU perfil en PDF",
+    "step1": "Entra a <strong>tu perfil principal</strong> en LinkedIn (no a otro perfil).",
+    "step2": "Haz clic en el botón <strong>\"Recursos\"</strong> (o \"Más\", según el idioma).",
+    "step3": "Selecciona <strong>\"Guardar en PDF\"</strong> y descarga el archivo.",
+    "step4": "Súbelo aquí — ELVIA valida que el perfil sea tuyo y analiza el contenido."
+  },
+  "pdfUpload": {
+    "title": "Importación Express de PDF",
+    "subtitle": "Súbelo aquí y ELVIA hará el resto.",
+    "extracting": "Decodificando Perfil...",
+    "selectButton": "Seleccionar archivo PDF",
+    "errorTitle": "No pudimos procesar el PDF"
+  },
+  "manual": {
+    "bannerTitle": "Revisa y Analiza tu Perfil",
+    "switchMode": "Cambiar modo",
+    "processErrorTitle": "Error de Proceso"
+  },
+  "usage": {
+    "remaining": "Análisis restantes este mes:",
+    "resetsOn": "Se reinicia el {{date}}",
+    "hint": "Es recomendable hacer cada vez menos cambios, y que sean cambios menores — los cambios bruscos en el perfil pueden confundir al mercado."
+  },
+  "submit": {
+    "loading": "Ejecutando Análisis Maestro...",
+    "limitReached": "Límite mensual alcanzado",
+    "cta": "Lanzar Inteligencia ELVIA"
+  },
+  "guestHint": "Inicia sesión para guardar tu análisis y comparar versiones",
+  "results": {
+    "globalScoreTitle": "Puntaje de tu Perfil",
+    "topActionsTitle": "Top acciones para mejorar tu perfil",
+    "bySectionTitle": "Análisis por sección",
+    "aboutSuggestionsTitle": "Sobre estas sugerencias",
+    "aboutSuggestionsBody": "Estas sugerencias se generaron tomando en cuenta tu Autoconocimiento, oferta de valor y el contexto de tu búsqueda laboral registrado en tu Gerente de Proyecto. Revísalas con calma y aplícalas gradualmente — el criterio final siempre es tuyo.",
+    "generatingReport": "Generando informe...",
+    "generateReportPdf": "Generar informe PDF",
+    "reportGenerated": "Informe generado",
+    "goToMyDocs": "Ir a Mis Documentos",
+    "finalNote": "Son sugerencias con las mejores prácticas de mercado, tu criterio es la palabra final."
+  },
+  "sectionResult": {
+    "strengths": "Fortalezas",
+    "improvements": "Qué mejorar",
+    "rewriteSuggestion": "Sugerencia de redacción",
+    "aboutNote": "Esta sugerencia se generó tomando en cuenta tu Autoconocimiento y oferta de valor del Gerente de Proyecto.",
+    "languagesTip": "Es ideal determinar el nivel de inglés realista. Te recomendamos hacer algún test gratuito en línea de buena reputación o si tienes de alguna institución avalada del idioma, y tenerlo en cuenta para esta sección."
+  },
+  "editable": {
+    "title": "Tu {{section}} — edítalo si quieres antes de pegarlo",
+    "placeholder": "Aquí aparecerá la sugerencia generada para {{section}}. Edítala antes de pegarla en LinkedIn.",
+    "copyButton": "Copiar al portapapeles",
+    "hideOriginal": "Ocultar mi texto actual",
+    "showOriginal": "Ver mi texto actual",
+    "originalTitle": "Texto original tuyo"
+  },
+  "skillsBlock": {
+    "alreadyInList": "Esa aptitud ya está en la lista",
+    "maxSkills": "LinkedIn permite máximo 50 aptitudes",
+    "title": "Tus aptitudes — edita la lista antes de pegarlas",
+    "empty": "Las aptitudes sugeridas aparecerán aquí.",
+    "removeAria": "Eliminar {{skill}}",
+    "inputPlaceholder": "Agregar aptitud y presionar Enter",
+    "addButton": "Agregar",
+    "copyLabel": "Aptitudes",
+    "copyAll": "Copiar todas",
+    "hideOriginal": "Ocultar mi lista actual",
+    "showOriginal": "Ver mi lista actual",
+    "originalTitle": "Tus aptitudes actuales"
+  },
+  "pdf": {
+    "title": "Análisis LinkedIn® Pro",
+    "globalScore": "Puntaje Global",
+    "topActions": "⚡ Top acciones para mejorar tu perfil",
+    "importantPrefix": "⚠️ Importante: ",
+    "importantBody": "Estas son sugerencias generadas con IA. Tómate tiempo para revisar cada propuesta antes de aplicarla. Cambiar mucho tu perfil de golpe puede confundir al mercado — implementa los cambios gradualmente.",
+    "strengths": "✓ Fortalezas",
+    "improvements": "→ Qué mejorar",
+    "elviaTip": "💡 Tip ELVIA",
+    "suggestion": "Sugerencia",
+    "originalText": "Texto original tuyo",
+    "generatedBy": "Generado por ELVIA · {{date}}",
+    "footerTagline": "Sugerencias de IA — tu criterio es la palabra final"
+  },
+  "commonPdf": {
+    "eyebrow": "Análisis de Perfil LinkedIn — ELVIA",
+    "title": "Tu plan de optimización",
+    "forName": "Para",
+    "globalScoreLabel": "Puntaje global",
+    "noSummary": "Sin resumen disponible.",
+    "topActions": "Top acciones para mejorar tu perfil",
+    "sectionAnalysis": "Análisis por sección",
+    "suggestedPaste": "Texto sugerido para pegar en LinkedIn",
+    "disclaimerTitle": "⚠️ Importante — lee antes de aplicar",
+    "disclaimerBody": "Estas son <strong>sugerencias generadas con IA</strong>. Tómate el tiempo para revisar cuidadosamente cada propuesta antes de aplicarla a tu perfil. <strong>Cambiar mucho tu perfil de LinkedIn de golpe puede confundir al mercado y a tu red</strong> — implementa los cambios gradualmente y mantén coherencia con tu marca personal.",
+    "certificateTitle": "Certificado de Calidad ELVIA",
+    "certificateSub": "Construido y optimizado por mentores de carrera expertos y tecnología de última generación."
+  },
+  "modal": {
+    "closeAria": "Cerrar",
+    "title": "Tu análisis está listo",
+    "importantTitle": "Importante — lee antes de aplicar",
+    "importantBody": "Estas son <strong>sugerencias generadas con IA</strong>. Tómate tiempo para revisar cada propuesta antes de aplicarla a tu perfil. <strong>Cambiar mucho tu perfil de LinkedIn de golpe puede confundir al mercado y a tu red</strong> — implementa los cambios gradualmente.",
+    "remaining": "Te quedan <count>{{count}}</count> análisis de IA este mes.",
+    "downloadingPdf": "Generando PDF...",
+    "downloadPdf": "Descargar Informe PDF",
+    "viewFull": "Ver análisis completo",
+    "goToMyDocs": "Ir a Mis Documentos"
+  }
+}

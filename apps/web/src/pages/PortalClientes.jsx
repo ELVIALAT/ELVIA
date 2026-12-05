@@ -39,8 +39,11 @@ const COPY = {
     genericLoginError: 'No fue posible iniciar sesión. Intenta de nuevo o escribe a soporte@elvia.lat.',
     mfaTitle: 'Verificación en dos pasos (MFA)',
     mfaDesc: 'Ingresa el código de 6 dígitos generado por tu aplicación de autenticación.',
+    mfaLabel: 'MFA (6 dígitos)',
     mfaSubmit: 'Verificar código',
     mfaInvalid: 'Código inválido o expirado. Intenta de nuevo.',
+    togglePasswordAria: 'Mostrar u ocultar contraseña',
+    turnstilePending: 'Verificación de seguridad pendiente de configuración en este entorno.',
     rightEyebrow: 'Qué gestionas desde tu portal',
     rightTitle: 'Control total de tu programa con cero fricción operativa',
     features: [
@@ -88,8 +91,11 @@ const COPY = {
     genericLoginError: 'We could not sign you in. Please try again or write to soporte@elvia.lat.',
     mfaTitle: 'Two-Factor Verification (MFA)',
     mfaDesc: 'Enter the 6-digit code from your authenticator app.',
+    mfaLabel: 'MFA (6 digits)',
     mfaSubmit: 'Verify code',
     mfaInvalid: 'Invalid or expired code. Please try again.',
+    togglePasswordAria: 'Toggle password visibility',
+    turnstilePending: 'Security verification is pending configuration in this environment.',
     rightEyebrow: 'Inside your institutional portal',
     rightTitle: 'Full program visibility with zero operational friction',
     features: [
@@ -337,7 +343,7 @@ export default function PortalClientes() {
                 <form onSubmit={handleVerifyMfa} className="mt-6 space-y-4">
                   <div>
                     <label htmlFor="mfa-code" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      MFA (6 dígitos)
+                      {c.mfaLabel}
                     </label>
                     <input
                       id="mfa-code"
@@ -401,7 +407,7 @@ export default function PortalClientes() {
                       <button
                         type="button"
                         onClick={() => setShowPwd((s) => !s)}
-                        aria-label="Toggle password"
+                        aria-label={c.togglePasswordAria}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                       >
                         {showPwd ? <EyeSlash size={18} /> : <Eye size={18} />}
@@ -423,7 +429,7 @@ export default function PortalClientes() {
                       />
                     ) : (
                       <p role="alert" className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-                        Verificación de seguridad pendiente de configuración en este entorno.
+                        {c.turnstilePending}
                       </p>
                     )}
                   </div>

@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
+import { useLocale } from '../context/LocaleStore'
 import { useCV } from '../context/CVContext'
 import { matchCVVacante, descargarCV } from '../services/cvService'
 import { jobsApi } from '../features/jobs/api'
@@ -17,6 +19,9 @@ import HistorialAnalisis from '../components/cv-vs-job/HistorialAnalisis'
 import { MagnifyingGlass, CaretDown, FileText, ArrowRight, Lightbulb } from '@phosphor-icons/react'
 
 export default function CVvsJob() {
+  const { t } = useTranslation('cv')
+  const { locale } = useLocale()
+  const dateLocale = locale === 'en' ? 'en-US' : 'es-MX'
   const { user, loading: authLoading } = useAuth()
   const { refreshUsage, featuresDesbloqueadas, companyId, jpData } = useProfile()
   const { resultadoOptimize, resultadoMatch, setResultadoMatch } = useCV()
@@ -35,8 +40,8 @@ export default function CVvsJob() {
   if (!featuresDesbloqueadas) {
     return (
       <FeatureLocked
-        titulo="CV vs Vacante"
-        descripcion="Mide qué tan compatible es tu CV con una vacante real y recibe sugerencias de optimización inmediata."
+        titulo={t('vsJob.locked.title', 'CV vs Vacante')}
+        descripcion={t('vsJob.locked.description', 'Mide qué tan compatible es tu CV con una vacante real y recibe sugerencias de optimización inmediata.')}
         icono={<MagnifyingGlass size={44} weight="light" />}
       />
     )
@@ -121,7 +126,7 @@ export default function CVvsJob() {
       }
 
       const saved = savedRows?.[0]
-      if (!saved?.id) throw new Error('No se recibió el ID de la vacante guardada')
+      if (!saved?.id) throw new Error(t('vsJob.errors.missingSavedId', 'No se recibió el ID de la vacante guardada'))
 
       console.log('Vacante guardada en saved_jobs con ID:', saved.id)
 
@@ -140,7 +145,7 @@ export default function CVvsJob() {
       setShowSaveForm(false)
     } catch (err) {
       console.error('Error en guardarEnPipeline:', err)
-      setError(err.message || 'Error al guardar en Pipeline. Intenta de nuevo.')
+      setError(err.message || t('vsJob.errors.savePipelineFailed', 'Error al guardar en Pipeline. Intenta de nuevo.'))
     } finally {
       setSavingPipeline(false)
     }
@@ -153,8 +158,8 @@ export default function CVvsJob() {
   }, [jobText, selectedCvId])
 
   const analizar = async () => {
-    if (!selectedCvId) return setError('Selecciona un CV optimizado para continuar.')
-    if (!jobText.trim()) return setError('Pega la descripción de la vacante')
+    if (!selectedCvId) return setError(t('vsJob.errors.selectCv', 'Selecciona un CV optimizado para continuar.'))
+    if (!jobText.trim()) return setError(t('vsJob.errors.pasteJob', 'Pega la descripción de la vacante'))
     track('feature_used', 'cvvsjob', { action: 'analizar' })
 
     // Detectar vacante duplicada antes de llamar a la IA
@@ -171,9 +176,9 @@ export default function CVvsJob() {
     setShowAuthWall(false)
 
     if (!user) {
-      setLoadingText('Leyendo CV...')
-      setTimeout(() => setLoadingText('Cruzando requerimientos de la vacante...'), 1200)
-      setTimeout(() => setLoadingText('Cálculo de penalizaciones ATS...'), 2400)
+      setLoadingText(t('vsJob.loadingSteps.reading', 'Leyendo CV...'))
+      setTimeout(() => setLoadingText(t('vsJob.loadingSteps.matching', 'Cruzando requerimientos de la vacante...')), 1200)
+      setTimeout(() => setLoadingText(t('vsJob.loadingSteps.ats', 'Cálculo de penalizaciones ATS...')), 2400)
       setTimeout(() => {
         setLoading(false)
         setLoadingText('')
@@ -185,8 +190,8 @@ export default function CVvsJob() {
     try {
       const data = await matchCVVacante(selectedCvId, jobText, language)
       if (data.error) {
-        if (data.error === 'LIMIT_REACHED') setError('Agotaste tus análisis gratuitos. Suscríbete para continuar.')
-        else if (data.error === 'ACCOUNT_SUSPENDED') setError('Tu cuenta ha sido suspendida. Contacta a soporte.')
+        if (data.error === 'LIMIT_REACHED') setError(t('vsJob.errors.limitReached', 'Agotaste tus análisis gratuitos. Suscríbete para continuar.'))
+        else if (data.error === 'ACCOUNT_SUSPENDED') setError(t('vsJob.errors.accountSuspended', 'Tu cuenta ha sido suspendida. Contacta a soporte.'))
         else setError(data.error)
         return
       }
@@ -195,7 +200,7 @@ export default function CVvsJob() {
       setCvDesvelado(false)
       refreshUsage()
     } catch (err) {
-      setError(err.message || 'Error al conectar con el servidor')
+      setError(err.message || t('vsJob.errors.serverConnection', 'Error al conectar con el servidor'))
     } finally {
       setLoading(false)
     }
@@ -246,11 +251,11 @@ export default function CVvsJob() {
       <div className="max-w-4xl mx-auto px-4">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
-            CV vs Vacante
+            {t('vsJob.header.title', 'CV vs Vacante')}
             <HelpBadge id="cvvsjob.main" />
           </h1>
           <p className="mt-2 text-gray-600">
-            Adapta tu CV a una vacante específica y descubre tu % de compatibilidad.
+            {t('vsJob.header.subtitle', 'Adapta tu CV a una vacante específica y descubre tu % de compatibilidad.')}
           </p>
         </div>
 
@@ -259,7 +264,7 @@ export default function CVvsJob() {
 
         <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
           {/* ── Sección 1: Tu CV ── */}
-          <h2 className="text-lg font-semibold text-gray-800 mb-4">1. Tu CV</h2>
+          <h2 className="text-lg font-semibold text-gray-800 mb-4">{t('vsJob.cvSection.title', '1. Tu CV')}</h2>
 
           {cvsExistentes.length === 0 ? (
             /* Estado vacío — sin CVs */
@@ -271,15 +276,18 @@ export default function CVvsJob() {
               const d = new Date(iso)
               const hoy = new Date()
               return d.toDateString() === hoy.toDateString()
-                ? `Hoy ${d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`
-                : d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
+                ? t('vsJob.cvSection.todayAt', {
+                    time: d.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' }),
+                    defaultValue: `Hoy ${d.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}`,
+                  })
+                : d.toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })
             }
             const tipoLabel = (cv) => {
               const s = cv.metadata?.subtipo
-              if (s === 'desde_cero')      return 'CV de tu Proceso de Autoconocimiento'
-              if (s === 'optimizacion_ia') return 'CV Optimizado con ELVIA'
-              if (s === 'original')        return 'CV subido por ti'
-              return 'CV Optimizado'
+              if (s === 'desde_cero')      return t('vsJob.cvSection.types.desde_cero', 'CV de tu Proceso de Autoconocimiento')
+              if (s === 'optimizacion_ia') return t('vsJob.cvSection.types.optimizacion_ia', 'CV Optimizado con ELVIA')
+              if (s === 'original')        return t('vsJob.cvSection.types.original', 'CV subido por ti')
+              return t('vsJob.cvSection.types.default', 'CV Optimizado')
             }
             const filenameLabel = (cv) => cv.metadata?.filename
               ? cv.metadata.filename.replace(/\.[^.]+$/, '').slice(0, 50)
@@ -295,8 +303,10 @@ export default function CVvsJob() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm">{userNombre || 'Mi CV'}</span>
-                        <span className="text-[10px] bg-white/25 rounded-full px-2 py-0.5 font-semibold">✓ Seleccionado</span>
+                        <span className="font-bold text-sm">{userNombre || t('vsJob.cvSection.defaultName', 'Mi CV')}</span>
+                        <span className="text-[10px] bg-white/25 rounded-full px-2 py-0.5 font-semibold">
+                          {t('vsJob.cvSection.selectedBadge', '✓ Seleccionado')}
+                        </span>
                       </div>
                       <div className="text-xs text-blue-200 mt-0.5 flex items-center gap-1.5 flex-wrap">
                         <span className="font-medium text-white/90">{tipoLabel(cvSeleccionado)}</span>
@@ -319,7 +329,9 @@ export default function CVvsJob() {
                     className="text-xs text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1 mb-2 transition-colors"
                   >
                     <CaretDown size={13} className={`transition-transform ${mostrarOtrosCVs ? 'rotate-180' : ''}`} />
-                    {mostrarOtrosCVs ? 'Ocultar otros CVs' : `Usar otro CV (${cvRestantes.length} más)`}
+                    {mostrarOtrosCVs
+                      ? t('vsJob.cvSection.hideOtherCvs', 'Ocultar otros CVs')
+                      : t('vsJob.cvSection.useOtherCv', { count: cvRestantes.length, defaultValue: `Usar otro CV (${cvRestantes.length} más)` })}
                   </button>
                 )}
 
@@ -350,10 +362,12 @@ export default function CVvsJob() {
           {/* ── Sección 2: Vacante ── */}
           <div className="mt-6">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-semibold text-gray-800">2. Vacante</h2>
+              <h2 className="text-lg font-semibold text-gray-800">{t('vsJob.jobSection.title', '2. Vacante')}</h2>
               {jobText.length > 0 && (
                 <span className={`text-xs font-medium ${jobText.length >= 200 ? 'text-emerald-600' : 'text-amber-500'}`}>
-                  {jobText.length} caracteres{jobText.length < 200 ? ' — pega más detalle para mejor análisis' : ' ✓'}
+                  {jobText.length < 200
+                    ? t('vsJob.jobSection.charCountNeedMore', { count: jobText.length, defaultValue: `${jobText.length} caracteres — pega más detalle para mejor análisis` })
+                    : t('vsJob.jobSection.charCountOk', { count: jobText.length, defaultValue: `${jobText.length} caracteres ✓` })}
                 </span>
               )}
             </div>
@@ -362,18 +376,22 @@ export default function CVvsJob() {
             <div className="flex items-start gap-2 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 mb-3">
               <Lightbulb size={16} weight="fill" className="text-blue-500 shrink-0 mt-0.5" />
               <p className="text-xs text-blue-800 leading-relaxed">
-                <strong>Tip:</strong> Abre la vacante en otra pestaña · selecciona todo el texto{' '}
-                <kbd className="bg-blue-100 text-blue-700 px-1 py-0.5 rounded text-[10px] font-mono">Ctrl+A</kbd>{' '}
-                · copia{' '}
-                <kbd className="bg-blue-100 text-blue-700 px-1 py-0.5 rounded text-[10px] font-mono">Ctrl+C</kbd>{' '}
-                · y pégalo aquí. Incluye título, empresa, ubicación y requisitos para un análisis más preciso.
+                <Trans
+                  i18nKey="cv:vsJob.jobSection.tip"
+                  defaults="<strong>Tip:</strong> Abre la vacante en otra pestaña · selecciona todo el texto <kbdA>Ctrl+A</kbdA> · copia <kbdC>Ctrl+C</kbdC> · y pégalo aquí. Incluye título, empresa, ubicación y requisitos para un análisis más preciso."
+                  components={{
+                    strong: <strong />,
+                    kbdA: <kbd className="bg-blue-100 text-blue-700 px-1 py-0.5 rounded text-[10px] font-mono" />,
+                    kbdC: <kbd className="bg-blue-100 text-blue-700 px-1 py-0.5 rounded text-[10px] font-mono" />,
+                  }}
+                />
               </p>
             </div>
 
             <textarea
               value={jobText}
               onChange={(e) => setJobText(e.target.value)}
-              placeholder={'Ejemplo:\n\nGerente de Marketing Digital — Empresa XYZ | Bogotá, Colombia\n\nBuscamos un profesional con 5+ años de experiencia en marketing digital, gestión de equipos y estrategia de contenidos. Requisitos: Google Analytics, Meta Ads, SEO/SEM, presupuesto >$100k USD...'}
+              placeholder={t('vsJob.jobSection.placeholder', 'Ejemplo:\n\nGerente de Marketing Digital — Empresa XYZ | Bogotá, Colombia\n\nBuscamos un profesional con 5+ años de experiencia en marketing digital, gestión de equipos y estrategia de contenidos. Requisitos: Google Analytics, Meta Ads, SEO/SEM, presupuesto >$100k USD...')}
               rows={8}
               className={`w-full border rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 resize-none transition-colors ${
                 jobText.length >= 200
@@ -391,15 +409,22 @@ export default function CVvsJob() {
               loading={loading}
               disabled={!selectedCvId || !jobText.trim() || !!resultadoMatch}
             >
-              {loading ? (loadingText || 'Analizando...') : resultadoMatch ? 'Análisis realizado ✓' : 'Analizar compatibilidad'}
+              {loading
+                ? (loadingText || t('common.analyzing', 'Analizando...'))
+                : resultadoMatch
+                ? t('vsJob.actions.analyzed', 'Análisis realizado ✓')
+                : t('vsJob.actions.analyze', 'Analizar compatibilidad')}
             </Button>
           </div>
           {error && <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{error}</div>}
           {duplicadoDetectado && (
             <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-4">
-              <p className="text-sm font-bold text-amber-800 mb-1">Ya analizaste esta vacante</p>
+              <p className="text-sm font-bold text-amber-800 mb-1">{t('vsJob.duplicate.title', 'Ya analizaste esta vacante')}</p>
               <p className="text-xs text-amber-700 mb-3">
-                Tienes un análisis del {new Date(duplicadoDetectado.created_at).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })} para esta misma vacante. ¿Qué deseas hacer?
+                {t('vsJob.duplicate.description', {
+                  date: new Date(duplicadoDetectado.created_at).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' }),
+                  defaultValue: `Tienes un análisis del ${new Date(duplicadoDetectado.created_at).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })} para esta misma vacante. ¿Qué deseas hacer?`,
+                })}
               </p>
               <div className="flex gap-2 flex-wrap">
                 <button
@@ -430,19 +455,19 @@ export default function CVvsJob() {
                   }}
                   className="text-xs font-bold px-3 py-2 bg-white border border-amber-300 text-amber-800 rounded-lg hover:bg-amber-100 transition-colors"
                 >
-                  Ver análisis anterior
+                  {t('vsJob.duplicate.viewPrevious', 'Ver análisis anterior')}
                 </button>
                 <button
                   onClick={analizar}
                   className="text-xs font-bold px-3 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
                 >
-                  Analizar de nuevo
+                  {t('vsJob.duplicate.analyzeAgain', 'Analizar de nuevo')}
                 </button>
                 <button
                   onClick={() => setDuplicadoDetectado(null)}
                   className="text-xs text-amber-600 hover:text-amber-800 px-2 py-2 transition-colors"
                 >
-                  Cancelar
+                  {t('common.cancel', 'Cancelar')}
                 </button>
               </div>
             </div>
@@ -452,9 +477,11 @@ export default function CVvsJob() {
         {showAuthWall && (
           <div className="bg-white rounded-2xl border border-gray-200 p-6 relative overflow-hidden mt-6 mb-8 animate-fade-in shadow-xl text-center">
             <div className="bg-white p-8 rounded-3xl shadow-2xl max-w-lg w-full mx-auto">
-              <h3 className="text-2xl font-black text-gray-900 mb-3">¡Análisis finalizado!</h3>
-              <p className="text-gray-600 mb-8 text-sm">Regístrate gratis para ver tus resultados detallados.</p>
-              <button onClick={() => navigate('/auth')} className="w-full bg-[#1A91F0] text-white font-bold py-3.5 rounded-xl">Revelarmis resultados</button>
+              <h3 className="text-2xl font-black text-gray-900 mb-3">{t('vsJob.authWall.title', '¡Análisis finalizado!')}</h3>
+              <p className="text-gray-600 mb-8 text-sm">{t('vsJob.authWall.subtitle', 'Regístrate gratis para ver tus resultados detallados.')}</p>
+              <button onClick={() => navigate('/auth')} className="w-full bg-[#1A91F0] text-white font-bold py-3.5 rounded-xl">
+                {t('vsJob.authWall.cta', 'Revelar mis resultados')}
+              </button>
             </div>
           </div>
         )}
@@ -464,21 +491,21 @@ export default function CVvsJob() {
           const puedeAdaptar = score >= 75
           const empresa = resultadoMatch.jobData?.company || ''
           const tabs = [
-            { key: 'analisis', label: 'Análisis' },
-            { key: 'keywords', label: 'Keywords' },
-            ...(puedeAdaptar ? [{ key: 'cv', label: 'CV Adaptado' }] : []),
+            { key: 'analisis', label: t('vsJob.result.tabs.analysis', 'Análisis') },
+            { key: 'keywords', label: t('vsJob.result.tabs.keywords', 'Keywords') },
+            ...(puedeAdaptar ? [{ key: 'cv', label: t('vsJob.result.tabs.tailoredCv', 'CV Adaptado') }] : []),
           ]
           return (
           <div className="bg-white rounded-2xl border border-gray-200 p-6">
             {/* Cabecera con score */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-5">
               <div>
-                <h2 className="text-lg font-semibold text-gray-800">3. Resultado</h2>
+                <h2 className="text-lg font-semibold text-gray-800">{t('vsJob.result.title', '3. Resultado')}</h2>
                 {resultadoMatch.jobData?.title && <p className="text-sm text-gray-500 mt-0.5">{resultadoMatch.jobData.title}{empresa ? ` · ${empresa}` : ''}</p>}
               </div>
               <div className="text-center shrink-0">
                 <div className={`text-3xl font-bold ${colorScore(score)}`}>{score}%</div>
-                <div className="text-xs text-gray-400">compatibilidad</div>
+                <div className="text-xs text-gray-400">{t('vsJob.result.compatibility', 'compatibilidad')}</div>
               </div>
             </div>
 
@@ -492,16 +519,23 @@ export default function CVvsJob() {
               <div className="flex items-start gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 mb-5">
                 <span className="text-emerald-600 text-lg shrink-0">✓</span>
                 <div>
-                  <p className="text-sm font-bold text-emerald-800">¡Buena compatibilidad con esta vacante!</p>
-                  <p className="text-xs text-emerald-700 mt-0.5">Puedes revisar el análisis y luego generar un CV adaptado partiendo de tu CV optimizado. Revisa las tabs a continuación.</p>
+                  <p className="text-sm font-bold text-emerald-800">{t('vsJob.result.goodMatchTitle', '¡Buena compatibilidad con esta vacante!')}</p>
+                  <p className="text-xs text-emerald-700 mt-0.5">
+                    {t('vsJob.result.goodMatchDesc', 'Puedes revisar el análisis y luego generar un CV adaptado partiendo de tu CV optimizado. Revisa las pestañas a continuación.')}
+                  </p>
                 </div>
               </div>
             ) : (
               <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-2xl px-4 py-3 mb-5">
                 <span className="text-red-500 text-lg shrink-0">✕</span>
                 <div>
-                  <p className="text-sm font-bold text-red-800">CV adaptado no disponible para esta vacante</p>
-                  <p className="text-xs text-red-700 mt-0.5">Los requerimientos de la vacante no coinciden suficientemente con tu CV, por lo que no podemos generar un CV adaptado a esta vacante (compatibilidad {score}% — se requiere mínimo 75%). Revisa el análisis y las keywords faltantes para entender las brechas.</p>
+                  <p className="text-sm font-bold text-red-800">{t('vsJob.result.lowMatchTitle', 'CV adaptado no disponible para esta vacante')}</p>
+                  <p className="text-xs text-red-700 mt-0.5">
+                    {t('vsJob.result.lowMatchDesc', {
+                      score,
+                      defaultValue: `Los requerimientos de la vacante no coinciden suficientemente con tu CV, por lo que no podemos generar un CV adaptado a esta vacante (compatibilidad ${score}% — se requiere mínimo 75%). Revisa el análisis y las keywords faltantes para entender las brechas.`,
+                    })}
+                  </p>
                 </div>
               </div>
             )}
@@ -521,7 +555,7 @@ export default function CVvsJob() {
               <div className="space-y-4">
                 <DimensionesBreakdown dimensiones={resultadoMatch.dimensiones} />
                 <div>
-                  <h3 className="text-sm font-semibold text-green-700 mb-1.5">Fortalezas</h3>
+                  <h3 className="text-sm font-semibold text-green-700 mb-1.5">{t('vsJob.result.strengths', 'Fortalezas')}</h3>
                   <ul className="text-xs space-y-1 text-gray-700">
                     {resultadoMatch.analisis.fortalezas.map((f, i) => (
                       <li key={i} className="flex items-start gap-1.5"><span className="text-green-500 shrink-0 mt-0.5">✓</span>{f}</li>
@@ -529,7 +563,7 @@ export default function CVvsJob() {
                   </ul>
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-red-600 mb-2">Brechas</h3>
+                  <h3 className="text-sm font-semibold text-red-600 mb-2">{t('vsJob.result.gaps', 'Brechas')}</h3>
                   <ul className="space-y-2">
                     {resultadoMatch.analisis.brechas.map((b, i) => (
                       <li key={i} className="border border-gray-100 rounded-xl overflow-hidden">
@@ -545,9 +579,9 @@ export default function CVvsJob() {
                         </button>
                         {brechaAbierta === i && (
                           <div className="px-4 pb-3 pt-2 bg-amber-50/60 border-t border-amber-100">
-                            <p className="text-[11px] font-semibold text-amber-700 mb-1">Cómo mejorarlo:</p>
+                            <p className="text-[11px] font-semibold text-amber-700 mb-1">{t('vsJob.result.howToImprove', 'Cómo mejorarlo:')}</p>
                             <p className="text-xs text-gray-600 leading-relaxed">
-                              Considera incluir esta competencia de forma explícita en tu CV — idealmente con un resultado medible (número, porcentaje o impacto concreto) que respalde tu perfil frente a esta vacante.
+                              {t('vsJob.result.howToImproveDesc', 'Considera incluir esta competencia de forma explícita en tu CV — idealmente con un resultado medible (número, porcentaje o impacto concreto) que respalde tu perfil frente a esta vacante.')}
                             </p>
                           </div>
                         )}
@@ -557,7 +591,7 @@ export default function CVvsJob() {
                 </div>
                 {resultadoMatch.analisis.conclusion && (
                   <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
-                    <h3 className="text-xs font-bold text-blue-700 uppercase tracking-wider mb-1.5">Conclusión</h3>
+                    <h3 className="text-xs font-bold text-blue-700 uppercase tracking-wider mb-1.5">{t('vsJob.result.conclusion', 'Conclusión')}</h3>
                     <p className="text-sm text-blue-900 leading-relaxed">{resultadoMatch.analisis.conclusion}</p>
                   </div>
                 )}
@@ -570,10 +604,17 @@ export default function CVvsJob() {
                 {resultadoMatch.keywords ? (
                   <>
                     <div>
-                      <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Keywords Críticas</h3>
+                      <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
+                        {t('vsJob.result.keywords.critical', 'Keywords Críticas')}
+                      </h3>
                       {resultadoMatch.keywords.criticas.presentes.length > 0 && (
                         <div className="mb-3">
-                          <p className="text-[11px] font-semibold text-emerald-600 mb-2">✓ Presentes en tu CV ({resultadoMatch.keywords.criticas.presentes.length})</p>
+                          <p className="text-[11px] font-semibold text-emerald-600 mb-2">
+                            {t('vsJob.result.keywords.presentInCv', {
+                              count: resultadoMatch.keywords.criticas.presentes.length,
+                              defaultValue: `✓ Presentes en tu CV (${resultadoMatch.keywords.criticas.presentes.length})`,
+                            })}
+                          </p>
                           <div className="flex flex-wrap gap-2">
                             {resultadoMatch.keywords.criticas.presentes.map((kw, i) => (
                               <span key={i} className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium rounded-full">{kw}</span>
@@ -583,7 +624,12 @@ export default function CVvsJob() {
                       )}
                       {resultadoMatch.keywords.criticas.ausentes.length > 0 && (
                         <div>
-                          <p className="text-[11px] font-semibold text-red-500 mb-2">✗ Faltan en tu CV ({resultadoMatch.keywords.criticas.ausentes.length})</p>
+                          <p className="text-[11px] font-semibold text-red-500 mb-2">
+                            {t('vsJob.result.keywords.missingInCv', {
+                              count: resultadoMatch.keywords.criticas.ausentes.length,
+                              defaultValue: `✗ Faltan en tu CV (${resultadoMatch.keywords.criticas.ausentes.length})`,
+                            })}
+                          </p>
                           <div className="flex flex-wrap gap-2">
                             {resultadoMatch.keywords.criticas.ausentes.map((kw, i) => (
                               <span key={i} className="px-2.5 py-1 bg-red-50 border border-red-200 text-red-600 text-xs font-medium rounded-full">{kw}</span>
@@ -593,10 +639,17 @@ export default function CVvsJob() {
                       )}
                     </div>
                     <div className="border-t border-gray-100 pt-4">
-                      <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Skills Complementarios</h3>
+                      <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
+                        {t('vsJob.result.keywords.complementary', 'Skills Complementarios')}
+                      </h3>
                       {resultadoMatch.keywords.complementarias.presentes.length > 0 && (
                         <div className="mb-3">
-                          <p className="text-[11px] font-semibold text-blue-600 mb-2">✓ Presentes ({resultadoMatch.keywords.complementarias.presentes.length})</p>
+                          <p className="text-[11px] font-semibold text-blue-600 mb-2">
+                            {t('vsJob.result.keywords.present', {
+                              count: resultadoMatch.keywords.complementarias.presentes.length,
+                              defaultValue: `✓ Presentes (${resultadoMatch.keywords.complementarias.presentes.length})`,
+                            })}
+                          </p>
                           <div className="flex flex-wrap gap-2">
                             {resultadoMatch.keywords.complementarias.presentes.map((kw, i) => (
                               <span key={i} className="px-2.5 py-1 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-medium rounded-full">{kw}</span>
@@ -606,7 +659,12 @@ export default function CVvsJob() {
                       )}
                       {resultadoMatch.keywords.complementarias.ausentes.length > 0 && (
                         <div>
-                          <p className="text-[11px] font-semibold text-amber-600 mb-2">→ Para agregar ({resultadoMatch.keywords.complementarias.ausentes.length})</p>
+                          <p className="text-[11px] font-semibold text-amber-600 mb-2">
+                            {t('vsJob.result.keywords.toAdd', {
+                              count: resultadoMatch.keywords.complementarias.ausentes.length,
+                              defaultValue: `→ Para agregar (${resultadoMatch.keywords.complementarias.ausentes.length})`,
+                            })}
+                          </p>
                           <div className="flex flex-wrap gap-2">
                             {resultadoMatch.keywords.complementarias.ausentes.map((kw, i) => (
                               <span key={i} className="px-2.5 py-1 bg-amber-50 border border-amber-200 text-amber-700 text-xs font-medium rounded-full">{kw}</span>
@@ -617,7 +675,9 @@ export default function CVvsJob() {
                     </div>
                   </>
                 ) : (
-                  <p className="text-sm text-gray-400 text-center py-6">Keywords no disponibles para este análisis.</p>
+                  <p className="text-sm text-gray-400 text-center py-6">
+                    {t('vsJob.result.keywords.unavailable', 'Keywords no disponibles para este análisis.')}
+                  </p>
                 )}
               </div>
             )}
@@ -627,21 +687,34 @@ export default function CVvsJob() {
               cvDesvelado ? (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Button variant="outline" onClick={() => descargarCV(resultadoMatch.id, 'pdf')}>↓ Descargar PDF</Button>
-                    <Button variant="outline" onClick={() => descargarCV(resultadoMatch.id, 'word')}>↓ Descargar Word</Button>
+                    <Button variant="outline" onClick={() => descargarCV(resultadoMatch.id, 'pdf')}>
+                      {t('vsJob.result.tailored.downloadPdf', '↓ Descargar PDF')}
+                    </Button>
+                    <Button variant="outline" onClick={() => descargarCV(resultadoMatch.id, 'word')}>
+                      {t('vsJob.result.tailored.downloadWord', '↓ Descargar Word')}
+                    </Button>
                   </div>
                   <p className="text-[11px] text-gray-400">
-                    Guardado en Mis Documentos como: <span className="font-medium text-gray-600">{empresa || 'Confidencial'} — CV Adaptado — {new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                    {t('vsJob.result.tailored.savedAs', 'Guardado en Mis Documentos como:')}{' '}
+                    <span className="font-medium text-gray-600">
+                      {empresa || t('vsJob.result.tailored.confidential', 'Confidencial')} — {t('vsJob.result.tailored.adaptedSuffix', 'CV Adaptado')} — {new Date().toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })}
+                    </span>
                   </p>
                   <pre className="whitespace-pre-wrap font-mono text-xs bg-gray-50 p-4 rounded-xl">{resultadoMatch.tailoredCV}</pre>
                   <div className="flex items-center gap-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 mt-2">
                     <span className="text-blue-600 text-sm">📁</span>
-                    <p className="text-sm text-blue-800 flex-1">Tu CV adaptado ya está guardado en <strong>Mis Documentos</strong>.</p>
+                    <p className="text-sm text-blue-800 flex-1">
+                      <Trans
+                        i18nKey="cv:vsJob.result.tailored.alreadySaved"
+                        defaults="Tu CV adaptado ya está guardado en <strong>Mis Documentos</strong>."
+                        components={{ strong: <strong /> }}
+                      />
+                    </p>
                     <button
                       onClick={() => navigate('/mis-cvs')}
                       className="text-xs font-bold text-blue-700 underline hover:text-blue-900 transition-colors whitespace-nowrap"
                     >
-                      Ir a Mis Documentos →
+                      {t('vsJob.result.tailored.goToDocuments', 'Ir a Mis Documentos →')}
                     </button>
                   </div>
                 </div>
@@ -651,9 +724,15 @@ export default function CVvsJob() {
                     <FileText size={28} weight="duotone" className="text-blue-600" />
                   </div>
                   <div>
-                    <p className="font-bold text-gray-800 text-base">Esta posición es susceptible para un CV adaptado</p>
+                    <p className="font-bold text-gray-800 text-base">
+                      {t('vsJob.result.tailored.unlockTitle', 'Esta posición es susceptible para un CV adaptado')}
+                    </p>
                     <p className="text-sm text-gray-600 mt-2 max-w-sm mx-auto leading-relaxed">
-                      ELVIA generará tu CV adaptado partiendo de tu <strong>CV optimizado</strong> — no de cualquier versión. Este CV incorpora los keywords críticos de la vacante manteniendo tu narrativa profesional.
+                      <Trans
+                        i18nKey="cv:vsJob.result.tailored.unlockDesc"
+                        defaults="ELVIA generará tu CV adaptado partiendo de tu <strong>CV optimizado</strong> — no de cualquier versión. Este CV incorpora los keywords críticos de la vacante manteniendo tu narrativa profesional."
+                        components={{ strong: <strong /> }}
+                      />
                     </p>
                   </div>
                   <button
@@ -661,9 +740,11 @@ export default function CVvsJob() {
                     className="inline-flex items-center gap-2 bg-primary text-white font-bold px-6 py-3 rounded-xl hover:bg-primary/90 transition-colors text-sm"
                   >
                     <ArrowRight size={16} weight="bold" />
-                    Ver mi CV adaptado
+                    {t('vsJob.result.tailored.revealCta', 'Ver mi CV adaptado')}
                   </button>
-                  <p className="text-[11px] text-gray-400">Se guardará automáticamente en Mis Documentos</p>
+                  <p className="text-[11px] text-gray-400">
+                    {t('vsJob.result.tailored.autoSaveNote', 'Se guardará automáticamente en Mis Documentos')}
+                  </p>
                 </div>
               )
             )}
@@ -674,29 +755,29 @@ export default function CVvsJob() {
                 {savedToPipeline ? (
                   <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
                     <p className="text-sm text-emerald-700 font-semibold flex items-center gap-2">
-                      ✓ Vacante guardada en tu Pipeline
+                      {t('vsJob.pipeline.savedSuccess', '✓ Vacante guardada en tu Pipeline')}
                     </p>
                     <button
                       onClick={() => navigate('/pipeline')}
                       className="text-xs font-bold text-emerald-700 underline hover:text-emerald-900 transition-colors"
                     >
-                      Ir al Pipeline →
+                      {t('vsJob.pipeline.goToPipeline', 'Ir al Pipeline →')}
                     </button>
                   </div>
                 ) : showSaveForm ? (
                   <div className="space-y-3">
-                    <p className="text-sm font-semibold text-gray-700">Guardar en Pipeline</p>
+                    <p className="text-sm font-semibold text-gray-700">{t('vsJob.pipeline.formTitle', 'Guardar en Pipeline')}</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <input
                         type="text"
-                        placeholder="Empresa"
+                        placeholder={t('vsJob.pipeline.companyPlaceholder', 'Empresa')}
                         value={saveForm.empresa || resultadoMatch.jobData?.company || ''}
                         onChange={e => setSaveForm(f => ({ ...f, empresa: e.target.value }))}
                         className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="text"
-                        placeholder="Posición / título"
+                        placeholder={t('vsJob.pipeline.rolePlaceholder', 'Posición / título')}
                         value={saveForm.posicion || resultadoMatch.jobData?.title || ''}
                         onChange={e => setSaveForm(f => ({ ...f, posicion: e.target.value }))}
                         className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -704,7 +785,7 @@ export default function CVvsJob() {
                     </div>
                     <input
                       type="url"
-                      placeholder="Enlace / URL de la vacante (ej: LinkedIn, Indeed...)"
+                      placeholder={t('vsJob.pipeline.linkPlaceholder', 'Enlace / URL de la vacante (ej: LinkedIn, Indeed...)')}
                       value={saveForm.link || resultadoMatch.jobData?.link || ''}
                       onChange={e => setSaveForm(f => ({ ...f, link: e.target.value }))}
                       className="border border-gray-300 rounded-lg px-3 py-2 text-sm w-full focus:outline-none focus:ring-2 focus:ring-primary"
@@ -715,14 +796,16 @@ export default function CVvsJob() {
                       className="border border-gray-300 rounded-lg px-3 py-2 text-sm w-full focus:outline-none focus:ring-2 focus:ring-primary"
                     >
                       {['Descubierto', 'Apliqué', 'Pruebas/Assessment', 'En entrevistas', 'Ofertado'].map(e => (
-                        <option key={e} value={e}>{e}</option>
+                        <option key={e} value={e}>{t(`catalogs.pipelineStages.${e}`, e)}</option>
                       ))}
                     </select>
                     <div className="flex gap-2">
-                      <button onClick={() => setShowSaveForm(false)} className="text-sm text-gray-400 hover:text-gray-600 px-3 py-2">Cancelar</button>
+                      <button onClick={() => setShowSaveForm(false)} className="text-sm text-gray-400 hover:text-gray-600 px-3 py-2">
+                        {t('common.cancel', 'Cancelar')}
+                      </button>
                       <button onClick={guardarEnPipeline} disabled={savingPipeline}
                         className="text-sm bg-primary text-white font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors">
-                        {savingPipeline ? 'Guardando...' : 'Guardar'}
+                        {savingPipeline ? t('common.saving', 'Guardando...') : t('common.save', 'Guardar')}
                       </button>
                     </div>
                   </div>
@@ -730,13 +813,13 @@ export default function CVvsJob() {
                   <button
                     onClick={() => { if (!puedeAdaptar) return; setSaveForm({ empresa: resultadoMatch.jobData?.company || '', posicion: resultadoMatch.jobData?.title || '', etapa: 'Descubierto', link: resultadoMatch.jobData?.link || '' }); setShowSaveForm(true) }}
                     disabled={!puedeAdaptar}
-                    title={!puedeAdaptar ? 'Compatibilidad insuficiente para guardar en Pipeline (mínimo 75%)' : ''}
+                    title={!puedeAdaptar ? t('vsJob.pipeline.disabledTitle', 'Compatibilidad insuficiente para guardar en Pipeline (mínimo 75%)') : ''}
                     className={`flex items-center gap-2 text-sm font-semibold rounded-xl px-4 py-2.5 transition-colors ${
                       puedeAdaptar
                         ? 'text-primary border border-primary/30 hover:bg-primary/5 cursor-pointer'
                         : 'text-gray-400 border border-gray-200 cursor-not-allowed opacity-60'
                     }`}>
-                    + Guardar vacante en Pipeline
+                    {t('vsJob.pipeline.saveButton', '+ Guardar vacante en Pipeline')}
                   </button>
                 )}
               </div>

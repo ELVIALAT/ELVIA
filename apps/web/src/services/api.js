@@ -1,11 +1,16 @@
 // Cliente HTTP base — adjunta el JWT de Supabase automáticamente
 import { supabase } from './authService'
+import i18n from '../i18n'
 
 const BASE_URL = import.meta.env.VITE_API_URL
+const getLocaleHeader = () => (i18n?.language === 'en' ? 'en' : 'es')
 
 const getHeaders = async () => {
   const { data: { session } } = await supabase.auth.getSession()
-  const headers = { 'Content-Type': 'application/json' }
+  const headers = {
+    'Content-Type': 'application/json',
+    'X-ELVIA-Locale': getLocaleHeader(),
+  }
   if (session?.access_token) {
     headers['Authorization'] = `Bearer ${session.access_token}`
   }
@@ -37,7 +42,7 @@ export const api = {
   // Para multipart/form-data (subida de archivos) — sin Content-Type para que el browser lo genere
   async postForm(path, formData) {
     const { data: { session } } = await supabase.auth.getSession()
-    const headers = {}
+    const headers = { 'X-ELVIA-Locale': getLocaleHeader() }
     if (session?.access_token) {
       headers['Authorization'] = `Bearer ${session.access_token}`
     }
@@ -57,7 +62,7 @@ export const api = {
   // Para descargar archivos binarios (PDF, Word)
   async download(path) {
     const { data: { session } } = await supabase.auth.getSession()
-    const headers = {}
+    const headers = { 'X-ELVIA-Locale': getLocaleHeader() }
     if (session?.access_token) {
       headers['Authorization'] = `Bearer ${session.access_token}`
     }

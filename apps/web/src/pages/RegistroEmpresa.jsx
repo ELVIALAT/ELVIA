@@ -8,8 +8,137 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import { Turnstile } from '@marsidev/react-turnstile'
 import { ArrowRight, CheckCircle, CircleNotch, Eye, EyeSlash, Info, ShieldCheck, UserPlus, WarningCircle } from '@phosphor-icons/react'
 import { useTenant, DEFAULT_TENANT } from '../context/TenantContext'
+import { useLocale } from '../context/LocaleStore'
+import LanguageSwitch from '../components/common/LanguageSwitch'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+
+const COPY = {
+  es: {
+    unavailableTitle: 'Programa no disponible',
+    unavailablePrefix: 'No encontramos un programa activo con el identificador',
+    goHome: 'Ir al inicio',
+    nameRequired: 'Nombre y apellido son requeridos.',
+    passwordWeak: 'La contraseña no cumple los requisitos mínimos.',
+    acceptPolicyRequired: 'Debes aceptar las políticas del programa para continuar.',
+    activationFailed: 'No fue posible completar tu activación. Intenta de nuevo en unos minutos.',
+    networkError: 'Error de conexión. Verifica tu internet e intenta de nuevo.',
+    linkedTitle: 'Cuenta vinculada al programa',
+    linkedBodyBefore: 'Tu cuenta existente fue vinculada exitosamente al programa',
+    linkedHintPrefix: 'Inicia sesión con tu',
+    linkedHintBold: 'contraseña existente',
+    linkedHintSuffix: '(la que ingresaste aquí no se aplicó porque ya tenías cuenta). Si no la recuerdas, usa "Olvidé mi contraseña".',
+    activatedTitle: '¡Cuenta activada!',
+    activatedBodyBefore: 'Tu cuenta del programa',
+    activatedBodyAfter: 'ya está lista:',
+    activatedHint: 'Inicia sesión con la contraseña que acabas de crear y empieza tu programa de transición profesional.',
+    goToLogin: 'Ir a iniciar sesión',
+    operatedBy: 'operado por',
+    hasAccount: 'Ya tengo cuenta',
+    badge: 'Activación de cuenta',
+    welcomePrefix: 'Bienvenido al programa',
+    subtitle: 'Crea tu cuenta para acceder al programa exclusivo de transición profesional. Toma menos de 1 minuto.',
+    firstName: 'Nombre',
+    firstNamePlaceholder: 'Tu nombre',
+    lastName: 'Apellido',
+    lastNamePlaceholder: 'Tu apellido',
+    emailLabel: 'Correo',
+    corporateHint: '(debe ser corporativo @{{domain}})',
+    emailPlaceholderDefault: 'tu@email.com',
+    emailPlaceholderPrefix: 'tu.nombre',
+    passwordLabel: 'Contraseña',
+    passwordPlaceholder: 'Mínimo 8 caracteres',
+    strength: { length: '8+ caracteres', upper: '1 mayúscula', number: '1 número', special: '1 símbolo' },
+    acceptPrefix: 'Acepto la',
+    privacyLinkText: 'política de privacidad de ELVIA',
+    acceptMid: 'y entiendo que mi información es',
+    confidentialWord: 'confidencial',
+    acceptSuffix: 'solo recibe métricas agregadas anónimas del programa.',
+    emailExistsTitle: 'Ya tienes una cuenta con este correo.',
+    emailExistsBodyBefore: 'Detectamos que',
+    emailExistsBodyAfter: 'ya está registrado en ELVIA. Inicia sesión con tu contraseña existente.',
+    notInAllowlistTitle: 'Tu correo no está en la lista aprobada.',
+    notInAllowlistBodyBefore: 'Para acceder al programa',
+    notInAllowlistBodyMid: 'tu área de Recursos Humanos debe incluirte previamente. Contacta a',
+    hrFallback: 'tu área de RR. HH.',
+    submitting: 'Activando cuenta...',
+    submit: 'Activar mi cuenta',
+    alreadyActivatedPrompt: '¿Ya activaste tu cuenta?',
+    signInLink: 'Inicia sesión',
+    sideTitle: 'Tu información, tu decisión.',
+    sideSubtitle: 'financia tu programa, pero nunca accede a tu CV, conversaciones ni postulaciones individuales. Solo recibe métricas agregadas anónimas.',
+    sideBullets: [
+      'CV y postulaciones 100% confidenciales',
+      'Borra tu cuenta y datos cuando quieras',
+      'Mentores expertos validan tu plan',
+      '24/7 acceso desde cualquier dispositivo',
+    ],
+    complianceTitle: 'Cumplimiento enterprise',
+    complianceBody: 'SOC2 Type II en proceso · GDPR · LGPD · Cifrado en tránsito y en reposo · Backups diarios.',
+  },
+  en: {
+    unavailableTitle: 'Program unavailable',
+    unavailablePrefix: 'We could not find an active program with the identifier',
+    goHome: 'Back to home',
+    nameRequired: 'First and last name are required.',
+    passwordWeak: 'Password does not meet the minimum requirements.',
+    acceptPolicyRequired: 'You must accept the program policies to continue.',
+    activationFailed: 'We could not complete your activation. Please try again in a few minutes.',
+    networkError: 'Connection error. Check your internet connection and try again.',
+    linkedTitle: 'Account linked to program',
+    linkedBodyBefore: 'Your existing account has been successfully linked to the program',
+    linkedHintPrefix: 'Sign in with your',
+    linkedHintBold: 'existing password',
+    linkedHintSuffix: '(the password entered here was not applied because you already had an account). If you forgot it, use "Forgot password".',
+    activatedTitle: 'Account activated!',
+    activatedBodyBefore: 'Your account for',
+    activatedBodyAfter: 'is ready:',
+    activatedHint: 'Sign in with the password you just created and start your career transition program.',
+    goToLogin: 'Go to sign in',
+    operatedBy: 'operated by',
+    hasAccount: 'I already have an account',
+    badge: 'Account activation',
+    welcomePrefix: 'Welcome to the program',
+    subtitle: 'Create your account to access your exclusive career transition program. It takes less than 1 minute.',
+    firstName: 'First name',
+    firstNamePlaceholder: 'Your first name',
+    lastName: 'Last name',
+    lastNamePlaceholder: 'Your last name',
+    emailLabel: 'Email',
+    corporateHint: '(must be corporate @{{domain}})',
+    emailPlaceholderDefault: 'you@email.com',
+    emailPlaceholderPrefix: 'your.name',
+    passwordLabel: 'Password',
+    passwordPlaceholder: 'Minimum 8 characters',
+    strength: { length: '8+ characters', upper: '1 uppercase', number: '1 number', special: '1 symbol' },
+    acceptPrefix: 'I accept the',
+    privacyLinkText: 'ELVIA privacy policy',
+    acceptMid: 'and understand that my information is',
+    confidentialWord: 'confidential',
+    acceptSuffix: 'only receives aggregated, anonymous program metrics.',
+    emailExistsTitle: 'You already have an account with this email.',
+    emailExistsBodyBefore: 'We detected that',
+    emailExistsBodyAfter: 'is already registered on ELVIA. Sign in with your existing password.',
+    notInAllowlistTitle: 'Your email is not on the approved list.',
+    notInAllowlistBodyBefore: 'To access the',
+    notInAllowlistBodyMid: 'program, your HR team must add you first. Contact',
+    hrFallback: 'your HR team',
+    submitting: 'Activating account...',
+    submit: 'Activate my account',
+    alreadyActivatedPrompt: 'Already activated your account?',
+    signInLink: 'Sign in',
+    sideTitle: 'Your data, your decision.',
+    sideSubtitle: 'sponsors your program, but never accesses your CV, conversations, or individual applications. It only receives aggregated anonymous metrics.',
+    sideBullets: [
+      '100% confidential CV and applications',
+      'Delete your account and data anytime',
+      'Expert mentors validate your plan',
+      '24/7 access from any device',
+    ],
+    complianceTitle: 'Enterprise compliance',
+    complianceBody: 'SOC2 Type II in progress · GDPR · LGPD · Encrypted in transit and at rest · Daily backups.',
+  },
+}
 
 const checkPassword = (pwd) => ({
   length:  pwd.length >= 8,
@@ -21,6 +150,8 @@ const checkPassword = (pwd) => ({
 export default function RegistroEmpresa() {
   const { slug } = useParams()
   const navigate = useNavigate()
+  const { locale } = useLocale()
+  const c = COPY[locale] || COPY.es
   const { tenant, loading: tenantLoading, isUniversity, showTenantLogo, showElviaLogo, elviaProminent } = useTenant()
 
   const [nombre, setNombre]       = useState('')
@@ -52,18 +183,21 @@ export default function RegistroEmpresa() {
 
   if (!tenant?.id) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white px-6">
+      <div className="min-h-screen flex items-center justify-center bg-white px-6 relative">
+        <div className="absolute top-4 right-6">
+          <LanguageSwitch variant="light" />
+        </div>
         <div className="max-w-md text-center">
           <WarningCircle size={56} weight="duotone" className="text-amber-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Programa no disponible</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">{c.unavailableTitle}</h1>
           <p className="text-sm text-gray-500 mb-6">
-            No encontramos un programa activo con el identificador <code className="px-2 py-0.5 bg-gray-100 rounded">{slug}</code>.
+            {c.unavailablePrefix} <code className="px-2 py-0.5 bg-gray-100 rounded">{slug}</code>.
           </p>
           <button
             onClick={() => navigate('/')}
             className="px-5 py-2.5 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-800"
           >
-            Ir al inicio
+            {c.goHome}
           </button>
         </div>
       </div>
@@ -76,15 +210,15 @@ export default function RegistroEmpresa() {
     setError('')
 
     if (!nombre.trim() || !apellido.trim()) {
-      setError('Nombre y apellido son requeridos.')
+      setError(c.nameRequired)
       return
     }
     if (!pwdStrong) {
-      setError('La contraseña no cumple los requisitos mínimos.')
+      setError(c.passwordWeak)
       return
     }
     if (!aceptaDPA) {
-      setError('Debes aceptar las políticas del programa para continuar.')
+      setError(c.acceptPolicyRequired)
       return
     }
 
@@ -113,7 +247,7 @@ export default function RegistroEmpresa() {
         } else if (rawMsg.includes('dominio') || rawMsg.includes('corporativo')) {
           setError(data.error)
         } else {
-          setError(data.error || 'No fue posible completar tu activación. Intenta de nuevo en unos minutos.')
+          setError(data.error || c.activationFailed)
         }
         setLoading(false)
         return
@@ -122,7 +256,7 @@ export default function RegistroEmpresa() {
       setLinked(Boolean(data.linked))
       setSuccess(true)
     } catch (err) {
-      setError('Error de conexión. Verifica tu internet e intenta de nuevo.')
+      setError(c.networkError)
     } finally {
       setLoading(false)
     }
@@ -131,7 +265,10 @@ export default function RegistroEmpresa() {
   // ── Success screen ─────────────────────────────────────────────────────
   if (success) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center px-6">
+      <div className="min-h-screen bg-white flex items-center justify-center px-6 relative">
+        <div className="absolute top-4 right-6">
+          <LanguageSwitch variant="light" />
+        </div>
         <div className="max-w-md w-full text-center">
           <div
             className="w-16 h-16 rounded-2xl mx-auto mb-6 flex items-center justify-center"
@@ -141,20 +278,20 @@ export default function RegistroEmpresa() {
           </div>
           {linked ? (
             <>
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">Cuenta vinculada al programa</h1>
-              <p className="text-sm text-gray-500 mb-2">Tu cuenta existente fue vinculada exitosamente al programa <strong>{tenant.name} × ELVIA®</strong>.</p>
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">{c.linkedTitle}</h1>
+              <p className="text-sm text-gray-500 mb-2">{c.linkedBodyBefore} <strong>{tenant.name} × ELVIA</strong>.</p>
               <p className="text-base font-semibold text-gray-900 mb-6">{email}</p>
               <p className="text-xs text-gray-400 mb-8 leading-relaxed">
-                Inicia sesión con tu <strong>contraseña existente</strong> (la que pusiste aquí no se aplicó porque ya tenías cuenta). Si no la recuerdas, usa "Olvidé mi contraseña".
+                {c.linkedHintPrefix} <strong>{c.linkedHintBold}</strong> {c.linkedHintSuffix}
               </p>
             </>
           ) : (
             <>
-              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">¡Cuenta activada!</h1>
-              <p className="text-sm text-gray-500 mb-2">Tu cuenta del programa <strong>{tenant.name} × ELVIA®</strong> ya está lista:</p>
+              <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">{c.activatedTitle}</h1>
+              <p className="text-sm text-gray-500 mb-2">{c.activatedBodyBefore} <strong>{tenant.name} × ELVIA</strong> {c.activatedBodyAfter}</p>
               <p className="text-base font-semibold text-gray-900 mb-6">{email}</p>
               <p className="text-xs text-gray-400 mb-8 leading-relaxed">
-                Inicia sesión con la contraseña que acabas de crear y empieza tu programa de transición profesional.
+                {c.activatedHint}
               </p>
             </>
           )}
@@ -163,7 +300,7 @@ export default function RegistroEmpresa() {
             className="w-full py-3 rounded-xl text-white text-sm font-semibold transition-opacity hover:opacity-90"
             style={{ background: primary }}
           >
-            Ir a iniciar sesión
+            {c.goToLogin}
           </button>
         </div>
       </div>
@@ -176,7 +313,7 @@ export default function RegistroEmpresa() {
 
       {/* Header co-brandeado */}
       <header className="border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-4 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-4 flex items-center justify-between gap-4">
           <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-4">
             {elviaProminent ? (
               <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA"
@@ -191,7 +328,7 @@ export default function RegistroEmpresa() {
                   <>
                     <div className="h-6 w-px bg-gray-200" />
                     <div className="flex items-center gap-1.5 text-xs text-gray-400 font-medium">
-                      <span>operado por</span>
+                      <span>{c.operatedBy}</span>
                       <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA"
                         className="h-4 md:h-5 object-contain opacity-80" />
                     </div>
@@ -200,9 +337,12 @@ export default function RegistroEmpresa() {
               </>
             )}
           </Link>
-          <Link to="/auth" className="text-sm font-semibold text-gray-700 hover:text-gray-900">
-            Ya tengo cuenta
-          </Link>
+          <div className="flex items-center gap-3">
+            <LanguageSwitch variant="light" />
+            <Link to="/auth" className="text-sm font-semibold text-gray-700 hover:text-gray-900">
+              {c.hasAccount}
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -215,35 +355,35 @@ export default function RegistroEmpresa() {
               style={{ background: `${primary}10`, color: primary }}
             >
               <UserPlus size={12} weight="bold" />
-              Activación de cuenta
+              {c.badge}
             </div>
 
             <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2 leading-tight">
-              Bienvenido al programa<br />{tenant.name} × ELVIA®
+              {c.welcomePrefix}<br />{tenant.name} × ELVIA
             </h1>
             <p className="text-sm text-gray-500 mb-8">
-              Crea tu cuenta para acceder al programa exclusivo de transición profesional. Toma menos de 1 minuto.
+              {c.subtitle}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Nombre + Apellido */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">Nombre</label>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">{c.firstName}</label>
                   <input
                     type="text" value={nombre} onChange={e => setNombre(e.target.value)} required
                     className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-offset-0 transition-colors"
                     style={{ '--tw-ring-color': `${primary}40` }}
-                    placeholder="Tu nombre"
+                    placeholder={c.firstNamePlaceholder}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">Apellido</label>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">{c.lastName}</label>
                   <input
                     type="text" value={apellido} onChange={e => setApellido(e.target.value)} required
                     className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors"
                     style={{ '--tw-ring-color': `${primary}40` }}
-                    placeholder="Tu apellido"
+                    placeholder={c.lastNamePlaceholder}
                   />
                 </div>
               </div>
@@ -251,26 +391,26 @@ export default function RegistroEmpresa() {
               {/* Email */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                  Correo {tenant.allowed_email_domain ? <span className="text-gray-400 font-normal">(debe ser corporativo @{tenant.allowed_email_domain})</span> : ''}
+                  {c.emailLabel} {tenant.allowed_email_domain ? <span className="text-gray-400 font-normal">{c.corporateHint.replace('{{domain}}', tenant.allowed_email_domain)}</span> : ''}
                 </label>
                 <input
                   type="email" value={email} onChange={e => setEmail(e.target.value)} required
                   className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 transition-colors"
                   style={{ '--tw-ring-color': `${primary}40` }}
-                  placeholder={tenant.allowed_email_domain ? `tu.nombre@${tenant.allowed_email_domain}` : 'tu@email.com'}
+                  placeholder={tenant.allowed_email_domain ? `${c.emailPlaceholderPrefix}@${tenant.allowed_email_domain}` : c.emailPlaceholderDefault}
                 />
               </div>
 
               {/* Password */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Contraseña</label>
+                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{c.passwordLabel}</label>
                 <div className="relative">
                   <input
                     type={showPwd ? 'text' : 'password'}
                     value={password} onChange={e => setPassword(e.target.value)} required
                     className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 pr-12 text-sm focus:outline-none focus:ring-2 transition-colors"
                     style={{ '--tw-ring-color': `${primary}40` }}
-                    placeholder="Mínimo 8 caracteres"
+                    placeholder={c.passwordPlaceholder}
                   />
                   <button
                     type="button" onClick={() => setShowPwd(v => !v)}
@@ -284,14 +424,14 @@ export default function RegistroEmpresa() {
                 {password.length > 0 && (
                   <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5">
                     {[
-                      { key:'length',  label:'8+ caracteres'  },
-                      { key:'upper',   label:'1 mayúscula'    },
-                      { key:'number',  label:'1 número'       },
-                      { key:'special', label:'1 símbolo'      },
-                    ].map(c => (
-                      <p key={c.key} className={`text-xs flex items-center gap-1.5 ${pwdChecks[c.key] ? 'text-emerald-600' : 'text-gray-400'}`}>
-                        <CheckCircle size={12} weight={pwdChecks[c.key] ? 'fill' : 'regular'} />
-                        {c.label}
+                      { key:'length',  label: c.strength.length  },
+                      { key:'upper',   label: c.strength.upper   },
+                      { key:'number',  label: c.strength.number  },
+                      { key:'special', label: c.strength.special },
+                    ].map(item => (
+                      <p key={item.key} className={`text-xs flex items-center gap-1.5 ${pwdChecks[item.key] ? 'text-emerald-600' : 'text-gray-400'}`}>
+                        <CheckCircle size={12} weight={pwdChecks[item.key] ? 'fill' : 'regular'} />
+                        {item.label}
                       </p>
                     ))}
                   </div>
@@ -307,7 +447,7 @@ export default function RegistroEmpresa() {
                   style={{ accentColor: primary }}
                 />
                 <span className="text-xs text-gray-500 leading-relaxed">
-                  Acepto la <a href="/privacidad" target="_blank" rel="noreferrer" className="font-semibold hover:underline" style={{ color: primary }}>política de privacidad de ELVIA</a> y entiendo que mi información es <strong className="text-gray-700">confidencial</strong>; {tenant.name} solo recibe métricas agregadas anónimas del programa.
+                  {c.acceptPrefix} <a href="/privacidad" target="_blank" rel="noreferrer" className="font-semibold hover:underline" style={{ color: primary }}>{c.privacyLinkText}</a> {c.acceptMid} <strong className="text-gray-700">{c.confidentialWord}</strong>; {tenant.name} {c.acceptSuffix}
                 </span>
               </label>
 
@@ -317,9 +457,9 @@ export default function RegistroEmpresa() {
                   <div className="flex items-start gap-2.5 mb-3">
                     <Info size={18} className="text-blue-600 shrink-0 mt-0.5" weight="duotone" />
                     <div className="text-sm text-blue-900">
-                      <strong>Ya tienes una cuenta con este correo.</strong>
+                      <strong>{c.emailExistsTitle}</strong>
                       <div className="text-blue-700 mt-1 leading-relaxed">
-                        Detectamos que <strong>{email}</strong> ya está registrado en ELVIA. Inicia sesión con tu contraseña existente.
+                        {c.emailExistsBodyBefore} <strong>{email}</strong> {c.emailExistsBodyAfter}
                       </div>
                     </div>
                   </div>
@@ -329,7 +469,7 @@ export default function RegistroEmpresa() {
                     className="w-full py-2.5 rounded-xl text-white text-sm font-semibold hover:opacity-90 transition-opacity"
                     style={{ background: primary }}
                   >
-                    Ir a iniciar sesión
+                    {c.goToLogin}
                   </button>
                 </div>
               )}
@@ -337,11 +477,11 @@ export default function RegistroEmpresa() {
                 <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5">
                   <WarningCircle size={18} className="text-amber-600 shrink-0 mt-0.5" weight="duotone" />
                   <div className="text-sm text-amber-900">
-                    <strong>Tu correo no está en la lista aprobada.</strong>
+                    <strong>{c.notInAllowlistTitle}</strong>
                     <div className="text-amber-700 mt-1 leading-relaxed">
-                      Para acceder al programa <strong>{tenant.name}</strong>, tu área de Recursos Humanos debe incluirte previamente. Contacta a{' '}
+                      {c.notInAllowlistBodyBefore} <strong>{tenant.name}</strong>, {c.notInAllowlistBodyMid}{' '}
                       <a href={`mailto:${tenant.contact_email || 'rrhh@' + (tenant.allowed_email_domain || 'tu-empresa.com')}`} className="font-semibold underline">
-                        {tenant.contact_email || 'tu HR'}
+                        {tenant.contact_email || c.hrFallback}
                       </a>.
                     </div>
                   </div>
@@ -364,11 +504,11 @@ export default function RegistroEmpresa() {
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
                     <CircleNotch size={16} className="animate-spin" />
-                    Activando cuenta...
+                    {c.submitting}
                   </span>
                 ) : (
                   <span className="flex items-center justify-center gap-2">
-                    Activar mi cuenta
+                    {c.submit}
                     <ArrowRight size={14} weight="bold" />
                   </span>
                 )}
@@ -376,7 +516,7 @@ export default function RegistroEmpresa() {
             </form>
 
             <p className="mt-6 text-center text-xs text-gray-400">
-              ¿Ya activaste tu cuenta? <Link to="/auth" className="font-semibold hover:underline" style={{ color: primary }}>Inicia sesión</Link>
+              {c.alreadyActivatedPrompt} <Link to="/auth" className="font-semibold hover:underline" style={{ color: primary }}>{c.signInLink}</Link>
             </p>
           </div>
         </div>
@@ -395,19 +535,14 @@ export default function RegistroEmpresa() {
             <div>
               <ShieldCheck size={32} weight="duotone" className="mb-4 opacity-90" />
               <h2 className="text-2xl font-bold mb-3 leading-tight">
-                Tu información, tu decisión.
+                {c.sideTitle}
               </h2>
               <p className="text-sm opacity-80 leading-relaxed mb-8">
-                {tenant.name} financia tu programa, pero nunca accede a tu CV, conversaciones, ni postulaciones individuales. Solo recibe métricas agregadas anónimas.
+                {tenant.name} {c.sideSubtitle}
               </p>
 
               <ul className="space-y-3">
-                {[
-                  'CV y postulaciones 100% confidenciales',
-                  'Borra tu cuenta y datos cuando quieras',
-                  'Mentores expertos validan tu plan',
-                  '24/7 acceso desde cualquier dispositivo',
-                ].map((item, i) => (
+                {c.sideBullets.map((item, i) => (
                   <li key={i} className="flex items-center gap-3 text-sm opacity-90">
                     <CheckCircle size={16} weight="fill" style={{ color: primary }} />
                     {item}
@@ -418,8 +553,8 @@ export default function RegistroEmpresa() {
 
             {/* Footer del panel */}
             <div className="pt-8 border-t border-white/10 text-xs opacity-60 leading-relaxed">
-              <p className="mb-1 font-bold">Cumplimiento enterprise</p>
-              <p>SOC2 Type II en proceso · GDPR · LGPD · Cifrado en tránsito y en reposo · Backups diarios.</p>
+              <p className="mb-1 font-bold">{c.complianceTitle}</p>
+              <p>{c.complianceBody}</p>
             </div>
           </div>
         </div>

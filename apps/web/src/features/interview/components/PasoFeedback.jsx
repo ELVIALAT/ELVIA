@@ -2,6 +2,7 @@
 // PASO 3 — Evaluación y feedback final + Comunicación y Presencia (WPM, muletillas)
 // + Reproductor local de video/audio grabado por pregunta para autoevaluación.
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   Trophy, CheckCircle, Target, Star, ArrowLeft,
   VideoCamera, DownloadSimple, Timer, ChatCircleDots, ShieldCheck,
@@ -11,18 +12,19 @@ import HelpBadge from '../../../components/common/HelpBadge'
 import ScoreRing from './ScoreRing'
 import Estrellas from './Estrellas'
 import EntornoCoachCard from './EntornoCoachCard'
-import { SIMULACION_DISCLAIMER } from '../constants'
+import '../constants'
 import { formatearDuracion } from '../speechMetrics'
 import { useEntrevistaCtx } from '../EntrevistaContext'
 
-const RITMO_BADGE = {
-  optimo:    { label: 'Ritmo ejecutivo óptimo', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  rapido:    { label: 'Ritmo acelerado',        cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  lento:     { label: 'Ritmo pausado',          cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-  sin_datos: { label: 'Evaluado por texto',     cls: 'bg-slate-50 text-slate-600 border-slate-200' },
+const RITMO_CLS = {
+  optimo:    'bg-emerald-50 text-emerald-700 border-emerald-200',
+  rapido:    'bg-amber-50 text-amber-700 border-amber-200',
+  lento:     'bg-blue-50 text-blue-700 border-blue-200',
+  sin_datos: 'bg-slate-50 text-slate-600 border-slate-200',
 }
 
 export default function PasoFeedback() {
+  const { t } = useTranslation('interview')
   const {
     evaluacion, cargo, empresa, guardadoEnPipeline, preguntas,
     grabaciones, metricasEntrega, resumenEntrega, descargarClip,
@@ -33,13 +35,15 @@ export default function PasoFeedback() {
   const [clipsAbiertos, setClipsAbiertos] = useState({})
   const toggleClip = (idx) => setClipsAbiertos((prev) => ({ ...prev, [idx]: !prev[idx] }))
   const totalClips = Object.keys(grabaciones || {}).length
-  const ritmoInfo = RITMO_BADGE[resumenEntrega?.estadoRitmoGlobal || 'sin_datos']
+  const ritmoKey = resumenEntrega?.estadoRitmoGlobal || 'sin_datos'
+  const ritmoCls = RITMO_CLS[ritmoKey] || RITMO_CLS.sin_datos
+  const ritmoLabel = t(`feedback.paceBadge.${ritmoKey}`, { defaultValue: t('feedback.paceBadge.sin_datos') })
 
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-2 bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
         <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
-          Evaluación y Feedback
+          {t('feedback.title')}
           <HelpBadge id="entrevista.feedback" />
         </h2>
       </div>
@@ -50,15 +54,15 @@ export default function PasoFeedback() {
         <div className="flex-1 text-center sm:text-left">
           <div className="flex items-center gap-2 justify-center sm:justify-start mb-2">
             <Trophy size={20} weight="duotone" className="text-amber-500" />
-            <p className="text-lg font-bold text-gray-900">Resultado de tu entrevista</p>
+            <p className="text-lg font-bold text-gray-900">{t('feedback.resultTitle')}</p>
           </div>
           <p className="text-sm text-gray-600 leading-relaxed">{evaluacion.resumen}</p>
           <div className="flex items-center gap-2 mt-3 justify-center sm:justify-start flex-wrap">
-            <p className="text-xs text-gray-500">Cargo: <strong className="text-gray-700">{cargo}</strong></p>
+            <p className="text-xs text-gray-500">{t('feedback.roleLabel')} <strong className="text-gray-700">{cargo}</strong></p>
             {empresa && <><span className="text-gray-300">·</span><p className="text-xs text-gray-500">{empresa}</p></>}
             {guardadoEnPipeline && (
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-0.5">
-                ✓ Reporte guardado · disponible 14 días en Mis Documentos
+                {t('feedback.savedBadge')}
               </span>
             )}
           </div>
@@ -71,37 +75,37 @@ export default function PasoFeedback() {
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
               <ChatCircleDots size={18} weight="duotone" className="text-indigo-600" />
-              Comunicación y Presencia
+              {t('feedback.deliveryTitle')}
             </h3>
-            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${ritmoInfo.cls}`}>
-              {ritmoInfo.label}
+            <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${ritmoCls}`}>
+              {ritmoLabel}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-white rounded-xl border border-slate-100 p-3.5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ritmo promedio</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('feedback.avgPaceLabel')}</p>
               <p className="text-xl font-black text-slate-800 mt-1">
-                {resumenEntrega.wpmPromedio ? `${resumenEntrega.wpmPromedio} ppm` : '—'}
+                {resumenEntrega.wpmPromedio ? `${resumenEntrega.wpmPromedio} ${t('feedback.wpmUnit')}` : '—'}
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Óptimo: 115–165 palabras/min</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">{t('feedback.optimalPaceHint')}</p>
             </div>
             <div className="bg-white rounded-xl border border-slate-100 p-3.5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Duración promedio</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('feedback.avgDurationLabel')}</p>
               <p className="text-xl font-black text-slate-800 mt-1">
                 {resumenEntrega.duracionPromedioSeg ? formatearDuracion(resumenEntrega.duracionPromedioSeg) : '—'}
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Ideal STAR: 60s – 120s</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">{t('feedback.idealStarHint')}</p>
             </div>
             <div className="bg-white rounded-xl border border-slate-100 p-3.5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Muletillas detectadas</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{t('feedback.fillerWordsLabel')}</p>
               <p className={`text-xl font-black mt-1 ${resumenEntrega.totalMuletillas === 0 ? 'text-emerald-600' : resumenEntrega.totalMuletillas <= 3 ? 'text-amber-600' : 'text-rose-600'}`}>
                 {resumenEntrega.totalMuletillas}
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5 truncate">
                 {resumenEntrega.topMuletillas.length > 0
                   ? resumenEntrega.topMuletillas.map((m) => `${m.termino} (${m.count})`).join(' · ')
-                  : 'Excelente limpieza verbal'}
+                  : t('feedback.cleanDelivery')}
               </p>
             </div>
           </div>
@@ -110,7 +114,11 @@ export default function PasoFeedback() {
             <div className="flex items-center gap-2 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
               <ShieldCheck size={16} weight="fill" className="text-emerald-600 shrink-0" />
               <span>
-                Tienes <strong>{totalClips} grabación(es)</strong> lista(s) abajo para autoevaluar tu postura y tono. Son <strong>100% locales</strong> y se borrarán automáticamente al salir.
+                <Trans
+                  i18nKey="interview:feedback.localClipsBanner"
+                  values={{ count: totalClips }}
+                  components={{ strong: <strong /> }}
+                />
               </span>
             </div>
           )}
@@ -145,7 +153,7 @@ export default function PasoFeedback() {
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <p className="text-xs font-semibold text-emerald-600 mb-2 flex items-center gap-1">
-                    <CheckCircle size={14} weight="fill" /> Fortalezas
+                    <CheckCircle size={14} weight="fill" /> {t('feedback.strengths')}
                   </p>
                   <ul className="space-y-1.5">
                     {sec.fortalezas?.map((f, i) => (
@@ -158,7 +166,7 @@ export default function PasoFeedback() {
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-amber-600 mb-2 flex items-center gap-1">
-                    <Target size={14} weight="fill" /> Áreas de mejora
+                    <Target size={14} weight="fill" /> {t('feedback.areasToImprove')}
                   </p>
                   <ul className="space-y-1.5">
                     {sec.areas_mejora?.map((m, i) => (
@@ -177,7 +185,7 @@ export default function PasoFeedback() {
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="card">
             <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <CheckCircle size={16} weight="fill" className="text-green-500" /> Fortalezas
+              <CheckCircle size={16} weight="fill" className="text-green-500" /> {t('feedback.strengths')}
             </h3>
             <ul className="space-y-2">
               {evaluacion.fortalezas?.map((f, i) => (
@@ -189,7 +197,7 @@ export default function PasoFeedback() {
           </div>
           <div className="card">
             <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <Target size={16} weight="fill" className="text-amber-500" /> Áreas de mejora
+              <Target size={16} weight="fill" className="text-amber-500" /> {t('feedback.areasToImprove')}
             </h3>
             <ul className="space-y-2">
               {evaluacion.areas_mejora?.map((a, i) => (
@@ -205,7 +213,7 @@ export default function PasoFeedback() {
       {/* Recomendaciones */}
       <div className="card">
         <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
-          <Star size={16} weight="duotone" className="text-primary" /> Recomendaciones para mejorar
+          <Star size={16} weight="duotone" className="text-primary" /> {t('feedback.recommendations')}
         </h3>
         <ul className="space-y-2">
           {evaluacion.recomendaciones?.map((r, i) => (
@@ -219,7 +227,7 @@ export default function PasoFeedback() {
       {/* Detalle por pregunta + reproductor local de video/audio */}
       {evaluacion.detalle?.length > 0 && (
         <div className="card">
-          <h3 className="text-sm font-bold text-gray-800 mb-4">Detalle por pregunta y autoevaluación</h3>
+          <h3 className="text-sm font-bold text-gray-800 mb-4">{t('feedback.perQuestionTitle')}</h3>
           <div className="space-y-4">
             {evaluacion.detalle.map((d, i) => {
               const clip = grabaciones?.[i]
@@ -237,7 +245,7 @@ export default function PasoFeedback() {
                     <div className="rounded-xl bg-sky-50/90 border border-sky-200 p-3 space-y-1">
                       <p className="text-[11px] font-bold text-sky-900 flex items-center gap-1.5">
                         <Lightbulb size={14} weight="fill" className="text-sky-600 shrink-0" />
-                        En tu CV tienes experiencia que pudiste mencionar aquí
+                        {t('feedback.cvReferenceTitle')}
                       </p>
                       <p className="text-xs text-sky-950/85 leading-relaxed">{d.referencia_cv}</p>
                     </div>
@@ -254,12 +262,12 @@ export default function PasoFeedback() {
                         )}
                         {met?.wpm && (
                           <span className="text-[10px] font-semibold bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded-full">
-                            {met.wpm} ppm
+                            {met.wpm} {t('feedback.wpmUnit')}
                           </span>
                         )}
                         {met?.totalMuletillas > 0 && (
                           <span className="text-[10px] font-semibold bg-amber-50 border border-amber-200 text-amber-700 px-2 py-0.5 rounded-full">
-                            {met.totalMuletillas} muletilla(s)
+                            {t('feedback.fillerCount', { count: met.totalMuletillas })}
                           </span>
                         )}
                       </div>
@@ -272,7 +280,9 @@ export default function PasoFeedback() {
                             className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition-colors"
                           >
                             <VideoCamera size={13} weight="fill" />
-                            {abierto ? 'Ocultar grabación' : `Ver mi ${clip.tieneVideo ? 'video' : 'audio'}`}
+                            {abierto
+                              ? t('feedback.hideRecording')
+                              : (clip.tieneVideo ? t('feedback.watchVideo') : t('feedback.listenAudio'))}
                           </button>
                           <button
                             type="button"
@@ -280,7 +290,7 @@ export default function PasoFeedback() {
                             className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:border-primary hover:text-primary px-2.5 py-1 rounded-lg transition-colors"
                           >
                             <DownloadSimple size={13} weight="bold" />
-                            Descargar
+                            {t('feedback.downloadClip')}
                           </button>
                         </div>
                       )}
@@ -320,18 +330,18 @@ export default function PasoFeedback() {
       <div className="flex gap-3 flex-wrap">
         <button onClick={reiniciar}
           className="flex-1 border border-primary text-primary font-semibold py-3 rounded-xl hover:bg-primary/5 transition-colors flex items-center justify-center gap-2">
-          <ArrowLeft size={16} weight="bold" /> Nueva entrevista
+          <ArrowLeft size={16} weight="bold" /> {t('feedback.newInterview')}
         </button>
         <button onClick={() => navigate('/mis-cvs?tab=reportes')}
           className="flex-1 bg-primary text-white font-semibold py-3 rounded-xl hover:bg-primary/90 transition-colors">
-          Ver en Mis Documentos →
+          {t('feedback.viewInMyDocs')}
         </button>
       </div>
 
       {/* Disclaimer de simulación */}
       <div className="flex items-start gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-[11px] text-slate-500 leading-relaxed">
         <Info size={14} weight="duotone" className="text-slate-400 shrink-0 mt-0.5" />
-        <p>{SIMULACION_DISCLAIMER}</p>
+        <p>{t('disclaimer')}</p>
       </div>
     </div>
   )

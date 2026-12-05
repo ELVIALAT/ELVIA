@@ -5,6 +5,8 @@
 // IMPORTANTE: este componente NO debe contener botones, inputs ni interacciones.
 // Solo presentación. Mantén estilos inline (html2pdf renderiza con html2canvas y
 // puede ignorar ciertas reglas Tailwind dinámicas).
+import { Trans, useTranslation } from 'react-i18next'
+import '../../features/linkedin/constants'
 
 const ELVIA = {
   azul:       '#002650',
@@ -21,32 +23,26 @@ const ELVIA = {
   white:      '#ffffff',
 }
 
-function tonoPuntaje(score) {
-  if (score == null) return { color: ELVIA.slate500, label: 'Sin evaluar' }
-  if (score >= 80)   return { color: ELVIA.emerald,  label: 'Excelente' }
-  if (score >= 60)   return { color: ELVIA.azulBrand, label: 'Bueno' }
-  if (score >= 40)   return { color: ELVIA.amber,    label: 'Regular' }
-  return                    { color: ELVIA.rose,     label: 'Urgente' }
-}
-
-const SECCION_LABELS = {
-  titular:     'Titular (Headline)',
-  extracto:    'Extracto (Acerca de)',
-  experiencia: 'Experiencia',
-  habilidades: 'Habilidades',
-  educacion:   'Educación',
+function tonoPuntaje(score, t) {
+  if (score == null) return { color: ELVIA.slate500, label: t('scores.unrated') }
+  if (score >= 80)   return { color: ELVIA.emerald,  label: t('scores.excellent') }
+  if (score >= 60)   return { color: ELVIA.azulBrand, label: t('scores.good') }
+  if (score >= 40)   return { color: ELVIA.amber,    label: t('scores.fair') }
+  return                    { color: ELVIA.rose,     label: t('scores.urgent') }
 }
 
 export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultado, editables }) {
+  const { t, i18n } = useTranslation('linkedin')
   const r = resultado || {}
   const ed = editables || {}
-  const tonoGlobal = tonoPuntaje(r.puntaje_global)
-  const fechaTxt = fecha || new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' })
+  const tonoGlobal = tonoPuntaje(r.puntaje_global, t)
+  const dateLocale = i18n.language === 'en' ? 'en-US' : 'es-MX'
+  const fechaTxt = fecha || new Date().toLocaleDateString(dateLocale, { day: '2-digit', month: 'long', year: 'numeric' })
 
   const Section = ({ id }) => {
     const datos = r.secciones?.[id]
     if (!datos || datos.puntaje == null) return null
-    const tono = tonoPuntaje(datos.puntaje)
+    const tono = tonoPuntaje(datos.puntaje, t)
     const valorAplicable = id === 'habilidades'
       ? (Array.isArray(ed.habilidades) ? ed.habilidades.join(' · ') : '')
       : (ed[id] || '')
@@ -59,7 +55,7 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>{datos.puntaje}</div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 16, color: ELVIA.slate900 }}>{SECCION_LABELS[id]}</div>
+            <div style={{ fontWeight: 800, fontSize: 16, color: ELVIA.slate900 }}>{t(`sections.${id}.label`)}</div>
             <div style={{ fontSize: 11, fontWeight: 700, color: tono.color, textTransform: 'uppercase', letterSpacing: 1 }}>
               {tono.label}
             </div>
@@ -70,7 +66,7 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
         ) : null}
         {Array.isArray(datos.fortalezas) && datos.fortalezas.length > 0 ? (
           <div style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 10, fontWeight: 800, color: ELVIA.emerald, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Fortalezas</div>
+            <div style={{ fontSize: 10, fontWeight: 800, color: ELVIA.emerald, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>{t('sectionResult.strengths')}</div>
             <ul style={{ margin: 0, paddingLeft: 16, color: ELVIA.slate700, fontSize: 11.5, lineHeight: 1.6 }}>
               {datos.fortalezas.map((f, i) => <li key={i}>{f}</li>)}
             </ul>
@@ -78,7 +74,7 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
         ) : null}
         {Array.isArray(datos.mejoras) && datos.mejoras.length > 0 ? (
           <div style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 10, fontWeight: 800, color: ELVIA.amber, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>Qué mejorar</div>
+            <div style={{ fontSize: 10, fontWeight: 800, color: ELVIA.amber, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>{t('sectionResult.improvements')}</div>
             <ul style={{ margin: 0, paddingLeft: 16, color: ELVIA.slate700, fontSize: 11.5, lineHeight: 1.6 }}>
               {datos.mejoras.map((m, i) => <li key={i}>{m}</li>)}
             </ul>
@@ -93,7 +89,7 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
             padding: 12,
           }}>
             <div style={{ fontSize: 10, fontWeight: 800, color: ELVIA.azul, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>
-              Texto sugerido para pegar en LinkedIn
+              {t('commonPdf.suggestedPaste')}
             </div>
             <p style={{ fontSize: 11.5, color: ELVIA.slate900, lineHeight: 1.6, whiteSpace: 'pre-line', margin: 0 }}>
               {valorAplicable}
@@ -124,14 +120,14 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `2px solid ${ELVIA.slate100}`, paddingBottom: 16, marginBottom: 24 }}>
         <div>
           <div style={{ fontSize: 10, fontWeight: 800, color: ELVIA.azulBrand, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 4 }}>
-            Análisis de Perfil LinkedIn — ELVIA®
+            {t('commonPdf.eyebrow')}
           </div>
           <h1 style={{ fontSize: 26, fontWeight: 900, color: ELVIA.azul, margin: 0, lineHeight: 1.1 }}>
-            Tu plan de optimización
+            {t('commonPdf.title')}
           </h1>
           {nombre ? (
             <div style={{ fontSize: 13, color: ELVIA.slate700, marginTop: 6 }}>
-              Para <strong>{nombre}</strong> · {fechaTxt}
+              {t('commonPdf.forName')} <strong>{nombre}</strong> · {fechaTxt}
             </div>
           ) : (
             <div style={{ fontSize: 13, color: ELVIA.slate700, marginTop: 6 }}>{fechaTxt}</div>
@@ -170,10 +166,10 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: tonoGlobal.color, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 4 }}>
-            Puntaje global · {tonoGlobal.label}
+            {t('commonPdf.globalScoreLabel')} · {tonoGlobal.label}
           </div>
           <p style={{ fontSize: 13, color: ELVIA.slate700, margin: 0, lineHeight: 1.55 }}>
-            {r.resumen_global || 'Sin resumen disponible.'}
+            {r.resumen_global || t('commonPdf.noSummary')}
           </p>
         </div>
       </div>
@@ -182,7 +178,7 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
       {Array.isArray(r.top_acciones) && r.top_acciones.length > 0 ? (
         <div style={{ marginBottom: 24, pageBreakInside: 'avoid' }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: ELVIA.azul, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 10 }}>
-            Top acciones para mejorar tu perfil
+            {t('commonPdf.topActions')}
           </div>
           <ol style={{ margin: 0, paddingLeft: 20, color: ELVIA.slate700, fontSize: 12.5, lineHeight: 1.7 }}>
             {r.top_acciones.map((a, i) => <li key={i}>{a}</li>)}
@@ -193,7 +189,7 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
       {/* Análisis por sección */}
       <div style={{ marginBottom: 24 }}>
         <div style={{ fontSize: 11, fontWeight: 800, color: ELVIA.azul, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 14 }}>
-          Análisis por sección
+          {t('commonPdf.sectionAnalysis')}
         </div>
         <Section id="titular" />
         <Section id="extracto" />
@@ -213,12 +209,10 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
         pageBreakInside: 'avoid',
       }}>
         <div style={{ fontSize: 11, fontWeight: 900, color: '#92400E', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>
-          ⚠️ Importante — lee antes de aplicar
+          {t('commonPdf.disclaimerTitle')}
         </div>
         <p style={{ fontSize: 11.5, color: '#78350F', lineHeight: 1.55, margin: 0 }}>
-          Estas son <strong>sugerencias generadas con IA</strong>. Tómate el tiempo para revisar cuidadosamente cada propuesta
-          antes de aplicarla a tu perfil. <strong>Cambiar mucho tu perfil de LinkedIn de golpe puede confundir al mercado y a tu red</strong> —
-          implementa los cambios gradualmente y mantén coherencia con tu marca personal.
+          <Trans i18nKey="linkedin:commonPdf.disclaimerBody" components={{ strong: <strong /> }} />
         </p>
       </div>
 
@@ -234,10 +228,10 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
       }}>
         <div>
           <div style={{ fontSize: 10, fontWeight: 800, color: ELVIA.azul, textTransform: 'uppercase', letterSpacing: 2 }}>
-            Certificado de Calidad ELVIA
+            {t('commonPdf.certificateTitle')}
           </div>
           <div style={{ fontSize: 10, color: ELVIA.slate500, fontStyle: 'italic', marginTop: 2 }}>
-            Construido y optimizado por mentores de carrera expertos y tecnología de última generación.
+            {t('commonPdf.certificateSub')}
           </div>
         </div>
         <img

@@ -1,10 +1,14 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export default function InfoVacante({ title, company, location, link, via, snippet, jobText }) {
+  const { t } = useTranslation('cv')
   const [verTexto, setVerTexto] = useState(false)
   return (
     <div className="mt-3 bg-gray-50 border border-gray-200 rounded-lg p-3">
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Vacante</p>
+      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+        {t('documents.jobInfo.title', 'Vacante')}
+      </p>
       <p className="text-sm font-semibold text-gray-800">{title}</p>
       {company && <p className="text-xs text-gray-600 mt-0.5 font-medium">{company}</p>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
@@ -23,7 +27,7 @@ export default function InfoVacante({ title, company, location, link, via, snipp
       {link && (
         <a href={link} target="_blank" rel="noopener noreferrer"
           className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-          Ver vacante original
+          {t('documents.jobInfo.viewOriginal', 'Ver vacante original')}
           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
           </svg>
@@ -38,7 +42,9 @@ export default function InfoVacante({ title, company, location, link, via, snipp
             <svg className={`w-3 h-3 transition-transform ${verTexto ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7"/>
             </svg>
-            {verTexto ? 'Ocultar descripción' : 'Ver descripción de la vacante'}
+            {verTexto
+              ? t('documents.jobInfo.hideDescription', 'Ocultar descripción')
+              : t('documents.jobInfo.showDescription', 'Ver descripción de la vacante')}
           </button>
           {verTexto && (
             <pre className="mt-2 text-[11px] text-gray-600 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto bg-white border border-gray-100 rounded-lg p-3">

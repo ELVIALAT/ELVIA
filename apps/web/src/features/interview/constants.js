@@ -1,10 +1,10 @@
 // features/interview/constants.js
-// Constantes y perfiles de entrevistadora oficial ELVIA® del Simulador de Entrevista 2.1.
+// Constantes, perfiles de entrevistadora del Simulador de Entrevista 2.1 y registro i18n.
+import i18n from '../../i18n'
 
 export const ELVIA_AVATAR_URL = '/AVATARS/elvia-entrevistadora.jpg'
 
-export const SIMULACION_DISCLAIMER =
-  'Esta es una simulación asistida por IA con fines de práctica y preparación. En una entrevista real el estilo, los criterios y el resultado pueden variar según el entrevistador y la empresa; toma estas observaciones como sugerencias orientativas.'
+export const SIMULACION_DISCLAIMER = i18n.t('interview:disclaimer')
 
 export const ENTREVISTADORES = [
   {
@@ -48,6 +48,6 @@ export const getEntrevistadorMeta = (value) =>
 export const NUM_PREGUNTAS = [5, 7, 10]
 
 export const TIPO_FEEDBACK = [
-  { value: 'final',    label: 'Al final',          desc: 'Recibe todo el feedback al terminar' },
-  { value: 'pregunta', label: 'Por pregunta',       desc: 'Feedback inmediato tras cada respuesta' },
+  { value: 'final',    label: 'Al final',    desc: 'Recibe todo el feedback al terminar' },
+  { value: 'pregunta', label: 'Por pregunta', desc: 'Feedback inmediato tras cada respuesta' },
 ]

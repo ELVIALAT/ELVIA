@@ -1,6 +1,8 @@
 import * as React from 'react'
 import { MotionConfig, motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
+import { useLocale } from '../context/LocaleStore'
+import LanguageSwitch from '../components/common/LanguageSwitch'
 
 // ─── Utilidades ───────────────────────────────────────────────────────────────
 function splitText(text) {
@@ -89,15 +91,56 @@ function HoverSliderCard({ index, image, alt }) {
   )
 }
 
-const SLIDES = [
-  { text: 'AUTOCONOCIMIENTO',           image: '/landing/slide-autoconocimiento.webp' },
-  { text: 'HERRAMIENTAS',               image: '/landing/slide-herramientas.webp' },
-  { text: 'SEGUIMIENTO Y CONTROL',      image: '/landing/slide-seguimiento.webp' },
-  { text: 'NUEVO PROYECTO PROFESIONAL', image: '/landing/slide-proyecto.webp' },
+const SLIDE_IMAGES = [
+  '/landing/slide-autoconocimiento.webp',
+  '/landing/slide-herramientas.webp',
+  '/landing/slide-seguimiento.webp',
+  '/landing/slide-proyecto.webp',
 ]
+
+const COPY = {
+  es: {
+    badge: 'Muy pronto',
+    headlineBefore: 'Un sistema que te acompaña',
+    headlineHighlight: 'durante todo el camino',
+    headlineAfter: 'de tu búsqueda profesional.',
+    subCopy1: 'Un sistema metodológicamente comprobado por expertos mentores de carrera profesional que te acompaña durante todo el camino de tu búsqueda profesional.',
+    subCopy2: 'La primera plataforma de acompañamiento estratégico de inicio a fin para profesionales en LATAM.',
+    tapHint: 'Toca para explorar',
+    slides: [
+      'AUTOCONOCIMIENTO',
+      'HERRAMIENTAS',
+      'SEGUIMIENTO Y CONTROL',
+      'NUEVO PROYECTO PROFESIONAL',
+    ],
+    taglineHighlight: 'CONECTA',
+    taglineRest: 'TU PRESENTE CON EL FUTURO QUE QUIERES.',
+  },
+  en: {
+    badge: 'Coming soon',
+    headlineBefore: 'A system that supports you',
+    headlineHighlight: 'every step of the way',
+    headlineAfter: 'in your career search.',
+    subCopy1: 'A methodologically proven system built by expert career mentors that supports you throughout your entire job search journey.',
+    subCopy2: 'The first end-to-end strategic career transition platform for professionals across the Americas.',
+    tapHint: 'Tap to explore',
+    slides: [
+      'SELF-DISCOVERY',
+      'CAREER TOOLS',
+      'TRACKING & CONTROL',
+      'NEXT CAREER CHAPTER',
+    ],
+    taglineHighlight: 'CONNECT',
+    taglineRest: 'YOUR PRESENT WITH THE FUTURE YOU WANT.',
+  },
+}
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 export default function LandingMuyPronto() {
+  const { locale } = useLocale()
+  const c = COPY[locale] || COPY.es
+  const slides = SLIDE_IMAGES.map((image, i) => ({ text: c.slides[i], image }))
+
   return (
     <div
       className="min-h-screen flex flex-col relative"
@@ -109,6 +152,10 @@ export default function LandingMuyPronto() {
         style={{ background: 'radial-gradient(125% 125% at 50% 10%, #fff 42%, #e0fafa 78%, #e8f0fe 100%)' }}
       />
 
+      <div className="relative z-20 flex justify-end px-5 pt-4">
+        <LanguageSwitch variant="light" />
+      </div>
+
       {/* Hero */}
       <section className="relative z-10 flex-1 flex items-center justify-center px-5 py-10 md:py-20">
         <motion.div
@@ -119,13 +166,13 @@ export default function LandingMuyPronto() {
         >
           {/* Logo */}
           <Link to="/" className="mb-8 block">
-            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-12 w-auto object-contain mx-auto" />
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-12 w-auto object-contain mx-auto" />
           </Link>
 
           {/* Badge */}
           <div className="inline-flex items-center gap-2 bg-white/70 border border-gray-200 text-gray-600 text-sm md:text-base font-bold uppercase tracking-widest px-4 md:px-7 py-2 md:py-3 rounded-full mb-8 md:mb-10 backdrop-blur-sm">
             <span className="w-2 h-2 rounded-full bg-[#14B8A6] animate-pulse" />
-            Muy pronto
+            {c.badge}
           </div>
 
           {/* Headline */}
@@ -133,20 +180,19 @@ export default function LandingMuyPronto() {
             className="text-3xl md:text-4xl lg:text-5xl font-black text-gray-900 leading-tight mb-8"
             style={{ letterSpacing: '-0.03em' }}
           >
-            Un sistema que te acompaña{' '}
+            {c.headlineBefore}{' '}
             <span style={{ background: 'linear-gradient(135deg, #14B8A6 0%, #3B82F6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              durante todo el camino
+              {c.headlineHighlight}
             </span>{' '}
-            de tu búsqueda profesional.
+            {c.headlineAfter}
           </h1>
 
           {/* Sub-copy */}
           <p className="text-base md:text-xl text-gray-500 max-w-3xl leading-relaxed mb-3">
-            Un sistema metodológicamente comprobado por expertos mentores de carrera profesional
-            que te acompaña durante todo el camino de tu búsqueda profesional.
+            {c.subCopy1}
           </p>
           <p className="text-base md:text-xl text-gray-500 max-w-3xl leading-relaxed mb-8 md:mb-14">
-            La primera plataforma de acompañamiento estratégico de inicio a fin para profesionales en LATAM.
+            {c.subCopy2}
           </p>
 
           {/* ── HoverSlider ── */}
@@ -154,10 +200,10 @@ export default function LandingMuyPronto() {
 
             {/* Lista de palabras */}
             <div className="flex flex-col gap-3 text-left md:text-left">
-              <p className="text-xs text-gray-400 uppercase tracking-widest mb-1 md:hidden">Toca para explorar</p>
-              {SLIDES.map((slide, i) => (
+              <p className="text-xs text-gray-400 uppercase tracking-widest mb-1 md:hidden">{c.tapHint}</p>
+              {slides.map((slide, i) => (
                 <TextStaggerHover
-                  key={slide.text}
+                  key={`${locale}-${i}`}
                   text={slide.text}
                   index={i}
                   className="text-base md:text-lg font-black text-gray-900 block w-full py-0.5"
@@ -167,9 +213,9 @@ export default function LandingMuyPronto() {
 
             {/* Panel de imagen */}
             <div className="relative h-52 md:h-64 w-full grid [&>*]:col-start-1 [&>*]:col-end-1 [&>*]:row-start-1 [&>*]:row-end-1">
-              {SLIDES.map((slide, i) => (
+              {slides.map((slide, i) => (
                 <HoverSliderCard
-                  key={slide.text}
+                  key={slide.image}
                   index={i}
                   image={slide.image}
                   alt={slide.text}
@@ -184,9 +230,9 @@ export default function LandingMuyPronto() {
             style={{ letterSpacing: '-0.02em', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
           >
             <span style={{ background: 'linear-gradient(135deg, #0D9488 0%, #14B8A6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              CONECTA
+              {c.taglineHighlight}
             </span>
-            {' '}TU PRESENTE CON EL FUTURO QUE QUIERES.
+            {' '}{c.taglineRest}
           </h2>
         </motion.div>
       </section>

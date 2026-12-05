@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
+import { useLocale } from '../context/LocaleStore'
 import { useCV } from '../context/CVContext'
 import { optimizarCV, descargarCV, obtenerInfografia } from '../services/cvService'
 import { useTrackEvent } from '../hooks/useTrackEvent'
@@ -55,22 +57,25 @@ const ATS_SECCIONES = [
 const semaforoSeccion = (checks, texto) => {
   const pasados = checks.filter(c => c.test(texto)).length
   const pct = pasados / checks.length
-  if (pct >= 0.8) return { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50', label: 'Completa' }
-  if (pct >= 0.5) return { dot: 'bg-amber-400',   text: 'text-amber-700',   bg: 'bg-amber-50',   label: 'Incompleta' }
-  return            { dot: 'bg-red-500',     text: 'text-red-700',     bg: 'bg-red-50',     label: 'Necesita trabajo' }
+  if (pct >= 0.8) return { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50', statusKey: 'complete', label: 'Completa' }
+  if (pct >= 0.5) return { dot: 'bg-amber-400',   text: 'text-amber-700',   bg: 'bg-amber-50',   statusKey: 'incomplete', label: 'Incompleta' }
+  return            { dot: 'bg-red-500',     text: 'text-red-700',     bg: 'bg-red-50',     statusKey: 'needsWork', label: 'Necesita trabajo' }
 }
 
-const formatFecha = (iso) => {
+const formatFecha = (iso, dateLocale = 'es-MX') => {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(iso).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-const nombreCV = (cv) => {
+const nombreCV = (cv, fallback = 'CV optimizado') => {
   const linea = cv.contenido?.split('\n').find(l => l.trim().length > 2)?.trim()
-  return linea || 'CV optimizado'
+  return linea || fallback
 }
 
 export default function CVOptimizer() {
+  const { t } = useTranslation('cv')
+  const { locale } = useLocale()
+  const dateLocale = locale === 'en' ? 'en-US' : 'es-MX'
   const { user, loading: authLoading } = useAuth()
   const { refreshUsage, perfil, featuresDesbloqueadas } = useProfile()
   const { cvArchivo, setCvArchivo, setResultadoOptimize, resultadoOptimize } = useCV()
@@ -97,8 +102,8 @@ export default function CVOptimizer() {
   if (!featuresDesbloqueadas) {
     return (
       <FeatureLocked
-        titulo="Optimizador de CV" 
-        descripcion="Crea una versión de tu CV de alto impacto con formato Harvard, optimizada para ATS y revisada por nuestra IA."
+        titulo={t('optimizer.locked.title', 'Optimizador de CV')}
+        descripcion={t('optimizer.locked.description', 'Crea una versión de tu CV de alto impacto con formato Harvard, optimizada para ATS y revisada por nuestra IA.')}
         icono={<FileMagnifyingGlass size={44} weight="light" />}
       />
     )
@@ -153,7 +158,7 @@ export default function CVOptimizer() {
       setCvArchivo(file)
       setCvDecision('perfil')
     } catch (err) {
-      setError('No se pudo cargar el CV del perfil. Sube el archivo manualmente.')
+      setError(t('optimizer.errors.profileLoadFailed', 'No se pudo cargar el CV del perfil. Sube el archivo manualmente.'))
       setCvDecision('nuevo')
     } finally {
       setCargandoPerfil(false)
@@ -161,7 +166,7 @@ export default function CVOptimizer() {
   }
 
   const handleOptimizarClick = () => {
-    if (!cvArchivo) return setError('Selecciona un archivo primero')
+    if (!cvArchivo) return setError(t('optimizer.errors.selectFileFirst', 'Selecciona un archivo primero'))
     if (cvsExistentes.length > 0) {
       setShowConfirmModal(true)
     } else {
@@ -170,7 +175,7 @@ export default function CVOptimizer() {
   }
 
   const analizar = async () => {
-    if (!cvArchivo) return setError('Selecciona un archivo primero')
+    if (!cvArchivo) return setError(t('optimizer.errors.selectFileFirst', 'Selecciona un archivo primero'))
     if (!user)      return navigate('/auth')
 
     setShowConfirmModal(false)
@@ -180,8 +185,8 @@ export default function CVOptimizer() {
     try {
       const data = await optimizarCV(cvArchivo, language)
       if (data.error) {
-        if (data.error === 'LIMIT_REACHED') setError('Agotaste tus análisis gratuitos. Suscríbete para continuar.')
-        else if (data.error === 'ACCOUNT_SUSPENDED') setError('Tu cuenta ha sido suspendida. Contacta a soporte.')
+        if (data.error === 'LIMIT_REACHED') setError(t('optimizer.errors.limitReached', 'Agotaste tus análisis gratuitos. Suscríbete para continuar.'))
+        else if (data.error === 'ACCOUNT_SUSPENDED') setError(t('optimizer.errors.accountSuspended', 'Tu cuenta ha sido suspendida. Contacta a soporte.'))
         else setError(data.error)
         return
       }
@@ -205,7 +210,7 @@ export default function CVOptimizer() {
       setTabActiva('cv')
       refreshUsage()
     } catch (err) {
-      setError(err.message || 'Error al conectar con el servidor')
+      setError(err.message || t('optimizer.errors.serverConnection', 'Error al conectar con el servidor'))
     } finally {
       setLoading(false)
     }
@@ -217,44 +222,48 @@ export default function CVOptimizer() {
       {/* Encabezado */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2 flex items-center gap-2">
-          CV Optimizer
+          {t('optimizer.header.title', 'CV Optimizer')}
           <HelpBadge id="cvoptimizer.main" />
         </h1>
-        <p className="text-gray-500">Sube tu CV y obtén una versión optimizada en formato Harvard. Sin inventar información.</p>
+        <p className="text-gray-500">
+          {t('optimizer.header.subtitle', 'Sube tu CV y obtén una versión optimizada en formato Harvard. Sin inventar información.')}
+        </p>
       </div>
 
       {/* CVs optimizados existentes */}
       {cvsExistentes.length > 0 && (
         <div className="card mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-gray-900">Tus CVs optimizados</h2>
+            <h2 className="text-base font-semibold text-gray-900">{t('optimizer.existing.title', 'Tus CVs optimizados')}</h2>
             <button onClick={() => navigate('/mis-cvs')}
               className="text-xs text-primary font-medium hover:underline">
-              Ver todos en Mis documentos →
+              {t('optimizer.existing.viewAllLink', 'Ver todos en Mis documentos →')}
             </button>
           </div>
           <div className="space-y-3">
             {cvsExistentes.map(cv => (
               <div key={cv.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-gray-800 truncate">{nombreCV(cv)}</p>
+                  <p className="text-sm font-medium text-gray-800 truncate">
+                    {nombreCV(cv, t('optimizer.existing.fallbackName', 'CV optimizado'))}
+                  </p>
                   <div className="flex items-center gap-2 mt-0.5">
                     {cv.metadata?.language && (
                       <span className="text-xs bg-purple-50 text-purple-600 border border-purple-100 rounded-full px-2 py-0.5">
-                        {LABEL_IDIOMA[cv.metadata.language] || cv.metadata.language}
+                        {t(`languages.${cv.metadata.language}`, LABEL_IDIOMA[cv.metadata.language] || cv.metadata.language)}
                       </span>
                     )}
-                    <span className="text-xs text-gray-400">{formatFecha(cv.created_at)}</span>
+                    <span className="text-xs text-gray-400">{formatFecha(cv.created_at, dateLocale)}</span>
                   </div>
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <button onClick={() => handleDescargar(cv.id, 'pdf')} disabled={!!descargando[cv.id]}
                     className="text-xs border border-gray-300 text-gray-600 hover:border-primary hover:text-primary rounded-lg px-3 py-1.5 transition-colors disabled:opacity-50">
-                    {descargando[cv.id] === 'pdf' ? '...' : '↓ PDF'}
+                    {descargando[cv.id] === 'pdf' ? '...' : t('common.downloadPdfShort', '↓ PDF')}
                   </button>
                   <button onClick={() => handleDescargar(cv.id, 'word')} disabled={!!descargando[cv.id]}
                     className="text-xs border border-gray-300 text-gray-600 hover:border-primary hover:text-primary rounded-lg px-3 py-1.5 transition-colors disabled:opacity-50">
-                    {descargando[cv.id] === 'word' ? '...' : '↓ Word'}
+                    {descargando[cv.id] === 'word' ? '...' : t('common.downloadWordShort', '↓ Word')}
                   </button>
                 </div>
               </div>
@@ -266,9 +275,11 @@ export default function CVOptimizer() {
       {/* Upload */}
       <div className="card mb-6">
         <h2 className="text-base font-semibold text-gray-900 mb-1">
-          {cvsExistentes.length > 0 ? 'Subir nuevo CV' : 'Sube tu CV'}
+          {cvsExistentes.length > 0
+            ? t('optimizer.upload.titleNew', 'Subir nuevo CV')
+            : t('optimizer.upload.titleFirst', 'Sube tu CV')}
         </h2>
-        <p className="text-sm text-gray-400 mb-5">PDF, DOC o DOCX — máx. 5MB</p>
+        <p className="text-sm text-gray-400 mb-5">{t('optimizer.upload.formatsHint', 'PDF, DOC o DOCX — máx. 5MB')}</p>
 
         {/* Pregunta: ¿usar CV del perfil? — se muestra solo si hay CV guardado, aún no se ha decidido y NO hay CVs optimizados */}
         {perfil?.cv_path && cvDecision === null && cvsExistentes.length === 0 ? (
@@ -279,28 +290,28 @@ export default function CVOptimizer() {
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-gray-800">
-                  Tienes un CV guardado en tu perfil
+                  {t('optimizer.upload.profilePromptTitle', 'Tienes un CV guardado en tu perfil')}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5 truncate">
-                  {perfil.cv_filename || 'CV de mi perfil'}
+                  {perfil.cv_filename || t('optimizer.upload.profileFallbackName', 'CV de mi perfil')}
                 </p>
               </div>
             </div>
             <p className="text-sm text-gray-700 mb-4">
-              ¿Quieres optimizar ese CV o prefieres subir uno diferente?
+              {t('optimizer.upload.profilePromptQuestion', '¿Quieres optimizar ese CV o prefieres subir uno diferente?')}
             </p>
             <div className="flex gap-3">
               <button
                 onClick={usarCvDePerfil}
                 disabled={cargandoPerfil}
                 className="flex-1 bg-primary text-white text-sm font-semibold py-2.5 rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50">
-                {cargandoPerfil ? 'Cargando...' : 'Sí, usar este CV'}
+                {cargandoPerfil ? t('common.loading', 'Cargando...') : t('optimizer.upload.useProfileCv', 'Sí, usar este CV')}
               </button>
               <button
                 onClick={() => setCvDecision('nuevo')}
                 disabled={cargandoPerfil}
                 className="flex-1 border border-gray-300 text-gray-700 text-sm font-semibold py-2.5 rounded-xl hover:border-primary hover:text-primary transition-colors disabled:opacity-50">
-                No, subir otro
+                {t('optimizer.upload.uploadAnother', 'No, subir otro')}
               </button>
             </div>
           </div>
@@ -313,13 +324,13 @@ export default function CVOptimizer() {
               <span className="text-primary text-base shrink-0">📄</span>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-gray-800 truncate">{cvArchivo.name}</p>
-                <p className="text-xs text-gray-400">CV cargado desde tu perfil</p>
+                <p className="text-xs text-gray-400">{t('optimizer.upload.loadedFromProfile', 'CV cargado desde tu perfil')}</p>
               </div>
             </div>
             <button
               onClick={() => { setCvArchivo(null); setCvDecision('nuevo') }}
               className="shrink-0 text-xs text-gray-400 hover:text-red-500 border border-gray-200 rounded-lg px-3 py-1.5 transition-colors">
-              Cambiar
+              {t('common.change', 'Cambiar')}
             </button>
           </div>
         )}
@@ -332,7 +343,7 @@ export default function CVOptimizer() {
         <div className="mt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-5 border-t border-gray-100">
           <LanguageSelector value={language} onChange={setLanguage} />
           <Button onClick={handleOptimizarClick} loading={loading} disabled={!cvArchivo}>
-            {loading ? 'Analizando...' : 'Optimizar CV →'}
+            {loading ? t('common.analyzing', 'Analizando...') : t('optimizer.upload.optimizeCta', 'Optimizar CV →')}
           </Button>
         </div>
 
@@ -345,9 +356,14 @@ export default function CVOptimizer() {
         {!user && (
           <div className="mt-4 p-4 bg-amber-50 border border-amber-100 rounded-xl text-sm text-amber-700 flex gap-2">
             <span className="shrink-0">🔒</span>
-            <span>Necesitas{' '}
-              <button onClick={() => navigate('/auth')} className="underline font-semibold">iniciar sesión</button>
-              {' '}para analizar tu CV.
+            <span>
+              <Trans
+                i18nKey="cv:optimizer.upload.authRequired"
+                defaults="Necesitas <authLink>iniciar sesión</authLink> para analizar tu CV."
+                components={{
+                  authLink: <button onClick={() => navigate('/auth')} className="underline font-semibold" />,
+                }}
+              />
             </span>
           </div>
         )}
@@ -358,12 +374,16 @@ export default function CVOptimizer() {
         <div className="card">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-6 border-b border-gray-100">
             <div>
-              <h2 className="text-base font-semibold text-gray-900">Tu CV optimizado</h2>
-              <p className="text-sm text-gray-400">Listo para descargar o enviar</p>
+              <h2 className="text-base font-semibold text-gray-900">{t('optimizer.result.title', 'Tu CV optimizado')}</h2>
+              <p className="text-sm text-gray-400">{t('optimizer.result.subtitle', 'Listo para descargar o enviar')}</p>
             </div>
             <div className="flex gap-2 flex-wrap">
-              <Button variant="outline" onClick={() => descargarCV(resultadoOptimize.id, 'pdf')}>↓ PDF</Button>
-              <Button variant="outline" onClick={() => descargarCV(resultadoOptimize.id, 'word')}>↓ Word</Button>
+              <Button variant="outline" onClick={() => descargarCV(resultadoOptimize.id, 'pdf')}>
+                {t('common.downloadPdfShort', '↓ PDF')}
+              </Button>
+              <Button variant="outline" onClick={() => descargarCV(resultadoOptimize.id, 'word')}>
+                {t('common.downloadWordShort', '↓ Word')}
+              </Button>
               <button
                 onClick={toggleInfografia}
                 disabled={cargandoInfografia}
@@ -374,12 +394,12 @@ export default function CVOptimizer() {
                 } disabled:opacity-50`}
               >
                 {cargandoInfografia ? (
-                  <><span className="animate-spin inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full" /> Generando...</>
+                  <><span className="animate-spin inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full" /> {t('common.generating', 'Generando...')}</>
                 ) : (
-                  <>{vistaInfografia ? '📄 Vista Texto' : '🎨 Vista Infográfica'}</>
+                  <>{vistaInfografia ? t('optimizer.result.textView', '📄 Vista Texto') : t('optimizer.result.infographicView', '🎨 Vista Infográfica')}</>
                 )}
               </button>
-              <Button onClick={() => navigate('/cv-vs-job')}>CV vs Vacante →</Button>
+              <Button onClick={() => navigate('/cv-vs-job')}>{t('optimizer.result.cvVsJobCta', 'CV vs Vacante →')}</Button>
             </div>
           </div>
 
@@ -396,11 +416,11 @@ export default function CVOptimizer() {
           {/* Tabs — solo visibles en vista texto */}
           {!vistaInfografia && <div className="flex gap-6 mb-6 border-b border-gray-100 overflow-x-auto">
             {[
-              { key: 'cv',              label: 'CV Optimizado' },
-              { key: 'cambios',         label: `Cambios (${resultadoOptimize.changes?.length || 0})` },
-              { key: 'recomendaciones', label: `Recomendaciones (${resultadoOptimize.recommendations?.length || 0})` },
-              ...(resultadoOptimize.weakBullets?.length > 0 ? [{ key: 'bullets', label: `Bullets mejorados (${resultadoOptimize.weakBullets.length})` }] : []),
-              { key: 'checklist',       label: 'Checklist ATS' },
+              { key: 'cv',              label: t('optimizer.result.tabs.cv', 'CV Optimizado') },
+              { key: 'cambios',         label: t('optimizer.result.tabs.changes', { count: resultadoOptimize.changes?.length || 0, defaultValue: `Cambios (${resultadoOptimize.changes?.length || 0})` }) },
+              { key: 'recomendaciones', label: t('optimizer.result.tabs.recommendations', { count: resultadoOptimize.recommendations?.length || 0, defaultValue: `Recomendaciones (${resultadoOptimize.recommendations?.length || 0})` }) },
+              ...(resultadoOptimize.weakBullets?.length > 0 ? [{ key: 'bullets', label: t('optimizer.result.tabs.weakBullets', { count: resultadoOptimize.weakBullets.length, defaultValue: `Bullets mejorados (${resultadoOptimize.weakBullets.length})` }) }] : []),
+              { key: 'checklist',       label: t('optimizer.result.tabs.checklist', 'Checklist ATS') },
             ].map((tab) => (
               <button key={tab.key} onClick={() => setTabActiva(tab.key)}
                 className={`pb-3 text-sm font-medium border-b-2 transition-all -mb-px ${
@@ -436,20 +456,28 @@ export default function CVOptimizer() {
           )}
           {!vistaInfografia && tabActiva === 'bullets' && (
             <div className="space-y-4">
-              <p className="text-xs text-gray-400">Los 3 bullets más débiles de tu CV original y cómo los mejoró ELVIA®.</p>
+              <p className="text-xs text-gray-400">
+                {t('optimizer.result.weakBullets.intro', 'Los 3 bullets más débiles de tu CV original y cómo los mejoró ELVIA.')}
+              </p>
               {resultadoOptimize.weakBullets?.map((b, i) => (
                 <div key={i} className="rounded-xl border border-gray-100 overflow-hidden">
                   <div className="flex items-start gap-3 px-4 py-3 bg-red-50">
-                    <span className="text-xs font-black text-red-400 uppercase tracking-widest mt-0.5 shrink-0">Antes</span>
+                    <span className="text-xs font-black text-red-400 uppercase tracking-widest mt-0.5 shrink-0">
+                      {t('optimizer.result.weakBullets.before', 'Antes')}
+                    </span>
                     <p className="text-sm text-gray-700 leading-relaxed">{b.antes}</p>
                   </div>
                   {b.problema && (
                     <div className="px-4 py-2 bg-amber-50 border-t border-amber-100">
-                      <p className="text-xs text-amber-700"><span className="font-bold">Problema:</span> {b.problema}</p>
+                      <p className="text-xs text-amber-700">
+                        <span className="font-bold">{t('optimizer.result.weakBullets.problem', 'Problema:')}</span> {b.problema}
+                      </p>
                     </div>
                   )}
                   <div className="flex items-start gap-3 px-4 py-3 bg-emerald-50 border-t border-emerald-100">
-                    <span className="text-xs font-black text-emerald-600 uppercase tracking-widest mt-0.5 shrink-0">Después</span>
+                    <span className="text-xs font-black text-emerald-600 uppercase tracking-widest mt-0.5 shrink-0">
+                      {t('optimizer.result.weakBullets.after', 'Después')}
+                    </span>
                     <p className="text-sm text-gray-800 font-medium leading-relaxed">{b.despues}</p>
                   </div>
                 </div>
@@ -467,8 +495,12 @@ export default function CVOptimizer() {
                       <div key={sec.key} className={`${color.bg} rounded-xl p-3 flex items-center gap-2`}>
                         <div className={`w-2.5 h-2.5 rounded-full ${color.dot} shrink-0`} />
                         <div>
-                          <p className={`text-xs font-bold ${color.text}`}>{sec.label}</p>
-                          <p className="text-[10px] text-gray-400">{color.label}</p>
+                          <p className={`text-xs font-bold ${color.text}`}>
+                            {t(`optimizer.result.checklist.sections.${sec.key}.label`, sec.label)}
+                          </p>
+                          <p className="text-[10px] text-gray-400">
+                            {t(`optimizer.result.checklist.status.${color.statusKey}`, color.label)}
+                          </p>
                         </div>
                       </div>
                     )
@@ -477,7 +509,9 @@ export default function CVOptimizer() {
                 {ATS_SECCIONES.map(sec => (
                   <div key={sec.key} className="border border-gray-100 rounded-xl overflow-hidden">
                     <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-                      <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider">{sec.label}</h3>
+                      <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                        {t(`optimizer.result.checklist.sections.${sec.key}.label`, sec.label)}
+                      </h3>
                     </div>
                     <ul className="divide-y divide-gray-50">
                       {sec.checks.map(check => {
@@ -488,11 +522,11 @@ export default function CVOptimizer() {
                               {ok ? '✓' : '✗'}
                             </span>
                             <span className={`text-xs flex-1 ${ok ? 'text-gray-700' : 'text-gray-500'}`}>
-                              {check.label}
+                              {t(`optimizer.result.checklist.sections.${sec.key}.checks.${check.id}`, check.label)}
                             </span>
                             {!ok && (
                               <span className="text-[10px] text-amber-600 bg-amber-50 border border-amber-100 rounded-full px-2 py-0.5 shrink-0">
-                                Revisar
+                                {t('optimizer.result.checklist.review', 'Revisar')}
                               </span>
                             )}
                           </li>
@@ -506,7 +540,7 @@ export default function CVOptimizer() {
           })()}
 
           <div className="mt-6 pt-6 border-t border-gray-100">
-            <p className="text-sm font-medium text-gray-700 mb-3">Enviar por email:</p>
+            <p className="text-sm font-medium text-gray-700 mb-3">{t('optimizer.result.sendByEmail', 'Enviar por email:')}</p>
             <EmailField cvId={resultadoOptimize.id} />
           </div>
         </div>
@@ -520,10 +554,15 @@ export default function CVOptimizer() {
               <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center mb-4 border border-amber-100">
                 <span className="text-amber-500 text-2xl">ℹ</span>
               </div>
-              <h3 className="text-lg font-bold text-gray-900 mb-2">¿Optimizar un nuevo CV?</h3>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">
+                {t('optimizer.confirmModal.title', '¿Optimizar un nuevo CV?')}
+              </h3>
               <p className="text-sm text-gray-600 leading-relaxed">
-                Al optimizar un nuevo CV, reemplazará el anterior del mismo idioma como tu versión activa.
-                No te preocupes — los podrás encontrar todos en <strong className="font-semibold text-gray-900">Mis documentos</strong> ordenados por fecha.
+                <Trans
+                  i18nKey="cv:optimizer.confirmModal.body"
+                  defaults="Al optimizar un nuevo CV, reemplazará el anterior del mismo idioma como tu versión activa. No te preocupes — los podrás encontrar todos en <strong>Mis documentos</strong> ordenados por fecha."
+                  components={{ strong: <strong className="font-semibold text-gray-900" /> }}
+                />
               </p>
             </div>
             <div className="flex gap-3 px-6 py-4 bg-gray-50 border-t border-gray-100">
@@ -532,7 +571,7 @@ export default function CVOptimizer() {
                 className="flex-1 px-4 py-2.5 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors"
                 disabled={loading}
               >
-                Cancelar
+                {t('common.cancel', 'Cancelar')}
               </button>
               <button
                 onClick={analizar}
@@ -540,7 +579,7 @@ export default function CVOptimizer() {
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
               >
                 {loading ? <span className="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full" /> : null}
-                {loading ? 'Analizando...' : 'Optimizar'}
+                {loading ? t('common.analyzing', 'Analizando...') : t('optimizer.confirmModal.confirm', 'Optimizar')}
               </button>
             </div>
           </div>
