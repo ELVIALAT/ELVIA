@@ -109,7 +109,7 @@ Para entregar valor continuo en producción mediante PRs acotados y seguros, el 
    - `resolveAdminContext` en `services/api/src/modules/identity/identity.service.js` resuelve cualquier miembro activo (`is_active = true`) de `public.administrators` y adjunta `req.staffRole` y `req.staffPermissions`.
    - Nuevo middleware `requireStaffPermission(permission)` verifica la capacidad requerida:
      - Si el usuario no posee el permiso, responde `403` (`{ error: 'No tienes permisos para realizar esta acción.' }`) y registra automáticamente un evento `security.permission_denied` (`severity: 'warning'`) en `platform_audit_logs`.
-   - En `services/api/src/modules/admin/admin.team.js`, se amplía el esquema Zod `roles` para permitir alta, edición de rol, suspensión/reactivación y reenvío de invitación para `['super_admin', 'kam', 'customer_success', 'support', 'marketing', 'finance']`, impidiendo que un `super_admin` se desactive o degrade a sí mismo (`req.user.id === req.params.id`).
+   - En `services/api/src/modules/admin/admin.team.js`, se amplía el esquema Zod de perfiles gestionables a `['kam', 'customer_success', 'support', 'marketing', 'finance']` (manteniendo `super_admin` no otorgable desde formulario web por invariante de seguridad contra escalación lateral), e impidiendo que cualquier administrador modifique o desactive su propia cuenta (`req.user.id === req.params.id`).
 
 ---
 
@@ -185,6 +185,7 @@ Para entregar valor continuo en producción mediante PRs acotados y seguros, el 
 - **Anti-caché estricto**: todos los endpoints bajo `/api/admin/*` envían `Cache-Control: no-store` y el cliente consume con `cache: 'no-store'`.
 - **Protección contra auto-bloqueo**: un `super_admin` no puede desactivar su propia cuenta ni cambiar su propio rol desde `PATCH /api/admin/team/:id`.
 - **Aislamiento de cartera para `kam`**: cuando `req.staffRole === 'kam'` consulta empresas, cohortes, tickets o campañas asociadas, el backend filtra obligatoriamente por las empresas cuyo contrato en `company_contracts` tenga `kam_id = req.user.id`.
+- **Protocolo Seguro de Supabase MCP (Regla en `AGENTS.md` / `CLAUDE.md`)**: el uso de `supabase_mcp` se restringe exclusivamente al entorno de Staging (`evkxbvrbncbtpyvirzee`), solo para inspección estructural/advisors (`information_schema`, políticas RLS, triggers, conteos agregados sin PII) y aplicación de migraciones previamente versionadas en `supabase/migrations/` (`Git-first`). Prohibido consultar filas con PII de candidatos/clientes o ejecutar mutaciones sobre Producción (`rmzcjvahdriunedyylbe`) sin autorización explícita.
 
 ---
 
