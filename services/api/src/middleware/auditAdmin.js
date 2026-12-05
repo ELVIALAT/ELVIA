@@ -1,33 +1,39 @@
-// Middleware de auditoría para acciones del panel admin
-// Se conecta al evento 'finish' de la respuesta para loguear sin bloquear el request
-// Solo audita métodos con efecto: POST, PUT, PATCH, DELETE
+// Middleware de auditoría HTTP para acciones mutantes del panel admin/staff.
+// Se conecta al evento 'finish' para registrar en `platform_audit_logs` sin bloquear el request
+// cuando la ruta no haya emitido ya un evento semántico (`!req._auditRecorded`).
 
-const { supabaseAdmin } = require('../lib/supabase');
+const { supabaseAdmin } = require('../lib/supabase')
+const { recordAuditEvent } = require('../modules/admin/audit.service')
 
-const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+function inferCategory(path = '') {
+  if (path.startsWith('/team')) return 'team'
+  if (path.startsWith('/marketing')) return 'marketing'
+  if (path.startsWith('/companies') || path.startsWith('/tenants')) return 'tenant'
+  if (path.startsWith('/knowledge') || path.startsWith('/config')) return 'config'
+  return 'config'
+}
 
 const auditAdmin = (req, res, next) => {
-  if (!MUTATING_METHODS.has(req.method)) return next();
+  if (!MUTATING_METHODS.has(req.method)) return next()
 
   res.on('finish', () => {
-    if (!supabaseAdmin) return;
+    if (!supabaseAdmin || req._auditRecorded) return
+    const severity = res.statusCode >= 500 ? 'critical' : res.statusCode >= 400 ? 'warning' : 'info'
+    recordAuditEvent({
+      actorId: req.user?.id || null,
+      actorRole: req.staffRole || req.adminRole || null,
+      category: inferCategory(req.path),
+      action: `http.${req.method.toLowerCase()}`,
+      severity,
+      metadata: { path: req.path },
+      req,
+      statusCode: res.statusCode,
+    })
+  })
 
-    const entry = {
-      admin_id:    req.user?.id    || null,
-      method:      req.method,
-      path:        req.path,
-      status_code: res.statusCode,
-    };
+  next()
+}
 
-    supabaseAdmin
-      .from('admin_audit_log')
-      .insert(entry)
-      .then(({ error }) => {
-        if (error) console.error('[auditAdmin] Error al insertar log:', error.message);
-      });
-  });
-
-  next();
-};
-
-module.exports = auditAdmin;
+module.exports = auditAdmin

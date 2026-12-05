@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { ArrowClockwise, Buildings, Check, CheckCircle, CircleNotch, Copy, EnvelopeSimple, ListChecks, PaintBucket, Plus, ShieldCheck, UserPlus, Warning, X, XCircle } from '@phosphor-icons/react'
+import { ArrowClockwise, Buildings, Check, CheckCircle, CircleNotch, Copy, EnvelopeSimple, ListChecks, PaintBucket, Plus, ShieldCheck, UserPlus, UsersThree, Warning, X, XCircle } from '@phosphor-icons/react'
 import CompanyPanel from '../../../features/contracts/CompanyPanel'
 import { contractRequest } from '../../../features/contracts/api'
 import AdminSkeleton from '../shared/AdminSkeleton'
+import CohortTab from './CohortTab'
+import { hasStaffPermission } from '../../../features/staff/permissions'
 import { toast } from 'react-hot-toast'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -182,7 +184,7 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
         <div>
           <label className={labelCls}>Nombre de la empresa *</label>
           <input type="text" value={data.nombre} onChange={handleNombreChange}
-            className={inputCls} placeholder="Ej: Telefónica LATAM" />
+            className={inputCls} placeholder="Ej: Grupo Industrial Norte" />
         </div>
 
         <div>
@@ -292,7 +294,7 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
           }
           <div>
             <p className="text-xs font-black uppercase" style={{ color: data.primary_color }}>
-              {data.hero_title || data.nombre || 'ELVIA® — Preview'}
+              {data.hero_title || data.nombre || 'ELVIA — Preview'}
             </p>
             <p className="text-[10px] opacity-60 text-white">Preview branding</p>
           </div>
@@ -352,7 +354,7 @@ const TenantWizard = ({ onClose, onSuccess, db, API_URL }) => {
               <input
                 type="text" value={data.program_badge_text} onChange={set('program_badge_text')}
                 className={`${inputCls} text-xs`}
-                placeholder={`Programa ${data.nombre || 'Telefónica'}`}
+                placeholder={`Programa ${data.nombre || 'Corporativo'}`}
               />
               <p className="text-[9px] text-slate-600 mt-1 ml-1">
                 Déjalo vacío para usar "Programa {data.nombre || '{nombre}'}". Útil si necesitas confidencialidad: "Programa de Transición 2026".
@@ -658,14 +660,85 @@ const metrics = [
   ['expired', 'Vencidas'], ['reassigned', 'Reasignaciones'],
 ]
 
-const B2BTab = ({ db, API_URL, refreshSignal = 0, onRefreshingChange }) => {
+const HEALTH_FILTERS = [
+  { id: 'all', label: 'Todas' },
+  { id: 'healthy', label: 'Saludable' },
+  { id: 'attention', label: 'Atención' },
+  { id: 'risk', label: 'Riesgo' },
+  { id: 'unconfigured', label: 'Sin contrato' },
+]
+
+function HealthBadge({ health }) {
+  const status = health?.status || 'unconfigured'
+  const score = health?.score ?? 0
+  if (status === 'healthy') {
+    return (
+      <span className="inline-flex items-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 whitespace-nowrap">
+        Salud {score}/100
+      </span>
+    )
+  }
+  if (status === 'attention') {
+    return (
+      <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-300 whitespace-nowrap">
+        Atención {score}/100
+      </span>
+    )
+  }
+  if (status === 'risk') {
+    return (
+      <span className="inline-flex items-center rounded-full border border-rose-500/40 bg-rose-500/10 px-2.5 py-0.5 text-xs font-semibold text-rose-300 whitespace-nowrap">
+        Riesgo {score}/100
+      </span>
+    )
+  }
+  return (
+    <span className="inline-flex items-center rounded-full border border-slate-600 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-300 whitespace-nowrap">
+      Sin contrato
+    </span>
+  )
+}
+
+function RenewalBadge({ company }) {
+  const status = company.renewalStatus
+  if (!company.contract_ends_on && (!status || status === 'no_date')) return null
+  if (status === 'expired') {
+    return (
+      <span className="mt-1 inline-flex items-center rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-300 whitespace-nowrap">
+        Contrato vencido
+      </span>
+    )
+  }
+  if (status === 'expiring_soon') {
+    return (
+      <span className="mt-1 inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-300 whitespace-nowrap">
+        Renueva en {company.daysUntilRenewal ?? 0}d
+      </span>
+    )
+  }
+  if (company.contract_ends_on) {
+    return (
+      <span className="mt-1 inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300 whitespace-nowrap">
+        Vence {company.contract_ends_on}
+      </span>
+    )
+  }
+  return null
+}
+
+const B2BTab = ({ db, API_URL, theme = 'dark', role = 'super_admin', refreshSignal = 0, onRefreshingChange }) => {
+  const [viewMode, setViewMode] = useState('portfolio')
   const [selectedId, setSelectedId] = useState(null)
   const [metric, setMetric] = useState(null)
+  const [healthFilter, setHealthFilter] = useState('all')
   const [companies, setCompanies] = useState([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState('')
   const [showWizard, setShowWizard] = useState(false)
   const prevSignal = useRef(refreshSignal)
+  const canViewCohorts = hasStaffPermission(role, 'cohorts:view')
+  const canCreateCompany = hasStaffPermission(role, 'companies:manage_all')
+  const activeView = canViewCohorts ? viewMode : 'portfolio'
 
   const fetchCompanies = useCallback(async () => {
     setLoading(true)
@@ -702,6 +775,7 @@ const B2BTab = ({ db, API_URL, refreshSignal = 0, onRefreshingChange }) => {
       const { data: { session } } = await db.auth.getSession()
       const res = await fetch(`${API_URL}/api/admin/companies/${company.id}`, {
         method: 'PATCH',
+        cache: 'no-store',
         headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ is_active: !company.is_active }),
       })
@@ -712,12 +786,48 @@ const B2BTab = ({ db, API_URL, refreshSignal = 0, onRefreshingChange }) => {
   }
   const activeAccounts = companies.filter(company => company.is_active && (company.has_contract || SECTOR_OPTIONS.some(option => option.value === company.sector)))
   const selected = companies.find(company => company.id === selectedId)
-  const visible = metric ? activeAccounts.filter(company => metric === 'accounts' || company[metric] > 0) : companies
+  const metricFiltered = metric ? activeAccounts.filter(company => metric === 'accounts' || company[metric] > 0) : companies
+  const visible = healthFilter === 'all'
+    ? metricFiltered
+    : metricFiltered.filter(company => (company.health?.status || 'unconfigured') === healthFilter)
   const toggleMetric = id => setMetric(current => current === id ? null : id)
   const cards = [['accounts', 'Cuentas activas'], ...metrics]
-  if (loading && !companies.length) return <AdminSkeleton type="table" />
+  if (activeView === 'portfolio' && loading && !companies.length) return <AdminSkeleton type="table" />
   return (
     <div className="max-w-7xl space-y-6">
+      {canViewCohorts && (
+        <div className="inline-flex flex-wrap gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5">
+          <button
+            type="button"
+            onClick={() => setViewMode('portfolio')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+              activeView === 'portfolio'
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/20'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+            }`}
+          >
+            <Buildings size={15} weight={activeView === 'portfolio' ? 'duotone' : 'bold'} />
+            Cartera de Empresas
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('cohorts')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+              activeView === 'cohorts'
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/20'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+            }`}
+          >
+            <UsersThree size={15} weight={activeView === 'cohorts' ? 'duotone' : 'bold'} />
+            Seguimiento de Cohortes
+          </button>
+        </div>
+      )}
+
+      {activeView === 'cohorts' ? (
+        <CohortTab db={db} API_URL={API_URL} theme={theme} role={role} />
+      ) : (
+        <>
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-900 px-6 py-5 text-white">
         <h1 className="text-2xl font-semibold text-white">Empresas y licencias</h1>
         <div className="flex items-center gap-2">
@@ -725,45 +835,83 @@ const B2BTab = ({ db, API_URL, refreshSignal = 0, onRefreshingChange }) => {
             type="button"
             onClick={handleManualRefresh}
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50 cursor-pointer"
           >
             <ArrowClockwise size={16} className={loading ? 'animate-spin' : ''} />
             Actualizar
           </button>
-          <button onClick={() => setShowWizard(true)} className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">
-            <Plus size={16} weight="bold" /> Nueva empresa
-          </button>
+          {canCreateCompany && (
+            <button
+              type="button"
+              onClick={() => setShowWizard(true)}
+              className="flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-semibold text-white cursor-pointer transition-colors"
+            >
+              <Plus size={16} weight="bold" /> Nueva Empresa
+            </button>
+          )}
         </div>
       </header>
       {fetchError && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-900">{fetchError}
-        <button className="ml-3 underline" onClick={fetchCompanies}>Reintentar</button></div>}
+        <button className="ml-3 underline cursor-pointer" onClick={fetchCompanies}>Reintentar</button></div>}
       {(!fetchError || companies.length > 0) && <>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Indicadores de cuentas activas">
           {cards.map(([id, label]) => <button key={id} onClick={() => toggleMetric(id)} aria-pressed={metric === id}
-            className={`rounded-xl border p-4 text-left text-white ${metric === id ? 'border-indigo-300 bg-indigo-800' : 'border-slate-700 bg-slate-900 hover:bg-slate-800'}`}>
+            className={`rounded-xl border p-4 text-left text-white cursor-pointer ${metric === id ? 'border-indigo-300 bg-indigo-800' : 'border-slate-700 bg-slate-900 hover:bg-slate-800'}`}>
             <span className="block text-sm text-slate-200">{label}</span>
             <strong className="mt-2 block text-3xl">{id === 'accounts' ? activeAccounts.length : activeAccounts.reduce((sum,c) => sum + Number(c[id] || 0), 0)}</strong>
           </button>)}
         </div>
-        {metric && <button className="rounded-lg border bg-white px-3 py-2 text-sm text-slate-900" onClick={() => setMetric(null)}>Ver todas las empresas</button>}
+        {metric && <button className="rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 cursor-pointer" onClick={() => setMetric(null)}>Ver todas las empresas</button>}
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por salud del cliente">
+          {HEALTH_FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setHealthFilter(f.id)}
+              aria-pressed={healthFilter === f.id}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                healthFilter === f.id
+                  ? 'border-indigo-400 bg-indigo-600 text-white'
+                  : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
         <div className="overflow-x-auto rounded-2xl border border-slate-700 bg-slate-900 p-2 text-slate-100" aria-busy={loading}>
           <table className="w-full text-left text-sm">
-            <thead><tr>{['Empresa', 'Estado', 'Plan y vigencia', ...metrics.map(([, label]) => label), 'Alta', 'Gestión'].map(label =>
+            <thead><tr>{['Empresa', 'Salud', 'Estado', 'Plan y vigencia', ...metrics.map(([, label]) => label), 'Alta', 'Gestión'].map(label =>
               <th key={label} className="whitespace-nowrap px-3 py-3 text-xs font-medium text-slate-300">{label}</th>)}</tr></thead>
             <tbody>{visible.map(c => <tr key={c.id} className="border-t border-slate-700">
               <td className="px-3 py-4">
-                <button className="flex items-center gap-2 text-left font-semibold text-indigo-200 hover:underline" onClick={() => setSelectedId(c.id)}>
+                <button className="flex items-center gap-2 text-left font-semibold text-indigo-200 hover:underline cursor-pointer" onClick={() => setSelectedId(c.id)}>
                   {c.logo_url && <img alt="" src={c.logo_url} className="h-8 w-8 rounded bg-white object-contain" />}{c.name}
                 </button>
                 <span className="text-xs text-slate-400">{c.slug} · {SECTOR_OPTIONS.find(s => s.value === c.sector)?.label || c.sector}</span>
               </td>
+              <td className="px-3 py-4">
+                <HealthBadge health={c.health} />
+              </td>
               <td className="px-3">{c.is_active ? 'Operativa' : 'Suspendida'}</td>
-              <td className="px-3">{c.has_contract ? `${c.plan || 'Programa'} · ${c.license_days} días` : 'Sin contrato'}</td>
+              <td className="px-3 py-3">
+                <div className="flex flex-col items-start">
+                  <span>{c.has_contract ? `${c.plan || 'Programa'} · ${c.license_days} días` : 'Sin contrato'}</span>
+                  <RenewalBadge company={c} />
+                  {Number(c.bonus_seats || 0) > 0 && (
+                    <span className="mt-1 inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      +{c.bonus_seats} cortesía
+                    </span>
+                  )}
+                </div>
+              </td>
               {metrics.map(([id]) => <td key={id} className="px-3 tabular-nums">{c[id] ?? '—'}</td>)}
               <td className="px-3 whitespace-nowrap">{c.created_at && new Date(c.created_at).toLocaleDateString('es-MX')}</td>
               <td className="px-3 py-2">
-                <button onClick={() => setSelectedId(c.id)} className="block whitespace-nowrap text-indigo-200 underline">Abrir cuenta</button>
-                <button onClick={() => handleToggleActive(c)} className="mt-1 text-xs text-slate-300 underline">{c.is_active ? 'Suspender' : 'Reactivar'}</button>
+                <button onClick={() => setSelectedId(c.id)} className="block whitespace-nowrap text-indigo-200 underline cursor-pointer">Abrir cuenta</button>
+                {canCreateCompany && (
+                  <button onClick={() => handleToggleActive(c)} className="mt-1 text-xs text-slate-300 underline cursor-pointer">{c.is_active ? 'Suspender' : 'Reactivar'}</button>
+                )}
               </td>
             </tr>)}</tbody>
           </table>
@@ -772,7 +920,9 @@ const B2BTab = ({ db, API_URL, refreshSignal = 0, onRefreshingChange }) => {
       </>}
       {selected && <CompanyPanel key={selected.id} company={selected} db={db} base={API_URL}
         externalRefreshSignal={refreshSignal} onChange={fetchCompanies} onClose={() => setSelectedId(null)} />}
-      {showWizard && <TenantWizard db={db} API_URL={API_URL} onClose={() => setShowWizard(false)} onSuccess={fetchCompanies} />}
+      {showWizard && canCreateCompany && <TenantWizard db={db} API_URL={API_URL} onClose={() => setShowWizard(false)} onSuccess={fetchCompanies} />}
+        </>
+      )}
     </div>
   )
 }

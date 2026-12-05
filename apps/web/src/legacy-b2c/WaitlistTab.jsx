@@ -4,8 +4,8 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   Cell, AreaChart, Area 
 } from 'recharts'
-import KpiCard from '../shared/KpiCard'
-import SectionHeading from '../shared/SectionHeading'
+import KpiCard from '../components/admin/shared/KpiCard'
+import SectionHeading from '../components/admin/shared/SectionHeading'
 import { toast } from 'react-hot-toast'
 
 const WaitlistTab = ({ leads, views, events, onRefresh, fmtDate }) => {
