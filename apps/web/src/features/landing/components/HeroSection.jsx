@@ -85,7 +85,7 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
                 </span>
               </div>
 
-              {/* Pestañas interactivas (min-h-[40px]) */}
+              {/* Pestañas interactivas (min-h-[48px]) */}
               <div
                 role="tablist"
                 aria-label={showcase.eyebrow}
@@ -100,7 +100,7 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
                       role="tab"
                       aria-selected={selected}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`min-h-[40px] px-2 rounded-lg text-[11px] sm:text-xs font-semibold tracking-[-0.01em] transition-colors ${
+                      className={`min-h-[48px] px-2 rounded-lg text-xs font-semibold tracking-[-0.01em] transition-colors ${
                         selected
                           ? 'bg-white text-[#0B1F36] border border-[#0B1F36]/10 shadow-2xs'
                           : 'text-[#4A5B6D] hover:text-[#0B1F36]'

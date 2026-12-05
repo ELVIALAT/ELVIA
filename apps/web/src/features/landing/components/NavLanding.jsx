@@ -53,7 +53,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <div
-            className="inline-flex items-center min-h-[36px] rounded-full bg-white border border-[#0B1F36]/12 p-0.5"
+            className="inline-flex items-center min-h-[48px] rounded-full bg-white border border-[#0B1F36]/12 p-1"
             role="group"
             aria-label="Language"
           >
@@ -61,7 +61,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
               type="button"
               onClick={() => setLang('es')}
               aria-pressed={lang === 'es'}
-              className={`min-h-[30px] px-2.5 rounded-full text-xs font-semibold tracking-wide transition-colors ${
+              className={`min-h-[40px] min-w-[40px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
                 lang === 'es'
                   ? 'bg-[#0B1F36] text-white'
                   : 'text-[#4A5B6D] hover:text-[#0B1F36]'
@@ -73,7 +73,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
               type="button"
               onClick={() => setLang('en')}
               aria-pressed={lang === 'en'}
-              className={`min-h-[30px] px-2.5 rounded-full text-xs font-semibold tracking-wide transition-colors ${
+              className={`min-h-[40px] min-w-[40px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
                 lang === 'en'
                   ? 'bg-[#0B1F36] text-white'
                   : 'text-[#4A5B6D] hover:text-[#0B1F36]'
@@ -87,7 +87,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
             <button
               type="button"
               onClick={() => navigate('/dashboard')}
-              className={`hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-4 ${btnRadius} text-xs font-semibold bg-[#0B1F36] text-white hover:bg-[#132C4A] transition-colors`}
+              className={`hidden sm:inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold bg-[#0B1F36] text-white hover:bg-[#132C4A] transition-colors`}
             >
               {t.nav.dashboard}
               <ArrowRight size={14} weight="bold" />
@@ -97,7 +97,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
               <button
                 type="button"
                 onClick={() => navigate('/auth')}
-                className={`inline-flex items-center gap-1.5 min-h-[40px] px-4 ${btnRadius} text-xs font-semibold text-[#0B1F36] bg-white border border-[#0B1F36]/15 hover:border-[#0B1F36]/30 hover:bg-[#0B1F36]/[0.03] transition-colors whitespace-nowrap`}
+                className={`inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold text-[#0B1F36] bg-white border border-[#0B1F36]/15 hover:border-[#0B1F36]/30 hover:bg-[#0B1F36]/[0.03] transition-colors whitespace-nowrap`}
               >
                 <User size={14} weight="regular" className="text-[#0B1F36]" />
                 {t.nav.accesoUsuarios}
@@ -105,7 +105,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
               <button
                 type="button"
                 onClick={() => navigate('/acceso-empresas')}
-                className={`inline-flex items-center gap-1.5 min-h-[40px] px-4 ${btnRadius} text-xs font-semibold text-white bg-[#0B1F36] hover:bg-[#132C4A] transition-colors whitespace-nowrap`}
+                className={`inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold text-white bg-[#0B1F36] hover:bg-[#132C4A] transition-colors whitespace-nowrap`}
               >
                 <Buildings size={14} weight="regular" className="text-[#00B4B8]" />
                 {t.nav.accesoEmpresas}
@@ -118,7 +118,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
             onClick={() => setMenuOpen((o) => !o)}
             aria-label={menuOpen ? (t.nav.closeMenuLabel || t.nav.menuLabel) : t.nav.menuLabel}
             aria-expanded={menuOpen}
-            className="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl text-[#0B1F36] hover:bg-[#0B1F36]/[0.05] transition-colors"
+            className="lg:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl text-[#0B1F36] hover:bg-[#0B1F36]/[0.05] transition-colors"
           >
             {menuOpen ? <X size={22} weight="regular" /> : <List size={22} weight="regular" />}
           </button>

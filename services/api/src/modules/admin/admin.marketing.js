@@ -32,6 +32,12 @@ const EMAIL_CHECK_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const router = express.Router()
 
+const requireStepUpMFA = (req, res, next) => {
+  if (typeof requireMFA.verifyAal2 === 'function') return requireMFA.verifyAal2(req, res, next)
+  if (typeof requireMFA.requireSuperAdminMFA === 'function') return requireMFA.requireSuperAdminMFA(req, res, next)
+  return next()
+}
+
 function slugifyText(raw, fallback = 'recurso-elvia') {
   const base = String(raw || '')
     .normalize('NFD')
@@ -207,6 +213,7 @@ router.get('/landing-experience', requireStaffPermission('marketing:view_assigne
 router.put(
   '/landing-experience',
   requireStaffPermission('marketing:manage'),
+  requireStepUpMFA,
   validate(
     z.object({
       landing_edition: z.enum(LANDING_EDITIONS),
@@ -1198,13 +1205,7 @@ router.post(
   }
 )
 
-const requireCampaignSendMFA = (req, res, next) => {
-  if (typeof requireMFA.verifyAal2 === 'function') return requireMFA.verifyAal2(req, res, next)
-  if (typeof requireMFA.requireSuperAdminMFA === 'function') return requireMFA.requireSuperAdminMFA(req, res, next)
-  return next()
-}
-
-router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manage'), requireCampaignSendMFA, async (req, res) => {
+router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manage'), requireStepUpMFA, async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) {
     return res.status(400).json({ error: 'Identificador inválido' })
   }

@@ -33,16 +33,16 @@ export default function FooterLanding({ t }) {
             aria-label="Legal"
             className="flex flex-wrap items-center justify-center md:justify-end gap-x-6 gap-y-1 text-xs font-medium text-[#4A5B6D]"
           >
-            <Link to="/privacidad" className="min-h-[44px] inline-flex items-center hover:text-[#0B1F36] transition-colors">
+            <Link to="/privacidad" className="min-h-[48px] inline-flex items-center hover:text-[#0B1F36] transition-colors">
               {f.privacidad}
             </Link>
-            <Link to="/cookies" className="min-h-[44px] inline-flex items-center hover:text-[#0B1F36] transition-colors">
+            <Link to="/cookies" className="min-h-[48px] inline-flex items-center hover:text-[#0B1F36] transition-colors">
               {f.cookies}
             </Link>
-            <Link to="/auth" className="min-h-[44px] inline-flex items-center hover:text-[#0B1F36] transition-colors">
+            <Link to="/auth" className="min-h-[48px] inline-flex items-center hover:text-[#0B1F36] transition-colors">
               {f.accesoUsuarios}
             </Link>
-            <Link to="/acceso-empresas" className="min-h-[44px] inline-flex items-center font-semibold text-[#007A7D] hover:text-[#0B1F36] transition-colors">
+            <Link to="/acceso-empresas" className="min-h-[48px] inline-flex items-center font-semibold text-[#007A7D] hover:text-[#0B1F36] transition-colors">
               {f.accesoEmpresas}
             </Link>
           </nav>

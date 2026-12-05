@@ -518,12 +518,70 @@ describe('Super Admin v2 Fase 5 — ELVIA Marketing & GTM Studio', () => {
       landing_focus: 'exec_transition',
     })
 
-    // finance no tiene marketing:manage -> 403
+    // finance y support no tienen marketing:manage -> 403
     await request(app)
       .put('/api/admin/marketing/landing-experience')
       .set('x-test-role', 'finance')
       .send({ landing_edition: 'editorial', landing_focus: 'hr_corporate' })
       .expect(403)
+
+    await request(app)
+      .put('/api/admin/marketing/landing-experience')
+      .set('x-test-role', 'support')
+      .send({ landing_edition: 'editorial', landing_focus: 'hr_corporate' })
+      .expect(403)
+
+    // sin MFA AAL2 -> 403
+    await request(app)
+      .put('/api/admin/marketing/landing-experience')
+      .set('x-test-role', 'marketing')
+      .set('x-test-aal', 'aal1')
+      .send({ landing_edition: 'editorial', landing_focus: 'hr_corporate' })
+      .expect(403)
+
+    // GET /landing-experience descarta valores fuera de enum y maneja error 503
+    mockSupabaseFrom.mockImplementationOnce(() =>
+      makeChain({
+        data: [
+          { config_key: 'landing_edition', config_value: 'unknown' },
+          { config_key: 'landing_focus', config_value: 'invalid' },
+        ],
+        error: null,
+      })
+    )
+    const expFallback = await request(app)
+      .get('/api/admin/marketing/landing-experience')
+      .set('x-test-role', 'marketing')
+      .expect(200)
+    expect(expFallback.body).toEqual({
+      landing_edition: 'editorial',
+      landing_focus: 'hr_corporate',
+    })
+
+    mockSupabaseFrom.mockImplementationOnce(() => makeChain({ data: null, error: new Error('db_down') }))
+    await request(app)
+      .get('/api/admin/marketing/landing-experience')
+      .set('x-test-role', 'marketing')
+      .expect(503)
+
+    // GET /api/public/landing-config descarta valores inválidos y vuelve a defaults ante fallo BD
+    mockSupabaseFrom.mockImplementationOnce(() =>
+      makeChain({
+        data: [{ config_key: 'landing_edition', config_value: 'neon' }],
+        error: null,
+      })
+    )
+    const pubSanitized = await request(app).get('/api/public/landing-config').expect(200)
+    expect(pubSanitized.body.landing_edition).toBe('editorial')
+
+    mockSupabaseFrom.mockImplementationOnce(() => makeChain({ data: null, error: new Error('db_down') }))
+    const pubErrFallback = await request(app).get('/api/public/landing-config').expect(200)
+    expect(pubErrFallback.body).toEqual({
+      seo_title: '',
+      seo_meta_description: '',
+      landing_edition: 'editorial',
+      landing_focus: 'hr_corporate',
+    })
 
     // edición desconocida -> 400
     await request(app)

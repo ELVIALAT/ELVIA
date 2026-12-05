@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
-const { supabaseAdmin } = require('../lib/supabase');
+const { supabase, supabaseAdmin } = require('../lib/supabase');
 const { escapeHtml } = require('../platform/email/client');
 const { recordAuditEvent, hashIdentifier } = require('../modules/admin/audit.service');
 
@@ -79,10 +79,12 @@ router.get('/landing-config', async (_req, res) => {
     landing_edition: 'editorial',
     landing_focus: 'hr_corporate',
   };
-  if (!supabaseAdmin) return res.json(defaults);
+  const publicReader = typeof supabase?.from === 'function' ? supabase : supabaseAdmin;
+  if (!publicReader) return res.json(defaults);
 
   try {
-    const { data, error } = await supabaseAdmin
+    // Lectura de mínimo privilegio con cliente anon sujeto a RLS (`public_read_landing_seo_config`)
+    const { data, error } = await publicReader
       .from('landing_config')
       .select('config_key,config_value')
       .in('config_key', ['seo_title', 'seo_meta_description', 'landing_edition', 'landing_focus']);
