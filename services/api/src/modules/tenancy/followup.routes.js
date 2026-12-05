@@ -2,6 +2,8 @@ const express = require('express')
 const { z } = require('zod')
 const auth = require('../../middleware/auth')
 const role = require('../../middleware/requireAdmin')
+const requireStaffPermission = require('../../middleware/requireStaffPermission')
+const { hasStaffPermission, STAFF_ROLES } = require('../identity/staffPermissions')
 const tenant = require('../../middleware/requireTenantContext')
 const mfa = require('../../middleware/requireMFA')
 const auditAdmin = require('../../middleware/auditAdmin')
@@ -19,7 +21,8 @@ const { hrSummary, getContract } = require('./contracts.repository')
 
 const router = express.Router()
 const hr = [auth, role('company_admin'), tenant, mfa]
-const superAdmin = [auth, role('super_admin'), mfa.requireSuperAdminMFA, auditAdmin]
+const supportView = [auth, requireStaffPermission('support:view'), mfa.requireSuperAdminMFA, auditAdmin]
+const supportManage = [auth, requireStaffPermission('support:manage'), mfa.requireSuperAdminMFA, auditAdmin]
 const datePattern = /^\d{4}-(0[1-9]|1[0-2])$/
 const fail = (status, message) => Object.assign(new Error(message), { status })
 async function read(query) {
@@ -65,19 +68,46 @@ function run(fn) {
     } catch (error) { next(error) }
   }
 }
-const kam = [auth, mfa.requireSuperAdminMFA, async (req, res, next) => {
-  try {
-    const id = req.params.companyId
-    if (!z.string().uuid().safeParse(id).success) return res.sendStatus(400)
-    const db = getClient()
-    const staff = await read(db.from('administrators').select('role').eq('id', req.user.id).eq('is_active', true).maybeSingle())
-    if (!staff || !['support','kam','super_admin'].includes(staff.role)) return res.sendStatus(403)
-    const contract = await read(tenantQuery(db,id)('company_contracts').select('kam_id,companies!inner(is_active)').eq('kam_id',req.user.id).eq('companies.is_active',true).maybeSingle())
-    if (!contract) return res.sendStatus(403)
-    req.companyId = id
-    next()
-  } catch (error) { next(error) }
-}]
+function makeKamCompanyGuard(mode) {
+  return [auth, mfa.requireSuperAdminMFA, auditAdmin, async (req, res, next) => {
+    try {
+      const id = req.params.companyId
+      if (!z.string().uuid().safeParse(id).success) return res.sendStatus(400)
+      const db = getClient()
+      const staff = await read(db.from('administrators').select('role').eq('id', req.user.id).eq('is_active', true).maybeSingle())
+      if (!staff || !STAFF_ROLES.includes(staff.role)) return res.sendStatus(403)
+
+      let canProceed = false
+      let skipKamIdFilter = false
+      if (mode === 'read') {
+        canProceed = hasStaffPermission(staff.role, 'companies:view_assigned')
+        skipKamIdFilter = hasStaffPermission(staff.role, 'companies:view_all')
+      } else if (mode === 'notes_write') {
+        canProceed = hasStaffPermission(staff.role, 'companies:manage_assigned')
+        skipKamIdFilter = hasStaffPermission(staff.role, 'companies:manage_all')
+      } else if (mode === 'ticket_write') {
+        canProceed = hasStaffPermission(staff.role, 'support:manage') || hasStaffPermission(staff.role, 'companies:manage_assigned')
+        skipKamIdFilter = hasStaffPermission(staff.role, 'support:manage') || hasStaffPermission(staff.role, 'companies:manage_all')
+      }
+      if (!canProceed) return res.sendStatus(403)
+
+      let contractQuery = tenantQuery(db, id)('company_contracts')
+        .select('kam_id,companies!inner(is_active)')
+        .eq('companies.is_active', true)
+      if (!skipKamIdFilter) {
+        contractQuery = contractQuery.eq('kam_id', req.user.id)
+      }
+      const contract = await read(contractQuery.maybeSingle())
+      if (!contract || (!skipKamIdFilter && contract.kam_id !== req.user.id)) return res.sendStatus(403)
+      req.companyId = id
+      req.staffRole = staff.role
+      next()
+    } catch (error) { next(error) }
+  }]
+}
+const kamRead = makeKamCompanyGuard('read')
+const kamNotesWrite = makeKamCompanyGuard('notes_write')
+const kamTicketWrite = makeKamCompanyGuard('ticket_write')
 const ticketFields = 'id,subject,status,created_at,attended_at,resolved_at,notified_at'
 async function report(db, req) {
   const companyId = req.companyId
@@ -139,17 +169,28 @@ async function report(db, req) {
   }
 }
 router.get('/hr/report', ...hr, run(report))
-router.get('/kam/:companyId/report', ...kam, run(report))
+router.get('/kam/:companyId/report', ...kamRead, run(report))
 async function tickets(db,req) {
   const offset=Number(req.query.offset||0)
   if(!Number.isSafeInteger(offset)||offset<0) throw fail(400,'Página inválida')
   return read(tenantQuery(db,req.companyId)('company_support_tickets').select(ticketFields).order('created_at',{ascending:false}).order('id').range(offset,offset+49))
 }
 router.get('/hr/tickets',...hr,run(tickets))
-router.get('/kam/:companyId/tickets',...kam,run(tickets))
-router.get('/admin/tickets', ...superAdmin, run(async (db, req) => {
+router.get('/kam/:companyId/tickets',...kamRead,run(tickets))
+router.get('/admin/tickets', ...supportView, run(async (db, req) => {
   const offset = Number(req.query.offset || 0)
   if (!Number.isSafeInteger(offset) || offset < 0) throw fail(400, 'Página inválida')
+
+  let assignedIds = null
+  if (req.staffRole === 'kam') {
+    const contracts = await read(db.from('company_contracts').select('company_id').eq('kam_id', req.user.id).range(0, 499))
+    assignedIds = (contracts || []).map(c => c.company_id).filter(Boolean)
+    if (assignedIds.length === 0) return []
+    if (req.query.companyId && z.string().uuid().safeParse(req.query.companyId).success && !assignedIds.includes(req.query.companyId)) {
+      return []
+    }
+  }
+
   let q = db.from('company_support_tickets')
     .select('id,company_id,subject,status,created_at,attended_at,resolved_at,notified_at,companies(name,slug)')
     .order('created_at', { ascending: false })
@@ -159,10 +200,12 @@ router.get('/admin/tickets', ...superAdmin, run(async (db, req) => {
   }
   if (req.query.companyId && z.string().uuid().safeParse(req.query.companyId).success) {
     q = q.eq('company_id', req.query.companyId)
+  } else if (assignedIds) {
+    q = q.in('company_id', assignedIds)
   }
   return read(q.range(offset, offset + 49))
 }))
-router.patch('/admin/tickets/:id', ...superAdmin, validate(z.object({ status: z.enum(['working', 'resolved']) }).strict()), run(async (db, req) => {
+router.patch('/admin/tickets/:id', ...supportManage, validate(z.object({ status: z.enum(['working', 'resolved']) }).strict()), run(async (db, req) => {
   if (!z.string().uuid().safeParse(req.params.id).success) throw fail(400, 'Identificador inválido')
   const ticket = await read(db.from('company_support_tickets').select('id,company_id,' + ticketFields).eq('id', req.params.id).maybeSingle())
   if (!ticket) throw fail(404, 'Consulta no encontrada')
@@ -207,7 +250,7 @@ router.post('/hr/tickets',...hr,validate(z.object({id:z.string().uuid(),subject:
   } catch { return ticket }
   return read(tq('company_support_tickets').update({notified_at:new Date().toISOString()}).eq('id',id).select(ticketFields).single())
 }))
-router.patch('/kam/:companyId/tickets/:id',...kam,validate(z.object({status:z.enum(['working','resolved'])}).strict()),run(async(db,req)=>{
+router.patch('/kam/:companyId/tickets/:id',...kamTicketWrite,validate(z.object({status:z.enum(['working','resolved'])}).strict()),run(async(db,req)=>{
   if (!z.string().uuid().safeParse(req.params.id).success) throw fail(400, 'Identificador inválido')
   const tq=tenantQuery(db,req.companyId)
   const ticket=await read(tq('company_support_tickets').select(ticketFields).eq('id',req.params.id).maybeSingle())
@@ -217,8 +260,8 @@ router.patch('/kam/:companyId/tickets/:id',...kam,validate(z.object({status:z.en
   return read(tq('company_support_tickets').update({status:req.body.status,attended_at:ticket.attended_at||now,
     resolved_at:req.body.status==='resolved'?now:null}).eq('id',ticket.id).neq('status','resolved').select(ticketFields).maybeSingle())
 }))
-router.get('/kam/:companyId/notes',...kam,run((db,req)=>read(tenantQuery(db,req.companyId)('company_followups').select('id,note,due_on,created_at').order('created_at',{ascending:false}).range(0,49))))
-router.post('/kam/:companyId/notes',...kam,validate(z.object({note:z.string().trim().min(1).max(2000),due_on:z.string().date().nullable()})),run((db,req)=>read(tenantQuery(db,req.companyId).insert('company_followups',{...req.body,author_id:req.user.id}).select('id').single())))
+router.get('/kam/:companyId/notes',...kamRead,run((db,req)=>read(tenantQuery(db,req.companyId)('company_followups').select('id,note,due_on,created_at').order('created_at',{ascending:false}).range(0,49))))
+router.post('/kam/:companyId/notes',...kamNotesWrite,validate(z.object({note:z.string().trim().min(1).max(2000),due_on:z.string().date().nullable()})),run((db,req)=>read(tenantQuery(db,req.companyId).insert('company_followups',{...req.body,author_id:req.user.id}).select('id').single())))
 const feedback = validate(z.object({score:z.number().int().min(1).max(5),outcome:z.enum(['searching','placed','other']).nullable().optional()}).strict())
 async function saveFeedback(db,req) {
   const company=req.companyId

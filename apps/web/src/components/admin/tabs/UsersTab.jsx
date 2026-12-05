@@ -3,9 +3,10 @@ import { ArrowClockwise, CalendarCheck, CheckCircle, CircleNotch, ClockCounterCl
 import Badge from '../shared/Badge'
 import SectionHeading from '../shared/SectionHeading'
 import AdminSkeleton from '../shared/AdminSkeleton'
+import { hasStaffPermission } from '../../../features/staff/permissions'
 import { toast } from 'react-hot-toast'
 
-const UserRow = ({ u, onEdit, onView, fmtDate }) => {
+const UserRow = ({ u, onEdit, onView, fmtDate, canEdit }) => {
   const nombre = [u.nombre1, u.nombre2, u.apellido1, u.apellido2].filter(Boolean).join(' ') || '—'
   const inicial = (u.nombre1 || u.email_principal || '?')[0]?.toUpperCase()
   
@@ -72,16 +73,20 @@ const UserRow = ({ u, onEdit, onView, fmtDate }) => {
       <td className="px-6 py-5 text-[10px] font-black text-slate-500 uppercase tracking-widest">{fmtDate(u.created_at)}</td>
       <td className="px-6 py-5">
         <div className="flex items-center gap-2">
+          {canEdit && (
+            <button 
+              type="button"
+              onClick={() => onEdit(u)}
+              className="p-2.5 text-slate-500 hover:text-white hover:bg-slate-800 rounded-xl transition-all border border-transparent hover:border-slate-700 cursor-pointer"
+              title="Ajustes rápidos"
+            >
+              <Gear size={18} weight="duotone" />
+            </button>
+          )}
           <button 
-            onClick={() => onEdit(u)}
-            className="p-2.5 text-slate-500 hover:text-white hover:bg-slate-800 rounded-xl transition-all border border-transparent hover:border-slate-700"
-            title="Ajustes rápidos"
-          >
-            <Gear size={18} weight="duotone" />
-          </button>
-          <button 
+            type="button"
             onClick={() => onView(u)}
-            className="px-4 py-2 text-[9px] font-black uppercase tracking-widest bg-indigo-600/10 text-indigo-400 border border-indigo-500/20 rounded-xl hover:bg-indigo-600 hover:text-white transition-all shadow-lg shadow-indigo-900/10"
+            className="px-4 py-2 text-[9px] font-black uppercase tracking-widest bg-indigo-600/10 text-indigo-400 border border-indigo-500/20 rounded-xl hover:bg-indigo-600 hover:text-white transition-all shadow-lg shadow-indigo-900/10 cursor-pointer"
           >
             Detalle
           </button>
@@ -91,7 +96,9 @@ const UserRow = ({ u, onEdit, onView, fmtDate }) => {
   )
 }
 
-const UsersTab = ({ users, onRefresh, fmtDate, db, API_URL }) => {
+const UsersTab = ({ users = [], onRefresh, fmtDate, db, API_URL, role = 'super_admin' }) => {
+  const canManageUsers = hasStaffPermission(role, 'users:manage')
+  const isSuperAdmin = role === 'super_admin'
   const [search, setSearch]     = useState('')
   const [editUser, setEditUser] = useState(null)
   const [viewUser, setViewUser] = useState(null)
@@ -210,7 +217,7 @@ const UsersTab = ({ users, onRefresh, fmtDate, db, API_URL }) => {
             <tbody className="divide-y divide-slate-800/50">
               {paginated.length === 0
                 ? <tr><td colSpan={8} className="px-6 py-24 text-center text-slate-600 text-[10px] font-black uppercase tracking-[0.3em]">No se detectaron usuarios registrados</td></tr>
-                : paginated.map(u => <UserRow key={u.id} u={u} onEdit={setEditUser} onView={setViewUser} fmtDate={fmtDate} />)
+                : paginated.map(u => <UserRow key={u.id} u={u} onEdit={setEditUser} onView={setViewUser} fmtDate={fmtDate} canEdit={canManageUsers && isSuperAdmin} />)
               }
             </tbody>
           </table>
@@ -244,7 +251,7 @@ const UsersTab = ({ users, onRefresh, fmtDate, db, API_URL }) => {
           db={db}
         />
       )}
-      {editUser && (
+      {editUser && canManageUsers && isSuperAdmin && (
         <EditUserModal 
           user={editUser} 
           onClose={() => setEditUser(null)} 

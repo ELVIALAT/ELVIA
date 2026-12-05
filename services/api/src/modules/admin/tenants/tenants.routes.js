@@ -8,6 +8,7 @@ const rateLimit = require('express-rate-limit')
 
 const auth = require('../../../middleware/auth')
 const requireRole = require('../../../middleware/requireAdmin')
+const requireStaffPermission = require('../../../middleware/requireStaffPermission')
 const { validate } = require('../../../middleware/validate')
 const { adminCreateTenant, hrAdminItem, hrAdminPatch, companyIdParams, hrAdminParams } = require('./tenants.schemas')
 const ctrl = require('./tenants.controller')
@@ -34,7 +35,7 @@ const logoUpload = multer({
   },
 })
 
-router.get('/companies', ...superAdmin, ctrl.listCompanies)
+router.get('/companies', auth, requireStaffPermission('companies:view_assigned'), ctrl.listCompanies)
 router.patch('/companies/:id', ...superAdmin, ctrl.patchCompany)
 router.get('/companies/:id/hr-admins', ...superAdmin, validate(companyIdParams, 'params'), ctrl.listHrAdmins)
 router.post('/companies/:id/hr-admins', ...superAdmin, validate(companyIdParams, 'params'), validate(hrAdminItem), ctrl.addHrAdmin)

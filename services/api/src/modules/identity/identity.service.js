@@ -4,6 +4,9 @@
 // reutilizable a medida que ELVIA escala (SSO, MFA enroll, account management).
 
 const repo = require('./identity.repository')
+const { STAFF_ROLES, getRolePermissions } = require('./staffPermissions')
+
+const ACTIVE_STAFF_SET = new Set(STAFF_ROLES)
 
 // Autentica un token JWT. Devuelve { user } o { user: null, error }.
 async function authenticate(token) {
@@ -55,4 +58,18 @@ async function resolveAdminContext(db, userId, { adminDb = null } = {}) {
   return { role: null, companyId: null, profile: null, mfaRequired: false }
 }
 
-module.exports = { authenticate, resolveAdminContext }
+// Resuelve el contexto de staff interno desde `administrators` (6 roles activos).
+// Devuelve { role, profile, permissions }. role=null ⇒ sin cuenta interna activa.
+async function resolveStaffContext(db, userId) {
+  const { data: adminRecord, error } = await repo.getAdministratorRole(db, userId)
+  if (error || !adminRecord || adminRecord.is_active === false || !ACTIVE_STAFF_SET.has(adminRecord.role)) {
+    return { role: null, profile: null, permissions: [] }
+  }
+  return {
+    role: adminRecord.role,
+    profile: adminRecord,
+    permissions: getRolePermissions(adminRecord.role),
+  }
+}
+
+module.exports = { authenticate, resolveAdminContext, resolveStaffContext }

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react'
-import { Brain, CircleNotch, ClockCounterClockwise, FilePdf, FileText, Ghost, UploadSimple, Warning } from '@phosphor-icons/react'
+import { Brain, CircleNotch, ClockCounterClockwise, FilePdf, FileText, Ghost, LockKey, UploadSimple, Warning } from '@phosphor-icons/react'
 import SectionHeading from '../shared/SectionHeading'
 import { toast } from 'react-hot-toast'
+import { hasStaffPermission } from '../../../features/staff/permissions'
 
-const KnowledgeTab = ({ API_URL, db }) => {
+const KnowledgeTab = ({ API_URL, db, role = 'super_admin' }) => {
+  const canUpload = hasStaffPermission(role, 'platform:knowledge_manage')
   const [file, setFile] = useState(null)
   const [loading, setLoading] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -15,6 +17,7 @@ const KnowledgeTab = ({ API_URL, db }) => {
     try {
       const { data: { session } } = await db.auth.getSession()
       const res = await fetch(`${API_URL}/api/admin/knowledge/logs`, {
+        cache: 'no-store',
         headers: { 'Authorization': `Bearer ${session?.access_token}` }
       })
       const data = await res.json()
@@ -99,10 +102,18 @@ const KnowledgeTab = ({ API_URL, db }) => {
   }
 
   return (
-    <div className="space-y-12 animate-fade-in max-w-6xl">
-       <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+    <div className="space-y-8 animate-fade-in max-w-6xl">
+       {!canUpload && (
+         <div className="p-5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center gap-3 text-indigo-300 text-xs font-semibold">
+           <LockKey size={18} weight="duotone" className="text-indigo-400 shrink-0" />
+           <span>Modo consulta: solo Super Admin puede publicar nuevos documentos en la base de conocimiento global.</span>
+         </div>
+       )}
+
+       <div className={`grid grid-cols-1 ${canUpload ? 'lg:grid-cols-3' : ''} gap-12`}>
           
-          {/* Formulario de Ingesta */}
+          {/* Formulario de Ingesta (exclusivo super_admin / platform:knowledge_manage) */}
+          {canUpload && (
           <div className="lg:col-span-1 space-y-8">
             <SectionHeading 
               title="Base de Conocimientos" 
@@ -160,9 +171,10 @@ const KnowledgeTab = ({ API_URL, db }) => {
               </div>
             </div>
           </div>
+          )}
 
           {/* Listado de Historial */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className={canUpload ? 'lg:col-span-2 space-y-8' : 'space-y-8'}>
             <SectionHeading 
               title="Historial de Ingesta" 
               subtitle="Documentos activos en la IA"
