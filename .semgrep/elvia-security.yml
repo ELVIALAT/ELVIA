@@ -5,8 +5,8 @@ rules:
     languages: [javascript, typescript]
     patterns:
       - pattern-either:
-          - pattern: eval(...)
-          - pattern: new Function(...)
+          - pattern: 'eval(...)'
+          - pattern: 'new Function(...)'
     paths:
       exclude:
         - "**/*.test.*"
@@ -16,8 +16,8 @@ rules:
     severity: ERROR
     languages: [javascript, typescript]
     patterns:
-      - pattern: dangerouslySetInnerHTML={{ __html: $HTML }}
-      - pattern-not: dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(...) }}
+      - pattern: 'dangerouslySetInnerHTML={{ __html: $HTML }}'
+      - pattern-not: 'dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(...) }}'
     paths:
       exclude:
         - "**/*.test.*"
@@ -26,7 +26,7 @@ rules:
     message: "Las páginas de apps/web/src/pages/ no deben llamar supabase.from(...) directamente; encapsula en features/*/api.js."
     severity: ERROR
     languages: [javascript, typescript]
-    pattern: supabase.from(...)
+    pattern: 'supabase.from(...)'
     paths:
       include:
         - "apps/web/src/pages/**"
@@ -44,8 +44,8 @@ rules:
     severity: ERROR
     languages: [javascript, typescript]
     pattern-either:
-      - pattern: res.status(500).json({ ..., error: $ERR.message, ... })
-      - pattern: res.status(500).send($ERR.message)
+      - pattern: 'res.status(500).json({ error: $ERR.message, ... })'
+      - pattern: 'res.status(500).send($ERR.message)'
     paths:
       include:
         - "services/api/src/**"
