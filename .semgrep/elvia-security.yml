@@ -1,0 +1,53 @@
+rules:
+  - id: elvia-no-eval-or-new-function
+    message: "Evita eval() o new Function() para prevenir ejecución arbitraria de código."
+    severity: ERROR
+    languages: [javascript, typescript]
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: new Function(...)
+    paths:
+      exclude:
+        - "**/*.test.*"
+
+  - id: elvia-no-unsanitized-dangerously-set-inner-html
+    message: "Sanitiza HTML con DOMPurify.sanitize(...) antes de usar dangerouslySetInnerHTML."
+    severity: ERROR
+    languages: [javascript, typescript]
+    patterns:
+      - pattern: dangerouslySetInnerHTML={{ __html: $HTML }}
+      - pattern-not: dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(...) }}
+    paths:
+      exclude:
+        - "**/*.test.*"
+
+  - id: elvia-no-direct-supabase-from-in-pages
+    message: "Las páginas de apps/web/src/pages/ no deben llamar supabase.from(...) directamente; encapsula en features/*/api.js."
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern: supabase.from(...)
+    paths:
+      include:
+        - "apps/web/src/pages/**"
+      exclude:
+        - "**/*.test.*"
+
+  - id: elvia-no-hardcoded-anthropic-key
+    message: "Credencial Anthropic potencialmente expuesta en el repositorio."
+    severity: ERROR
+    languages: [generic]
+    pattern-regex: "sk-ant-(?:api03|admin01)-[A-Za-z0-9_-]{20,}"
+
+  - id: elvia-no-raw-500-error-message
+    message: "Nunca expongas err.message crudo al cliente en respuestas HTTP 500."
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern-either:
+      - pattern: res.status(500).json({ ..., error: $ERR.message, ... })
+      - pattern: res.status(500).send($ERR.message)
+    paths:
+      include:
+        - "services/api/src/**"
+      exclude:
+        - "**/*.test.*"

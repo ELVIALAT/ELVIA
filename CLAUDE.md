@@ -58,6 +58,7 @@ ELVIA es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transici
    - Retención de resultados de CV: purga automática a 180 días (`purge_expired_cv_results()` vía `pg_cron` y respaldo cron `/api/admin/cron/purge-expired-cvs`).
 4. **Estabilidad y Costos**:
    - Límite diario por usuario/plan (AI Hard Cap), ledger unificado de costos LLM + voz TTS (`chirp-3-hd` / `tts-1`) en `platform/ai/cost/`, presupuestos mensuales con alertas idempotentes (`ai_cost_budgets`, 70%/90%/100%) y aislamiento estricto de variables financieras contractuales (`revenue:view` / `revenue:manage`, fuera de `company_portfolio`).
+   - **Aviso obligatorio de costos antes de ejecutar o activar herramientas de pago**: antes de activar, modificar o invocar cualquier workflow de CI, modelo LLM o API externa con costo (Anthropic API, Google Cloud TTS/Veo, Firecrawl, Resend, Supabase), **informar primero al usuario el modelo exacto, costo/riesgo estimado y tope duro, y esperar aprobación explícita**. Cero llaves de revisión LLM pagas en GitHub Actions; la auditoría automatizada en PR corre a costo **\$0** mediante `npm audit --omit=dev`, `Semgrep CE` offline (`.semgrep/elvia-security.yml`, `--metrics=off`) y `Gitleaks` open-source, complementado con auditoría IA local cuando se requiera.
    - Paginación sistemática con `.range()` en backend y `sessionStorage` para flujos críticos (Password Recovery).
    - Nunca exponer `err.message` crudo al cliente en errores `5xx`.
 5. **Protocolo Seguro de Uso de Supabase MCP**:
