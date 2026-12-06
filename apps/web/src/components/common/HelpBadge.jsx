@@ -139,19 +139,7 @@ export default function HelpBadge({ id, className = '' }) {
         </div>
       )}
 
-      {/* Estilo keyframes inyectado localmente si es necesario */}
-      <style dangerouslySetInnerHTML={{__html: `
-        @keyframes fadeInUp {
-          from {
-            opacity: 0;
-            transform: translate(var(--tw-translate-x, 0), 8px);
-          }
-          to {
-            opacity: 1;
-            transform: translate(var(--tw-translate-x, 0), 0);
-          }
-        }
-      `}} />
+      {/* Flecha sutil y cierre limpio del componente */}
     </div>
   );
 }
