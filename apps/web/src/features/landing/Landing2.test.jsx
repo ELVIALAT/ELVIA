@@ -263,7 +263,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(within(securitySection).getByText(/LFPDPPP · GDPR · LGPD · Ley 1581/i)).toBeTruthy()
   })
 
-  test('BrandTransition vectorial pura se ubica entre Confidencialidad y Activa tu compañía sin video ni botones (ES ↔ EN)', () => {
+  test('BrandTransition híbrida (video Flow + crossfade SVG vectorial) se ubica entre Confidencialidad y Activa tu compañía (ES ↔ EN)', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container } = render(
       <MemoryRouter>
@@ -280,13 +280,15 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(contactSecIdx).toBe(brandIdx + 1)
 
     const brandSec = sections[brandIdx]
-    expect(brandSec.querySelector('video')).toBeNull()
     expect(within(brandSec).queryByRole('button')).toBeNull()
+    expect(brandSec.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-es.mp4')
+    expect(brandSec.querySelector('video')?.className).toContain('mix-blend-multiply')
     expect(brandSec.querySelector('img')?.getAttribute('src')).toBe('/LOGOS/ELVIA_logo_fondo_transparente.svg')
     expect(brandSec.textContent).toMatch(/CONECTA/i)
     expect(brandSec.textContent).toMatch(/TU PRESENTE CON EL FUTURO QUE QUIERES\./i)
 
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(brandSec.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-en.mp4')
     expect(brandSec.textContent).toMatch(/CONNECT/i)
     expect(brandSec.textContent).toMatch(/YOUR PRESENT WITH THE FUTURE YOU WANT\./i)
   })
