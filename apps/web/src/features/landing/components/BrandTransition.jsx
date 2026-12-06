@@ -95,7 +95,10 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
       className="relative bg-white pt-5 pb-10 sm:pt-8 sm:pb-12 overflow-hidden"
     >
       <div className="max-w-[420px] sm:max-w-[680px] lg:max-w-[720px] w-full mx-auto px-4 sm:px-6">
-        <div className="relative w-full aspect-video bg-white">
+        <div
+          className="relative w-full aspect-video bg-white"
+          style={{ containerType: 'inline-size' }}
+        >
           {!reducedMotion && (
             <video
               key={videoSrc}
@@ -132,11 +135,15 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
               className="absolute top-[20.8%] left-[51%] -translate-x-1/2 w-[61%] h-auto object-contain select-none"
             />
             <p
-              className="absolute top-[69.2%] inset-x-0 px-2 text-center font-medium tracking-[0.04em] uppercase leading-none whitespace-nowrap"
-              style={{ fontSize: 'clamp(9.5px, 2.25vw, 16px)' }}
+              className="absolute top-[69%] left-1/2 font-extrabold tracking-[-0.005em] uppercase leading-none whitespace-nowrap select-none"
+              style={{
+                fontSize: '4.35cqw',
+                transform: 'translateX(-50%) scaleX(0.70)',
+                transformOrigin: 'center top',
+              }}
             >
-              <span className="text-[#007A7D] font-semibold">{tagline.accent}</span>{' '}
-              <span className="text-[#0B1F36] font-medium">{tagline.rest}</span>
+              <span className="text-[#00B4B8]">{tagline.accent}</span>{' '}
+              <span className="text-[#0B1F36]">{tagline.rest}</span>
             </p>
           </div>
         </div>
