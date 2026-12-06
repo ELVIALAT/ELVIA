@@ -8,8 +8,8 @@ export const ES = {
     rest: 'TU PRESENTE CON EL FUTURO QUE QUIERES.',
   },
   seo: {
-    title: 'ELVIA: Outplacement corporativo, autoconocimiento y transición laboral',
-    description: 'Plataforma corporativa de outplacement y empleabilidad para compañías y universidades: autoconocimiento estratégico, Gerente de Búsqueda con ELVIA IA 24/7, mentores senior 1 a 1 bajo demanda y analítica anonimizada.',
+    title: 'ELVIA: CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES',
+    description: 'CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES. Plataforma corporativa de outplacement y empleabilidad para compañías y universidades: autoconocimiento estratégico, Gerente de Búsqueda con ELVIA IA 24/7, mentores senior 1 a 1 bajo demanda y analítica anonimizada.',
   },
   nav: {
     solucion: 'Qué recibe la persona',
@@ -463,6 +463,10 @@ export const ES = {
     greeting: 'Hola, ¿quieres conocer más sobre ELVIA para tu compañía? Déjanos tus datos aquí y sigue navegando la página libremente.',
     openAria: 'Abrir asistente de contacto ELVIA',
     closeAria: 'Cerrar asistente de contacto ELVIA',
+  },
+  brandTransition: {
+    ariaLabel: 'Transición ELVIA: Eleva tu valor, conecta tu presente con el futuro que quieres',
+    actOne: 'ELEVA TU VALOR',
   },
   footer: {
     tagline: 'CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES.',

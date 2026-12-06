@@ -4,9 +4,16 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRight, Buildings, ChartLine, ShieldCheck, UsersThree,
-  LockKey, Eye, EyeSlash, CircleNotch, GlobeSimple, WarningCircle, CheckCircle,
+  ArrowLeft, ArrowRight,
+  Eye, EyeSlash, CircleNotch, GlobeSimple, WarningCircle, CheckCircle,
 } from '@phosphor-icons/react'
+import {
+  IconCompania,
+  IconMentores,
+  IconMetricas,
+  IconPrivacidad,
+  IconSeguridadIA,
+} from '../components/icons/ElviaIcons'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { supabase } from '../services/authService'
@@ -120,7 +127,7 @@ const COPY = {
   },
 }
 
-const FEATURE_ICONS = [ChartLine, UsersThree, Buildings, ShieldCheck]
+const FEATURE_ICONS = [IconMetricas, IconMentores, IconCompania, IconSeguridadIA]
 
 // Traduce el error de Supabase Auth a un mensaje claro y accionable (sin exponer detalles crudos).
 export function mapLoginError(err, copy) {
@@ -310,7 +317,7 @@ export default function PortalClientes() {
           <div className="lg:col-span-6">
             <div className="rounded-3xl bg-white text-slate-900 p-6 sm:p-8 shadow-2xl border border-slate-200">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#0891B2] text-[11px] font-bold uppercase tracking-wider mb-4">
-                <Buildings size={14} weight="duotone" />
+                <IconCompania size={15} accent="#0891B2" />
                 <span>{c.eyebrow}</span>
               </div>
 
@@ -439,7 +446,7 @@ export default function PortalClientes() {
                     disabled={loading || (requireCaptcha && !turnstileToken)}
                     className="w-full py-3.5 rounded-xl text-sm font-bold bg-[#0B1F36] text-white hover:bg-[#123254] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
                   >
-                    {loading ? <CircleNotch size={16} className="animate-spin" /> : <LockKey size={16} weight="duotone" className="text-[#14B8C4]" />}
+                    {loading ? <CircleNotch size={16} className="animate-spin" /> : <IconPrivacidad size={17} accent="#14B8C4" />}
                     {loading ? c.submitting : c.submit}
                   </button>
                 </form>
@@ -482,8 +489,8 @@ export default function PortalClientes() {
                     key={idx}
                     className="rounded-2xl bg-white/8 border border-white/12 p-5 space-y-2.5"
                   >
-                    <div className="w-9 h-9 rounded-xl bg-[#14B8C4]/20 border border-[#14B8C4]/35 flex items-center justify-center text-[#5eead4]">
-                      <Icon size={19} weight="duotone" />
+                    <div className="w-9 h-9 rounded-xl bg-[#14B8C4]/20 border border-[#14B8C4]/35 flex items-center justify-center text-white">
+                      <Icon size={20} accent="#5eead4" />
                     </div>
                     <h3 className="text-sm font-bold text-white">{feat.title}</h3>
                     <p className="text-xs text-slate-300 leading-relaxed">{feat.desc}</p>

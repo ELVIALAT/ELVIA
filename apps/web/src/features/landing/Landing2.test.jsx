@@ -263,6 +263,37 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(within(securitySection).getByText(/LFPDPPP · GDPR · LGPD · Ley 1581/i)).toBeTruthy()
   })
 
+  test('BrandTransition híbrida (video Flow + crossfade SVG vectorial) se ubica entre Confidencialidad y Activa tu compañía (ES ↔ EN)', () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const sections = Array.from(container.querySelectorAll('main > section'))
+    const secIdx = sections.findIndex((s) => s.id === 'seguridad')
+    const brandIdx = sections.findIndex((s) => s.getAttribute('data-testid') === 'brand-transition')
+    const contactSecIdx = sections.findIndex((s) => s.id === 'contacto-comercial')
+    expect(secIdx).toBeGreaterThan(-1)
+    expect(brandIdx).toBe(secIdx + 1)
+    expect(contactSecIdx).toBe(brandIdx + 1)
+
+    const brandSec = sections[brandIdx]
+    expect(within(brandSec).queryByRole('button')).toBeNull()
+    expect(brandSec.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-es.mp4')
+    expect(brandSec.querySelector('video')?.className).not.toContain('mix-blend-multiply')
+    expect(brandSec.querySelector('video')?.style.maskImage).toBe('')
+    expect(brandSec.querySelector('img')?.getAttribute('src')).toBe('/LOGOS/ELVIA_logo_fondo_transparente.svg')
+    expect(brandSec.textContent).toMatch(/CONECTA/i)
+    expect(brandSec.textContent).toMatch(/TU PRESENTE CON EL FUTURO QUE QUIERES\./i)
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(brandSec.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-en.mp4')
+    expect(brandSec.textContent).toMatch(/CONNECT/i)
+    expect(brandSec.textContent).toMatch(/YOUR PRESENT WITH THE FUTURE YOU WANT\./i)
+  })
+
   test('Bot flotante ELVIA (cero tokens/IA) abre formulario de contacto no bloqueante y envía vía landingApi', async () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container } = render(
@@ -328,6 +359,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(header).toBeTruthy()
     expect(header.className).toContain('border-transparent')
     expect(header.className).toContain('bg-[#0B1F36]')
+    expect(header.className).not.toContain('/92')
 
     const headerLogo = container.querySelector('header img')
     expect(headerLogo).toBeTruthy()
@@ -346,6 +378,13 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(document.body.textContent).not.toContain('—')
     expect(ES.seo.title).not.toContain('—')
     expect(EN.seo.title).not.toContain('—')
+    expect(ES.seo.title).toContain('CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES')
+    expect(ES.seo.description).toContain('CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES')
+    expect(EN.seo.title).toContain('CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT')
+    expect(EN.seo.description).toContain('CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT')
+
+    expect(container.querySelectorAll('[data-elvia-icon]').length).toBeGreaterThanOrEqual(20)
+    expect(container.querySelector('#seguridad')?.querySelectorAll('[data-elvia-icon]').length).toBe(3)
 
     const controls = Array.from(container.querySelectorAll('button, [role="tab"]'))
     expect(controls.length).toBeGreaterThan(0)

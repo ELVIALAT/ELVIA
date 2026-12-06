@@ -88,4 +88,8 @@ En cualquier vista nueva o refactorizada de ELVIA quedan **prohibidos**:
 3. Orbes difuminados gigantes (`blur-[120px]`) y sombras de colores neón (`shadow-cyan-500/30`).
 4. Tarjetas flotantes de cristal (`backdrop-blur`) tapando rostros o fotografías de stock.
 5. "Cajas dentro de cajas dentro de cajas" (anidación excesiva de bordes y fondos).
-6. Cuadrículas de iconos arcoíris (un icono morado, otro naranja, otro verde, otro rosa); usar iconografía `@phosphor-icons/react` en peso `regular` o `bold` monocromo (`#0B1F36` / `#007A7D`).
+6. Cuadrículas de iconos arcoíris (un icono morado, otro naranja, otro verde, otro rosa); usar siempre la familia unificada ELVIA.
+
+### 6.1 Iconografía Unificada ELVIA (`apps/web/src/components/icons/ElviaIcons.jsx`)
+- **Iconos de marca propios (18 módulos y pilares de dominio):** grilla arquitectónica `24×24`, trazo `1.6px`, tono *duotone* suave (`0.14`) y el arco puente oficial `#00B4B8` integrado como firma visual compartida en Landing, Rueda Orbital, Confidencialidad, `/acceso-empresas`, `/empresa-admin` y `Sidebar.jsx`.
+- **Controles UI de apoyo:** provistos globalmente con `weight="duotone"` mediante `<IconContext.Provider>` en `App.jsx` para garantizar consistencia de peso y profundidad en toda la aplicación.

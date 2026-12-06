@@ -8,8 +8,8 @@ export const EN = {
     rest: 'YOUR PRESENT WITH THE FUTURE YOU WANT.',
   },
   seo: {
-    title: 'ELVIA: Corporate outplacement, strategic self-discovery & career transition',
-    description: 'Enterprise outplacement and employability platform for companies and universities: strategic self-discovery, 24/7 ELVIA AI Search Manager, on-demand 1-on-1 senior mentors, and anonymized HR governance.',
+    title: 'ELVIA: CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT',
+    description: 'CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT. Enterprise outplacement and employability platform for companies and universities: strategic self-discovery, 24/7 ELVIA AI Search Manager, on-demand 1-on-1 senior mentors, and anonymized HR governance.',
   },
   nav: {
     solucion: 'What people receive',
@@ -463,6 +463,10 @@ export const EN = {
     greeting: 'Hi, want to learn more about ELVIA for your company? Leave your details here and keep browsing freely.',
     openAria: 'Open ELVIA contact assistant',
     closeAria: 'Close ELVIA contact assistant',
+  },
+  brandTransition: {
+    ariaLabel: 'ELVIA transition: Elevate your value, connect your present with the future you want',
+    actOne: 'ELEVATE YOUR VALUE',
   },
   footer: {
     tagline: 'CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT.',

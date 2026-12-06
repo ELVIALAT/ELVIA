@@ -3,32 +3,30 @@
 // Para la persona vs Para tu compañía (sin botón CTA de demostración en Hero) y réplica fiel
 // de la plataforma real ELVIA ([Vista Participante | Portal RR. HH.]) sin datos sensibles.
 import { useState } from 'react'
+import { CheckCircle, User } from '@phosphor-icons/react'
 import {
-  Buildings,
-  CheckCircle,
-  Compass,
-  FileMagnifyingGlass,
-  Heart,
-  House,
-  LinkedinLogo,
-  LockKey,
-  MicrophoneStage,
-  RocketLaunch,
-  ShieldCheck,
-  Target,
-  User,
-  Wallet,
-} from '@phosphor-icons/react'
+  IconAutoconocimiento,
+  IconBienestar,
+  IconCompania,
+  IconCvHarvard,
+  IconDashboard,
+  IconEmprendimiento,
+  IconEntrevista,
+  IconFinanzas,
+  IconLinkedinPro,
+  IconPrivacidad,
+  IconSeguridadIA,
+} from '../../../components/icons/ElviaIcons'
 
 const SIDEBAR_ICONS = {
-  autoconocimiento: Target,
-  dashboard: House,
-  bienestar: Heart,
-  finanzas: Wallet,
-  emprendimiento: RocketLaunch,
-  linkedin: LinkedinLogo,
-  cv: FileMagnifyingGlass,
-  entrevista: MicrophoneStage,
+  autoconocimiento: IconAutoconocimiento,
+  dashboard: IconDashboard,
+  bienestar: IconBienestar,
+  finanzas: IconFinanzas,
+  emprendimiento: IconEmprendimiento,
+  linkedin: IconLinkedinPro,
+  cv: IconCvHarvard,
+  entrevista: IconEntrevista,
 }
 
 export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corporate' }) {
@@ -100,7 +98,7 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
           </div>
 
           <div className="flex items-start sm:items-center justify-center gap-2 text-[13px] text-white/75 pt-0.5">
-            <ShieldCheck size={17} weight="regular" className="text-[#5EEAD4] shrink-0 mt-0.5 sm:mt-0" />
+            <IconSeguridadIA size={18} accent="#5EEAD4" className="text-white shrink-0 mt-0.5 sm:mt-0" />
             <span className="leading-relaxed">{t.hero.trustNote}</span>
           </div>
         </div>
@@ -161,7 +159,11 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
                       : 'text-[#4A5B6D] hover:text-[#0B1F36]'
                   }`}
                 >
-                  <Buildings size={15} weight="regular" className={activeMode === 'hr' ? 'text-[#007A7D]' : 'text-[#64748B]'} />
+                  <IconCompania
+                    size={16}
+                    accent={activeMode === 'hr' ? '#00B4B8' : '#64748B'}
+                    className={activeMode === 'hr' ? 'text-[#0B1F36]' : 'text-[#64748B]'}
+                  />
                   <span>{win.modes.hr}</span>
                 </button>
               </div>
@@ -178,7 +180,7 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
                   >
                     <div className="space-y-1">
                       {win.participant.sidebar.map((item, idx) => {
-                        const Icon = SIDEBAR_ICONS[item.id] || Compass
+                        const Icon = SIDEBAR_ICONS[item.id] || IconAutoconocimiento
                         const active = idx === 0
                         return (
                           <div
@@ -191,9 +193,9 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
                           >
                             <span className="flex items-center gap-2 min-w-0">
                               <Icon
-                                size={15}
-                                weight="regular"
-                                className={active ? 'text-[#00B4B8] shrink-0' : 'text-[#64748B] shrink-0'}
+                                size={16}
+                                accent={active ? '#5EEAD4' : '#00B4B8'}
+                                className={active ? 'text-white shrink-0' : 'text-[#0B1F36] shrink-0'}
                               />
                               <span className="truncate">{item.label}</span>
                             </span>
@@ -208,7 +210,7 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
                     </div>
 
                     <div className="pt-3 mt-3 border-t border-[#0B1F36]/[0.08] flex items-center gap-2 px-1">
-                      <ShieldCheck size={15} weight="regular" className="text-[#007A7D] shrink-0" />
+                      <IconSeguridadIA size={16} className="text-[#0B1F36] shrink-0" />
                       <span className="text-[13px] font-medium text-[#4A5B6D] leading-snug">
                         {win.participant.mentorStatus}
                       </span>
@@ -445,10 +447,10 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
                           : 'bg-[#F4F8FB] border border-[#0B1F36]/[0.08] text-[#0B1F36]'
                       }`}
                     >
-                      <LockKey
-                        size={16}
-                        weight="regular"
-                        className={isExecutive ? 'text-[#00B4B8] shrink-0' : 'text-[#007A7D] shrink-0'}
+                      <IconPrivacidad
+                        size={17}
+                        accent={isExecutive ? '#5EEAD4' : '#00B4B8'}
+                        className={isExecutive ? 'text-white shrink-0' : 'text-[#0B1F36] shrink-0'}
                       />
                       <span className="font-medium leading-snug">{win.hr.privacyNote}</span>
                     </div>
