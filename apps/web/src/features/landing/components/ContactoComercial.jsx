@@ -1,8 +1,8 @@
 // features/landing/components/ContactoComercial.jsx
 // Bloque 6 consolidado en dos franjas limpias:
 // 1) id="activa-portal": Puesta en marcha < 48 h en 3 pasos claros.
-// 2) id="contacto-comercial": Fondo blanco puro (#FFFFFF) con formulario a la izquierda
-//    y el video Flow Full HD 1080p (~728px nativo, cero pixelación ni bordes) al costado.
+// 2) id="contacto-comercial": Fondo blanco puro (#FFFFFF) con formulario consultivo "Déjanos conocer tus necesidades"
+//    (Compañía con campos obligatorios de calificación / Universidad con mensaje consultivo) y el video Flow 1080p al costado.
 import { CheckCircle, ArrowRight } from '@phosphor-icons/react'
 import BrandTransition from './BrandTransition'
 
@@ -22,9 +22,21 @@ export default function ContactoComercial({
   const isExecutive = edition === 'executive'
   const activationBg = isExecutive ? 'bg-[#F4F8FB]' : 'bg-[#FAF9F6]'
   const btnRadius = isExecutive ? 'rounded-xl' : 'rounded-full'
+  const isUniversity = contactoForm.tipo === 'Universidad'
 
   const inputClass =
     'w-full min-h-[48px] rounded-xl bg-white border border-[#0B1F36]/15 px-3.5 py-2.5 text-sm text-[#0B1F36] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D] transition-colors'
+
+  const toggleNivel = (nivel) => {
+    setContactoForm((prev) => {
+      const current = Array.isArray(prev.niveles) ? prev.niveles : []
+      const exists = current.includes(nivel)
+      return {
+        ...prev,
+        niveles: exists ? current.filter((n) => n !== nivel) : [...current, nivel],
+      }
+    })
+  }
 
   return (
     <>
@@ -67,7 +79,7 @@ export default function ContactoComercial({
         </div>
       </section>
 
-      {/* Franja blanca pura: Formulario comercial (5 cols) + Video Flow 1080p sin bordes al costado (7 cols) */}
+      {/* Franja blanca pura: Formulario consultivo (5 cols) + Video Flow 1080p sin bordes al costado (7 cols) */}
       <section
         id="contacto-comercial"
         className="bg-white py-12 sm:py-16 lg:py-20 border-t border-[#0B1F36]/[0.08] scroll-mt-20"
@@ -77,7 +89,7 @@ export default function ContactoComercial({
             {/* Formulario comercial */}
             <div className="lg:col-span-5 order-2 lg:order-1">
               <div className="rounded-2xl bg-white border border-[#0B1F36]/12 p-5 sm:p-7 shadow-[0_18px_44px_-28px_rgba(11,31,54,0.10)]">
-                <h3 className="text-lg font-semibold text-[#0B1F36] tracking-[-0.02em] mb-4 sm:mb-5">
+                <h3 className="text-lg sm:text-xl font-semibold text-[#0B1F36] tracking-[-0.02em] mb-4 sm:mb-5">
                   {c.formTitle}
                 </h3>
 
@@ -97,7 +109,7 @@ export default function ContactoComercial({
                     </button>
                   </div>
                 ) : (
-                  <form onSubmit={enviarContactoComercial} className="space-y-4">
+                  <form onSubmit={enviarContactoComercial} noValidate className="space-y-4">
                     <div>
                       <p className="block text-xs font-semibold text-[#0B1F36] mb-2">{c.tipoLabel}</p>
                       <div className="grid grid-cols-2 gap-2.5">
@@ -107,6 +119,7 @@ export default function ContactoComercial({
                             <button
                               key={tipo.value}
                               type="button"
+                              aria-pressed={active}
                               onClick={() => setContactoForm((f) => ({ ...f, tipo: tipo.value }))}
                               className={`min-h-[48px] px-3 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
                                 active
@@ -120,6 +133,12 @@ export default function ContactoComercial({
                         })}
                       </div>
                     </div>
+
+                    {isUniversity && (
+                      <div className="rounded-xl bg-[#F4F8FB] border border-[#00B4B8]/35 px-4 py-3 text-xs sm:text-sm text-[#0B1F36] leading-relaxed">
+                        {c.universityNotice}
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
@@ -138,7 +157,7 @@ export default function ContactoComercial({
                       </div>
                       <div>
                         <label htmlFor="landing-empresa" className="block text-xs font-semibold text-[#0B1F36] mb-1.5">
-                          {c.empresaLabel}
+                          {isUniversity ? c.universidadLabel : c.empresaLabel}
                         </label>
                         <input
                           id="landing-empresa"
@@ -146,7 +165,7 @@ export default function ContactoComercial({
                           required
                           value={contactoForm.empresa}
                           onChange={(e) => setContactoForm((f) => ({ ...f, empresa: e.target.value }))}
-                          placeholder={c.empresaPlaceholder}
+                          placeholder={isUniversity ? c.universidadPlaceholder : c.empresaPlaceholder}
                           className={inputClass}
                         />
                       </div>
@@ -174,6 +193,7 @@ export default function ContactoComercial({
                         <input
                           id="landing-telefono"
                           type="tel"
+                          required
                           value={contactoForm.telefono}
                           onChange={(e) => setContactoForm((f) => ({ ...f, telefono: e.target.value }))}
                           placeholder={c.telefonoPlaceholder}
@@ -181,6 +201,85 @@ export default function ContactoComercial({
                         />
                       </div>
                     </div>
+
+                    {!isUniversity && (
+                      <div className="space-y-4 pt-1">
+                        <div>
+                          <p className="block text-xs font-semibold text-[#0B1F36] mb-2">{c.personasLabel}</p>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            {c.personasOptions.map((opt) => {
+                              const active = contactoForm.personas === opt
+                              return (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setContactoForm((f) => ({ ...f, personas: opt }))}
+                                  className={`min-h-[48px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
+                                    active
+                                      ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
+                                      : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/12 hover:text-[#0B1F36]'
+                                  }`}
+                                >
+                                  {opt}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+
+                        <div>
+                          <p className="block text-xs font-semibold text-[#0B1F36] mb-2">{c.cuandoLabel}</p>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            {c.cuandoOptions.map((opt) => {
+                              const active = contactoForm.cuando === opt
+                              return (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setContactoForm((f) => ({ ...f, cuando: opt }))}
+                                  className={`min-h-[48px] px-3 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
+                                    active
+                                      ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
+                                      : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/12 hover:text-[#0B1F36]'
+                                  }`}
+                                >
+                                  {opt}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <p className="text-xs font-semibold text-[#0B1F36]">{c.nivelesLabel}</p>
+                            <span className="text-xs font-medium text-[#007A7D]">{c.nivelesHint}</span>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            {c.nivelesOptions.map((opt) => {
+                              const active = Array.isArray(contactoForm.niveles) && contactoForm.niveles.includes(opt)
+                              return (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => toggleNivel(opt)}
+                                  className={`min-h-[48px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
+                                    active
+                                      ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
+                                      : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/12 hover:text-[#0B1F36]'
+                                  }`}
+                                >
+                                  {opt}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
                     <div>
                       <label htmlFor="landing-mensaje" className="block text-xs font-semibold text-[#0B1F36] mb-1.5">

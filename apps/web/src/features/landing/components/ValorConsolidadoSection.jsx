@@ -5,9 +5,9 @@
 import { useState } from 'react'
 import { Check, CheckCircle, Minus } from '@phosphor-icons/react'
 import {
+  IconAutoconocimiento,
   IconCompania,
   IconComunidad,
-  IconUniversidad,
 } from '../../../components/icons/ElviaIcons'
 
 export default function ValorConsolidadoSection({
@@ -178,7 +178,7 @@ export default function ValorConsolidadoSection({
           {activeTab === 'instituciones' && (
             <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-7">
               {v.instituciones.cards.map((card, idx) => {
-                const Icon = idx === 0 ? IconCompania : IconUniversidad
+                const Icon = idx === 0 ? IconCompania : IconAutoconocimiento
                 const isNavyAnchor = isExecutive && idx === 0
 
                 return (

@@ -220,7 +220,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
 
     const whyTab = screen.getByRole('tab', { name: /Por qué ELVIA/i })
     const mentorsTab = screen.getByRole('tab', { name: /Mentores 1 a 1 y Creamos Comunidad/i })
-    const companiesTab = screen.getByRole('tab', { name: /Empresas y Universidades/i })
+    const companiesTab = screen.getByRole('tab', { name: /Para compañías/i })
 
     expect(whyTab.getAttribute('aria-selected')).toBe('true')
     expect(mentorsTab.className).toContain('border-[#0B1F36]/15')
@@ -335,8 +335,9 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(container.querySelector('.bg-black\\/50')).toBeNull()
 
     fireEvent.change(within(botContainer).getByLabelText(/Nombre completo/i), { target: { value: 'Carlos Ruiz' } })
-    fireEvent.change(within(botContainer).getByLabelText(/Compañía o universidad/i), { target: { value: 'Grupo Norte' } })
+    fireEvent.change(within(botContainer).getByLabelText(/Compañía \*/i), { target: { value: 'Grupo Norte' } })
     fireEvent.change(within(botContainer).getByLabelText(/Correo corporativo/i), { target: { value: 'carlos@gruponorte.com' } })
+    fireEvent.change(within(botContainer).getByLabelText(/Teléfono o WhatsApp/i), { target: { value: '+52 55 1234 5678' } })
     fireEvent.click(within(botContainer).getByRole('button', { name: /Enviar solicitud/i }))
 
     await waitFor(() => {
@@ -345,6 +346,53 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
 
     fireEvent.click(within(botContainer).getByRole('button', { name: /Cerrar asistente de contacto ELVIA/i }))
     expect(within(botContainer).queryByText(/Asistente ELVIA/i)).toBeNull()
+  })
+
+  test('ContactoComercial ("Déjanos conocer tus necesidades") valida calificación obligatoria en Compañía y ofrece aviso consultivo para Universidad', async () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const contactSec = container.querySelector('#contacto-comercial')
+    expect(contactSec).toBeTruthy()
+    expect(within(contactSec).getByText(/Déjanos conocer tus necesidades/i)).toBeTruthy()
+    expect(within(contactSec).getByRole('button', { name: 'Compañía' })).toBeTruthy()
+    expect(within(contactSec).queryByRole('button', { name: /Compañía \(RR\. HH\.\)/i })).toBeNull()
+
+    fireEvent.change(within(contactSec).getByLabelText(/Nombre completo/i), { target: { value: 'Ana Morales' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Compañía \*/i), { target: { value: 'Industrias Sur' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Correo corporativo/i), { target: { value: 'ana@industriassur.com' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Teléfono o WhatsApp/i), { target: { value: '+52 55 9876 5432' } })
+
+    // Falta seleccionar Personas, Cuándo y Nivel jerárquico
+    fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar solicitud/i }))
+    expect(within(contactSec).getByText(/Por favor selecciona el número de personas/i)).toBeTruthy()
+    expect(landingApi.sendContactoComercial).not.toHaveBeenCalled()
+
+    // Completa calificación obligatoria (con selección múltiple en Nivel jerárquico) sin llenar campo abierto opcional
+    fireEvent.click(within(contactSec).getByRole('button', { name: '11-40' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: 'Inmediato' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: 'Dirección' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: 'Gerencia' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar solicitud/i }))
+
+    await waitFor(() => {
+      expect(landingApi.sendContactoComercial).toHaveBeenCalledTimes(1)
+    })
+    const payload = landingApi.sendContactoComercial.mock.calls[0][0]
+    expect(payload.telefono).toBe('+52 55 9876 5432')
+    expect(payload.mensaje).toContain('Personas en reestructura/salidas: 11-40')
+    expect(payload.mensaje).toContain('Cuándo: Inmediato')
+    expect(payload.mensaje).toContain('Nivel jerárquico: Dirección, Gerencia')
+
+    // Cambiar a Universidad muestra mensaje específico de pregrado/posgrado y oculta campos de reestructura
+    fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar otra consulta/i }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: 'Universidad' }))
+    expect(within(contactSec).getByText(/pregrado, posgrado y programas de egresados/i)).toBeTruthy()
+    expect(within(contactSec).queryByRole('button', { name: '11-40' })).toBeNull()
   })
 
   test('query params ?preview_edition=executive&preview_focus=exec_transition activan edición ejecutiva y foco directivo en ES y EN', async () => {
