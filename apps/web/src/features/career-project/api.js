@@ -110,4 +110,12 @@ export const careerProjectApi = {
   saveJobSearchProfile(userId, jsp) {
     return supabase.from('profiles').update({ job_search_profile: jsp }).eq('id', userId)
   },
+  /** Obtiene contenido y metadata de un reporte laboral por id en cv_results. */
+  getReporteLaboral(reportId) {
+    return supabase
+      .from('cv_results')
+      .select('contenido, metadata')
+      .eq('id', reportId)
+      .single()
+  },
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
-import { supabase } from '../services/authService'
+import { careerProjectApi } from '../features/career-project/api'
 import { generarPdf } from '../utils/pdf'
 import { parseMonto, formatearMonto } from '../features/career-project/utils'
 import { getMonedaSymbol } from '../features/career-project/compensacion'
@@ -120,11 +120,7 @@ export default function ReporteLaboral() {
 
   const cargarTodo = async () => {
     try {
-      const { data: row, error: cvError } = await supabase
-        .from('cv_results')
-        .select('contenido, metadata')
-        .eq('id', id)
-        .single()
+      const { data: row, error: cvError } = await careerProjectApi.getReporteLaboral(id)
       if (cvError || !row) throw new Error(t('report.notFound', 'No se encontró el reporte'))
       setData(JSON.parse(row.contenido))
     } catch (err) {
