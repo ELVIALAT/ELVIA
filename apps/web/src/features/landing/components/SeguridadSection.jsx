@@ -23,18 +23,12 @@ export default function SeguridadSection({ t, edition = 'editorial' }) {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center mb-8 sm:mb-11">
-          <p className={`text-xs sm:text-[13px] font-medium ${isExecutive ? 'text-[#00B4B8]' : 'text-[#007A7D]'}`}>
-            {s.eyebrow}
-          </p>
           <h2
-            className={`text-2xl sm:text-[2.35rem] font-semibold tracking-[-0.035em] leading-[1.13] mt-2 ${
+            className={`text-2xl sm:text-[2.35rem] font-semibold tracking-[-0.035em] leading-[1.13] ${
               isExecutive ? 'text-white' : 'text-[#0B1F36]'
             }`}
           >
-            <span>{s.titleLead} </span>
-            <em className={`italic font-normal ${isExecutive ? 'text-[#00B4B8]' : 'text-[#007A7D]'}`}>
-              {s.titleAccent}
-            </em>
+            {`${s.titleLead} ${s.titleAccent}`}
           </h2>
           <p className={`text-sm sm:text-base mt-2.5 leading-relaxed ${isExecutive ? 'text-white/80' : 'text-[#4A5B6D]'}`}>
             {s.subtitle}

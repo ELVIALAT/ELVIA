@@ -52,12 +52,8 @@ export default function ValorConsolidadoSection({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center mb-7 sm:mb-10">
-          <p className="text-xs sm:text-[13px] font-medium text-[#007A7D]">
-            {v.eyebrow}
-          </p>
-          <h2 className="text-2xl sm:text-[2.35rem] font-semibold text-[#0B1F36] tracking-[-0.035em] leading-[1.13] mt-2">
-            <span>{v.titleLead} </span>
-            <em className="italic font-normal text-[#007A7D]">{v.titleAccent}</em>
+          <h2 className="text-2xl sm:text-[2.35rem] font-semibold text-[#0B1F36] tracking-[-0.035em] leading-[1.13]">
+            {`${v.titleLead} ${v.titleAccent}`}
           </h2>
         </div>
 
@@ -145,9 +141,6 @@ export default function ValorConsolidadoSection({
                 {/* Mentores 1 a 1 + Creamos Comunidad */}
                 <div className="lg:col-span-7 space-y-5">
                   <div className="space-y-2.5">
-                    <p className="text-xs font-semibold text-[#007A7D]">
-                      {v.humano.mentorEyebrow}
-                    </p>
                     <h3 className="text-xl sm:text-2xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-snug">
                       {v.humano.mentorTitle}
                     </h3>
@@ -166,14 +159,14 @@ export default function ValorConsolidadoSection({
 
                   {/* Bloque integrado Creamos Comunidad */}
                   <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-4 space-y-1.5">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#007A7D]">
-                      <UsersThree size={16} weight="regular" className="text-[#007A7D]" />
+                    <h4 className="inline-flex items-center gap-2 text-base font-semibold text-[#0B1F36]">
+                      <UsersThree size={18} weight="regular" className="text-[#007A7D]" />
                       <span>{v.humano.comunidadEyebrow}</span>
-                    </div>
-                    <p className="text-sm font-semibold text-[#0B1F36]">
+                    </h4>
+                    <p className="text-sm font-medium text-[#0B1F36]">
                       {v.humano.comunidadTitle}
                     </p>
-                    <p className="text-xs text-[#4A5B6D] leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
                       {v.humano.comunidadDesc}
                     </p>
                   </div>

@@ -249,7 +249,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Composed executive positioning/i)
   })
 
-  test('invariantes Mobile-First y Cero Vibecoding: todos los botones/tabs >= 48px, logo SVG claro y cero Sparkle', () => {
+  test('invariantes Mobile-First y Craft Editorial (gemini-frontend-design): CTA único >= 48px, header sin borde inicial, sin em-dashes, sin split-italics, sin <13px en Hero ni transition-all', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container } = render(
       <MemoryRouter>
@@ -258,22 +258,34 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     )
 
     const ctaPrimary = screen.getByRole('button', { name: /Solicitar demostración/i })
-    const ctaSecondary = screen.getByRole('button', { name: /Explorar la plataforma/i })
-
     expect(ctaPrimary.className).toContain('w-full')
     expect(ctaPrimary.className).toContain('min-h-[48px]')
-    expect(ctaSecondary.className).toContain('w-full')
-    expect(ctaSecondary.className).toContain('min-h-[48px]')
+    expect(screen.queryByRole('button', { name: /Explorar la plataforma/i })).toBeNull()
+
+    const header = container.querySelector('header')
+    expect(header).toBeTruthy()
+    expect(header.className).toContain('border-transparent')
+
+    const headerLogo = container.querySelector('header img')
+    expect(headerLogo).toBeTruthy()
+    expect(headerLogo.getAttribute('src')).toBe('/LOGOS/ELVIA_logo_fondo_transparente.svg')
+
+    const heroSection = container.querySelector('main section')
+    expect(heroSection).toBeTruthy()
+    expect(heroSection.querySelector('dl')).toBeNull()
+    expect(heroSection.innerHTML).not.toMatch(/text-\[(?:8|9|10|11)px\]/)
+
+    expect(container.querySelectorAll('h1 em, h2 em')).toHaveLength(0)
+    expect(container.innerHTML).not.toContain('transition-all')
+    expect(document.body.textContent).not.toContain('—')
+    expect(ES.seo.title).not.toContain('—')
+    expect(EN.seo.title).not.toContain('—')
 
     const controls = Array.from(container.querySelectorAll('button, [role="tab"]'))
     expect(controls.length).toBeGreaterThan(0)
     for (const ctrl of controls) {
       expect(ctrl.className).toContain('min-h-[48px]')
     }
-
-    const headerLogo = container.querySelector('header img')
-    expect(headerLogo).toBeTruthy()
-    expect(headerLogo.getAttribute('src')).toBe('/LOGOS/ELVIA_logo_fondo_transparente.svg')
 
     const svgs = Array.from(container.querySelectorAll('svg'))
     for (const svg of svgs) {

@@ -1,10 +1,10 @@
 // features/landing/i18n/es.js
-// Diccionario Español neutro (Hispanoamérica) para la Landing pública consolidada de ELVIA — Calma Ejecutiva y Claridad Humana.
+// Diccionario Español neutro (Hispanoamérica) para la Landing pública consolidada de ELVIA: Calma Ejecutiva y Claridad Humana.
 
 export const ES = {
   lang: 'es',
   seo: {
-    title: 'ELVIA — Outplacement corporativo, autoconocimiento y transición laboral',
+    title: 'ELVIA: Outplacement corporativo, autoconocimiento y transición laboral',
     description: 'Plataforma corporativa de outplacement y empleabilidad para empresas y universidades: autoconocimiento estratégico, Gerente de Búsqueda con IA 24/7, mentores senior 1 a 1 y analítica anonimizada.',
   },
   nav: {

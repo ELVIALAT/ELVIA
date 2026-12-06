@@ -316,7 +316,7 @@ export default function RegistroEmpresa() {
         <div className="max-w-7xl mx-auto px-6 lg:px-10 py-4 flex items-center justify-between gap-4">
           <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-4">
             {elviaProminent ? (
-              <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA"
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA"
                 className="h-[48px] md:h-[60px] object-contain transition-all hover:scale-105" />
             ) : (
               <>
@@ -329,7 +329,7 @@ export default function RegistroEmpresa() {
                     <div className="h-6 w-px bg-gray-200" />
                     <div className="flex items-center gap-1.5 text-xs text-gray-400 font-medium">
                       <span>{c.operatedBy}</span>
-                      <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA"
+                      <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA"
                         className="h-4 md:h-5 object-contain opacity-80" />
                     </div>
                   </>

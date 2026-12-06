@@ -78,10 +78,10 @@ function StageMicroPreview({ node }) {
             </div>
             <div className="text-right shrink-0">
               <p className="text-lg font-semibold text-[#007A7D] tabular-nums leading-none">{p.score}</p>
-              <p className="text-[10px] text-[#4A5B6D] mt-1">{p.scoreLabel}</p>
+              <p className="text-xs text-[#4A5B6D] mt-1">{p.scoreLabel}</p>
             </div>
           </div>
-          <p className="text-[11px] text-[#4A5B6D] pt-2 border-t border-[#0B1F36]/[0.07]">{p.note}</p>
+          <p className="text-[13px] text-[#4A5B6D] pt-2 border-t border-[#0B1F36]/[0.07]">{p.note}</p>
         </div>
       )
 
@@ -99,7 +99,7 @@ function StageMicroPreview({ node }) {
             {(p.pillars || []).map((pill, idx) => (
               <div
                 key={idx}
-                className="rounded-lg bg-white border border-[#0B1F36]/[0.08] px-2 py-1.5 text-[10px] font-medium text-[#0B1F36] text-center leading-tight"
+                className="rounded-lg bg-white border border-[#0B1F36]/[0.08] px-2 py-1.5 text-xs font-medium text-[#0B1F36] text-center leading-tight"
               >
                 {pill}
               </div>
@@ -127,7 +127,7 @@ function StageMicroPreview({ node }) {
               ))}
             </svg>
           </div>
-          <div className="text-[11px] text-[#4A5B6D] space-y-1 pt-1.5 border-t border-[#0B1F36]/[0.07]">
+          <div className="text-[13px] text-[#4A5B6D] space-y-1 pt-1.5 border-t border-[#0B1F36]/[0.07]">
             <p className="font-medium text-[#0B1F36]">{p.metric}</p>
             <p>{p.privacy}</p>
           </div>
@@ -146,7 +146,7 @@ function StageMicroPreview({ node }) {
               <span className="text-xs font-semibold text-[#007A7D] tabular-nums shrink-0">{item.match}</span>
             </div>
           ))}
-          <p className="text-[11px] text-[#64748B] pt-0.5">{p.cadence}</p>
+          <p className="text-[13px] text-[#64748B] pt-0.5">{p.cadence}</p>
         </div>
       )
 
@@ -157,11 +157,11 @@ function StageMicroPreview({ node }) {
             {(p.columns || []).map((col, idx) => (
               <div key={idx} className="rounded-lg bg-white border border-[#0B1F36]/[0.08] p-2.5 text-center">
                 <p className="text-base font-semibold text-[#0B1F36] tabular-nums leading-none">{col.count}</p>
-                <p className="text-[10px] font-medium text-[#4A5B6D] mt-1 truncate">{col.name}</p>
+                <p className="text-xs font-medium text-[#4A5B6D] mt-1 truncate">{col.name}</p>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-[#4A5B6D]">{p.conversion}</p>
+          <p className="text-[13px] text-[#4A5B6D]">{p.conversion}</p>
         </div>
       )
 
@@ -190,7 +190,7 @@ function StageMicroPreview({ node }) {
             <div className="w-[24%] bg-[#00B4B8]" />
             <div className="w-[18%] bg-[#007A7D]/55" />
           </div>
-          <p className="text-[11px] text-[#4A5B6D]">{p.compBreakdown}</p>
+          <p className="text-[13px] text-[#4A5B6D]">{p.compBreakdown}</p>
         </div>
       )
 
@@ -201,22 +201,22 @@ function StageMicroPreview({ node }) {
             {(p.tracks || []).map((tr, idx) => (
               <div
                 key={idx}
-                className="rounded-lg bg-white border border-[#0B1F36]/[0.08] px-2 py-2 text-[11px] font-semibold text-[#0B1F36] text-center leading-tight"
+                className="rounded-lg bg-white border border-[#0B1F36]/[0.08] px-2 py-2 text-xs font-semibold text-[#0B1F36] text-center leading-tight"
               >
                 {tr}
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-[#4A5B6D]">{p.deliverable}</p>
+          <p className="text-[13px] text-[#4A5B6D]">{p.deliverable}</p>
         </div>
       )
 
     case 'mentores':
       return (
         <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2">
-          <p className="text-xs font-semibold text-[#0B1F36]">{p.sessionLabel}</p>
-          <p className="text-[11px] text-[#4A5B6D] leading-relaxed">{p.topics}</p>
-          <p className="text-[11px] font-medium text-[#007A7D] pt-1.5 border-t border-[#0B1F36]/[0.07]">
+          <p className="text-sm font-semibold text-[#0B1F36]">{p.sessionLabel}</p>
+          <p className="text-[13px] text-[#4A5B6D] leading-relaxed">{p.topics}</p>
+          <p className="text-[13px] font-medium text-[#007A7D] pt-1.5 border-t border-[#0B1F36]/[0.07]">
             {p.library}
           </p>
         </div>
@@ -227,13 +227,12 @@ function StageMicroPreview({ node }) {
       return (
         <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#0B1F36]">{p.adoption}</span>
-            <span className="w-2 h-2 rounded-full bg-[#00B4B8]" aria-hidden="true" />
+            <span className="text-sm font-semibold text-[#0B1F36]">{p.adoption}</span>
           </div>
           <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
             <div className="h-full w-[92%] rounded-full bg-[#00B4B8]" />
           </div>
-          <p className="text-[11px] text-[#4A5B6D] pt-1">{p.community}</p>
+          <p className="text-[13px] text-[#4A5B6D] pt-1">{p.community}</p>
         </div>
       )
   }
@@ -276,12 +275,8 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center mb-8 sm:mb-12">
-          <p className="text-xs sm:text-[13px] font-medium text-[#007A7D]">
-            {orbit.eyebrow}
-          </p>
-          <h2 className="text-2xl sm:text-[2.35rem] font-semibold text-[#0B1F36] tracking-[-0.035em] leading-[1.13] mt-2">
-            <span>{orbit.titleLead} </span>
-            <em className="italic font-normal text-[#007A7D]">{orbit.titleAccent}</em>
+          <h2 className="text-2xl sm:text-[2.35rem] font-semibold text-[#0B1F36] tracking-[-0.035em] leading-[1.13]">
+            {`${orbit.titleLead} ${orbit.titleAccent}`}
           </h2>
           <p className="text-sm sm:text-base text-[#4A5B6D] mt-2.5 leading-relaxed">
             {orbit.subtitle}
@@ -346,7 +341,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                 data-orbit-node={orbit.center.id}
                 aria-pressed={isCenterSelected}
                 onClick={() => setActiveId(orbit.center.id)}
-                className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[136px] h-[136px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1.5 px-3 text-center transition-all shadow-[0_16px_36px_-14px_rgba(11,31,54,0.38)] ${
+                className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[136px] h-[136px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1.5 px-3 text-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out shadow-[0_16px_36px_-14px_rgba(11,31,54,0.38)] ${
                   isCenterSelected
                     ? 'ring-2 ring-[#00B4B8] ring-offset-4 ring-offset-white'
                     : 'hover:bg-[#132C4A]'
@@ -374,7 +369,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                     aria-pressed={selected}
                     onClick={() => setActiveId(node.id)}
                     style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-[104px] min-h-[48px] px-2 py-1.5 rounded-xl border text-center flex flex-col items-center justify-center gap-1 transition-all ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-[108px] min-h-[48px] px-2 py-1.5 rounded-xl border text-center flex flex-col items-center justify-center gap-1 transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out ${
                       selected
                         ? 'bg-[#0B1F36] text-white border-[#0B1F36] ring-2 ring-[#00B4B8]/55 shadow-sm'
                         : 'bg-white text-[#0B1F36] border-[#0B1F36]/12 hover:border-[#007A7D]/45 hover:bg-[#FAF9F6]'
@@ -385,7 +380,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                       weight="regular"
                       className={selected ? 'text-[#00B4B8] shrink-0' : 'text-[#007A7D] shrink-0'}
                     />
-                    <span className="text-[11px] font-semibold leading-tight tracking-[-0.01em]">
+                    <span className="text-xs font-semibold leading-tight tracking-[-0.01em]">
                       {node.shortLabel}
                     </span>
                   </button>
@@ -430,12 +425,12 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                 data-orbit-mobile-node={orbit.center.id}
                 aria-pressed={isCenterSelected}
                 onClick={() => setActiveId(orbit.center.id)}
-                className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[96px] h-[96px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1 px-2 text-center transition-all shadow-sm ${
+                className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[96px] h-[96px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1 px-2 text-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out shadow-sm ${
                   isCenterSelected ? 'ring-2 ring-[#00B4B8] ring-offset-2 ring-offset-white' : ''
                 }`}
               >
                 <Compass size={20} weight="regular" className="text-[#00B4B8]" />
-                <span className="text-[11px] font-semibold leading-none">
+                <span className="text-xs font-semibold leading-none">
                   {orbit.hubMobileLabel}
                 </span>
                 <span className="sr-only">{orbit.center.title}</span>
@@ -458,7 +453,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                     aria-pressed={selected}
                     onClick={() => setActiveId(node.id)}
                     style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-[48px] h-[48px] min-h-[48px] min-w-[48px] rounded-full border flex items-center justify-center transition-all ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-[48px] h-[48px] min-h-[48px] min-w-[48px] rounded-full border flex items-center justify-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out ${
                       selected
                         ? 'bg-[#0B1F36] text-[#00B4B8] border-[#0B1F36] ring-2 ring-[#00B4B8]/60 shadow-2xs'
                         : 'bg-white text-[#0B1F36] border-[#0B1F36]/14 hover:border-[#007A7D]'

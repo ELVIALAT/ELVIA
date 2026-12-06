@@ -92,7 +92,7 @@ export default function LandingEmpresa() {
           <div className="flex items-center gap-4">
             {elviaProminent ? (
               // Modo elvia_only o sin logo del tenant: ELVIA prominente
-              <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA"
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA"
                 className="h-[60px] md:h-[80px] object-contain transition-all duration-300 hover:scale-105" />
             ) : (
               <>
@@ -105,7 +105,7 @@ export default function LandingEmpresa() {
                     <div className="h-6 w-px bg-gray-200" />
                     <div className="flex items-center gap-1.5 text-xs text-gray-400 font-medium">
                       <span>{t('landing.header.operatedBy')}</span>
-                      <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA"
+                      <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA"
                         className="h-4 md:h-5 object-contain opacity-80" />
                     </div>
                   </>

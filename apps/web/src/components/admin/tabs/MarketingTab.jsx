@@ -2473,10 +2473,7 @@ const MarketingTab = ({
                     <RocketLaunch size={24} weight="duotone" />
                   </div>
                   <div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-black uppercase tracking-wider">
-                      <Sparkle size={12} weight="fill" /> Fase 5 Activa
-                    </span>
-                    <h3 className="font-black text-base uppercase tracking-tight mt-1">
+                    <h3 className="font-semibold text-base tracking-tight">
                       ELVIA Marketing &amp; GTM Studio
                     </h3>
                   </div>

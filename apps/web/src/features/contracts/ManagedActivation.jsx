@@ -120,7 +120,7 @@ export default function ManagedActivation({ token }) {
           <div className="flex items-center gap-3.5">
             {elviaProminent ? (
               <img
-                src="/LOGOS/ELVIA_logo_fondo_transparente.png"
+                src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
                 alt="ELVIA"
                 className="h-9 sm:h-10 w-auto object-contain"
               />
@@ -139,7 +139,7 @@ export default function ManagedActivation({ token }) {
                     <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                       <span className="hidden sm:inline">{t('common:brand.operatedBy')}</span>
                       <img
-                        src="/LOGOS/ELVIA_logo_fondo_transparente.png"
+                        src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
                         alt="ELVIA"
                         className="h-5 sm:h-6 w-auto object-contain"
                       />

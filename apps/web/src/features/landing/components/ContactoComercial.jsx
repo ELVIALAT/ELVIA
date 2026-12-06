@@ -29,12 +29,8 @@ export default function ContactoComercial({
           {/* Columna izquierda: encabezado + franja compacta de 3 pasos */}
           <div className="lg:col-span-5 space-y-5">
             <div>
-              <p className="text-xs sm:text-[13px] font-medium text-[#007A7D]">
-                {c.eyebrow}
-              </p>
-              <h2 className="text-2xl sm:text-[2.35rem] font-semibold text-[#0B1F36] tracking-[-0.035em] leading-[1.13] mt-2">
-                <span>{c.titleLead} </span>
-                <em className="italic font-normal text-[#007A7D]">{c.titleAccent}</em>
+              <h2 className="text-2xl sm:text-[2.35rem] font-semibold text-[#0B1F36] tracking-[-0.035em] leading-[1.13]">
+                {`${c.titleLead} ${c.titleAccent}`}
               </h2>
               <p className="text-sm sm:text-base text-[#4A5B6D] mt-2.5 leading-relaxed">
                 {c.subtitle}
@@ -48,7 +44,7 @@ export default function ContactoComercial({
                   key={idx}
                   className="rounded-xl bg-white border border-[#0B1F36]/10 px-2.5 py-2.5 text-left"
                 >
-                  <span className="block text-[10px] font-semibold text-[#007A7D] tabular-nums">
+                  <span className="block text-xs font-semibold text-[#007A7D] tabular-nums">
                     {`0${idx + 1}`}
                   </span>
                   <p className="text-xs font-semibold text-[#0B1F36] leading-tight mt-0.5">
@@ -65,7 +61,7 @@ export default function ContactoComercial({
               </p>
               {c.steps.map((step, idx) => (
                 <div key={idx} className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full bg-white border border-[#0B1F36]/14 text-[#007A7D] text-[11px] font-semibold tabular-nums flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-6 h-6 rounded-full bg-white border border-[#0B1F36]/14 text-[#007A7D] text-xs font-semibold tabular-nums flex items-center justify-center shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
                   <div>

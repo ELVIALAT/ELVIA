@@ -2,7 +2,7 @@
 // Navbar luminoso Mobile-First: logotipo vectorial oficial para fondos claros,
 // sincronización inteligente de pestañas por ancla (#mentor-experto, #comunidad, #para-quien)
 // y objetivos táctiles >= 48px en todos los controles interactivos.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { List, X, ArrowRight, User, Buildings } from '@phosphor-icons/react'
 
@@ -16,6 +16,14 @@ export default function NavLanding({
   onNavigateSection,
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   const links = [
     { href: '#solucion', label: t.nav.solucion },
@@ -36,12 +44,15 @@ export default function NavLanding({
   }
 
   const isExecutive = edition === 'executive'
-  const headerSurface = isExecutive ? 'bg-white/92' : 'bg-[#FAF9F6]/92'
+  const showBorder = scrolled || menuOpen
+  const headerSurface = isExecutive
+    ? (showBorder ? 'bg-white/92 backdrop-blur-md border-[#0B1F36]/[0.08]' : 'bg-white border-transparent')
+    : (showBorder ? 'bg-[#FAF9F6]/92 backdrop-blur-md border-[#0B1F36]/[0.08]' : 'bg-[#FAF9F6] border-transparent')
   const drawerSurface = isExecutive ? 'bg-white' : 'bg-[#FAF9F6]'
   const btnRadius = isExecutive ? 'rounded-xl' : 'rounded-full'
 
   return (
-    <header className={`sticky top-0 z-50 ${headerSurface} backdrop-blur-md border-b border-[#0B1F36]/[0.08] pt-[env(safe-area-inset-top)]`}>
+    <header className={`sticky top-0 z-50 border-b transition-colors duration-200 ${headerSurface} pt-[env(safe-area-inset-top)]`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-3">
         <Link to="/" className="flex items-center py-1 shrink-0" aria-label="ELVIA">
           <img

@@ -20,7 +20,7 @@ export const DEFAULT_TENANT = {
   name: 'ELVIA',
   sector: 'b2c',
   country: null,
-  logo_url: '/LOGOS/ELVIA_logo_fondo_transparente.png',
+  logo_url: '/LOGOS/ELVIA_logo_fondo_transparente.svg',
   logo_secondary: null,
   primary_color:   '#14B8A6',  // teal-500
   secondary_color: '#0F172A',  // slate-900

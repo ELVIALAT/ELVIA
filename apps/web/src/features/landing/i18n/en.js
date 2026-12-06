@@ -1,10 +1,10 @@
 // features/landing/i18n/en.js
-// Neutral Executive English dictionary for ELVIA Consolidated Public Landing — Executive Calm & Human Clarity.
+// Neutral Executive English dictionary for ELVIA Consolidated Public Landing: Executive Calm & Human Clarity.
 
 export const EN = {
   lang: 'en',
   seo: {
-    title: 'ELVIA — Corporate outplacement, strategic self-discovery & career transition',
+    title: 'ELVIA: Corporate outplacement, strategic self-discovery & career transition',
     description: 'Enterprise outplacement and employability platform for organizations and universities: strategic self-discovery, 24/7 AI Search Manager, 1-on-1 senior mentors, and anonymized HR governance.',
   },
   nav: {

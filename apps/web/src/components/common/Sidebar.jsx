@@ -356,7 +356,7 @@ export default function Sidebar({ open, onClose }) {
         {/* Logo */}
         <div className="flex justify-center items-center relative w-full px-5 py-3.5 h-20 border-b border-outline-variant/20 shrink-0">
           <Link to={locked ? '/proyecto-laboral' : '/dashboard'} onClick={onClose} className="flex items-center">
-            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-[3.8rem] w-auto object-contain" />
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-[3.8rem] w-auto object-contain" />
           </Link>
           <button
             type="button"
