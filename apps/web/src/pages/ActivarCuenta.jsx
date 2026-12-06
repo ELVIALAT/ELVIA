@@ -384,7 +384,7 @@ function LegacyActivation() {
           {logo && (
             <div className="h-6 w-px bg-gray-200" />
           )}
-          <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-8 object-contain opacity-75" />
+          <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-8 object-contain opacity-75" />
         </div>
         <LanguageSwitch variant="light" />
       </header>

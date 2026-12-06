@@ -1,5 +1,5 @@
 // ProyectoLaboral.jsx  — Gerente de Proyecto de tu Búsqueda Laboral
-// Design: Plus Jakarta Sans · SaaS Professional · Light mode
+// Design: Elms Sans · SaaS Professional · Light mode
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import toast from 'react-hot-toast'
@@ -49,7 +49,7 @@ import PilarOfertaDeValor from '../features/career-project/components/PilarOfert
 import PilarOptimizadorCV from '../features/career-project/components/PilarOptimizadorCV'
 import GerenteHero from '../features/career-project/components/GerenteHero'
 
-/* ─── Design tokens (Plus Jakarta Sans via Google Fonts) ─── */
+/* ─── Design tokens (Elms Sans via Google Fonts) ─── */
 const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap'
 if (!document.getElementById('pjs-font')) {
   const link = document.createElement('link')
@@ -622,7 +622,7 @@ export default function ProyectoLaboral() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>
+    <div className="min-h-screen bg-slate-50 pb-20" style={{fontFamily:"'Elms Sans',sans-serif"}}>
 
       {/* ══════════ BANNERS DE ESTADO ══════════ */}
       {bannerCvCreada && (

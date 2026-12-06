@@ -129,7 +129,7 @@ export default function LoginEmpresa() {
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
           <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-3.5">
             {elviaProminent ? (
-              <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-9 object-contain" />
             ) : (
               <>
                 {showTenantLogo && (
@@ -138,7 +138,7 @@ export default function LoginEmpresa() {
                 {showElviaLogo && (
                   <>
                     {showTenantLogo && <div className="h-5 w-px bg-slate-200" />}
-                    <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-6 object-contain" />
+                    <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-6 object-contain" />
                   </>
                 )}
               </>

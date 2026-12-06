@@ -193,6 +193,12 @@ const MarketingTab = ({
   }))
   const [savingSeo, setSavingSeo] = useState(false)
 
+  const [landingExperience, setLandingExperience] = useState(() => ({
+    landing_edition: config?.find((c) => c.config_key === 'landing_edition')?.config_value || 'editorial',
+    landing_focus: config?.find((c) => c.config_key === 'landing_focus')?.config_value || 'hr_corporate',
+  }))
+  const [savingExperience, setSavingExperience] = useState(false)
+
   const getToken = useCallback(async () => {
     const { data: { session } } = await db.auth.getSession()
     return session?.access_token || ''
@@ -337,9 +343,10 @@ const MarketingTab = ({
     setLoadingPlaybooks(true)
     if (canManageMarketing) setLoadingEmailCampaigns(true)
     try {
-      const [pbJson, ecJson] = await Promise.all([
+      const [pbJson, ecJson, expJson] = await Promise.all([
         apiRequest('/api/admin/marketing/playbooks'),
         canManageMarketing ? apiRequest('/api/admin/marketing/email-campaigns') : Promise.resolve(null),
+        apiRequest('/api/admin/marketing/landing-experience').catch(() => null),
       ])
       const pbList = Array.isArray(pbJson?.items)
         ? pbJson.items
@@ -359,6 +366,19 @@ const MarketingTab = ({
               ? ecJson
               : []
         setEmailCampaigns(ecList)
+      }
+
+      if (expJson && typeof expJson === 'object') {
+        setLandingExperience((prev) => ({
+          landing_edition:
+            expJson.landing_edition === 'editorial' || expJson.landing_edition === 'executive'
+              ? expJson.landing_edition
+              : prev.landing_edition,
+          landing_focus:
+            expJson.landing_focus === 'hr_corporate' || expJson.landing_focus === 'exec_transition'
+              ? expJson.landing_focus
+              : prev.landing_focus,
+        }))
       }
     } catch (err) {
       toast.error(err?.message || 'Error cargando herramientas GTM')
@@ -795,6 +815,27 @@ const MarketingTab = ({
       toast.error(err?.message || 'Error guardando SEO')
     } finally {
       setSavingSeo(false)
+    }
+  }
+
+  const handleSaveLandingExperience = async (e) => {
+    e?.preventDefault?.()
+    if (!canManageMarketing) return
+    setSavingExperience(true)
+    try {
+      await apiRequest('/api/admin/marketing/landing-experience', {
+        method: 'PUT',
+        body: {
+          landing_edition: landingExperience.landing_edition,
+          landing_focus: landingExperience.landing_focus,
+        },
+      })
+      toast.success('Apariencia y enfoque de Landing guardados')
+      onRefresh?.()
+    } catch (err) {
+      toast.error(err?.message || 'Error guardando apariencia de Landing')
+    } finally {
+      setSavingExperience(false)
     }
   }
 
@@ -2183,6 +2224,164 @@ const MarketingTab = ({
           </section>
         )}
 
+        {/* Apariencia y Enfoque de Landing Pública (visible a todos en GTM; guardado habilitado para marketing:manage) */}
+        <section>
+          <form
+            onSubmit={handleSaveLandingExperience}
+            className={`rounded-3xl p-6 md:p-8 border space-y-6 ${cardSurface}`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                  <Sparkle size={24} weight="duotone" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base uppercase tracking-tight">
+                    Apariencia y Enfoque de Landing Pública
+                  </h3>
+                  <p className={`text-xs ${mutedText}`}>
+                    Gobernanza en vivo de edición visual luminosa y narrativa principal del hero en elvia.lat.
+                  </p>
+                </div>
+              </div>
+              {savingExperience && <CircleNotch size={20} className="animate-spin text-indigo-500" />}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* 1. Edición Visual Luminosa */}
+              <div className="space-y-3">
+                <p className={`text-[10px] font-black uppercase tracking-widest ${mutedText}`}>
+                  1. Edición Visual Luminosa
+                </p>
+                <div className="space-y-2.5">
+                  {[
+                    {
+                      value: 'editorial',
+                      title: 'Luz Cálida Editorial (Predeterminada)',
+                      desc: 'Marfil luminoso (#FAF9F6), estilo editorial humano y sereno.',
+                    },
+                    {
+                      value: 'executive',
+                      title: 'Claridad Ejecutiva B2B',
+                      desc: 'Bruma clara (#F4F8FB) con anclas en Azul Profundo ELVIA (#0B1F36).',
+                    },
+                  ].map((opt) => {
+                    const checked = landingExperience.landing_edition === opt.value
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`flex items-start gap-3 p-4 rounded-2xl border cursor-pointer transition-all ${
+                          checked
+                            ? 'border-indigo-500 bg-indigo-500/10'
+                            : isLight
+                              ? 'border-slate-200 bg-slate-50 hover:border-slate-300'
+                              : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="landing_edition"
+                          value={opt.value}
+                          checked={checked}
+                          onChange={() =>
+                            setLandingExperience((prev) => ({ ...prev, landing_edition: opt.value }))
+                          }
+                          className="mt-1 accent-indigo-600"
+                        />
+                        <div className="space-y-0.5">
+                          <span className="block text-xs font-black">{opt.title}</span>
+                          <span className={`block text-[11px] leading-relaxed ${mutedText}`}>{opt.desc}</span>
+                        </div>
+                      </label>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* 2. Enfoque Narrativo del Hero */}
+              <div className="space-y-3">
+                <p className={`text-[10px] font-black uppercase tracking-widest ${mutedText}`}>
+                  2. Enfoque Narrativo del Hero
+                </p>
+                <div className="space-y-2.5">
+                  {[
+                    {
+                      value: 'hr_corporate',
+                      title: 'Outplacement Corporativo (RR. HH. / CHRO)',
+                      desc: 'Prioriza reputación empleadora, cuidado humano y tablero anonimizado.',
+                    },
+                    {
+                      value: 'exec_transition',
+                      title: 'Empleabilidad Institucional y Transición',
+                      desc: 'Prioriza ruta de autoconocimiento, recolocación y centros de carrera.',
+                    },
+                  ].map((opt) => {
+                    const checked = landingExperience.landing_focus === opt.value
+                    return (
+                      <label
+                        key={opt.value}
+                        className={`flex items-start gap-3 p-4 rounded-2xl border cursor-pointer transition-all ${
+                          checked
+                            ? 'border-teal-500 bg-teal-500/10'
+                            : isLight
+                              ? 'border-slate-200 bg-slate-50 hover:border-slate-300'
+                              : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="landing_focus"
+                          value={opt.value}
+                          checked={checked}
+                          onChange={() =>
+                            setLandingExperience((prev) => ({ ...prev, landing_focus: opt.value }))
+                          }
+                          className="mt-1 accent-teal-600"
+                        />
+                        <div className="space-y-0.5">
+                          <span className="block text-xs font-black">{opt.title}</span>
+                          <span className={`block text-[11px] leading-relaxed ${mutedText}`}>{opt.desc}</span>
+                        </div>
+                      </label>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href={`/?preview_edition=${landingExperience.landing_edition}&preview_focus=${landingExperience.landing_focus}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border text-xs font-bold uppercase tracking-wider transition-all ${
+                    isLight
+                      ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                      : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
+                  }`}
+                >
+                  <Eye size={16} /> Abrir vista previa
+                </a>
+
+                <button
+                  type="submit"
+                  disabled={!canManageMarketing || savingExperience}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {savingExperience && <CircleNotch size={16} className="animate-spin" />}
+                  Guardar apariencia de Landing
+                </button>
+              </div>
+              {!canManageMarketing && (
+                <p className={`text-[11px] font-semibold ${mutedText}`}>
+                  Solo roles con permiso de gestión pueden guardar cambios en la landing pública.
+                </p>
+              )}
+            </div>
+          </form>
+        </section>
+
         {/* Posicionamiento y SEO Global (solo roles con marketing:manage) */}
         {canManageMarketing && (
           <section className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -2274,10 +2473,7 @@ const MarketingTab = ({
                     <RocketLaunch size={24} weight="duotone" />
                   </div>
                   <div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-black uppercase tracking-wider">
-                      <Sparkle size={12} weight="fill" /> Fase 5 Activa
-                    </span>
-                    <h3 className="font-black text-base uppercase tracking-tight mt-1">
+                    <h3 className="font-semibold text-base tracking-tight">
                       ELVIA Marketing &amp; GTM Studio
                     </h3>
                   </div>

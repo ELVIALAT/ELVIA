@@ -1,6 +1,6 @@
 // features/linkedin/useLinkedinPro.jsx
 // Estado, efectos (carga de historial/uso/último análisis) y handlers (extracción PDF,
-// análisis IA, generación de informe PDF con createRoot+html2pdf) de LinkedIn Optima,
+// análisis IA, generación de informe PDF con createRoot+html2pdf) de LinkedIn® Pro,
 // extraídos VERBATIM desde pages/LinkedinPro.jsx. Sin persistencia de browser; datos por
 // fetch a /api/linkedin/*. El bloque FeatureLocked (gate por progreso) se reconstruye en
 // el orquestador. Renderiza <LinkedinReportePDF/> en handleGenerarInforme → archivo .jsx.

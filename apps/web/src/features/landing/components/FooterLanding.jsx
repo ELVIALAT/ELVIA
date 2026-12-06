@@ -1,11 +1,10 @@
 // features/landing/components/FooterLanding.jsx
-// Footer minimalista ejecutivo bilingüe con logo oficial SVG (arco cyan intacto)
-// y accesos diferenciados para Usuarios y Empresas.
+// Pie de página luminoso con logotipo vectorial oficial y enlaces táctiles limpios (sin separadores '|' en móvil).
 import { Link } from 'react-router-dom'
 
 export default function FooterLanding({ t }) {
   const f = t?.footer || {
-    tagline: 'Conecta tu presente con el futuro que quieres.',
+    tagline: 'Claridad humana y estructura ejecutiva para cada transición profesional.',
     privacidad: 'Privacidad',
     cookies: 'Cookies',
     accesoUsuarios: 'Acceso Usuarios',
@@ -14,41 +13,43 @@ export default function FooterLanding({ t }) {
   }
 
   return (
-    <footer className="relative z-10 border-t border-slate-200 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
+    <footer className="relative z-10 border-t border-[#0B1F36]/[0.08] bg-white pb-[max(2.25rem,env(safe-area-inset-bottom))]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 flex flex-col md:flex-row items-center md:items-start justify-between gap-6">
         <div className="flex flex-col items-center md:items-start gap-2.5">
-          <Link to="/" aria-label="ELVIA">
+          <Link to="/" aria-label="ELVIA" className="inline-flex items-center">
             <img
               src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
               alt="ELVIA"
-              className="h-9 w-auto object-contain"
+              className="h-7 sm:h-8 w-auto object-contain"
             />
           </Link>
-          <p className="text-slate-500 text-xs font-medium tracking-wide text-center md:text-left">
-            {f.tagline}
+          <p className="text-xs sm:text-[13px] font-medium tracking-[0.1em] uppercase text-center md:text-left">
+            <span className="text-[#007A7D] font-semibold">{t?.brandTagline?.accent || 'CONECTA'}</span>{' '}
+            <span className="text-[#64748B]">{t?.brandTagline?.rest || 'TU PRESENTE CON EL FUTURO QUE QUIERES.'}</span>
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-5 text-xs font-semibold text-slate-600">
-          <Link to="/privacidad" className="hover:text-[#0891B2] transition-colors">
-            {f.privacidad}
-          </Link>
-          <span className="text-slate-300">|</span>
-          <Link to="/cookies" className="hover:text-[#0891B2] transition-colors">
-            {f.cookies}
-          </Link>
-          <span className="text-slate-300">|</span>
-          <Link to="/auth" className="hover:text-[#0891B2] transition-colors">
-            {f.accesoUsuarios}
-          </Link>
-          <span className="text-slate-300">|</span>
-          <Link to="/acceso-empresas" className="text-[#0891B2] hover:text-[#0B1F36] transition-colors">
-            {f.accesoEmpresas}
-          </Link>
-          <span className="text-slate-300 hidden sm:inline">|</span>
-          <span className="text-slate-400">
+        <div className="flex flex-col items-center md:items-end gap-2">
+          <nav
+            aria-label="Legal"
+            className="flex flex-wrap items-center justify-center md:justify-end gap-x-6 gap-y-1 text-xs font-medium text-[#4A5B6D]"
+          >
+            <Link to="/privacidad" className="min-h-[48px] inline-flex items-center hover:text-[#0B1F36] transition-colors">
+              {f.privacidad}
+            </Link>
+            <Link to="/cookies" className="min-h-[48px] inline-flex items-center hover:text-[#0B1F36] transition-colors">
+              {f.cookies}
+            </Link>
+            <Link to="/auth" className="min-h-[48px] inline-flex items-center hover:text-[#0B1F36] transition-colors">
+              {f.accesoUsuarios}
+            </Link>
+            <Link to="/acceso-empresas" className="min-h-[48px] inline-flex items-center font-semibold text-[#007A7D] hover:text-[#0B1F36] transition-colors">
+              {f.accesoEmpresas}
+            </Link>
+          </nav>
+          <p className="text-xs text-[#64748B]">
             © {new Date().getFullYear()} ELVIA · {f.rights}
-          </span>
+          </p>
         </div>
       </div>
     </footer>

@@ -278,7 +278,7 @@ export default function Auth() {
         <header className="bg-white border-b border-slate-200/80">
           <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
             <Link to="/" aria-label="ELVIA">
-              <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-9 object-contain" />
             </Link>
             <div className="flex items-center gap-3">
               <LanguageSwitch variant="light" />
@@ -337,7 +337,7 @@ export default function Auth() {
         <header className="bg-white border-b border-slate-200/80">
           <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
             <Link to="/" aria-label="ELVIA">
-              <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-9 object-contain" />
             </Link>
             <div className="flex items-center gap-3">
               <LanguageSwitch variant="light" />
@@ -385,7 +385,7 @@ export default function Auth() {
       <header className="bg-white border-b border-slate-200/80">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
           <Link to="/" aria-label="ELVIA">
-            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-9 object-contain" />
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-9 object-contain" />
           </Link>
           <div className="flex items-center gap-3">
             <LanguageSwitch variant="light" />

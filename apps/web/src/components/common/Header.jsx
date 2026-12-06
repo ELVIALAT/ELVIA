@@ -59,12 +59,12 @@ export default function Header({ onMenuToggle }) {
             {showElviaLogo && (
               <>
                 {showTenantLogo && <div className="h-4 w-px bg-white/30" />}
-                <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-4 opacity-90 object-contain brightness-0 invert" />
+                <img src="/LOGOS/ELVIA_logo_dark_bg.svg" alt="ELVIA" className="h-4 opacity-90 object-contain" />
               </>
             )}
           </>
         ) : (
-          <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA®" className="h-9 w-auto object-contain py-1 brightness-0 invert" />
+          <img src="/LOGOS/ELVIA_logo_dark_bg.svg" alt="ELVIA" className="h-9 w-auto object-contain py-1" />
         )}
       </Link>
 

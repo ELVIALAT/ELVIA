@@ -1,5 +1,5 @@
 // BienvenidaOnboarding.jsx — Premium dark · Fully accessible · Full content
-// Font: Plus Jakarta Sans (app standard) · Large type · All-ages friendly
+// Font: Elms Sans (app standard) · Large type · All-ages friendly
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +18,7 @@ import {
   }
 })
 
-const FONT = "'Plus Jakarta Sans', sans-serif"
+const FONT = "'Elms Sans', sans-serif"
 
 // ── Subtle ambient canvas ──
 function AmbientCanvas() {
@@ -109,7 +109,7 @@ export default function BienvenidaOnboarding() {
 
         {/* ── Logo bar ── */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 28, paddingBottom: 0 }}>
-          <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" style={{ height: 40, width: 'auto', opacity: 0.92 }} />
+          <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" style={{ height: 40, width: 'auto', opacity: 0.92 }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#10B981', boxShadow: '0 0 8px rgba(16,185,129,0.5)', animation: 'pulse 2s infinite' }} />
             <span style={{ fontSize: 11, letterSpacing: '0.12em', color: '#86868B', fontWeight: 600, textTransform: 'uppercase' }}>

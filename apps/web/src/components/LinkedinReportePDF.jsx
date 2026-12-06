@@ -21,7 +21,7 @@ const LinkedinReportePDF = forwardRef(function LinkedinReportePDF({ analisis, ed
   const secciones = Object.entries(analisis.secciones || {}).filter(([, v]) => v && v.puntaje !== null)
 
   return (
-    <div ref={ref} style={{ fontFamily: "'Plus Jakarta Sans', Arial, sans-serif", color: '#0f172a', background: '#fff', padding: '32px 40px', maxWidth: '800px', margin: '0 auto', fontSize: '12px', lineHeight: '1.6' }}>
+    <div ref={ref} style={{ fontFamily: "'Elms Sans', Arial, sans-serif", color: '#0f172a', background: '#fff', padding: '32px 40px', maxWidth: '800px', margin: '0 auto', fontSize: '12px', lineHeight: '1.6' }}>
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '3px solid #019DF4', paddingBottom: '16px', marginBottom: '24px' }}>

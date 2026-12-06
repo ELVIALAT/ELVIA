@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, test, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../../context/AuthContext', () => ({
@@ -9,15 +9,28 @@ vi.mock('../../context/AuthContext', () => ({
 vi.mock('../../context/ProfileContext', () => ({
   useProfile: () => ({ perfil: null }),
 }))
-vi.mock('./api', () => ({
-  landingApi: {
-    getLandingConfig: vi.fn(async () => []),
-    getPublicLocale: vi.fn(async () => ({ country: 'MX', defaultLang: 'es' })),
-    trackVisit: vi.fn(),
-    sendContactoComercial: vi.fn(async () => ({ ok: true })),
-  },
-}))
+vi.mock('./api', async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    landingApi: {
+      getLandingConfig: vi.fn(async () => []),
+      getLandingExperience: vi.fn(async () => ({
+        seo_title: '',
+        seo_meta_description: '',
+        landing_edition: 'editorial',
+        landing_focus: 'hr_corporate',
+      })),
+      getPublicLocale: vi.fn(async () => ({ country: 'MX', defaultLang: 'es' })),
+      trackVisit: vi.fn(),
+      sendContactoComercial: vi.fn(async () => ({ ok: true })),
+    },
+  }
+})
 
+import { landingApi } from './api'
+import { ES } from './i18n/es'
+import { EN } from './i18n/en'
 import Landing from '../../pages/Landing2'
 import Privacidad from '../../pages/Privacidad'
 import Cookies from '../../pages/Cookies'
@@ -34,13 +47,39 @@ vi.mock('../../services/authService', () => ({
   },
 }))
 
+function collectSchemaPaths(val, prefix = '') {
+  if (Array.isArray(val)) {
+    const entries = [`${prefix}:array(${val.length})`]
+    val.forEach((item, idx) => {
+      entries.push(...collectSchemaPaths(item, `${prefix}[${idx}]`))
+    })
+    return entries
+  }
+  if (val && typeof val === 'object') {
+    const entries = []
+    for (const key of Object.keys(val).sort()) {
+      const nextPrefix = prefix ? `${prefix}.${key}` : key
+      entries.push(...collectSchemaPaths(val[key], nextPrefix))
+    }
+    return entries
+  }
+  return [`${prefix}:${typeof val}`]
+}
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  vi.clearAllMocks()
 })
 
-describe('Landing V2 y Legal Bilingüe (ES ↔ EN)', () => {
-  test('renderiza Autoconocimiento como core, Creamos Comunidad, sin B2C/Top 1%/Factoría y cambia a EN', () => {
+describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ EN)', () => {
+  test('paridad estructural 100% exacta entre diccionarios ES y EN, español neutro y cero marcas heredadas', () => {
+    expect(collectSchemaPaths(EN)).toEqual(collectSchemaPaths(ES))
+    expect(ES.orbit.nodes).toHaveLength(10)
+    expect(EN.orbit.nodes).toHaveLength(10)
+  })
+
+  test('renderiza frases esenciales en primer render (Autoconocimiento, Generador Inteligente de CVs, Creamos Comunidad, valor Persona vs Compañía y tagline oficial) y cambia a EN', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     render(
       <MemoryRouter>
@@ -48,26 +87,276 @@ describe('Landing V2 y Legal Bilingüe (ES ↔ EN)', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getAllByText(/Autoconocimiento Estratégico y Proyecto Laboral/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Autoconocimiento Estratégico/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Generador Inteligente de CVs/i).length).toBeGreaterThan(0)
-    expect(screen.getByText(/Creamos Comunidad/i)).toBeTruthy()
+    expect(screen.getAllByText(/LinkedIn® Pro/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Creamos Comunidad/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Acceso Usuarios/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Acceso Empresas/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Para la persona/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Para tu compañía/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/marca empleadora/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/responsabilidad social empresarial/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/indicadores de gestión/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/CONECTA/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/TU PRESENTE CON EL FUTURO QUE QUIERES\./i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/ELVIA IA/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Gerente de Búsqueda/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/disponibles bajo demanda/i).length).toBeGreaterThan(0)
+
+    expect(document.body.textContent).not.toContain('app.elvia.lat')
+    expect(document.body.textContent).not.toMatch(/Mi Proyecto Laboral/i)
     expect(document.body.textContent).not.toMatch(/\bB2C\b/i)
     expect(document.body.textContent).not.toMatch(/Top 1%/i)
     expect(document.body.textContent).not.toMatch(/Factoría/i)
     expect(document.body.textContent).not.toMatch(/\bOptima\b/i)
     expect(document.body.textContent).not.toContain('ELVIA®')
 
-    expect(screen.getAllByText(/Gerente de Búsqueda/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/disponible como complemento/i).length).toBeGreaterThan(0)
-
     // Cambio instantáneo a inglés
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
-    expect(screen.getByText(/Support your people through career transitions/i)).toBeTruthy()
-    expect(screen.getAllByText(/Strategic Self-Discovery & Career Blueprint/i).length).toBeGreaterThan(0)
+    expect(screen.getByText(/Support every career transition with dignity, structure, and human care/i)).toBeTruthy()
+    expect(screen.getAllByText(/Strategic Self-Discovery/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Smart CV Generator & Job Match/i).length).toBeGreaterThan(0)
-    expect(screen.getByText(/Building Community/i)).toBeTruthy()
+    expect(screen.getAllByText(/Building Community/i).length).toBeGreaterThan(0)
+  })
+
+  test('ventana real ELVIA en el Hero alterna entre [Vista Participante | Portal RR. HH.] en ES y EN', () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const root = container.firstElementChild
+    expect(root.getAttribute('data-landing-edition')).toBe('editorial')
+    expect(root.getAttribute('data-landing-focus')).toBe('hr_corporate')
+
+    // Vista Participante real activa por defecto (Dashboard + Sidebar real)
+    expect(screen.getByRole('tab', { name: /Vista Participante/i }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText('Status Autoconocimiento')).toBeTruthy()
+    expect(screen.getAllByText('86%').length).toBeGreaterThan(0)
+    expect(screen.getByText('94%')).toBeTruthy()
+    expect(screen.getByText(/Compatibilidad con vacante/i)).toBeTruthy()
+    expect(screen.getByText('Guardadas')).toBeTruthy()
+
+    // Alternar a Portal RR. HH. real (CompanyAdmin)
+    fireEvent.click(screen.getByRole('tab', { name: /Portal RR\. HH\./i }))
+    expect(screen.getByText('Seguimiento del programa')).toBeTruthy()
+    expect(screen.getByText('38/40')).toBeTruthy()
+    expect(screen.getByText(/Cero acceso a CVs ni conversaciones privadas/i)).toBeTruthy()
+
+    // Cambio a EN mantiene el modo activo y traduce a inglés
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(screen.getByText(/Zero access to private CVs or conversations/i)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: /Participant View/i }))
+    expect(screen.getByText(/Vacancy compatibility/i)).toBeTruthy()
+  })
+
+  test('Rueda Orbital centrada en qué recibe la persona incluye Biblioteca y Emprendimiento + disclaimer en Mentores 1:1', () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const desktopWheel = container.querySelector('[data-orbital-wheel="desktop"]')
+    const mobileWheel = container.querySelector('[data-orbital-wheel="mobile"]')
+    expect(desktopWheel).toBeTruthy()
+    expect(mobileWheel).toBeTruthy()
+
+    // 11 nodos totales (1 núcleo + 10 satélites) en ambas geometrías
+    expect(desktopWheel.querySelectorAll('[data-orbit-node]')).toHaveLength(11)
+    expect(mobileWheel.querySelectorAll('[data-orbit-mobile-node]')).toHaveLength(11)
+    expect(within(desktopWheel).queryByRole('button', { name: /Portal RR\. HH\./i })).toBeNull()
+
+    const stage = screen.getByTestId('orbital-live-stage')
+    expect(within(stage).getByText(/Autoconocimiento Estratégico/i)).toBeTruthy()
+
+    // Seleccionar satélite Biblioteca (Microlearning)
+    fireEvent.click(within(desktopWheel).getByRole('button', { name: /Biblioteca/i }))
+    expect(within(stage).getByText(/Biblioteca y Microlearning de Carrera/i)).toBeTruthy()
+    expect(within(stage).getByText(/Microlearning en temas de interés/i)).toBeTruthy()
+
+    // Seleccionar satélite Emprendimiento
+    fireEvent.click(within(desktopWheel).getByRole('button', { name: /Emprendimiento/i }))
+    expect(within(stage).getByText(/Emprendimiento, Consultoría y Rol Fraccional/i)).toBeTruthy()
+
+    // Seleccionar Mentores 1:1 y verificar disclaimer de servicio bajo demanda con costo adicional
+    fireEvent.click(within(desktopWheel).getByRole('button', { name: /Mentores 1:1/i }))
+    expect(within(stage).getByText(/Servicio bajo demanda con costo adicional según el plan seleccionado/i)).toBeTruthy()
+
+    // Seleccionar satélite LinkedIn® Pro desde el dial móvil (solo-icono con nombre accesible)
+    fireEvent.click(within(mobileWheel).getByRole('button', { name: /LinkedIn® Pro e Infografía Ejecutiva/i }))
+    expect(within(stage).getByText(/LinkedIn® Pro e Infografía Ejecutiva/i)).toBeTruthy()
+    expect(within(stage).getByText('88 / 100')).toBeTruthy()
+  })
+
+  test('sección consolidada de 3 pestañas tiene contraste en tabs inactivos, etiquetas móviles en Por qué ELVIA y cero botones CTA distractores', () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const whyTab = screen.getByRole('tab', { name: /Por qué ELVIA/i })
+    const mentorsTab = screen.getByRole('tab', { name: /Mentores 1 a 1 y Creamos Comunidad/i })
+    const companiesTab = screen.getByRole('tab', { name: /Empresas y Universidades/i })
+
+    expect(whyTab.getAttribute('aria-selected')).toBe('true')
+    expect(mentorsTab.className).toContain('border-[#0B1F36]/15')
+    expect(companiesTab.className).toContain('border-[#0B1F36]/15')
+
+    // Etiquetas móviles y desktop presentes para Agencia tradicional vs Estándar ELVIA
+    expect(screen.getAllByText('Agencia tradicional').length).toBeGreaterThan(1)
+    expect(screen.getAllByText('Estándar ELVIA').length).toBeGreaterThan(1)
+
+    // Clic en "Mentor experto" en la navegación superior activa la pestaña humana con disclaimer explícito y sin botón Cotizar
+    fireEvent.click(screen.getByRole('button', { name: 'Mentor experto' }))
+    expect(mentorsTab.getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByAltText(/Sesión privada de mentoría ejecutiva/i)).toBeTruthy()
+    expect(screen.getByText(/costo adicional según el plan seleccionado/i)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Cotizar programa con Mentores Expertos/i })).toBeNull()
+
+    // Clic en "Compañías" en la navegación superior activa la pestaña institucional sin botones distractores
+    fireEvent.click(screen.getByRole('button', { name: 'Compañías' }))
+    expect(companiesTab.getAttribute('aria-selected')).toBe('true')
+    expect(screen.queryByRole('button', { name: /Conversar con equipo corporativo/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Solicitar piloto universitario/i })).toBeNull()
+  })
+
+  test('SeguridadSection homologa "compañía" y ContactoComercial omite "25 min" y correo directo', () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const securitySection = container.querySelector('#seguridad')
+    expect(securitySection).toBeTruthy()
+    expect(securitySection.textContent).not.toMatch(/instituci[óo]n/i)
+    expect(securitySection.textContent).toMatch(/compañía/i)
+    expect(securitySection.textContent).not.toMatch(/tenant/i)
+    expect(securitySection.textContent).not.toMatch(/PostgreSQL RLS/i)
+    expect(securitySection.textContent).not.toMatch(/\bTOTP\b/i)
+    expect(document.body.textContent).not.toMatch(/tenant/i)
+
+    const contactSection = container.querySelector('#contacto-comercial')
+    expect(contactSection).toBeTruthy()
+    expect(contactSection.textContent).not.toMatch(/25\s*min/i)
+    expect(contactSection.textContent).not.toContain('comercial@elvia.lat')
+
+    const toggleBtn = within(securitySection).getByRole('button', {
+      name: /Ver ficha técnica para TI, Seguridad y Legal/i,
+    })
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false')
+
+    fireEvent.click(toggleBtn)
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true')
+    expect(within(securitySection).getByText(/PostgreSQL RLS/i)).toBeTruthy()
+    expect(within(securitySection).getByText(/MFA \(2FA\)/i)).toBeTruthy()
+    expect(within(securitySection).getByText(/Purga automática 180 días/i)).toBeTruthy()
+    expect(within(securitySection).getByText(/LFPDPPP · GDPR · LGPD · Ley 1581/i)).toBeTruthy()
+  })
+
+  test('Bot flotante ELVIA (cero tokens/IA) abre formulario de contacto no bloqueante y envía vía landingApi', async () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const botContainer = screen.getByTestId('elvia-contact-bot')
+    const fab = within(botContainer).getByRole('button', { name: /Abrir asistente de contacto ELVIA/i })
+    expect(fab.className).toContain('min-h-[48px]')
+    expect(fab.textContent).toContain('¿Quieres conocer más?')
+
+    fireEvent.click(fab)
+    expect(within(botContainer).getByText(/Asistente ELVIA/i)).toBeTruthy()
+    expect(container.querySelector('.bg-black\\/50')).toBeNull()
+
+    fireEvent.change(within(botContainer).getByLabelText(/Nombre completo/i), { target: { value: 'Carlos Ruiz' } })
+    fireEvent.change(within(botContainer).getByLabelText(/Compañía o universidad/i), { target: { value: 'Grupo Norte' } })
+    fireEvent.change(within(botContainer).getByLabelText(/Correo corporativo/i), { target: { value: 'carlos@gruponorte.com' } })
+    fireEvent.click(within(botContainer).getByRole('button', { name: /Enviar solicitud/i }))
+
+    await waitFor(() => {
+      expect(landingApi.sendContactoComercial).toHaveBeenCalledTimes(1)
+    })
+
+    fireEvent.click(within(botContainer).getByRole('button', { name: /Cerrar asistente de contacto ELVIA/i }))
+    expect(within(botContainer).queryByText(/Asistente ELVIA/i)).toBeNull()
+  })
+
+  test('query params ?preview_edition=executive&preview_focus=exec_transition activan edición ejecutiva y foco directivo en ES y EN', async () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter initialEntries={['/?preview_edition=executive&preview_focus=exec_transition']}>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const root = container.firstElementChild
+    expect(root.getAttribute('data-landing-edition')).toBe('executive')
+    expect(root.getAttribute('data-landing-focus')).toBe('exec_transition')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Posicionamiento ejecutivo sereno/i)
+
+    await waitFor(() => {
+      expect(landingApi.getLandingExperience).toHaveBeenCalled()
+    })
+    expect(root.getAttribute('data-landing-edition')).toBe('executive')
+    expect(root.getAttribute('data-landing-focus')).toBe('exec_transition')
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/Composed executive positioning/i)
+  })
+
+  test('invariantes Mobile-First y Craft Editorial (gemini-frontend-design): sin CTA en Hero, header sin borde inicial, sin em-dashes, sin split-italics, sin <13px en Hero ni transition-all', () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const header = container.querySelector('header')
+    expect(header).toBeTruthy()
+    expect(header.className).toContain('border-transparent')
+
+    const headerLogo = container.querySelector('header img')
+    expect(headerLogo).toBeTruthy()
+    expect(headerLogo.getAttribute('src')).toBe('/LOGOS/ELVIA_logo_fondo_transparente.svg')
+
+    const heroSection = container.querySelector('main section')
+    expect(heroSection).toBeTruthy()
+    expect(heroSection.querySelector('dl')).toBeNull()
+    expect(within(heroSection).queryByRole('button', { name: /Solicitar demostración/i })).toBeNull()
+    expect(heroSection.innerHTML).not.toMatch(/text-\[(?:8|9|10|11)px\]/)
+
+    expect(container.querySelectorAll('h1 em, h2 em')).toHaveLength(0)
+    expect(container.innerHTML).not.toContain('transition-all')
+    expect(document.body.textContent).not.toContain('—')
+    expect(ES.seo.title).not.toContain('—')
+    expect(EN.seo.title).not.toContain('—')
+
+    const controls = Array.from(container.querySelectorAll('button, [role="tab"]'))
+    expect(controls.length).toBeGreaterThan(0)
+    for (const ctrl of controls) {
+      expect(ctrl.className).toContain('min-h-[48px]')
+    }
+
+    const svgs = Array.from(container.querySelectorAll('svg'))
+    for (const svg of svgs) {
+      expect(svg.outerHTML).not.toMatch(/Sparkle/i)
+    }
+    expect(container.innerHTML).not.toMatch(/Sparkle/i)
+    expect(document.body.textContent).not.toContain('ELVIA®')
+    expect(document.body.textContent).not.toMatch(/\bOptima\b/i)
   })
 
   test('Privacidad y Cookies renderizan versión completa en inglés cuando el idioma es EN', () => {

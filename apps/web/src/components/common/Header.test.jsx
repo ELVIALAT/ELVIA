@@ -41,15 +41,16 @@ describe('Header — Acceso a /perfil y contraste móvil', () => {
     expect(perfilLink.textContent).toContain('Alejandro QA')
   })
 
-  test('aplica brightness-0 invert al logo ELVIA sobre el header oscuro móvil', () => {
+  test('renderiza el logo SVG vectorial ELVIA para fondo oscuro sin invertir colores', () => {
     render(
       <MemoryRouter>
         <Header onMenuToggle={vi.fn()} />
       </MemoryRouter>,
     )
 
-    const logo = screen.getByAltText('ELVIA®')
-    expect(logo.className).toContain('brightness-0')
-    expect(logo.className).toContain('invert')
+    const logo = screen.getByAltText('ELVIA')
+    expect(logo.getAttribute('src')).toBe('/LOGOS/ELVIA_logo_dark_bg.svg')
+    expect(logo.className).not.toContain('brightness-0')
+    expect(logo.className).not.toContain('invert')
   })
 })

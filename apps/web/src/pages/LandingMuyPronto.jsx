@@ -144,7 +144,7 @@ export default function LandingMuyPronto() {
   return (
     <div
       className="min-h-screen flex flex-col relative"
-      style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+      style={{ fontFamily: "'Elms Sans', sans-serif" }}
     >
       {/* Fondo */}
       <div
@@ -166,7 +166,7 @@ export default function LandingMuyPronto() {
         >
           {/* Logo */}
           <Link to="/" className="mb-8 block">
-            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-12 w-auto object-contain mx-auto" />
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-12 w-auto object-contain mx-auto" />
           </Link>
 
           {/* Badge */}
@@ -227,7 +227,7 @@ export default function LandingMuyPronto() {
           {/* Tagline */}
           <h2
             className="text-base md:text-xl font-black text-gray-900 leading-tight text-center"
-            style={{ letterSpacing: '-0.02em', fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+            style={{ letterSpacing: '-0.02em', fontFamily: "'Elms Sans', sans-serif" }}
           >
             <span style={{ background: 'linear-gradient(135deg, #0D9488 0%, #14B8A6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               {c.taglineHighlight}

@@ -66,7 +66,7 @@ function buildFetchMock() {
       }
     }
 
-    if (u.includes('/api/admin/marketing/seo')) {
+    if (u.endsWith('/api/admin/marketing/seo')) {
       return {
         ok: true,
         status: 200,
@@ -74,6 +74,25 @@ function buildFetchMock() {
           { config_key: 'seo_title', config_value: 'ELVIA | Transición Laboral B2B' },
           { config_key: 'seo_meta_description', config_value: 'Plataforma de outplacement.' },
         ],
+      }
+    }
+
+    if (u.endsWith('/api/admin/marketing/landing-experience') && method === 'GET') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          landing_edition: 'editorial',
+          landing_focus: 'hr_corporate',
+        }),
+      }
+    }
+
+    if (u.endsWith('/api/admin/marketing/landing-experience') && method === 'PUT') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, ...body }),
       }
     }
 
@@ -452,6 +471,35 @@ describe('Phase 5 — ELVIA Marketing & GTM Studio', () => {
     })
     expect(screen.queryByText(/Campañas de Email Comercial B2B/i)).toBeNull()
     expect(screen.queryByRole('button', { name: /Enviar campaña B2B/i })).toBeNull()
+  })
+
+  it('permite seleccionar edición ejecutiva de Landing, actualiza vista previa y guarda vía PUT /landing-experience', async () => {
+    render(<MarketingTab db={makeDb()} API_URL="http://localhost:3001" role="marketing" config={[]} onRefresh={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /Email B2B, Playbooks y SEO/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/Apariencia y Enfoque de Landing Pública/i)).toBeTruthy()
+    })
+
+    const execRadio = screen.getByRole('radio', { name: /Claridad Ejecutiva B2B/i })
+    fireEvent.click(execRadio)
+
+    const previewLink = screen.getByRole('link', { name: /Abrir vista previa/i })
+    expect(previewLink.getAttribute('href')).toBe('/?preview_edition=executive&preview_focus=hr_corporate')
+
+    fireEvent.click(screen.getByRole('button', { name: /Guardar apariencia de Landing/i }))
+
+    await waitFor(() => {
+      const putCall = fetchMock.mock.calls.find(
+        ([u, o]) => String(u).includes('/api/admin/marketing/landing-experience') && o?.method === 'PUT'
+      )
+      expect(putCall).toBeTruthy()
+      expect(JSON.parse(putCall[1].body)).toEqual({
+        landing_edition: 'executive',
+        landing_focus: 'hr_corporate',
+      })
+    })
   })
 
   it('InfographicCardView sanitiza URLs no-https en citas y dispara generarPdf al pulsar Descargar PDF', async () => {

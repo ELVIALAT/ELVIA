@@ -21,7 +21,7 @@ export default function CompanyAdminHeader() {
           <div className="h-6 w-px bg-gray-200" />
           <div className="flex items-center gap-1.5 text-xs text-gray-400 font-medium">
             <span>operado por</span>
-            <img src="/LOGOS/ELVIA_logo_fondo_transparente.png" alt="ELVIA" className="h-4 md:h-5 object-contain opacity-80" />
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-4 md:h-5 object-contain opacity-80" />
           </div>
           <div className="hidden md:flex items-center gap-2 ml-4 pl-4 border-l border-gray-200">
             <ShieldCheck size={14} className="text-emerald-500" weight="duotone" />

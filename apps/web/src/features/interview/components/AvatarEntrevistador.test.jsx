@@ -5,13 +5,13 @@ import AvatarEntrevistador from './AvatarEntrevistador'
 
 afterEach(() => cleanup())
 
-describe('AvatarEntrevistador — Avatar oficial ELVIA® y estado reactivo', () => {
-  test('renderiza el retrato oficial de ELVIA® para rol HR en modo hablando', () => {
+describe('AvatarEntrevistador — Avatar oficial ELVIA y estado reactivo', () => {
+  test('renderiza el retrato oficial de ELVIA para rol HR en modo hablando', () => {
     render(<AvatarEntrevistador entrevistador="HR" hablando={true} nivelVoz={0.8} />)
-    expect(screen.getByText('ELVIA®')).toBeTruthy()
+    expect(screen.getByText('ELVIA')).toBeTruthy()
     expect(screen.getByText('HR Business Partner')).toBeTruthy()
     expect(screen.getByText('Hablando...')).toBeTruthy()
-    const img = screen.getByRole('img', { name: /ELVIA®/i })
+    const img = screen.getByRole('img', { name: /ELVIA/i })
     expect(img.getAttribute('src')).toContain('/AVATARS/elvia-entrevistadora.jpg')
   })
 
