@@ -4,7 +4,8 @@
 // y objetivos táctiles >= 48px en todos los controles interactivos.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { List, X, ArrowRight, User, Buildings } from '@phosphor-icons/react'
+import { List, X, ArrowRight, User } from '@phosphor-icons/react'
+import { IconCompania } from '../../../components/icons/ElviaIcons'
 
 export default function NavLanding({
   user,
@@ -175,7 +176,7 @@ export default function NavLanding({
                     : 'text-white bg-[#0B1F36] hover:bg-[#132C4A]'
                 }`}
               >
-                <Buildings size={14} weight="regular" className={isDarkNav ? 'text-[#007A7D]' : 'text-[#00B4B8]'} />
+                <IconCompania size={15} accent={isDarkNav ? '#007A7D' : '#00B4B8'} />
                 {t.nav.accesoEmpresas}
               </button>
             </div>
@@ -244,7 +245,7 @@ export default function NavLanding({
                       : 'text-white bg-[#0B1F36]'
                   }`}
                 >
-                  <Buildings size={16} weight="regular" className={isDarkNav ? 'text-[#007A7D]' : 'text-[#00B4B8]'} />
+                  <IconCompania size={17} accent={isDarkNav ? '#007A7D' : '#00B4B8'} />
                   {t.nav.accesoEmpresas}
                 </button>
               </>

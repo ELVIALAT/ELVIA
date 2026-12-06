@@ -3,9 +3,14 @@
 // (cero jerga "tenant", "PostgreSQL RLS" o "TOTP" en la vista principal)
 // + ficha técnica desplegable bajo demanda para TI, Seguridad y Legal.
 import { useState } from 'react'
-import { Buildings, CaretDown, LockKey, ShieldCheck } from '@phosphor-icons/react'
+import { CaretDown } from '@phosphor-icons/react'
+import {
+  IconCompania,
+  IconPrivacidad,
+  IconSeguridadIA,
+} from '../../../components/icons/ElviaIcons'
 
-const CARD_ICONS = [Buildings, LockKey, ShieldCheck]
+const CARD_ICONS = [IconCompania, IconPrivacidad, IconSeguridadIA]
 
 export default function SeguridadSection({ t, edition = 'editorial' }) {
   const [specsOpen, setSpecsOpen] = useState(false)
@@ -38,7 +43,7 @@ export default function SeguridadSection({ t, edition = 'editorial' }) {
         {/* 3 compromisos claros (compactos horizontales en móvil, 3 columnas en md+) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-5">
           {s.cards.map((card, idx) => {
-            const Icon = CARD_ICONS[idx] || ShieldCheck
+            const Icon = CARD_ICONS[idx] || IconSeguridadIA
             return (
               <div
                 key={idx}
@@ -51,11 +56,11 @@ export default function SeguridadSection({ t, edition = 'editorial' }) {
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                     isExecutive
-                      ? 'bg-white/[0.06] border-white/12 text-[#00B4B8]'
-                      : 'bg-white border-[#0B1F36]/[0.08] text-[#007A7D]'
+                      ? 'bg-white/[0.06] border-white/12 text-white'
+                      : 'bg-white border-[#0B1F36]/[0.08] text-[#0B1F36]'
                   }`}
                 >
-                  <Icon size={20} weight="regular" />
+                  <Icon size={22} accent={isExecutive ? '#5EEAD4' : '#00B4B8'} />
                 </div>
                 <div className="space-y-1 min-w-0">
                   <h3

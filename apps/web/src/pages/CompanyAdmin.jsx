@@ -7,11 +7,14 @@ import {
   ArrowRight,
   CheckCircle,
   Clock,
-  ShieldCheck,
-  Sparkle,
-  UsersThree,
   WarningCircle,
 } from '@phosphor-icons/react'
+import {
+  IconAutoconocimiento,
+  IconMentores,
+  IconMetricas,
+  IconSeguridadIA,
+} from '../components/icons/ElviaIcons'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { useTenant } from '../context/TenantContext'
@@ -177,7 +180,7 @@ function ModuleProgressPanel({ reportData, onOpenAdoption }) {
             </p>
           </div>
           <div className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900">
-            <Sparkle className="h-3.5 w-3.5 text-teal-700" weight="fill" />
+            <IconAutoconocimiento size={15} accent="#0f766e" className="text-teal-900" />
             <span>{t('charts.moduleProgress.aiOperations', { count: aiOperations })}</span>
           </div>
         </div>
@@ -342,7 +345,7 @@ export default function CompanyAdmin() {
       pctText: t('kpi.contractualBaseline'),
       borderClass: 'border-slate-200 hover:border-slate-300',
       iconWrap: 'bg-slate-100 text-slate-700',
-      Icon: UsersThree,
+      Icon: IconMentores,
     },
     {
       id: 'active',
@@ -369,7 +372,7 @@ export default function CompanyAdmin() {
       pctText: t('kpi.percentOfTotal', { pct: seatTotal > 0 ? Math.round(((data.available ?? 0) / seatTotal) * 100) : 0 }),
       borderClass: 'border-sky-200 hover:border-sky-300',
       iconWrap: 'bg-sky-50 text-sky-700',
-      Icon: Sparkle,
+      Icon: IconMetricas,
     },
     {
       id: 'expired',
@@ -474,7 +477,7 @@ export default function CompanyAdmin() {
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-800">
-                  <ShieldCheck className="h-5 w-5" weight="duotone" />
+                  <IconSeguridadIA size={20} accent="#0f766e" />
                 </span>
                 <div>
                   <h3 className="text-base font-semibold text-slate-900">{t('admins.title')}</h3>

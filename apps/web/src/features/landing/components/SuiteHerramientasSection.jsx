@@ -5,34 +5,33 @@
 // - Móvil/Tablet (<lg): dial radial nativo para pulgar 308×308px (solo iconos de 48×48px, 0 desborde en 360px)
 //   + Tarjeta de Escenario Vivo con micro-interfaces diferenciadas por capacidad.
 import { useState } from 'react'
+import { ArrowLeft, ArrowRight } from '@phosphor-icons/react'
 import {
-  ArrowLeft,
-  ArrowRight,
-  Books,
-  Briefcase,
-  Calculator,
-  Compass,
-  FileText,
-  Heart,
-  Kanban,
-  LinkedinLogo,
-  MagnifyingGlass,
-  Microphone,
-  UsersThree,
-} from '@phosphor-icons/react'
+  IconAutoconocimiento,
+  IconBiblioteca,
+  IconBienestar,
+  IconCvHarvard,
+  IconEmprendimiento,
+  IconEntrevista,
+  IconFinanzas,
+  IconLinkedinPro,
+  IconMentores,
+  IconPipeline,
+  IconVacantes,
+} from '../../../components/icons/ElviaIcons'
 
 const NODE_ICONS = {
-  autoconocimiento: Compass,
-  'cv-ats': FileText,
-  linkedin: LinkedinLogo,
-  entrevista: Microphone,
-  vacantes: MagnifyingGlass,
-  pipeline: Kanban,
-  bienestar: Heart,
-  finanzas: Calculator,
-  emprendimiento: Briefcase,
-  mentores: UsersThree,
-  biblioteca: Books,
+  autoconocimiento: IconAutoconocimiento,
+  'cv-ats': IconCvHarvard,
+  linkedin: IconLinkedinPro,
+  entrevista: IconEntrevista,
+  vacantes: IconVacantes,
+  pipeline: IconPipeline,
+  bienestar: IconBienestar,
+  finanzas: IconFinanzas,
+  emprendimiento: IconEmprendimiento,
+  mentores: IconMentores,
+  biblioteca: IconBiblioteca,
 }
 
 function getOrbitAngles(count = 10) {
@@ -256,7 +255,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
     allOrderedNodes.findIndex((n) => n.id === activeId),
   )
   const activeNode = allOrderedNodes[activeIndex] || orbit.center
-  const ActiveIcon = NODE_ICONS[activeNode.id] || Compass
+  const ActiveIcon = NODE_ICONS[activeNode.id] || IconAutoconocimiento
 
   const stepPrev = () => {
     const prevIdx = (activeIndex - 1 + allOrderedNodes.length) % allOrderedNodes.length
@@ -354,7 +353,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                     : 'hover:bg-[#132C4A]'
                 }`}
               >
-                <Compass size={22} weight="regular" className="text-[#00B4B8]" />
+                <IconAutoconocimiento size={24} accent="#5EEAD4" className="text-white" />
                 <span className="text-xs font-semibold leading-tight tracking-[-0.01em]">
                   {orbit.hubShortLabel}
                 </span>
@@ -365,7 +364,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                 const rad = ORBIT_RADIANS[i]
                 const leftPct = ((270 + 205 * Math.cos(rad)) / 5.4).toFixed(3)
                 const topPct = ((270 + 205 * Math.sin(rad)) / 5.4).toFixed(3)
-                const Icon = NODE_ICONS[node.id] || Compass
+                const Icon = NODE_ICONS[node.id] || IconAutoconocimiento
                 const selected = node.id === activeNode.id
 
                 return (
@@ -383,9 +382,9 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                     }`}
                   >
                     <Icon
-                      size={16}
-                      weight="regular"
-                      className={selected ? 'text-[#00B4B8] shrink-0' : 'text-[#007A7D] shrink-0'}
+                      size={18}
+                      accent={selected ? '#5EEAD4' : '#00B4B8'}
+                      className={selected ? 'text-white shrink-0' : 'text-[#0B1F36] shrink-0'}
                     />
                     <span className="text-xs font-semibold leading-tight tracking-[-0.01em]">
                       {node.shortLabel}
@@ -436,7 +435,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                   isCenterSelected ? 'ring-2 ring-[#00B4B8] ring-offset-2 ring-offset-white' : ''
                 }`}
               >
-                <Compass size={20} weight="regular" className="text-[#00B4B8]" />
+                <IconAutoconocimiento size={22} accent="#5EEAD4" className="text-white" />
                 <span className="text-xs font-semibold leading-none">
                   {orbit.hubMobileLabel}
                 </span>
@@ -448,7 +447,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                 const rad = ORBIT_RADIANS[i]
                 const leftPct = ((154 + 116 * Math.cos(rad)) / 3.08).toFixed(3)
                 const topPct = ((154 + 116 * Math.sin(rad)) / 3.08).toFixed(3)
-                const Icon = NODE_ICONS[node.id] || Compass
+                const Icon = NODE_ICONS[node.id] || IconAutoconocimiento
                 const selected = node.id === activeNode.id
 
                 return (
@@ -462,11 +461,11 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                     style={{ left: `${leftPct}%`, top: `${topPct}%` }}
                     className={`absolute -translate-x-1/2 -translate-y-1/2 w-[48px] h-[48px] min-h-[48px] min-w-[48px] rounded-full border flex items-center justify-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out ${
                       selected
-                        ? 'bg-[#0B1F36] text-[#00B4B8] border-[#0B1F36] ring-2 ring-[#00B4B8]/60 shadow-2xs'
+                        ? 'bg-[#0B1F36] text-white border-[#0B1F36] ring-2 ring-[#00B4B8]/60 shadow-2xs'
                         : 'bg-white text-[#0B1F36] border-[#0B1F36]/14 hover:border-[#007A7D]'
                     }`}
                   >
-                    <Icon size={18} weight="regular" />
+                    <Icon size={20} accent={selected ? '#5EEAD4' : '#00B4B8'} />
                     <span className="sr-only">{node.title}</span>
                   </button>
                 )
@@ -482,7 +481,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#007A7D]">
-                  <ActiveIcon size={17} weight="regular" className="text-[#007A7D] shrink-0" />
+                  <ActiveIcon size={19} className="text-[#0B1F36] shrink-0" />
                   <span>{activeNode.category}</span>
                 </span>
                 <span className="text-xs font-medium text-[#64748B] tabular-nums">

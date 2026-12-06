@@ -1,5 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { IconContext } from '@phosphor-icons/react'
 import Header from './components/common/Header'
 import Sidebar from './components/common/Sidebar'
 import CookieConsent from './components/common/CookieConsent'
@@ -168,26 +169,28 @@ export default function App() {
   )
 
   return (
-    <ErrorBoundary>
-      <>
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            style: {
-              background: '#111827',
-              color: '#fff',
-              border: '1px solid #1f2937',
-              borderRadius: '1rem',
-              fontSize: '13px',
-              fontFamily: 'Inter, sans-serif'
-            },
-            success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
-            error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } }
-          }}
-        />
-        {isFullLayout ? <FullLayout>{routes}</FullLayout> : <AppLayout>{routes}</AppLayout>}
-        <CookieConsent />
-      </>
-    </ErrorBoundary>
+    <IconContext.Provider value={{ weight: 'duotone' }}>
+      <ErrorBoundary>
+        <>
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              style: {
+                background: '#111827',
+                color: '#fff',
+                border: '1px solid #1f2937',
+                borderRadius: '1rem',
+                fontSize: '13px',
+                fontFamily: "'Elms Sans', system-ui, sans-serif"
+              },
+              success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
+              error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } }
+            }}
+          />
+          {isFullLayout ? <FullLayout>{routes}</FullLayout> : <AppLayout>{routes}</AppLayout>}
+          <CookieConsent />
+        </>
+      </ErrorBoundary>
+    </IconContext.Provider>
   )
 }

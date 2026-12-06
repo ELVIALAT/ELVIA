@@ -7,12 +7,25 @@ import '../../i18n'
 import { useAuth } from '../../context/AuthContext'
 import { useProfile } from '../../context/ProfileContext'
 import {
-  MagnifyingGlass, Briefcase,
-  Folders, BookmarkSimple, Kanban,
-  X, Crown, House, CaretDown,
-  MicrophoneStage, Books, LinkedinLogo, UsersThree, Target, Heart,
-  Lock, SpinnerGap, ChartBar, Question, RocketLaunch, Wallet,
+  Folders, BookmarkSimple,
+  X, Crown, CaretDown,
+  Lock, SpinnerGap, Question,
 } from '@phosphor-icons/react'
+import {
+  IconAutoconocimiento,
+  IconBiblioteca,
+  IconBienestar,
+  IconCvHarvard,
+  IconDashboard,
+  IconEmprendimiento,
+  IconEntrevista,
+  IconFinanzas,
+  IconLinkedinPro,
+  IconMentores,
+  IconMetricas,
+  IconPipeline,
+  IconVacantes,
+} from '../icons/ElviaIcons'
 
 const STORAGE_KEY = 'elvia_sidebar_groups_v1'
 
@@ -22,9 +35,9 @@ export const SIDEBAR_GROUPS = [
     label: 'Preparación & IA',
     labelKey: 'sidebar.groups.preparacion.label',
     items: [
-      { to: '/linkedin-pro', label: 'LinkedIn® Pro', labelKey: 'sidebar.groups.preparacion.items.linkedinPro', Icon: LinkedinLogo },
-      { to: '/cv-vs-job', label: 'CV vs Vacante', labelKey: 'sidebar.groups.preparacion.items.cvVsJob', Icon: MagnifyingGlass },
-      { to: '/entrevista', label: 'Prepara tu Entrevista', labelKey: 'sidebar.groups.preparacion.items.interviewPrep', Icon: MicrophoneStage },
+      { to: '/linkedin-pro', label: 'LinkedIn® Pro', labelKey: 'sidebar.groups.preparacion.items.linkedinPro', Icon: IconLinkedinPro },
+      { to: '/cv-vs-job', label: 'CV vs Vacante', labelKey: 'sidebar.groups.preparacion.items.cvVsJob', Icon: IconCvHarvard },
+      { to: '/entrevista', label: 'Prepara tu Entrevista', labelKey: 'sidebar.groups.preparacion.items.interviewPrep', Icon: IconEntrevista },
       { to: '/mis-cvs', label: 'Mis documentos', labelKey: 'sidebar.groups.preparacion.items.myDocuments', Icon: Folders, requiresUser: true },
     ],
   },
@@ -33,10 +46,10 @@ export const SIDEBAR_GROUPS = [
     label: 'Búsqueda & Seguimiento',
     labelKey: 'sidebar.groups.busqueda.label',
     items: [
-      { to: '/jobs', label: 'Buscar Vacantes', labelKey: 'sidebar.groups.busqueda.items.searchJobs', Icon: Briefcase },
+      { to: '/jobs', label: 'Buscar Vacantes', labelKey: 'sidebar.groups.busqueda.items.searchJobs', Icon: IconVacantes },
       { to: '/mis-vacantes', label: 'Mis Vacantes', labelKey: 'sidebar.groups.busqueda.items.myJobs', Icon: BookmarkSimple, requiresUser: true },
-      { to: '/pipeline', label: 'Pipeline', labelKey: 'sidebar.groups.busqueda.items.pipeline', Icon: Kanban, requiresUser: true },
-      { to: '/mis-metricas', label: 'Mis Métricas', labelKey: 'sidebar.groups.busqueda.items.myMetrics', Icon: ChartBar, requiresUser: true },
+      { to: '/pipeline', label: 'Pipeline', labelKey: 'sidebar.groups.busqueda.items.pipeline', Icon: IconPipeline, requiresUser: true },
+      { to: '/mis-metricas', label: 'Mis Métricas', labelKey: 'sidebar.groups.busqueda.items.myMetrics', Icon: IconMetricas, requiresUser: true },
     ],
   },
   {
@@ -44,8 +57,8 @@ export const SIDEBAR_GROUPS = [
     label: 'Acompañamiento & Ayuda',
     labelKey: 'sidebar.groups.acompanamiento.label',
     items: [
-      { to: '/expertos', label: 'Mentor Experto', labelKey: 'sidebar.groups.acompanamiento.items.expertMentor', Icon: UsersThree, requiresUser: true },
-      { to: '/biblioteca', label: 'Biblioteca', labelKey: 'sidebar.groups.acompanamiento.items.library', Icon: Books },
+      { to: '/expertos', label: 'Mentor Experto', labelKey: 'sidebar.groups.acompanamiento.items.expertMentor', Icon: IconMentores, requiresUser: true },
+      { to: '/biblioteca', label: 'Biblioteca', labelKey: 'sidebar.groups.acompanamiento.items.library', Icon: IconBiblioteca },
       { to: '/ayuda', label: 'Manual de uso', labelKey: 'sidebar.groups.acompanamiento.items.userGuide', Icon: Question, alwaysUnlocked: true },
     ],
   },
@@ -164,7 +177,7 @@ function GerenciaItem({ onClick, locked, progreso, jpLoaded }) {
         {({ isActive }) => (
           <>
             <div className="flex items-center gap-2.5">
-              <Target size={18} weight={isActive ? 'fill' : 'duotone'} className={`shrink-0 ${isActive ? 'text-teal-300' : 'text-teal-600'}`} />
+              <IconAutoconocimiento size={19} accent={isActive ? '#5eead4' : '#00B4B8'} className="shrink-0" />
               <span className="flex-1 leading-tight text-[13px]">{t('sidebar.selfDiscovery.title')}</span>
               {locked ? (
                 <span className="text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border bg-amber-50 text-amber-600 border-amber-200 animate-pulse shrink-0">
@@ -224,7 +237,7 @@ function BienestarItem({ onClick, locked }) {
   if (locked) {
     return (
       <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-semibold cursor-not-allowed opacity-40 bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 select-none">
-        <Heart size={18} weight="duotone" className="text-rose-300 shrink-0" />
+        <IconBienestar size={18} accent="#fda4af" className="text-rose-300 shrink-0" />
         <span className="flex-1 text-rose-400">{t('sidebar.shortcuts.wellbeing')}</span>
         <Lock size={12} weight="bold" className="text-slate-400 shrink-0" />
       </div>
@@ -244,7 +257,7 @@ function BienestarItem({ onClick, locked }) {
     >
       {({ isActive }) => (
         <>
-          <Heart size={18} weight={isActive ? 'fill' : 'duotone'} className={`shrink-0 transition-transform group-hover:scale-110 ${isActive ? 'text-white' : 'text-rose-500'}`} />
+          <IconBienestar size={18} accent={isActive ? '#ffffff' : '#f43f5e'} className={`shrink-0 transition-transform group-hover:scale-110 ${isActive ? 'text-white' : 'text-rose-500'}`} />
           <span className="flex-1">{t('sidebar.shortcuts.wellbeing')}</span>
         </>
       )}
@@ -388,7 +401,7 @@ export default function Sidebar({ open, onClose }) {
           <div className="px-3 pt-3 pb-0">
             <div className="bg-green-900 border border-green-700 rounded-xl px-3 py-2.5">
               <div className="flex items-center gap-2 mb-1">
-                <Target size={12} weight="bold" className="text-green-300" />
+                <IconAutoconocimiento size={14} accent="#86efac" className="text-green-300" />
                 <span className="text-[10px] font-black text-white uppercase tracking-widest">{t('sidebar.featureLockedBanner.title')}</span>
               </div>
               <p className="text-[11px] text-green-100 leading-snug font-medium">
@@ -416,20 +429,20 @@ export default function Sidebar({ open, onClose }) {
           {/* Accesos directos permanentes: Dashboard + Bienestar + Emprendimiento */}
           <div className="space-y-1">
             {locked
-              ? <LockedNavItem label={t('sidebar.shortcuts.dashboard')} Icon={House} />
+              ? <LockedNavItem label={t('sidebar.shortcuts.dashboard')} Icon={IconDashboard} />
               : featureLocked
-                ? <FeatureLockedNavItem label={t('sidebar.shortcuts.dashboard')} Icon={House} />
-                : <NavItem to="/dashboard" label={t('sidebar.shortcuts.dashboard')} Icon={House} onClick={onClose} />
+                ? <FeatureLockedNavItem label={t('sidebar.shortcuts.dashboard')} Icon={IconDashboard} />
+                : <NavItem to="/dashboard" label={t('sidebar.shortcuts.dashboard')} Icon={IconDashboard} onClick={onClose} />
             }
             <BienestarItem onClick={onClose} locked={locked || featureLocked} />
             {user && (
               locked
-                ? <LockedNavItem label={t('sidebar.shortcuts.finances')} Icon={Wallet} />
+                ? <LockedNavItem label={t('sidebar.shortcuts.finances')} Icon={IconFinanzas} />
                 : !finanzasDesbloqueadas
                   ? (
                     <div className="relative group">
                       <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/40 cursor-not-allowed select-none">
-                        <Wallet size={18} weight="regular" className="opacity-40 shrink-0" />
+                        <IconFinanzas size={18} className="opacity-40 shrink-0" />
                         <span className="flex-1 truncate opacity-40">{t('sidebar.shortcuts.finances')}</span>
                         <Lock size={12} weight="bold" className="text-slate-400/60 shrink-0" />
                       </div>
@@ -441,12 +454,12 @@ export default function Sidebar({ open, onClose }) {
                       </div>
                     </div>
                   )
-                  : <NavItem to="/finanzas" label={t('sidebar.shortcuts.finances')} Icon={Wallet} onClick={onClose} />
+                  : <NavItem to="/finanzas" label={t('sidebar.shortcuts.finances')} Icon={IconFinanzas} onClick={onClose} />
             )}
             {user && (
               locked
-                ? <LockedNavItem label={t('sidebar.shortcuts.entrepreneurship')} Icon={RocketLaunch} />
-                : <NavItem to="/emprendimiento" label={t('sidebar.shortcuts.entrepreneurship')} Icon={RocketLaunch} onClick={onClose} badge={t('sidebar.shortcuts.newBadge')} />
+                ? <LockedNavItem label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} />
+                : <NavItem to="/emprendimiento" label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} onClick={onClose} badge={t('sidebar.shortcuts.newBadge')} />
             )}
           </div>
 

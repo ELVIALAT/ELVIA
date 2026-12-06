@@ -347,6 +347,9 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(ES.seo.title).not.toContain('—')
     expect(EN.seo.title).not.toContain('—')
 
+    expect(container.querySelectorAll('[data-elvia-icon]').length).toBeGreaterThanOrEqual(20)
+    expect(container.querySelector('#seguridad')?.querySelectorAll('[data-elvia-icon]').length).toBe(3)
+
     const controls = Array.from(container.querySelectorAll('button, [role="tab"]'))
     expect(controls.length).toBeGreaterThan(0)
     for (const ctrl of controls) {

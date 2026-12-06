@@ -3,14 +3,12 @@
 // e Instituciones ("Empresas y Universidades") en una sola sección interactiva de 3 pestañas ejecutivas.
 // Incluye anclas limpias (#mentor-experto, #comunidad, #para-quien) sincronizadas con NavLanding.
 import { useState } from 'react'
+import { Check, CheckCircle, Minus } from '@phosphor-icons/react'
 import {
-  Buildings,
-  Check,
-  CheckCircle,
-  GraduationCap,
-  Minus,
-  UsersThree,
-} from '@phosphor-icons/react'
+  IconCompania,
+  IconComunidad,
+  IconUniversidad,
+} from '../../../components/icons/ElviaIcons'
 
 export default function ValorConsolidadoSection({
   t,
@@ -162,7 +160,7 @@ export default function ValorConsolidadoSection({
                   {/* Bloque integrado Creamos Comunidad */}
                   <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-4 space-y-1.5">
                     <h4 className="inline-flex items-center gap-2 text-base font-semibold text-[#0B1F36]">
-                      <UsersThree size={18} weight="regular" className="text-[#007A7D]" />
+                      <IconComunidad size={20} className="text-[#0B1F36]" />
                       <span>{v.humano.comunidadEyebrow}</span>
                     </h4>
                     <p className="text-sm font-medium text-[#0B1F36]">
@@ -180,7 +178,7 @@ export default function ValorConsolidadoSection({
           {activeTab === 'instituciones' && (
             <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-7">
               {v.instituciones.cards.map((card, idx) => {
-                const Icon = idx === 0 ? Buildings : GraduationCap
+                const Icon = idx === 0 ? IconCompania : IconUniversidad
                 const isNavyAnchor = isExecutive && idx === 0
 
                 return (
@@ -195,9 +193,9 @@ export default function ValorConsolidadoSection({
                     <div className="space-y-3.5">
                       <div className="inline-flex items-center gap-2 text-xs font-semibold">
                         <Icon
-                          size={16}
-                          weight="regular"
-                          className={isNavyAnchor ? 'text-[#00B4B8]' : 'text-[#007A7D]'}
+                          size={18}
+                          accent={isNavyAnchor ? '#5EEAD4' : '#00B4B8'}
+                          className={isNavyAnchor ? 'text-white' : 'text-[#0B1F36]'}
                         />
                         <span className={isNavyAnchor ? 'text-[#00B4B8]' : 'text-[#007A7D]'}>
                           {card.badge}
