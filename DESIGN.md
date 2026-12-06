@@ -42,6 +42,7 @@ Prohibido el uso de negro puro (`#000000`) como fondo de página o tarjeta.
 - **`elvia-ivory` (`#FAF9F6`)**: lienzo base predeterminado de la edición *Luz Cálida Editorial* (descansa la vista y aporta calidez tipo papel editorial).
 - **`elvia-mist` (`#F4F8FB`)**: lienzo alternativo de la edición *Claridad Ejecutiva B2B* y paneles secundarios limpios.
 - **`elvia-paper` (`#FFFFFF`)**: tarjetas de primer plano, artefactos de producto y formularios.
+- **Apertura Hero Institucional en Landing Pública**: la portada de `www.elvia.lat` abre en azul marino mate **`#0B1F36`** con logotipo invertido (`/LOGOS/ELVIA_logo_dark_bg.svg`) y transiciona suavemente mediante la ventana blanca de producto hacia el cuerpo luminoso (`#FAF9F6` / `#FFFFFF`), cambiando la barra superior de oscura a clara al avanzar con el scroll.
 - **Bordes *Hairline***: `rgba(11, 31, 54, 0.08)` (`border-[#0B1F36]/10`) — separación limpia de `1px` sin sombras pesadas.
 
 ### 3.2 Tinta y Bloques de Autoridad (`12 %` del área visual)
