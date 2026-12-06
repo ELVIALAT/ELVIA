@@ -23,7 +23,10 @@ export default function FooterLanding({ t }) {
               className="h-7 sm:h-8 w-auto object-contain"
             />
           </Link>
-          <p className="text-xs sm:text-[13px] font-medium tracking-[0.1em] uppercase text-center md:text-left">
+          <p
+            className="font-medium tracking-[0.015em] sm:tracking-[0.05em] uppercase text-center md:text-left whitespace-nowrap leading-snug"
+            style={{ fontSize: 'clamp(9.5px, 2.55vw, 13px)' }}
+          >
             <span className="text-[#007A7D] font-semibold">{t?.brandTagline?.accent || 'CONECTA'}</span>{' '}
             <span className="text-[#64748B]">{t?.brandTagline?.rest || 'TU PRESENTE CON EL FUTURO QUE QUIERES.'}</span>
           </p>
