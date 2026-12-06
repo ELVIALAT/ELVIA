@@ -8,8 +8,8 @@ export const ES = {
     rest: 'TU PRESENTE CON EL FUTURO QUE QUIERES.',
   },
   seo: {
-    title: 'ELVIA: Outplacement corporativo, autoconocimiento y transición laboral',
-    description: 'Plataforma corporativa de outplacement y empleabilidad para compañías y universidades: autoconocimiento estratégico, Gerente de Búsqueda con ELVIA IA 24/7, mentores senior 1 a 1 bajo demanda y analítica anonimizada.',
+    title: 'ELVIA: Conecta tu presente con el futuro que quieres',
+    description: 'Conecta tu presente con el futuro que quieres. Plataforma corporativa de outplacement y empleabilidad para compañías y universidades: autoconocimiento estratégico, Gerente de Búsqueda con ELVIA IA 24/7, mentores senior 1 a 1 bajo demanda y analítica anonimizada.',
   },
   nav: {
     solucion: 'Qué recibe la persona',

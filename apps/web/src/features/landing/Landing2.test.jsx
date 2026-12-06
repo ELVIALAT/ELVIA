@@ -376,6 +376,10 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(document.body.textContent).not.toContain('—')
     expect(ES.seo.title).not.toContain('—')
     expect(EN.seo.title).not.toContain('—')
+    expect(ES.seo.title).toContain('Conecta tu presente con el futuro que quieres')
+    expect(ES.seo.description).toContain('Conecta tu presente con el futuro que quieres')
+    expect(EN.seo.title).toContain('Connect your present with the future you want')
+    expect(EN.seo.description).toContain('Connect your present with the future you want')
 
     expect(container.querySelectorAll('[data-elvia-icon]').length).toBeGreaterThanOrEqual(20)
     expect(container.querySelector('#seguridad')?.querySelectorAll('[data-elvia-icon]').length).toBe(3)
