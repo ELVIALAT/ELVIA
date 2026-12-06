@@ -8,8 +8,8 @@ import { useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
+  Books,
   Briefcase,
-  Buildings,
   Calculator,
   Compass,
   FileText,
@@ -32,7 +32,7 @@ const NODE_ICONS = {
   finanzas: Calculator,
   emprendimiento: Briefcase,
   mentores: UsersThree,
-  'comunidad-hr': Buildings,
+  biblioteca: Books,
 }
 
 function getOrbitAngles(count = 10) {
@@ -213,26 +213,33 @@ function StageMicroPreview({ node }) {
 
     case 'mentores':
       return (
-        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2">
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2.5">
           <p className="text-sm font-semibold text-[#0B1F36]">{p.sessionLabel}</p>
           <p className="text-[13px] text-[#4A5B6D] leading-relaxed">{p.topics}</p>
-          <p className="text-[13px] font-medium text-[#007A7D] pt-1.5 border-t border-[#0B1F36]/[0.07]">
-            {p.library}
+          <p className="text-[13px] font-medium text-[#007A7D] pt-2 border-t border-[#0B1F36]/[0.08]">
+            {p.disclaimer}
           </p>
         </div>
       )
 
-    case 'comunidad-hr':
+    case 'biblioteca':
     default:
       return (
-        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-[#0B1F36]">{p.adoption}</span>
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2.5">
+          <p className="text-sm font-semibold text-[#0B1F36]">{p.formatLabel}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            {(p.topics || []).map((topic, idx) => (
+              <div
+                key={idx}
+                className="rounded-lg bg-white border border-[#0B1F36]/[0.08] px-2.5 py-2 text-xs font-medium text-[#0B1F36] text-center leading-tight"
+              >
+                {topic}
+              </div>
+            ))}
           </div>
-          <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
-            <div className="h-full w-[92%] rounded-full bg-[#00B4B8]" />
-          </div>
-          <p className="text-[13px] text-[#4A5B6D] pt-1">{p.community}</p>
+          <p className="text-[13px] text-[#4A5B6D] pt-1 border-t border-[#0B1F36]/[0.07]">
+            {p.note}
+          </p>
         </div>
       )
   }

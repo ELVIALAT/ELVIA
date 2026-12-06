@@ -23,8 +23,9 @@ export default function FooterLanding({ t }) {
               className="h-7 sm:h-8 w-auto object-contain"
             />
           </Link>
-          <p className="text-[#64748B] text-xs leading-relaxed text-center md:text-left max-w-sm">
-            {f.tagline}
+          <p className="text-xs sm:text-[13px] font-medium tracking-[0.1em] uppercase text-center md:text-left">
+            <span className="text-[#007A7D] font-semibold">{t?.brandTagline?.accent || 'CONECTA'}</span>{' '}
+            <span className="text-[#64748B]">{t?.brandTagline?.rest || 'TU PRESENTE CON EL FUTURO QUE QUIERES.'}</span>
           </p>
         </div>
 

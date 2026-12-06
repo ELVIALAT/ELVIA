@@ -4,7 +4,6 @@
 // Incluye anclas limpias (#mentor-experto, #comunidad, #para-quien) sincronizadas con NavLanding.
 import { useState } from 'react'
 import {
-  ArrowRight,
   Buildings,
   Check,
   CheckCircle,
@@ -18,7 +17,6 @@ export default function ValorConsolidadoSection({
   edition = 'editorial',
   activeTab: controlledTab,
   onTabChange,
-  onSelectTipo,
 }) {
   const [internalTab, setInternalTab] = useState('metodo')
   const activeTab = controlledTab || internalTab
@@ -30,15 +28,6 @@ export default function ValorConsolidadoSection({
   const v = t.valor
   const isExecutive = edition === 'executive'
   const sectionBg = isExecutive ? 'bg-white' : 'bg-[#FAF9F6]'
-  const btnRadius = isExecutive ? 'rounded-xl' : 'rounded-full'
-
-  const scrollToContacto = (tipoIdx) => {
-    if (typeof tipoIdx === 'number' && onSelectTipo) {
-      const tipo = t.contacto.tipos[tipoIdx]?.value
-      if (tipo) onSelectTipo(tipo)
-    }
-    document.getElementById('contacto-comercial')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
-  }
 
   return (
     <section
@@ -57,12 +46,12 @@ export default function ValorConsolidadoSection({
           </h2>
         </div>
 
-        {/* Selector de 3 pestañas ejecutivas (min-h-[48px]) */}
+        {/* Selector de 3 pestañas ejecutivas con contraste claro en reposo (min-h-[48px]) */}
         <div className="max-w-3xl mx-auto mb-7 sm:mb-9">
           <div
             role="tablist"
             aria-label={v.tabsLabel}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-white border border-[#0B1F36]/10 shadow-2xs"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2 rounded-2xl bg-white border border-[#0B1F36]/12 shadow-2xs"
           >
             {v.tabs.map((tab) => {
               const selected = activeTab === tab.id
@@ -73,10 +62,10 @@ export default function ValorConsolidadoSection({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setTab(tab.id)}
-                  className={`min-h-[48px] px-3.5 rounded-xl text-xs sm:text-[13px] font-semibold tracking-[-0.01em] transition-colors ${
+                  className={`min-h-[48px] px-3.5 rounded-xl text-xs sm:text-[13px] font-semibold tracking-[-0.01em] border transition-colors ${
                     selected
-                      ? 'bg-[#0B1F36] text-white shadow-2xs'
-                      : 'text-[#4A5B6D] hover:text-[#0B1F36] hover:bg-[#FAF9F6]'
+                      ? 'bg-[#0B1F36] text-white border-[#0B1F36] shadow-xs'
+                      : 'bg-[#F4F8FB] text-[#0B1F36] border-[#0B1F36]/15 hover:border-[#007A7D]/45 hover:bg-[#EBF8F8]/60'
                   }`}
                 >
                   {tab.label}
@@ -109,11 +98,21 @@ export default function ValorConsolidadoSection({
                     </div>
                     <div className="md:col-span-4 flex items-start gap-2 text-xs sm:text-[13px] text-[#64748B]">
                       <Minus size={14} weight="bold" className="text-[#94A3B8] shrink-0 mt-1" />
-                      <span className="leading-relaxed">{row.tradicional}</span>
+                      <div className="min-w-0">
+                        <span className="md:hidden block text-xs font-semibold text-[#64748B] mb-0.5">
+                          {v.metodo.colTradicional}
+                        </span>
+                        <span className="leading-relaxed">{row.tradicional}</span>
+                      </div>
                     </div>
                     <div className="md:col-span-5 flex items-start gap-2 text-xs sm:text-[13px] font-medium text-[#0B1F36]">
                       <Check size={15} weight="bold" className="text-[#007A7D] shrink-0 mt-0.5" />
-                      <span className="leading-relaxed">{row.elvia}</span>
+                      <div className="min-w-0">
+                        <span className="md:hidden block text-xs font-semibold text-[#007A7D] mb-0.5">
+                          {v.metodo.colElvia}
+                        </span>
+                        <span className="leading-relaxed">{row.elvia}</span>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -147,6 +146,9 @@ export default function ValorConsolidadoSection({
                     <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
                       {v.humano.mentorDesc}
                     </p>
+                    <p className="text-xs sm:text-[13px] font-medium text-[#007A7D] bg-[#F4F8FB] border border-[#0B1F36]/[0.08] rounded-xl px-3.5 py-2.5 leading-relaxed">
+                      {v.humano.mentorDisclaimer}
+                    </p>
                     <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                       {v.humano.mentorBullets.map((b, i) => (
                         <li key={i} className="flex items-start gap-2 text-xs font-medium text-[#0B1F36]">
@@ -169,17 +171,6 @@ export default function ValorConsolidadoSection({
                     <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
                       {v.humano.comunidadDesc}
                     </p>
-                  </div>
-
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => scrollToContacto()}
-                      className={`w-full sm:w-auto min-h-[48px] px-6 ${btnRadius} text-sm font-semibold bg-[#0B1F36] text-white hover:bg-[#132C4A] transition-colors inline-flex items-center justify-center gap-2`}
-                    >
-                      <span>{v.humano.cta}</span>
-                      <ArrowRight size={15} weight="bold" />
-                    </button>
                   </div>
                 </div>
               </div>
@@ -236,21 +227,6 @@ export default function ValorConsolidadoSection({
                         ))}
                       </ul>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => scrollToContacto(idx)}
-                      className={`mt-6 w-full min-h-[48px] px-6 ${btnRadius} text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
-                        isNavyAnchor
-                          ? 'bg-white text-[#0B1F36] hover:bg-[#F4F8FB]'
-                          : idx === 0
-                            ? 'bg-[#0B1F36] text-white hover:bg-[#132C4A]'
-                            : 'bg-[#FAF9F6] text-[#0B1F36] border border-[#0B1F36]/18 hover:bg-[#F4F8FB]'
-                      }`}
-                    >
-                      <span>{card.cta}</span>
-                      <ArrowRight size={15} weight="bold" />
-                    </button>
                   </div>
                 )
               })}

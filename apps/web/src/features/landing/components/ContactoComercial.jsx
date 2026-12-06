@@ -1,7 +1,7 @@
 // features/landing/components/ContactoComercial.jsx
 // Bloque 5 consolidado (id="contacto-comercial"): puesta en marcha < 48 h (franja horizontal de 3 columnas en móvil
 // para ahorrar scroll vertical) + formulario comercial con controles táctiles >= 48px (ES / EN).
-import { CheckCircle, EnvelopeSimple, ArrowRight } from '@phosphor-icons/react'
+import { CheckCircle, ArrowRight } from '@phosphor-icons/react'
 
 export default function ContactoComercial({
   t,
@@ -70,17 +70,6 @@ export default function ContactoComercial({
                   </div>
                 </div>
               ))}
-            </div>
-
-            <div className="pt-2 lg:pt-3 lg:border-t lg:border-[#0B1F36]/[0.08] flex items-center gap-2 text-xs text-[#4A5B6D]">
-              <EnvelopeSimple size={16} weight="regular" className="text-[#007A7D] shrink-0" />
-              <span>{c.directEmailLabel}</span>
-              <a
-                href="mailto:comercial@elvia.lat"
-                className="font-semibold text-[#0B1F36] hover:text-[#007A7D] underline underline-offset-2"
-              >
-                comercial@elvia.lat
-              </a>
             </div>
           </div>
 

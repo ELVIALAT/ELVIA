@@ -24,6 +24,7 @@ import SuiteHerramientasSection from '../features/landing/components/SuiteHerram
 import ValorConsolidadoSection from '../features/landing/components/ValorConsolidadoSection'
 import SeguridadSection from '../features/landing/components/SeguridadSection'
 import ContactoComercial from '../features/landing/components/ContactoComercial'
+import ElviaContactBot from '../features/landing/components/ElviaContactBot'
 import FooterLanding from '../features/landing/components/FooterLanding'
 
 function resolveValorTabFromHash(hash) {
@@ -190,7 +191,6 @@ export default function Landing() {
           edition={edition}
           activeTab={valorTab}
           onTabChange={setValorTab}
-          onSelectTipo={(tipo) => setContactoForm((prev) => ({ ...prev, tipo }))}
         />
 
         {/* Bloque 4: Confidencialidad en Lenguaje Humano + Ficha Técnica Desplegable */}
@@ -211,6 +211,18 @@ export default function Landing() {
       </main>
 
       <FooterLanding t={t} edition={edition} />
+
+      <ElviaContactBot
+        t={t}
+        edition={edition}
+        contactoForm={contactoForm}
+        setContactoForm={setContactoForm}
+        contactoEnviando={contactoEnviando}
+        contactoEnviado={contactoEnviado}
+        contactoError={contactoError}
+        enviarContactoComercial={enviarContactoComercial}
+        onResetEnviado={() => setContactoEnviado(false)}
+      />
     </div>
   )
 }
