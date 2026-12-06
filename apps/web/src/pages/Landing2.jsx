@@ -23,7 +23,7 @@ import HeroSection from '../features/landing/components/HeroSection'
 import SuiteHerramientasSection from '../features/landing/components/SuiteHerramientasSection'
 import ValorConsolidadoSection from '../features/landing/components/ValorConsolidadoSection'
 import SeguridadSection from '../features/landing/components/SeguridadSection'
-import BrandTransitionVideo from '../features/landing/components/BrandTransitionVideo'
+import BrandTransition from '../features/landing/components/BrandTransition'
 import ContactoComercial from '../features/landing/components/ContactoComercial'
 import ElviaContactBot from '../features/landing/components/ElviaContactBot'
 import FooterLanding from '../features/landing/components/FooterLanding'
@@ -197,8 +197,8 @@ export default function Landing() {
         {/* Bloque 4: Confidencialidad en Lenguaje Humano + Ficha Técnica Desplegable */}
         <SeguridadSection t={t} edition={edition} />
 
-        {/* Transición editorial bilingüe sin bordes hacia Activa tu compañía */}
-        <BrandTransitionVideo lang={lang} t={t} edition={edition} />
+        {/* Transición vectorial pura bilingüe sin bordes hacia Activa tu compañía */}
+        <BrandTransition lang={lang} t={t} edition={edition} />
 
         {/* Bloque 5: Lanzamiento < 48 h + Formulario Comercial */}
         <ContactoComercial

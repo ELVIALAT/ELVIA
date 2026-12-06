@@ -465,8 +465,8 @@ export const EN = {
     closeAria: 'Close ELVIA contact assistant',
   },
   brandTransition: {
-    ariaLabel: 'ELVIA brand transition: Elevate your value, connect your present with the future you want',
-    replayLabel: 'Replay animation',
+    ariaLabel: 'ELVIA transition: Elevate your value, connect your present with the future you want',
+    actOne: 'ELEVATE YOUR VALUE',
   },
   footer: {
     tagline: 'CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT.',
