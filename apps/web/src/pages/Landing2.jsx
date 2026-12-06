@@ -1,9 +1,9 @@
 // pages/Landing2.jsx
-// Landing pública de ELVIA (www.elvia.lat) — Sistema de Diseño v1.0 ("Calma Ejecutiva y Claridad Humana").
+// Landing pública consolidada de ELVIA (www.elvia.lat) — Arquitectura de 5 Bloques Dinámicos ("Calma Ejecutiva y Claridad Humana").
 // Soporta 2 ediciones luminosas ('editorial' | 'executive'), 2 enfoques comerciales ('hr_corporate' | 'exec_transition')
 // y previsualización inmediata por query params (?preview_edition=...&preview_focus=...).
 // 0 llamadas directas a Supabase aquí (todo encapsulado en features/landing/api.js).
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
@@ -20,15 +20,18 @@ import { useLandingLocale } from '../features/landing/useLandingLocale'
 import NavLanding from '../features/landing/components/NavLanding'
 import BannerOnboarding from '../features/landing/components/BannerOnboarding'
 import HeroSection from '../features/landing/components/HeroSection'
-import StatsStrip from '../features/landing/components/StatsStrip'
-import ComparativaSection from '../features/landing/components/ComparativaSection'
 import SuiteHerramientasSection from '../features/landing/components/SuiteHerramientasSection'
-import MentorExpertoSection from '../features/landing/components/MentorExpertoSection'
-import ComunidadSection from '../features/landing/components/ComunidadSection'
-import AudienciasSection from '../features/landing/components/AudienciasSection'
+import ValorConsolidadoSection from '../features/landing/components/ValorConsolidadoSection'
 import SeguridadSection from '../features/landing/components/SeguridadSection'
 import ContactoComercial from '../features/landing/components/ContactoComercial'
 import FooterLanding from '../features/landing/components/FooterLanding'
+
+function resolveValorTabFromHash(hash) {
+  const clean = String(hash || '').replace(/^#/, '')
+  if (clean === 'mentor-experto' || clean === 'comunidad') return 'humano'
+  if (clean === 'para-quien') return 'instituciones'
+  return null
+}
 
 export default function Landing() {
   const navigate = useNavigate()
@@ -40,6 +43,7 @@ export default function Landing() {
   const onboardingIncompleto = Boolean(user && !perfil?.nombre1)
 
   const [dbExperience, setDbExperience] = useState(DEFAULT_LANDING_EXPERIENCE)
+  const [valorTab, setValorTab] = useState(() => resolveValorTabFromHash(location?.hash) || 'metodo')
 
   const previewOverrides = useMemo(() => {
     const rawSearch = location?.search || (typeof window !== 'undefined' ? window.location.search : '')
@@ -66,6 +70,22 @@ export default function Landing() {
   const [contactoEnviando, setContactoEnviando] = useState(false)
   const [contactoEnviado, setContactoEnviado] = useState(false)
   const [contactoError, setContactoError] = useState('')
+
+  useEffect(() => {
+    const mapped = resolveValorTabFromHash(location?.hash)
+    if (mapped) setValorTab(mapped)
+  }, [location?.hash])
+
+  const handleNavigateSection = useCallback((href) => {
+    const mapped = resolveValorTabFromHash(href)
+    if (mapped) {
+      setValorTab(mapped)
+      document.getElementById('valor-elvia')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+      return
+    }
+    const id = String(href || '').replace(/^#/, '')
+    document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }, [])
 
   // Sincronizar SEO según idioma activo + overrides opcionales desde landing_config
   useEffect(() => {
@@ -152,23 +172,31 @@ export default function Landing() {
         setLang={setLang}
         t={t}
         edition={edition}
+        onNavigateSection={handleNavigateSection}
       />
 
       {onboardingIncompleto && <BannerOnboarding navigate={navigate} />}
 
       <main>
+        {/* Bloque 1: Hero + Ventana Miniatura ELVIA + Franja de 4 métricas */}
         <HeroSection t={t} edition={edition} focus={focus} />
-        <StatsStrip t={t} edition={edition} />
-        <ComparativaSection t={t} edition={edition} />
-        <SuiteHerramientasSection t={t} lang={lang} edition={edition} />
-        <MentorExpertoSection t={t} edition={edition} />
-        <ComunidadSection t={t} edition={edition} />
-        <AudienciasSection
+
+        {/* Bloque 2: Rueda Orbital Interactiva de Doble Geometría (Núcleo + 10 capacidades) */}
+        <SuiteHerramientasSection t={t} edition={edition} />
+
+        {/* Bloque 3: Valor Consolidado en 3 pestañas (Método · Humano/Comunidad · Instituciones) */}
+        <ValorConsolidadoSection
           t={t}
           edition={edition}
+          activeTab={valorTab}
+          onTabChange={setValorTab}
           onSelectTipo={(tipo) => setContactoForm((prev) => ({ ...prev, tipo }))}
         />
+
+        {/* Bloque 4: Confidencialidad en Lenguaje Humano + Ficha Técnica Desplegable */}
         <SeguridadSection t={t} edition={edition} />
+
+        {/* Bloque 5: Lanzamiento < 48 h + Formulario Comercial */}
         <ContactoComercial
           t={t}
           edition={edition}

@@ -59,7 +59,7 @@ Prohibido el uso de negro puro (`#000000`) como fondo de página o tarjeta.
 
 ## 4. Tipografía y Jerarquía Editorial
 
-- **Familia única de interfaz:** **`Plus Jakarta Sans`** (`sans-serif`, pesos `400`, `500`, `600`, `700`). Se retira la combinación con `Montserrat` en mayúsculas/itálicas pesadas.
+- **Familia única de interfaz:** **`Elms Sans`** variable (`ital,wght@0,100..900;1,100..900`, Google Fonts), aplicada globalmente en Landing, Portales B2B, Plataforma del Participante y Super Admin (`Light 300`, `Regular 400`, `Italic 400i/500i` para acentos editoriales humanos, `Medium 500`, `SemiBold 600` y `Bold 700`). Se retira por completo `Montserrat`, `Orbitron` y `Plus Jakarta Sans` (conservando únicamente la tipografía documental estándar dentro del lienzo exportable del CV Harvard ATS).
 - **Números y métricas:** `font-variant-numeric: tabular-nums` (`tabular-nums`) para porcentajes, tiempos e indicadores financieros/RR. HH.
 - **Reglas tipográficas obligatorias:**
   1. ***Sentence case* siempre** en titulares, botones y pestañas (jamás `UPPERCASE` gritonas salvo siglas reales como `RR. HH.`, `CV`, `ATS`, `SOC 2`, `GDPR`, `ES / EN`).

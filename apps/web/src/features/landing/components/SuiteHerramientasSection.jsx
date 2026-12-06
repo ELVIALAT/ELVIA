@@ -1,214 +1,524 @@
 // features/landing/components/SuiteHerramientasSection.jsx
-// Ecosistema de 6 módulos sobre superficies de papel luminosas, con Autoconocimiento Estratégico como núcleo (#1).
+// Bloque 2 consolidado (id="solucion"): Rueda Orbital Interactiva de Doble Geometría
+// con Autoconocimiento Estratégico en el centro + las 10 capacidades reales de ELVIA:
+// - Escritorio (lg+): rueda de precisión 540×540px con iconos + etiquetas cortas sin traslapes.
+// - Móvil/Tablet (<lg): dial radial nativo para pulgar 308×308px (solo iconos de 48×48px, 0 desborde en 360px)
+//   + Tarjeta de Escenario Vivo con micro-interfaces diferenciadas por capacidad.
 import { useState } from 'react'
 import {
-  Compass,
-  Heart,
-  FileText,
-  Microphone,
-  LinkedinLogo,
+  ArrowLeft,
+  ArrowRight,
   Briefcase,
-  CheckCircle,
+  Buildings,
+  Calculator,
+  Compass,
+  FileText,
+  Heart,
+  Kanban,
+  LinkedinLogo,
+  MagnifyingGlass,
+  Microphone,
+  UsersThree,
 } from '@phosphor-icons/react'
 
-const ICONS = {
+const NODE_ICONS = {
   autoconocimiento: Compass,
-  'mentor-bienestar': Heart,
   'cv-ats': FileText,
-  entrevista: Microphone,
   linkedin: LinkedinLogo,
+  entrevista: Microphone,
+  vacantes: MagnifyingGlass,
+  pipeline: Kanban,
+  bienestar: Heart,
+  finanzas: Calculator,
   emprendimiento: Briefcase,
+  mentores: UsersThree,
+  'comunidad-hr': Buildings,
 }
 
-function ModuleDetailRows({ activeId, lang }) {
-  const rowsByModule = {
-    autoconocimiento: lang === 'en'
-      ? [
-          ['Purpose & differentiating strengths', '100%'],
-          ['Executive value proposition', 'Verified'],
-          ['Annualized total compensation model', 'Calculated'],
-          ['Sustainable weekly search cadence', 'Mon–Fri'],
-        ]
-      : [
-          ['Propósito y fortalezas diferenciadoras', '100%'],
-          ['Oferta de valor ejecutiva', 'Verificada'],
-          ['Compensación anualizada integral', 'Calculada'],
-          ['Cadencia semanal sostenible', 'Lun–Vie'],
-        ],
-    'mentor-bienestar': lang === 'en'
-      ? [
-          ['24/7 strategic career mentor', 'Always available'],
-          ['Weekly energy & clarity pulse', 'Balanced'],
-          ['Actionable next-step priorities', '3 focus items'],
-        ]
-      : [
-          ['Mentor estratégico de carrera 24/7', 'Disponible'],
-          ['Pulso semanal de energía y claridad', 'Estable'],
-          ['Prioridades accionables de la semana', '3 objetivos'],
-        ],
-    'cv-ats': lang === 'en'
-      ? [
-          ['Harvard standard single-column format', 'ATS-ready'],
-          ['Vacancy compatibility diagnostic', '94%'],
-          ['Source-verified contact & role guard', 'Active'],
-        ]
-      : [
-          ['Formato Harvard limpio a una columna', 'ATS-Friendly'],
-          ['Diagnóstico de compatibilidad por vacante', '94%'],
-          ['Resguardo contra datos de contacto inventados', 'Activo'],
-        ],
-    entrevista: lang === 'en'
-      ? [
-          ['HR, hiring manager & headhunter modes', 'Natural voice'],
-          ['CV-linked STAR achievement prompts', 'Included'],
-          ['Browser-local camera self-review', 'Private'],
-        ]
-      : [
-          ['Modos RR. HH., líder de área y headhunter', 'Voz natural'],
-          ['Guía STAR conectada a logros reales del CV', 'Incluida'],
-          ['Autoevaluación de cámara en navegador', '100% local'],
-        ],
-    linkedin: lang === 'en'
-      ? [
-          ['Executive visibility index', '88 / 100'],
-          ['Headline, summary & experience calibration', 'Aligned'],
-          ['Recruiter keyword & PDF action report', 'Exportable'],
-        ]
-      : [
-          ['Índice de visibilidad ejecutiva', '88 / 100'],
-          ['Calibración de titular, extracto y logros', 'Alineada'],
-          ['Palabras clave e informe ejecutivo PDF', 'Descargable'],
-        ],
-    emprendimiento: lang === 'en'
-      ? [
-          ['Independent consulting practice roadmap', 'PDF export'],
-          ['Fractional executive service design', 'Structured'],
-          ['Venture readiness & financial clarity', '4 pathways'],
-        ]
-      : [
-          ['Hoja de ruta de práctica de consultoría', 'Exportable PDF'],
-          ['Diseño de oferta de ejecutivo fraccional', 'Estructurado'],
-          ['Evaluación de negocio propio y viabilidad', '4 rutas'],
-        ],
+function getOrbitAngles(count = 10) {
+  return Array.from({ length: count }, (_, i) => ((-90 + i * (360 / count)) * Math.PI) / 180)
+}
+
+const ORBIT_RADIANS = getOrbitAngles(10)
+
+function StageMicroPreview({ node }) {
+  const p = node.preview || {}
+
+  switch (node.id) {
+    case 'autoconocimiento':
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2.5">
+          {(p.metrics || []).map((m, idx) => {
+            const widths = ['w-full', 'w-[92%]', 'w-[86%]']
+            return (
+              <div key={idx} className="space-y-1">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-[#0B1F36]">{m.label}</span>
+                  <span className="font-semibold text-[#007A7D] tabular-nums">{m.value}</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+                  <div className={`h-full rounded-full ${widths[idx] || 'w-4/5'} bg-[#00B4B8]`} />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )
+
+    case 'cv-ats':
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <p className="text-xs font-semibold text-[#0B1F36] truncate">{p.role}</p>
+              <div className="space-y-1 pt-1" aria-hidden="true">
+                <div className="h-1.5 w-36 rounded-full bg-[#0B1F36]/20" />
+                <div className="h-1.5 w-48 max-w-full rounded-full bg-[#0B1F36]/12" />
+              </div>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-lg font-semibold text-[#007A7D] tabular-nums leading-none">{p.score}</p>
+              <p className="text-[10px] text-[#4A5B6D] mt-1">{p.scoreLabel}</p>
+            </div>
+          </div>
+          <p className="text-[11px] text-[#4A5B6D] pt-2 border-t border-[#0B1F36]/[0.07]">{p.note}</p>
+        </div>
+      )
+
+    case 'linkedin':
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-xs text-[#4A5B6D]">{p.scoreLabel}</span>
+            <span className="text-base font-semibold text-[#0B1F36] tabular-nums">{p.score}</span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+            <div className="h-full w-[88%] rounded-full bg-[#0B1F36]" />
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+            {(p.pillars || []).map((pill, idx) => (
+              <div
+                key={idx}
+                className="rounded-lg bg-white border border-[#0B1F36]/[0.08] px-2 py-1.5 text-[10px] font-medium text-[#0B1F36] text-center leading-tight"
+              >
+                {pill}
+              </div>
+            ))}
+          </div>
+        </div>
+      )
+
+    case 'entrevista':
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-[#0B1F36]">{p.mode}</span>
+            <svg width="64" height="22" viewBox="0 0 64 22" aria-hidden="true" className="shrink-0">
+              {[5, 13, 19, 10, 17, 21, 14, 8, 16, 11].map((h, idx) => (
+                <rect
+                  key={idx}
+                  x={idx * 6 + 2}
+                  y={(22 - h) / 2}
+                  width="3"
+                  height={h}
+                  rx="1.5"
+                  fill={idx % 2 === 0 ? '#00B4B8' : '#0B1F36'}
+                />
+              ))}
+            </svg>
+          </div>
+          <div className="text-[11px] text-[#4A5B6D] space-y-1 pt-1.5 border-t border-[#0B1F36]/[0.07]">
+            <p className="font-medium text-[#0B1F36]">{p.metric}</p>
+            <p>{p.privacy}</p>
+          </div>
+        </div>
+      )
+
+    case 'vacantes':
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2">
+          {(p.items || []).map((item, idx) => (
+            <div
+              key={idx}
+              className="rounded-lg bg-white border border-[#0B1F36]/[0.08] px-3 py-2 flex items-center justify-between gap-2"
+            >
+              <span className="text-xs font-medium text-[#0B1F36] truncate">{item.role}</span>
+              <span className="text-xs font-semibold text-[#007A7D] tabular-nums shrink-0">{item.match}</span>
+            </div>
+          ))}
+          <p className="text-[11px] text-[#64748B] pt-0.5">{p.cadence}</p>
+        </div>
+      )
+
+    case 'pipeline':
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2.5">
+          <div className="grid grid-cols-3 gap-2">
+            {(p.columns || []).map((col, idx) => (
+              <div key={idx} className="rounded-lg bg-white border border-[#0B1F36]/[0.08] p-2.5 text-center">
+                <p className="text-base font-semibold text-[#0B1F36] tabular-nums leading-none">{col.count}</p>
+                <p className="text-[10px] font-medium text-[#4A5B6D] mt-1 truncate">{col.name}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-[#4A5B6D]">{p.conversion}</p>
+        </div>
+      )
+
+    case 'bienestar':
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2.5">
+          <p className="text-xs italic text-[#0B1F36] bg-white rounded-lg border border-[#0B1F36]/[0.08] p-2.5 leading-relaxed">
+            {p.prompt}
+          </p>
+          <div className="flex items-center justify-between text-xs pt-0.5">
+            <span className="text-[#4A5B6D]">{p.pulseLabel}</span>
+            <span className="font-semibold text-[#007A7D]">{p.pulseValue}</span>
+          </div>
+        </div>
+      )
+
+    case 'finanzas':
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-xs text-[#4A5B6D]">{p.runwayLabel}</span>
+            <span className="text-base font-semibold text-[#0B1F36] tabular-nums">{p.runwayValue}</span>
+          </div>
+          <div className="flex h-2 w-full rounded-full overflow-hidden bg-[#E2E8F0]">
+            <div className="w-[58%] bg-[#0B1F36]" />
+            <div className="w-[24%] bg-[#00B4B8]" />
+            <div className="w-[18%] bg-[#007A7D]/55" />
+          </div>
+          <p className="text-[11px] text-[#4A5B6D]">{p.compBreakdown}</p>
+        </div>
+      )
+
+    case 'emprendimiento':
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2.5">
+          <div className="grid grid-cols-3 gap-1.5">
+            {(p.tracks || []).map((tr, idx) => (
+              <div
+                key={idx}
+                className="rounded-lg bg-white border border-[#0B1F36]/[0.08] px-2 py-2 text-[11px] font-semibold text-[#0B1F36] text-center leading-tight"
+              >
+                {tr}
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-[#4A5B6D]">{p.deliverable}</p>
+        </div>
+      )
+
+    case 'mentores':
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2">
+          <p className="text-xs font-semibold text-[#0B1F36]">{p.sessionLabel}</p>
+          <p className="text-[11px] text-[#4A5B6D] leading-relaxed">{p.topics}</p>
+          <p className="text-[11px] font-medium text-[#007A7D] pt-1.5 border-t border-[#0B1F36]/[0.07]">
+            {p.library}
+          </p>
+        </div>
+      )
+
+    case 'comunidad-hr':
+    default:
+      return (
+        <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-3.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#0B1F36]">{p.adoption}</span>
+            <span className="w-2 h-2 rounded-full bg-[#00B4B8]" aria-hidden="true" />
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+            <div className="h-full w-[92%] rounded-full bg-[#00B4B8]" />
+          </div>
+          <p className="text-[11px] text-[#4A5B6D] pt-1">{p.community}</p>
+        </div>
+      )
+  }
+}
+
+export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
+  const orbit = t.orbit
+  const allOrderedNodes = [orbit.center, ...orbit.nodes]
+
+  const [activeId, setActiveId] = useState(orbit.center.id)
+
+  const activeIndex = Math.max(
+    0,
+    allOrderedNodes.findIndex((n) => n.id === activeId),
+  )
+  const activeNode = allOrderedNodes[activeIndex] || orbit.center
+  const ActiveIcon = NODE_ICONS[activeNode.id] || Compass
+
+  const stepPrev = () => {
+    const prevIdx = (activeIndex - 1 + allOrderedNodes.length) % allOrderedNodes.length
+    setActiveId(allOrderedNodes[prevIdx].id)
   }
 
-  const rows = rowsByModule[activeId] || rowsByModule.autoconocimiento
+  const stepNext = () => {
+    const nextIdx = (activeIndex + 1) % allOrderedNodes.length
+    setActiveId(allOrderedNodes[nextIdx].id)
+  }
 
-  return (
-    <div className="divide-y divide-[#0B1F36]/[0.08] border-y border-[#0B1F36]/[0.08]">
-      {rows.map(([label, meta], idx) => (
-        <div key={idx} className="py-3 flex items-center justify-between gap-4 text-xs sm:text-sm">
-          <span className="text-[#0B1F36] font-medium">{label}</span>
-          <span className="text-xs font-semibold text-[#007A7D] tabular-nums shrink-0">{meta}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-export default function SuiteHerramientasSection({ t, lang, edition = 'editorial' }) {
-  const [activeId, setActiveId] = useState(t.suite.items[0].id)
-  const activeItem = t.suite.items.find((i) => i.id === activeId) || t.suite.items[0]
-  const ActiveIcon = ICONS[activeItem.id] || Compass
+  const activeSatelliteIndex = orbit.nodes.findIndex((n) => n.id === activeNode.id)
+  const isCenterSelected = activeNode.id === orbit.center.id
 
   const isExecutive = edition === 'executive'
   const sectionBg = isExecutive ? 'bg-[#F4F8FB]' : 'bg-white'
+  const btnRadius = isExecutive ? 'rounded-xl' : 'rounded-full'
 
   return (
     <section
       id="solucion"
-      className={`${sectionBg} py-14 sm:py-20 border-y border-[#0B1F36]/[0.08] scroll-mt-20`}
+      className={`${sectionBg} py-12 sm:py-16 lg:py-20 border-y border-[#0B1F36]/[0.08] scroll-mt-20`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto text-center mb-10 sm:mb-14">
-          <p className="text-xs sm:text-[13px] font-semibold text-[#007A7D]">
-            {t.suite.eyebrow}
+        <div className="max-w-3xl mx-auto text-center mb-8 sm:mb-12">
+          <p className="text-xs sm:text-[13px] font-medium text-[#007A7D]">
+            {orbit.eyebrow}
           </p>
-          <h2 className="text-2xl sm:text-4xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-[1.16] mt-2">
-            {t.suite.title}
+          <h2 className="text-2xl sm:text-[2.35rem] font-semibold text-[#0B1F36] tracking-[-0.035em] leading-[1.13] mt-2">
+            <span>{orbit.titleLead} </span>
+            <em className="italic font-normal text-[#007A7D]">{orbit.titleAccent}</em>
           </h2>
-          <p className="text-sm sm:text-base text-[#4A5B6D] mt-3 leading-relaxed">
-            {t.suite.subtitle}
+          <p className="text-sm sm:text-base text-[#4A5B6D] mt-2.5 leading-relaxed">
+            {orbit.subtitle}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* Selector limpio de 6 módulos (2 columnas compactas en móvil, lista vertical en escritorio) */}
-          <div className="lg:col-span-5 grid grid-cols-2 lg:grid-cols-1 gap-2">
-            {t.suite.items.map((item, idx) => {
-              const Icon = ICONS[item.id] || Compass
-              const selected = item.id === activeItem.id
-              const stepNum = item.step || String(idx + 1).padStart(2, '0')
-
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveId(item.id)}
-                  aria-pressed={selected}
-                  className={`min-h-[56px] text-left rounded-xl p-3.5 sm:px-4 sm:py-3.5 border transition-colors flex items-start gap-3 ${
-                    selected
-                      ? 'bg-white border-[#0B1F36]/20 border-l-2 border-l-[#00B4B8] shadow-2xs'
-                      : 'bg-white/60 border-[#0B1F36]/[0.08] hover:bg-white hover:border-[#0B1F36]/15'
-                  }`}
-                >
-                  <div className="pt-0.5 shrink-0">
-                    <Icon
-                      size={18}
-                      weight="regular"
-                      className={selected ? 'text-[#007A7D]' : 'text-[#4A5B6D]'}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+          {/* Columna izquierda: Rueda Orbital de Doble Geometría (Desktop 540×540 / Mobile 308×308) */}
+          <div className="lg:col-span-7">
+            {/* 1. GEOMETRÍA DE ESCRITORIO (lg+: 540px × 540px, r = 205px, 10 satélites + núcleo) */}
+            <div
+              data-orbital-wheel="desktop"
+              className="hidden lg:block w-[540px] h-[540px] mx-auto relative select-none"
+            >
+              <svg
+                viewBox="0 0 540 540"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="270"
+                  cy="270"
+                  r="205"
+                  fill="none"
+                  stroke="#0B1F36"
+                  strokeOpacity="0.11"
+                  strokeWidth="1"
+                />
+                <circle
+                  cx="270"
+                  cy="270"
+                  r="112"
+                  fill="none"
+                  stroke="#0B1F36"
+                  strokeOpacity="0.07"
+                  strokeDasharray="3 5"
+                  strokeWidth="1"
+                />
+                {orbit.nodes.map((node, i) => {
+                  const rad = ORBIT_RADIANS[i]
+                  const x2 = 270 + 205 * Math.cos(rad)
+                  const y2 = 270 + 205 * Math.sin(rad)
+                  const active = node.id === activeNode.id
+                  return (
+                    <line
+                      key={node.id}
+                      x1="270"
+                      y1="270"
+                      x2={x2.toFixed(2)}
+                      y2={y2.toFixed(2)}
+                      stroke={active ? '#00B4B8' : '#0B1F36'}
+                      strokeOpacity={active ? '0.95' : '0.09'}
+                      strokeWidth={active ? '2' : '1'}
                     />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#64748B] tabular-nums">
-                        {stepNum}
-                      </span>
-                      <span className="hidden sm:inline text-[11px] font-medium text-[#007A7D]">
-                        {item.tag}
-                      </span>
-                    </div>
-                    <p className={`text-xs sm:text-sm font-semibold leading-snug mt-0.5 ${selected ? 'text-[#0B1F36]' : 'text-[#4A5B6D]'}`}>
-                      {item.title}
-                    </p>
-                  </div>
-                </button>
-              )
-            })}
+                  )
+                })}
+              </svg>
+
+              {/* Núcleo central en escritorio (136px × 136px) */}
+              <button
+                type="button"
+                data-orbit-node={orbit.center.id}
+                aria-pressed={isCenterSelected}
+                onClick={() => setActiveId(orbit.center.id)}
+                className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[136px] h-[136px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1.5 px-3 text-center transition-all shadow-[0_16px_36px_-14px_rgba(11,31,54,0.38)] ${
+                  isCenterSelected
+                    ? 'ring-2 ring-[#00B4B8] ring-offset-4 ring-offset-white'
+                    : 'hover:bg-[#132C4A]'
+                }`}
+              >
+                <Compass size={22} weight="regular" className="text-[#00B4B8]" />
+                <span className="text-xs font-semibold leading-tight tracking-[-0.01em]">
+                  {orbit.hubShortLabel}
+                </span>
+              </button>
+
+              {/* 10 Nodos satélite en escritorio (w-[104px] min-h-[48px]) */}
+              {orbit.nodes.map((node, i) => {
+                const rad = ORBIT_RADIANS[i]
+                const leftPct = ((270 + 205 * Math.cos(rad)) / 5.4).toFixed(3)
+                const topPct = ((270 + 205 * Math.sin(rad)) / 5.4).toFixed(3)
+                const Icon = NODE_ICONS[node.id] || Compass
+                const selected = node.id === activeNode.id
+
+                return (
+                  <button
+                    key={node.id}
+                    type="button"
+                    data-orbit-node={node.id}
+                    aria-pressed={selected}
+                    onClick={() => setActiveId(node.id)}
+                    style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-[104px] min-h-[48px] px-2 py-1.5 rounded-xl border text-center flex flex-col items-center justify-center gap-1 transition-all ${
+                      selected
+                        ? 'bg-[#0B1F36] text-white border-[#0B1F36] ring-2 ring-[#00B4B8]/55 shadow-sm'
+                        : 'bg-white text-[#0B1F36] border-[#0B1F36]/12 hover:border-[#007A7D]/45 hover:bg-[#FAF9F6]'
+                    }`}
+                  >
+                    <Icon
+                      size={16}
+                      weight="regular"
+                      className={selected ? 'text-[#00B4B8] shrink-0' : 'text-[#007A7D] shrink-0'}
+                    />
+                    <span className="text-[11px] font-semibold leading-tight tracking-[-0.01em]">
+                      {node.shortLabel}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* 2. GEOMETRÍA MÓVIL Y TABLET (<lg: 308px × 308px, r = 116px, dial táctil de iconos 48×48px) */}
+            <div
+              data-orbital-wheel="mobile"
+              className="lg:hidden w-[308px] h-[308px] mx-auto relative select-none"
+            >
+              <svg
+                viewBox="0 0 308 308"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="154"
+                  cy="154"
+                  r="116"
+                  fill="none"
+                  stroke="#0B1F36"
+                  strokeOpacity="0.12"
+                  strokeWidth="1"
+                />
+                {activeSatelliteIndex >= 0 && (
+                  <line
+                    x1="154"
+                    y1="154"
+                    x2={(154 + 116 * Math.cos(ORBIT_RADIANS[activeSatelliteIndex])).toFixed(2)}
+                    y2={(154 + 116 * Math.sin(ORBIT_RADIANS[activeSatelliteIndex])).toFixed(2)}
+                    stroke="#00B4B8"
+                    strokeWidth="2"
+                  />
+                )}
+              </svg>
+
+              {/* Núcleo central móvil (96px × 96px) */}
+              <button
+                type="button"
+                data-orbit-mobile-node={orbit.center.id}
+                aria-pressed={isCenterSelected}
+                onClick={() => setActiveId(orbit.center.id)}
+                className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[96px] h-[96px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1 px-2 text-center transition-all shadow-sm ${
+                  isCenterSelected ? 'ring-2 ring-[#00B4B8] ring-offset-2 ring-offset-white' : ''
+                }`}
+              >
+                <Compass size={20} weight="regular" className="text-[#00B4B8]" />
+                <span className="text-[11px] font-semibold leading-none">
+                  {orbit.hubMobileLabel}
+                </span>
+                <span className="sr-only">{orbit.center.title}</span>
+              </button>
+
+              {/* 10 Botones circulares solo-icono (48px × 48px, 0px overflow en pantallas de 360px) */}
+              {orbit.nodes.map((node, i) => {
+                const rad = ORBIT_RADIANS[i]
+                const leftPct = ((154 + 116 * Math.cos(rad)) / 3.08).toFixed(3)
+                const topPct = ((154 + 116 * Math.sin(rad)) / 3.08).toFixed(3)
+                const Icon = NODE_ICONS[node.id] || Compass
+                const selected = node.id === activeNode.id
+
+                return (
+                  <button
+                    key={node.id}
+                    type="button"
+                    data-orbit-mobile-node={node.id}
+                    aria-label={node.title}
+                    aria-pressed={selected}
+                    onClick={() => setActiveId(node.id)}
+                    style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-[48px] h-[48px] min-h-[48px] min-w-[48px] rounded-full border flex items-center justify-center transition-all ${
+                      selected
+                        ? 'bg-[#0B1F36] text-[#00B4B8] border-[#0B1F36] ring-2 ring-[#00B4B8]/60 shadow-2xs'
+                        : 'bg-white text-[#0B1F36] border-[#0B1F36]/14 hover:border-[#007A7D]'
+                    }`}
+                  >
+                    <Icon size={18} weight="regular" />
+                    <span className="sr-only">{node.title}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
-          {/* Panel único de detalle sobre papel blanco (cero anidación excesiva) */}
-          <div className="lg:col-span-7 lg:sticky lg:top-24">
-            <div className="rounded-2xl bg-white border border-[#0B1F36]/10 p-5 sm:p-7 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Columna derecha / inferior: Tarjeta de Escenario Vivo (Live Module Stage Card) */}
+          <div className="lg:col-span-5">
+            <div
+              data-testid="orbital-live-stage"
+              className="rounded-2xl bg-white border border-[#0B1F36]/12 p-5 sm:p-6 space-y-4 shadow-[0_20px_48px_-28px_rgba(11,31,54,0.12)]"
+            >
+              <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#007A7D]">
-                  <ActiveIcon size={17} weight="regular" className="text-[#007A7D]" />
-                  <span>{activeItem.tag}</span>
+                  <ActiveIcon size={17} weight="regular" className="text-[#007A7D] shrink-0" />
+                  <span>{activeNode.category}</span>
                 </span>
-                <span className="px-3 py-1 rounded-full bg-[#EBF8F8] text-[#007A7D] text-[11px] font-semibold">
-                  {t.suite.previewBadge}
+                <span className="text-xs font-medium text-[#64748B] tabular-nums">
+                  {activeIndex + 1} / {allOrderedNodes.length}
                 </span>
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-xl sm:text-2xl font-semibold text-[#0B1F36] tracking-[-0.02em] leading-snug">
-                  {activeItem.title}
+                <h3 className="text-lg sm:text-2xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-snug">
+                  {activeNode.title}
                 </h3>
-                <p className="text-sm sm:text-[15px] text-[#4A5B6D] leading-relaxed">
-                  {activeItem.desc}
+                <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
+                  {activeNode.desc}
                 </p>
               </div>
 
-              <ModuleDetailRows activeId={activeItem.id} lang={lang} />
+              <StageMicroPreview node={activeNode} />
 
-              <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                {activeItem.highlights.map((h, i) => (
-                  <li key={i} className="flex items-start gap-2 text-xs font-medium text-[#0B1F36]">
-                    <CheckCircle size={15} weight="regular" className="text-[#007A7D] shrink-0 mt-0.5" />
-                    <span className="leading-snug">{h}</span>
-                  </li>
-                ))}
-              </ul>
+              {/* Controles táctiles Anterior / Siguiente (min-h-[48px]) */}
+              <div className="pt-2 border-t border-[#0B1F36]/[0.08] flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={stepPrev}
+                  className={`min-h-[48px] min-w-[48px] px-4 ${btnRadius} border border-[#0B1F36]/15 bg-white text-xs font-semibold text-[#0B1F36] hover:bg-[#FAF9F6] transition-colors inline-flex items-center justify-center gap-2`}
+                >
+                  <ArrowLeft size={15} weight="regular" />
+                  <span>{orbit.prevLabel}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={stepNext}
+                  className={`min-h-[48px] min-w-[48px] px-4 ${btnRadius} bg-[#0B1F36] text-xs font-semibold text-white hover:bg-[#132C4A] transition-colors inline-flex items-center justify-center gap-2`}
+                >
+                  <span>{orbit.nextLabel}</span>
+                  <ArrowRight size={15} weight="regular" />
+                </button>
+              </div>
             </div>
           </div>
         </div>

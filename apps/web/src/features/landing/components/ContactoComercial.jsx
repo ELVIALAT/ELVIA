@@ -1,5 +1,6 @@
 // features/landing/components/ContactoComercial.jsx
-// Formulario comercial luminoso con controles táctiles >= 48px (ES / EN).
+// Bloque 5 consolidado (id="contacto-comercial"): puesta en marcha < 48 h (franja horizontal de 3 columnas en móvil
+// para ahorrar scroll vertical) + formulario comercial con controles táctiles >= 48px (ES / EN).
 import { CheckCircle, EnvelopeSimple, ArrowRight } from '@phosphor-icons/react'
 
 export default function ContactoComercial({
@@ -18,34 +19,54 @@ export default function ContactoComercial({
   const sectionBg = isExecutive ? 'bg-[#F4F8FB]' : 'bg-[#FAF9F6]'
   const btnRadius = isExecutive ? 'rounded-xl' : 'rounded-full'
 
-  const inputClass = 'w-full min-h-[48px] rounded-xl bg-white border border-[#0B1F36]/15 px-3.5 py-2.5 text-sm text-[#0B1F36] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D] transition-colors'
+  const inputClass =
+    'w-full min-h-[48px] rounded-xl bg-white border border-[#0B1F36]/15 px-3.5 py-2.5 text-sm text-[#0B1F36] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D] transition-colors'
 
   return (
-    <section id="contacto-comercial" className={`${sectionBg} py-14 sm:py-20 scroll-mt-20`}>
+    <section id="contacto-comercial" className={`${sectionBg} py-12 sm:py-16 lg:py-20 scroll-mt-20`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* Columna izquierda: proceso de activación */}
-          <div className="lg:col-span-5 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-start">
+          {/* Columna izquierda: encabezado + franja compacta de 3 pasos */}
+          <div className="lg:col-span-5 space-y-5">
             <div>
-              <p className="text-xs sm:text-[13px] font-semibold text-[#007A7D]">
+              <p className="text-xs sm:text-[13px] font-medium text-[#007A7D]">
                 {c.eyebrow}
               </p>
-              <h2 className="text-2xl sm:text-4xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-[1.16] mt-2">
-                {c.title}
+              <h2 className="text-2xl sm:text-[2.35rem] font-semibold text-[#0B1F36] tracking-[-0.035em] leading-[1.13] mt-2">
+                <span>{c.titleLead} </span>
+                <em className="italic font-normal text-[#007A7D]">{c.titleAccent}</em>
               </h2>
-              <p className="text-sm sm:text-base text-[#4A5B6D] mt-3 leading-relaxed">
+              <p className="text-sm sm:text-base text-[#4A5B6D] mt-2.5 leading-relaxed">
                 {c.subtitle}
               </p>
             </div>
 
-            <div className="space-y-4 pt-2 border-t border-[#0B1F36]/[0.08]">
+            {/* Móvil (<lg): franja horizontal compacta de 3 columnas (ahorra media pantalla de scroll) */}
+            <div className="lg:hidden grid grid-cols-3 gap-2 pt-1">
+              {c.steps.map((step, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl bg-white border border-[#0B1F36]/10 px-2.5 py-2.5 text-left"
+                >
+                  <span className="block text-[10px] font-semibold text-[#007A7D] tabular-nums">
+                    {`0${idx + 1}`}
+                  </span>
+                  <p className="text-xs font-semibold text-[#0B1F36] leading-tight mt-0.5">
+                    {step.shortTitle}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* Escritorio (lg+): ruta ejecutiva detallada */}
+            <div className="hidden lg:block space-y-3.5 pt-3 border-t border-[#0B1F36]/[0.08]">
               <p className="text-xs font-semibold text-[#64748B]">
                 {c.stepsTitle}
               </p>
-              {c.steps.map((step) => (
-                <div key={step.num} className="flex items-start gap-3.5">
-                  <span className="w-8 h-8 rounded-lg bg-white border border-[#0B1F36]/12 text-[#007A7D] text-xs font-semibold tabular-nums flex items-center justify-center shrink-0">
-                    {step.num}
+              {c.steps.map((step, idx) => (
+                <div key={idx} className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-white border border-[#0B1F36]/14 text-[#007A7D] text-[11px] font-semibold tabular-nums flex items-center justify-center shrink-0 mt-0.5">
+                    {idx + 1}
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-[#0B1F36]">{step.title}</p>
@@ -55,7 +76,7 @@ export default function ContactoComercial({
               ))}
             </div>
 
-            <div className="pt-3 border-t border-[#0B1F36]/[0.08] flex items-center gap-2 text-xs text-[#4A5B6D]">
+            <div className="pt-2 lg:pt-3 lg:border-t lg:border-[#0B1F36]/[0.08] flex items-center gap-2 text-xs text-[#4A5B6D]">
               <EnvelopeSimple size={16} weight="regular" className="text-[#007A7D] shrink-0" />
               <span>{c.directEmailLabel}</span>
               <a
@@ -69,8 +90,8 @@ export default function ContactoComercial({
 
           {/* Columna derecha: formulario en papel blanco */}
           <div className="lg:col-span-7">
-            <div className="rounded-2xl bg-white border border-[#0B1F36]/10 p-5 sm:p-8">
-              <h3 className="text-lg font-semibold text-[#0B1F36] tracking-[-0.015em] mb-5">
+            <div className="rounded-2xl bg-white border border-[#0B1F36]/10 p-5 sm:p-8 shadow-[0_18px_44px_-28px_rgba(11,31,54,0.10)]">
+              <h3 className="text-lg font-semibold text-[#0B1F36] tracking-[-0.02em] mb-4 sm:mb-5">
                 {c.formTitle}
               </h3>
 
@@ -84,7 +105,7 @@ export default function ContactoComercial({
                   <button
                     type="button"
                     onClick={onResetEnviado}
-                    className={`mt-2 inline-flex items-center justify-center min-h-[44px] px-5 ${btnRadius} text-xs font-semibold text-[#0B1F36] bg-[#FAF9F6] border border-[#0B1F36]/15 hover:bg-[#F4F8FB] transition-colors`}
+                    className={`mt-2 inline-flex items-center justify-center min-h-[48px] px-5 ${btnRadius} text-xs font-semibold text-[#0B1F36] bg-[#FAF9F6] border border-[#0B1F36]/15 hover:bg-[#F4F8FB] transition-colors`}
                   >
                     {c.successAnother}
                   </button>

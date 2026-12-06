@@ -110,7 +110,7 @@ export default function LinkedinReportePDF({ reporteRef, nombre, fecha, resultad
         left: 0,
         width: 816, // 8.5in @ 96dpi (mismo viewport virtual que ReporteLaboral)
         background: ELVIA.white,
-        fontFamily: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif',
+        fontFamily: '"Elms Sans", system-ui, -apple-system, sans-serif',
         color: ELVIA.slate900,
         padding: 40,
         boxSizing: 'border-box',

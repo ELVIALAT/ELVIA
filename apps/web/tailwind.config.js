@@ -72,11 +72,12 @@ export default {
         'on-error-container':         '#93000a',
       },
       fontFamily: {
-        sans:      ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        montserrat: ['"Montserrat"', 'sans-serif'],
-        headline:  ['"Montserrat"', 'sans-serif'],
-        body:      ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        label:     ['"Montserrat"', 'sans-serif'],
+        sans:       ['"Elms Sans"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        elms:       ['"Elms Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        montserrat: ['"Elms Sans"', 'system-ui', 'sans-serif'],
+        headline:   ['"Elms Sans"', 'system-ui', 'sans-serif'],
+        body:       ['"Elms Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        label:      ['"Elms Sans"', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         DEFAULT: '0.125rem',   // 2px  — casi cuadrado

@@ -8,7 +8,7 @@ const C = {
   white: '#ffffff', emerald: '#059669', emeraldSoft: '#ecfdf5',
   amber: '#d97706', amberSoft: '#fffbeb', rose: '#e11d48', roseSoft: '#fff1f2',
 }
-const FONT = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+const FONT = "'Elms Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 
 const scorePalette = (score = 0, t) => {
   if (score >= 80) return { color: C.emerald, bg: C.emeraldSoft, label: t('pdf.scoreLabels.outstanding') }

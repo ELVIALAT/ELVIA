@@ -1,11 +1,20 @@
 // features/landing/components/NavLanding.jsx
 // Navbar luminoso Mobile-First: logotipo vectorial oficial para fondos claros,
-// selector limpio ES | EN y accesos diferenciados para Usuarios y Empresas con objetivos táctiles >= 48px en móvil.
+// sincronización inteligente de pestañas por ancla (#mentor-experto, #comunidad, #para-quien)
+// y objetivos táctiles >= 48px en todos los controles interactivos.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { List, X, ArrowRight, User, Buildings } from '@phosphor-icons/react'
 
-export default function NavLanding({ user, navigate, lang, setLang, t, edition = 'editorial' }) {
+export default function NavLanding({
+  user,
+  navigate,
+  lang,
+  setLang,
+  t,
+  edition = 'editorial',
+  onNavigateSection,
+}) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   const links = [
@@ -18,8 +27,12 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
 
   const scrollTo = (href) => {
     setMenuOpen(false)
+    if (onNavigateSection) {
+      onNavigateSection(href)
+      return
+    }
     const id = href.replace('#', '')
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
 
   const isExecutive = edition === 'executive'
@@ -38,13 +51,13 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
           />
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-7" aria-label="Principal">
+        <nav className="hidden lg:flex items-center gap-2" aria-label="Principal">
           {links.map((item) => (
             <button
               key={item.href}
               type="button"
               onClick={() => scrollTo(item.href)}
-              className="text-sm font-medium text-[#4A5B6D] hover:text-[#0B1F36] transition-colors"
+              className="min-h-[48px] px-3 inline-flex items-center text-sm font-medium text-[#4A5B6D] hover:text-[#0B1F36] transition-colors"
             >
               {item.label}
             </button>
@@ -53,7 +66,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <div
-            className="inline-flex items-center min-h-[48px] rounded-full bg-white border border-[#0B1F36]/12 p-1"
+            className="inline-flex items-center rounded-full bg-white border border-[#0B1F36]/12 p-0.5"
             role="group"
             aria-label="Language"
           >
@@ -61,7 +74,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
               type="button"
               onClick={() => setLang('es')}
               aria-pressed={lang === 'es'}
-              className={`min-h-[40px] min-w-[40px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
+              className={`min-h-[48px] min-w-[48px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
                 lang === 'es'
                   ? 'bg-[#0B1F36] text-white'
                   : 'text-[#4A5B6D] hover:text-[#0B1F36]'
@@ -73,7 +86,7 @@ export default function NavLanding({ user, navigate, lang, setLang, t, edition =
               type="button"
               onClick={() => setLang('en')}
               aria-pressed={lang === 'en'}
-              className={`min-h-[40px] min-w-[40px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
+              className={`min-h-[48px] min-w-[48px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
                 lang === 'en'
                   ? 'bg-[#0B1F36] text-white'
                   : 'text-[#4A5B6D] hover:text-[#0B1F36]'

@@ -9,7 +9,7 @@ const C = {
   white: '#ffffff', emerald: '#059669', emeraldSoft: '#ecfdf5',
   amber: '#d97706', amberSoft: '#fffbeb', indigo: '#4f46e5', indigoSoft: '#eef2ff',
 }
-const FONT = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+const FONT = "'Elms Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 
 function Row({ label, value, highlight }) {
   return (

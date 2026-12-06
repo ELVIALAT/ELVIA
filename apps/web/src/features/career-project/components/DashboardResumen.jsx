@@ -37,7 +37,7 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
   ]
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" style={{fontFamily:"'Elms Sans',sans-serif"}}>
 
       {/* ── Header ── */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
