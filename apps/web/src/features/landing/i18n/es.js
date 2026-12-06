@@ -15,7 +15,7 @@ export const ES = {
     solucion: 'Qué recibe la persona',
     mentor: 'Mentor experto',
     comunidad: 'Comunidad',
-    audiencias: 'Compañías',
+    audiencias: 'Marca empleadora',
     seguridad: 'Confidencialidad',
     accesoUsuarios: 'Acceso Usuarios',
     accesoEmpresas: 'Acceso Empresas',
@@ -299,8 +299,8 @@ export const ES = {
     tabsLabel: 'Dimensiones del modelo ELVIA',
     tabs: [
       { id: 'metodo', label: 'Por qué ELVIA' },
-      { id: 'humano', label: 'Mentores 1 a 1 y Creamos Comunidad' },
-      { id: 'instituciones', label: 'Para compañías' },
+      { id: 'instituciones', label: 'Marca empleadora' },
+      { id: 'humano', label: 'Acompañamiento con Mentores' },
     ],
     metodo: {
       colCriterio: 'Dimensión',
@@ -346,33 +346,70 @@ export const ES = {
         'Evaluación integral de compensación y condiciones',
         'Estrategia de red de contactos y práctica consultiva',
       ],
-      comunidadEyebrow: 'Creamos Comunidad',
-      comunidadTitle: 'Nadie debería vivir una transición profesional en soledad',
-      comunidadDesc: 'Círculos moderados entre pares por trayectoria, conversaciones abiertas con líderes de talento en Hispanoamérica y una red genuina de aprendizaje compartido.',
-    },
-    instituciones: {
-      cards: [
+      comunidadEyebrow: 'Creamos Comunidad · Red de Talento',
+      comunidadBadge: 'Acompañamiento grupal y conexión con el mercado',
+      comunidadTitle: 'Nadie debería vivir una transición profesional en soledad, ni desconectado de oportunidades reales',
+      comunidadDesc: 'Combinamos comunidad activa entre pares con puentes concretos hacia el mercado laboral de Hispanoamérica.',
+      comunidadHighlights: [
         {
-          badge: 'Compañías · RR. HH. Corporativo',
-          title: 'Outplacement corporativo que protege tu marca empleadora',
-          desc: 'Refuerza tu responsabilidad social empresarial y acompaña a cada persona con estructura clara e indicadores de gestión en tiempo real.',
-          bullets: [
-            'Portal co-brandeado con tu logotipo y mensaje corporativo',
-            'Alta ágil de cohortes e invitaciones automatizadas',
-            'Indicadores de gestión, adopción y avance 100% anonimizados para RR. HH.',
-            'Sesiones 1 a 1 con mentores senior bajo demanda según el plan contratado',
-          ],
+          title: 'Círculos moderados y sesiones en vivo',
+          desc: 'Espacios entre pares por nivel y trayectoria, conversaciones con líderes de talento y talleres prácticos para sostener el ritmo.',
         },
         {
-          badge: 'Alta Dirección · Mandos Medios',
-          title: 'Transición ejecutiva y programas de movilidad personalizada',
-          desc: 'Acompañamiento reservado y estructurado para líderes, gerentes y jefaturas que definen su próximo paso en empleo, consultoría o emprendimiento.',
-          bullets: [
-            'Diagnóstico de oferta de valor y posicionamiento ejecutivo',
-            'CV Estándar Harvard, LinkedIn® Pro y simulador de voz 24/7',
-            'Planificación financiera y ruta de emprendimiento opcional',
-            'Sesiones 1 a 1 con mentores senior bajo demanda para entrevistas clave',
-          ],
+          title: 'Base de potenciales candidatos para el mercado',
+          desc: 'Conexión con headhunters, compañías en búsqueda activa de talento y canales aliados de reclutamiento para acelerar entrevistas.',
+        },
+        {
+          title: 'Participación 100% voluntaria (opt-in)',
+          desc: 'Cada participante decide libremente si autoriza incluir su perfil en la red de visibilidad, protegiendo siempre su confidencialidad.',
+        },
+      ],
+    },
+    instituciones: {
+      eyebrow: 'Marca empleadora · RSE · Pilar Social (S) ESG',
+      title: 'Cuidar cómo salen las personas protege tu reputación y reduce costos reales de talento',
+      subtitle: 'Acompañar las transiciones laborales con estructura deja huella positiva en quienes salen, fortalece el compromiso de quienes permanecen y aporta evidencia medible para tus reportes de sostenibilidad.',
+      kpis: [
+        {
+          value: '+10%',
+          label: 'En salario por contratación',
+          detail: 'Las compañías con mala reputación empleadora deben pagar al menos 10% más en salario para convencer a un candidato de aceptar una oferta.',
+          source: 'Harvard Business Review · LinkedIn',
+        },
+        {
+          value: '-50%',
+          label: 'Costo por contratación',
+          detail: 'Una marca empleadora sólida reduce hasta a la mitad el costo de atraer talento y disminuye hasta 28% la rotación voluntaria.',
+          source: 'LinkedIn Talent Solutions',
+        },
+        {
+          value: '2.67×',
+          label: 'Probabilidad de colocación',
+          detail: 'Los programas estructurados de búsqueda multiplican la probabilidad de reubicación y acortan cerca de la mitad el tiempo promedio de transición.',
+          source: 'Psychological Bulletin · Industria Outplacement',
+        },
+        {
+          value: '83%',
+          label: 'Revisa reseñas antes de postular',
+          detail: 'Más de 8 de cada 10 candidatos consulta calificaciones de excolaboradores antes de aplicar; acompañar la salida protege tu imagen pública.',
+          source: 'Glassdoor',
+        },
+      ],
+      esgBadge: 'Responsabilidad Social Empresarial y ESG',
+      esgTitle: 'Evidencia tangible para tu Pilar Social (S) y comités directivos',
+      esgDesc: 'Más allá de cumplir una buena práctica, entregar transición laboral estructurada respalda a tu organización frente a colaboradores, consejos de administración y estándares internacionales de sostenibilidad.',
+      esgPillars: [
+        {
+          title: 'Pilar Social (S) ESG · GRI y SASB',
+          desc: 'Acredita gestión responsable del capital humano en procesos de reestructura y movilidad laboral.',
+        },
+        {
+          title: 'Respaldo al equipo que permanece',
+          desc: 'El trato digno hacia quienes salen fortalece la confianza interna y contiene la rotación no deseada.',
+        },
+        {
+          title: 'Indicadores 100% anonimizados',
+          desc: 'Métricas agregadas de adopción, avance y satisfacción listas para RR. HH. y reportes de sostenibilidad.',
         },
       ],
     },

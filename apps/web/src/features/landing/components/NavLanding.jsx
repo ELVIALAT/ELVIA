@@ -54,9 +54,9 @@ export default function NavLanding({
 
   const links = [
     { href: '#solucion', label: t.nav.solucion },
+    { href: '#para-quien', label: t.nav.audiencias },
     { href: '#mentor-experto', label: t.nav.mentor },
     { href: '#comunidad', label: t.nav.comunidad },
-    { href: '#para-quien', label: t.nav.audiencias },
     { href: '#seguridad', label: t.nav.seguridad },
   ]
 

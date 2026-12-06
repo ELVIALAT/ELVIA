@@ -15,7 +15,7 @@ export const EN = {
     solucion: 'What people receive',
     mentor: 'Expert mentors',
     comunidad: 'Community',
-    audiencias: 'Companies',
+    audiencias: 'Employer brand',
     seguridad: 'Confidentiality',
     accesoUsuarios: 'User Login',
     accesoEmpresas: 'Enterprise Portal',
@@ -299,8 +299,8 @@ export const EN = {
     tabsLabel: 'Dimensions of the ELVIA model',
     tabs: [
       { id: 'metodo', label: 'Why ELVIA' },
-      { id: 'humano', label: '1-on-1 Mentors & Building Community' },
-      { id: 'instituciones', label: 'For companies' },
+      { id: 'instituciones', label: 'Employer brand' },
+      { id: 'humano', label: 'Mentor Guidance' },
     ],
     metodo: {
       colCriterio: 'Dimension',
@@ -346,33 +346,70 @@ export const EN = {
         'Total compensation review and negotiation strategy',
         'Warm outreach and independent advisory positioning',
       ],
-      comunidadEyebrow: 'Building Community',
-      comunidadTitle: 'No one should navigate a career transition alone',
-      comunidadDesc: 'Moderated peer circles organized by career stage, candid sessions with regional talent leaders, and a trusted network of shared momentum.',
-    },
-    instituciones: {
-      cards: [
+      comunidadEyebrow: 'Building Community · Talent Network',
+      comunidadBadge: 'Group momentum & real market access',
+      comunidadTitle: 'No one should navigate a career transition alone or disconnected from real opportunities',
+      comunidadDesc: 'We combine active peer community with concrete bridges to the hiring market across Latin America and US Hispanic talent ecosystems.',
+      comunidadHighlights: [
         {
-          badge: 'Companies · Corporate HR',
-          title: 'Corporate outplacement that protects your employer brand',
-          desc: 'Strengthen your corporate social responsibility and support every employee with clear structure and real-time management indicators.',
-          bullets: [
-            'Co-branded portal carrying your logo and corporate leadership message',
-            'Streamlined cohort upload and automated invitations',
-            '100% anonymized management, adoption, and progress KPIs for HR',
-            'On-demand 1-on-1 senior mentor sessions based on selected plan',
-          ],
+          title: 'Moderated peer circles & live sessions',
+          desc: 'Level-matched peer groups, candid conversations with talent leaders, and practical workshops that keep momentum steady.',
         },
         {
-          badge: 'Senior Leadership · Middle Management',
-          title: 'Executive transition & tailored career mobility programs',
-          desc: 'Discreet, structured guidance for executives, directors, and managers shaping their next chapter in corporate leadership, consulting, or ventures.',
-          bullets: [
-            'Value proposition diagnostic and executive market positioning',
-            'Harvard Standard CV, LinkedIn® Pro, and 24/7 voice simulator',
-            'Financial runway planning and optional venture roadmap',
-            'On-demand 1-on-1 sessions with senior mentors for critical interviews',
-          ],
+          title: 'Candidate talent pool for the open market',
+          desc: 'Direct connection with headhunters, actively hiring companies, and recruiting partners to accelerate qualified interviews.',
+        },
+        {
+          title: '100% voluntary participation (opt-in)',
+          desc: 'Every participant freely chooses whether to authorize profile visibility in the talent network, safeguarding confidentiality.',
+        },
+      ],
+    },
+    instituciones: {
+      eyebrow: 'Employer Brand · CSR · Social Pillar (S) ESG',
+      title: 'How people exit shapes your corporate reputation and real hiring costs',
+      subtitle: 'Delivering structured career transition leaves a lasting impression on alumni, protects morale among remaining teams, and generates verifiable metrics for sustainability reporting.',
+      kpis: [
+        {
+          value: '+10%',
+          label: 'Higher salary cost per hire',
+          detail: 'Companies with a poor employer reputation must pay at least 10% higher salaries to persuade candidates to accept an offer.',
+          source: 'Harvard Business Review · LinkedIn',
+        },
+        {
+          value: '-50%',
+          label: 'Lower cost per hire',
+          detail: 'A strong employer brand cuts recruitment costs by up to half while reducing voluntary employee turnover by up to 28%.',
+          source: 'LinkedIn Talent Solutions',
+        },
+        {
+          value: '2.67×',
+          label: 'Higher placement odds',
+          detail: 'Structured transition programs multiply job landing probability and cut average job search timelines roughly in half.',
+          source: 'Psychological Bulletin · Outplacement Industry',
+        },
+        {
+          value: '83%',
+          label: 'Check reviews before applying',
+          detail: 'More than 8 in 10 candidates research alumni reviews before applying; structured exit care protects your public talent brand.',
+          source: 'Glassdoor',
+        },
+      ],
+      esgBadge: 'Corporate Social Responsibility & ESG',
+      esgTitle: 'Tangible governance for your Social (S) Pillar and leadership committees',
+      esgDesc: 'Beyond goodwill, structured career transition supports your organization across employees, executive boards, and international sustainability frameworks.',
+      esgPillars: [
+        {
+          title: 'Social Pillar (S) ESG · GRI & SASB',
+          desc: 'Evidences responsible human capital stewardship throughout workforce restructurings and career mobility.',
+        },
+        {
+          title: 'Protection for remaining teams',
+          desc: 'Dignified transition support reinforces internal trust and helps contain unwanted turnover after change.',
+        },
+        {
+          title: '100% anonymized management KPIs',
+          desc: 'Aggregated adoption, milestone progress, and satisfaction indicators ready for HR leadership and ESG disclosures.',
         },
       ],
     },
