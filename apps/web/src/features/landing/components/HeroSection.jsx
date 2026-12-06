@@ -17,6 +17,7 @@ import {
   IconPrivacidad,
   IconSeguridadIA,
 } from '../../../components/icons/ElviaIcons'
+import BrandTransition from './BrandTransition'
 
 const SIDEBAR_ICONS = {
   autoconocimiento: IconAutoconocimiento,
@@ -29,7 +30,7 @@ const SIDEBAR_ICONS = {
   entrevista: IconEntrevista,
 }
 
-export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corporate' }) {
+export default function HeroSection({ t, lang = 'es', edition = 'editorial', focus = 'hr_corporate' }) {
   const [activeMode, setActiveMode] = useState('participant')
 
   const isExecutive = edition === 'executive'
@@ -61,50 +62,56 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
       <div
         aria-hidden="true"
         data-hero-navy-backdrop="true"
-        className="absolute inset-x-0 top-0 h-[74%] sm:h-[70%] bg-[#0B1F36] pointer-events-none"
+        className="absolute inset-x-0 top-0 h-[74%] sm:h-[70%] lg:h-[67%] bg-[#0B1F36] pointer-events-none"
       />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20">
-        {/* Composición monumental centrada sobre azul institucional */}
-        <div className="max-w-4xl mx-auto text-center space-y-4 sm:space-y-5">
-          <p className="text-[13px] font-medium tracking-[0.11em] uppercase">
-            <span className="text-[#5EEAD4] font-semibold">{tagline.accent}</span>{' '}
-            <span className="text-white/75">{tagline.rest}</span>
-          </p>
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-14 lg:pb-20">
+        {/* Split Hero 50/50 sobre azul institucional: mensaje ejecutivo a la izquierda + tarjeta blanca video Flow 1080p a la derecha */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+          <div className="lg:col-span-6 text-center lg:text-left space-y-4">
+            <p className="text-[13px] font-medium tracking-[0.11em] uppercase">
+              <span className="text-[#5EEAD4] font-semibold">{tagline.accent}</span>{' '}
+              <span className="text-white/75">{tagline.rest}</span>
+            </p>
 
-          <h1 className="text-[1.95rem] sm:text-[2.9rem] lg:text-[3.5rem] font-semibold tracking-[-0.035em] leading-[1.08] text-white">
-            {`${activeFocusCopy.titleLead} ${activeFocusCopy.titleAccent}`}
-          </h1>
+            <h1 className="text-[1.9rem] sm:text-[2.6rem] lg:text-[2.85rem] xl:text-[3.15rem] font-semibold tracking-[-0.035em] leading-[1.09] text-white">
+              {`${activeFocusCopy.titleLead} ${activeFocusCopy.titleAccent}`}
+            </h1>
 
-          <p className="text-base sm:text-lg text-white/80 leading-[1.55] max-w-2xl mx-auto">
-            {activeFocusCopy.subtitle}
-          </p>
+            <p className="text-base sm:text-[17px] text-white/80 leading-[1.55] max-w-2xl mx-auto lg:mx-0">
+              {activeFocusCopy.subtitle}
+            </p>
 
-          {/* Separación explícita de valor: Para la persona vs Para tu compañía */}
-          <div className="max-w-4xl mx-auto pt-2 grid grid-cols-1 md:grid-cols-2 gap-3.5 text-left">
-            {(t.hero.valuePillars || []).map((pillar) => (
-              <div
-                key={pillar.who}
-                className="rounded-xl bg-white/[0.06] border border-white/14 px-4 py-3.5"
-              >
-                <p className="text-[13px] font-semibold text-[#5EEAD4]">
-                  {pillar.who}
-                </p>
-                <p className="text-sm text-white/90 leading-relaxed mt-1">
-                  {pillar.desc}
-                </p>
-              </div>
-            ))}
+            <div className="flex items-start sm:items-center justify-center lg:justify-start gap-2 text-[13px] text-white/75 pt-0.5">
+              <IconSeguridadIA size={18} accent="#5EEAD4" className="text-white shrink-0 mt-0.5 sm:mt-0" />
+              <span className="leading-relaxed">{t.hero.trustNote}</span>
+            </div>
           </div>
 
-          <div className="flex items-start sm:items-center justify-center gap-2 text-[13px] text-white/75 pt-0.5">
-            <IconSeguridadIA size={18} accent="#5EEAD4" className="text-white shrink-0 mt-0.5 sm:mt-0" />
-            <span className="leading-relaxed">{t.hero.trustNote}</span>
+          <div className="lg:col-span-6">
+            <BrandTransition variant="hero-card" lang={lang} t={t} edition={edition} />
           </div>
         </div>
 
+        {/* Separación explícita de valor: Para la persona vs Para tu compañía */}
+        <div className="mt-7 sm:mt-8 max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-3.5 text-left">
+          {(t.hero.valuePillars || []).map((pillar) => (
+            <div
+              key={pillar.who}
+              className="rounded-xl bg-white/[0.06] border border-white/14 px-4 py-3.5"
+            >
+              <p className="text-[13px] font-semibold text-[#5EEAD4]">
+                {pillar.who}
+              </p>
+              <p className="text-sm text-white/90 leading-relaxed mt-1">
+                {pillar.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+
         {/* Ventana ancha auténtica como puente visual hacia el lienzo luminoso */}
-        <div className="mt-8 sm:mt-11 max-w-5xl mx-auto">
+        <div className="mt-7 sm:mt-10 max-w-5xl mx-auto">
           <div className="bg-white border border-[#0B1F36]/12 rounded-2xl shadow-[0_28px_64px_-24px_rgba(11,31,54,0.32)] overflow-hidden">
             {/* Barra superior limpia sin app.elvia.lat ni marca duplicada */}
             <div className="px-4 py-2.5 bg-[#FAF9F6] border-b border-[#0B1F36]/[0.08] flex items-center justify-between gap-3">

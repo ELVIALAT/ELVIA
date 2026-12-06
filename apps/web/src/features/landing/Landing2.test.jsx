@@ -263,7 +263,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(within(securitySection).getByText(/LFPDPPP · GDPR · LGPD · Ley 1581/i)).toBeTruthy()
   })
 
-  test('BrandTransition reproduce exclusivamente el video Flow 1080p v2 (sin overlay SVG al final) entre Confidencialidad y Activa tu compañía (ES ↔ EN)', () => {
+  test('BrandTransition en tarjeta blanca dentro del Split Hero reproduce el video Flow 1080p v2 (ES ↔ EN) sin duplicar entre Confidencialidad y Contacto', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container } = render(
       <MemoryRouter>
@@ -273,26 +273,27 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
 
     const sections = Array.from(container.querySelectorAll('main > section'))
     const secIdx = sections.findIndex((s) => s.id === 'seguridad')
-    const brandIdx = sections.findIndex((s) => s.getAttribute('data-testid') === 'brand-transition')
     const contactSecIdx = sections.findIndex((s) => s.id === 'contacto-comercial')
     expect(secIdx).toBeGreaterThan(-1)
-    expect(brandIdx).toBe(secIdx + 1)
-    expect(contactSecIdx).toBe(brandIdx + 1)
+    expect(contactSecIdx).toBe(secIdx + 1)
+    expect(sections.findIndex((s) => s.getAttribute('data-testid') === 'brand-transition')).toBe(-1)
 
-    const brandSec = sections[brandIdx]
-    expect(within(brandSec).queryByRole('button')).toBeNull()
-    expect(brandSec.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-es.mp4?v=2')
-    expect(brandSec.querySelector('video')?.className).not.toContain('mix-blend-multiply')
-    expect(brandSec.querySelector('video')?.style.maskImage).toBe('')
-    expect(brandSec.querySelector('img')).toBeNull()
-    expect(brandSec.textContent).toMatch(/CONECTA/i)
-    expect(brandSec.textContent).toMatch(/TU PRESENTE CON EL FUTURO QUE QUIERES\./i)
+    const heroSection = container.querySelector('#landing-hero')
+    const brandCard = heroSection?.querySelector('[data-testid="brand-transition"]')
+    expect(brandCard).toBeTruthy()
+    expect(within(brandCard).queryByRole('button')).toBeNull()
+    expect(brandCard.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-es.mp4?v=2')
+    expect(brandCard.querySelector('video')?.className).not.toContain('mix-blend-multiply')
+    expect(brandCard.querySelector('video')?.style.maskImage).toBe('')
+    expect(brandCard.querySelector('img')).toBeNull()
+    expect(brandCard.textContent).toMatch(/CONECTA/i)
+    expect(brandCard.textContent).toMatch(/TU PRESENTE CON EL FUTURO QUE QUIERES\./i)
 
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
-    expect(brandSec.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-en.mp4?v=2')
-    expect(brandSec.querySelector('img')).toBeNull()
-    expect(brandSec.textContent).toMatch(/CONNECT/i)
-    expect(brandSec.textContent).toMatch(/YOUR PRESENT WITH THE FUTURE YOU WANT\./i)
+    expect(brandCard.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-en.mp4?v=2')
+    expect(brandCard.querySelector('img')).toBeNull()
+    expect(brandCard.textContent).toMatch(/CONNECT/i)
+    expect(brandCard.textContent).toMatch(/YOUR PRESENT WITH THE FUTURE YOU WANT\./i)
   })
 
   test('Bot flotante ELVIA (cero tokens/IA) abre formulario de contacto no bloqueante y envía vía landingApi', async () => {
