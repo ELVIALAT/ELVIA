@@ -279,7 +279,11 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(videoSecIdx).toBe(secIdx + 1)
     expect(contactSecIdx).toBe(videoSecIdx + 1)
 
-    const esVideo = container.querySelector('[data-testid="brand-transition-video"] video')
+    const esSection = sections[videoSecIdx]
+    expect(esSection.innerHTML).toContain('max-w-[420px]')
+    expect(within(esSection).queryByRole('button')).toBeNull()
+
+    const esVideo = esSection.querySelector('video')
     expect(esVideo).toBeTruthy()
     expect(esVideo.getAttribute('src')).toBe('/media/elvia-transition-es.mp4')
     expect(esVideo.className).toContain('mix-blend-multiply')
