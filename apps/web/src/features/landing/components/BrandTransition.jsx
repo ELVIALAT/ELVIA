@@ -17,6 +17,8 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
     accent: 'CONECTA',
     rest: 'TU PRESENTE CON EL FUTURO QUE QUIERES.',
   }
+  const restWithoutPeriod = String(tagline.rest || '').replace(/\.$/, '')
+  const hasPeriod = String(tagline.rest || '').endsWith('.')
 
   const videoSrc = lang === 'en' ? '/media/elvia-transition-en.mp4' : '/media/elvia-transition-es.mp4'
   const isExecutive = edition === 'executive'
@@ -135,15 +137,16 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
               className="absolute top-[20.8%] left-[51%] -translate-x-1/2 w-[61%] h-auto object-contain select-none"
             />
             <p
-              className="absolute top-[69%] left-1/2 font-extrabold tracking-[-0.005em] uppercase leading-none whitespace-nowrap select-none"
+              className="absolute top-[68.2%] left-1/2 font-black tracking-[-0.015em] uppercase leading-none whitespace-nowrap select-none"
               style={{
-                fontSize: '4.35cqw',
-                transform: 'translateX(-50%) scaleX(0.70)',
+                fontSize: '4.85cqw',
+                transform: 'translateX(-50%) scaleX(0.57)',
                 transformOrigin: 'center top',
               }}
             >
               <span className="text-[#00B4B8]">{tagline.accent}</span>{' '}
-              <span className="text-[#0B1F36]">{tagline.rest}</span>
+              <span className="text-[#0B1F36]">{restWithoutPeriod}</span>
+              {hasPeriod && <span className="sr-only">.</span>}
             </p>
           </div>
         </div>
