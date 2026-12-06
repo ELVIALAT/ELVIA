@@ -20,9 +20,7 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
 
   const videoSrc = lang === 'en' ? '/media/elvia-transition-en.mp4' : '/media/elvia-transition-es.mp4'
   const isExecutive = edition === 'executive'
-  const sectionBg = isExecutive
-    ? 'bg-gradient-to-b from-white via-white to-[#F4F8FB]'
-    : 'bg-gradient-to-b from-white via-white to-[#FAF9F6]'
+  const bottomFade = isExecutive ? 'to-[#F4F8FB]' : 'to-[#FAF9F6]'
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
@@ -94,10 +92,10 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
       ref={containerRef}
       data-testid="brand-transition"
       aria-label={bt.ariaLabel}
-      className={`relative py-5 sm:py-8 overflow-hidden ${sectionBg}`}
+      className="relative bg-white pt-5 pb-10 sm:pt-8 sm:pb-12 overflow-hidden"
     >
-      <div className="max-w-[380px] sm:max-w-[440px] w-full mx-auto px-4 sm:px-6">
-        <div className="relative w-full aspect-video">
+      <div className="max-w-[420px] sm:max-w-[680px] lg:max-w-[720px] w-full mx-auto px-4 sm:px-6">
+        <div className="relative w-full aspect-video bg-white">
           {!reducedMotion && (
             <video
               key={videoSrc}
@@ -109,34 +107,45 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
               aria-label={bt.ariaLabel}
               onTimeUpdate={handleTimeUpdate}
               onEnded={() => setSettled(true)}
-              className={`absolute inset-0 w-full h-full object-contain mix-blend-multiply select-none pointer-events-none transition-opacity duration-500 ease-out ${
+              className={`absolute inset-0 w-full h-full object-contain bg-white select-none pointer-events-none transition-opacity duration-500 ease-out ${
                 settled ? 'opacity-0' : 'opacity-100'
               }`}
-              style={{
-                maskImage: 'radial-gradient(ellipse 84% 82% at 50% 50%, #000 62%, transparent 100%)',
-                WebkitMaskImage: 'radial-gradient(ellipse 84% 82% at 50% 50%, #000 62%, transparent 100%)',
-              }}
             />
           )}
 
+          {/* Difuminado externo hacia #FFFFFF sobre una capa hermana para no forzar software-compositing sobre <video> */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: 'radial-gradient(ellipse 92% 90% at 50% 50%, transparent 74%, #FFFFFF 100%)',
+            }}
+          />
+
           {/* Cierre vectorial oficial (SVG + tipografía Elms Sans) con nitidez 4K al detenerse */}
           <div
-            className={`absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-3 text-center transition-opacity duration-500 ease-out ${
+            className={`absolute inset-0 flex flex-col items-center justify-center gap-3 px-3 text-center transition-opacity duration-500 ease-out ${
               settled ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           >
             <img
               src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
               alt="ELVIA"
-              className="w-[58%] max-w-[235px] h-auto object-contain"
+              className="w-[52%] max-w-[330px] h-auto object-contain"
             />
-            <p className="text-[11px] sm:text-xs font-medium tracking-[0.11em] uppercase leading-snug">
+            <p className="text-xs sm:text-sm font-medium tracking-[0.11em] uppercase leading-snug">
               <span className="text-[#007A7D] font-semibold">{tagline.accent}</span>{' '}
               <span className="text-[#0B1F36] font-medium">{tagline.rest}</span>
             </p>
           </div>
         </div>
       </div>
+
+      {/* Transición suave hacia el fondo de la siguiente sección fuera del plano del video */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-white ${bottomFade}`}
+      />
     </section>
   )
 }

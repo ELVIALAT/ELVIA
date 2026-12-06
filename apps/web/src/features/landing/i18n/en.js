@@ -8,8 +8,8 @@ export const EN = {
     rest: 'YOUR PRESENT WITH THE FUTURE YOU WANT.',
   },
   seo: {
-    title: 'ELVIA: Connect your present with the future you want',
-    description: 'Connect your present with the future you want. Enterprise outplacement and employability platform for companies and universities: strategic self-discovery, 24/7 ELVIA AI Search Manager, on-demand 1-on-1 senior mentors, and anonymized HR governance.',
+    title: 'ELVIA: CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT',
+    description: 'CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT. Enterprise outplacement and employability platform for companies and universities: strategic self-discovery, 24/7 ELVIA AI Search Manager, on-demand 1-on-1 senior mentors, and anonymized HR governance.',
   },
   nav: {
     solucion: 'What people receive',
