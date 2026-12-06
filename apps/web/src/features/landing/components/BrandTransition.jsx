@@ -1,9 +1,10 @@
 // features/landing/components/BrandTransition.jsx
 // Transición cinematográfica bilingüe con videos Flow Full HD 1080p nativos (ES/EN):
-// cero bordes (fondo blanco nativo + difuminado externo hermano), máxima nitidez por hardware y auto-replay al entrar al viewport.
+// soporta modo 'inline' (junto al formulario sobre fondo blanco puro #FFFFFF) y modo 'section',
+// manteniendo renderizado hardware sin mix-blend-multiply ni maskImage y auto-replay al entrar al viewport.
 import { useEffect, useRef, useState } from 'react'
 
-export default function BrandTransition({ lang = 'es', t, edition = 'editorial' }) {
+export default function BrandTransition({ lang = 'es', t, edition = 'editorial', variant = 'section' }) {
   const containerRef = useRef(null)
   const videoRef = useRef(null)
   const isVisibleRef = useRef(false)
@@ -17,6 +18,7 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
     rest: 'TU PRESENTE CON EL FUTURO QUE QUIERES.',
   }
 
+  const isInline = variant === 'inline'
   const videoSrc = lang === 'en' ? '/media/elvia-transition-en.mp4?v=2' : '/media/elvia-transition-es.mp4?v=2'
   const isExecutive = edition === 'executive'
   const bottomFade = isExecutive ? 'to-[#F4F8FB]' : 'to-[#FAF9F6]'
@@ -73,6 +75,59 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
     return () => observer.disconnect()
   }, [reducedMotion])
 
+  const mediaFrame = reducedMotion ? (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center bg-white">
+      <img
+        src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
+        alt="ELVIA"
+        className="w-[58%] max-w-[330px] h-auto object-contain select-none"
+      />
+      <p className="text-xs sm:text-sm font-medium tracking-[0.06em] uppercase leading-snug">
+        <span className="text-[#00B4B8] font-semibold">{tagline.accent}</span>{' '}
+        <span className="text-[#0B1F36] font-medium">{tagline.rest}</span>
+      </p>
+    </div>
+  ) : (
+    <>
+      <video
+        key={videoSrc}
+        ref={videoRef}
+        src={videoSrc}
+        muted
+        playsInline
+        preload="metadata"
+        aria-label={bt.ariaLabel}
+        className="absolute inset-0 w-full h-full object-contain bg-white select-none pointer-events-none"
+      />
+      {/* Difuminado externo hacia #FFFFFF sobre capa hermana para preservar nitidez nativa del video */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: 'radial-gradient(ellipse 92% 90% at 50% 50%, transparent 74%, #FFFFFF 100%)',
+        }}
+      />
+      <span className="sr-only">
+        {tagline.accent} {tagline.rest}
+      </span>
+    </>
+  )
+
+  if (isInline) {
+    return (
+      <div
+        ref={containerRef}
+        data-testid="brand-transition"
+        aria-label={bt.ariaLabel}
+        className="w-full max-w-[720px] mx-auto bg-white"
+      >
+        <div className="relative w-full aspect-video bg-white">
+          {mediaFrame}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <section
       ref={containerRef}
@@ -82,43 +137,7 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
     >
       <div className="max-w-[420px] sm:max-w-[680px] lg:max-w-[720px] w-full mx-auto px-4 sm:px-6">
         <div className="relative w-full aspect-video bg-white">
-          {reducedMotion ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-3 text-center bg-white">
-              <img
-                src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
-                alt="ELVIA"
-                className="w-[58%] max-w-[330px] h-auto object-contain select-none"
-              />
-              <p className="text-xs sm:text-sm font-medium tracking-[0.06em] uppercase leading-snug">
-                <span className="text-[#00B4B8] font-semibold">{tagline.accent}</span>{' '}
-                <span className="text-[#0B1F36] font-medium">{tagline.rest}</span>
-              </p>
-            </div>
-          ) : (
-            <>
-              <video
-                key={videoSrc}
-                ref={videoRef}
-                src={videoSrc}
-                muted
-                playsInline
-                preload="metadata"
-                aria-label={bt.ariaLabel}
-                className="absolute inset-0 w-full h-full object-contain bg-white select-none pointer-events-none"
-              />
-              {/* Difuminado externo hacia #FFFFFF sobre capa hermana para preservar nitidez nativa del video */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background: 'radial-gradient(ellipse 92% 90% at 50% 50%, transparent 74%, #FFFFFF 100%)',
-                }}
-              />
-              <span className="sr-only">
-                {tagline.accent} {tagline.rest}
-              </span>
-            </>
-          )}
+          {mediaFrame}
         </div>
       </div>
 

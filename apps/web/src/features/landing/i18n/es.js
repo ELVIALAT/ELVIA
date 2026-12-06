@@ -27,13 +27,13 @@ export const ES = {
     eyebrow: 'Outplacement corporativo · Compañías y universidades',
     titleLead: 'Acompaña cada transición laboral con dignidad, método y cuidado humano,',
     titleAccent: 'mientras cuidas tu marca empleadora.',
-    subtitle: 'Una plataforma integral con ELVIA IA que transforma un momento sensible en estructura clara para cada persona y respaldo medible para tu compañía.',
+    subtitle: 'Un ecosistema autogestionado con ELVIA IA diseñado para las personas en transición laboral: convierte un momento sensible en una ruta clara, con disciplina de gestión de proyectos y agilidad, mientras ofrece respaldo medible para tu compañía.',
     focuses: {
       hr_corporate: {
         eyebrow: 'Outplacement corporativo · Compañías y universidades',
         titleLead: 'Acompaña cada transición laboral con dignidad, método y cuidado humano,',
         titleAccent: 'mientras cuidas tu marca empleadora.',
-        subtitle: 'Una plataforma integral con ELVIA IA que transforma un momento sensible en estructura clara para cada persona y respaldo medible para tu compañía.',
+        subtitle: 'Un ecosistema autogestionado con ELVIA IA diseñado para las personas en transición laboral: convierte un momento sensible en una ruta clara, con disciplina de gestión de proyectos y agilidad, mientras ofrece respaldo medible para tu compañía.',
       },
       exec_transition: {
         eyebrow: 'Transición ejecutiva · Alta dirección y mandos clave',
@@ -132,6 +132,14 @@ export const ES = {
       { value: '< 48 h', label: 'Puesta en marcha', detail: 'Portal co-brandeado listo' },
       { value: '4 rutas', label: 'Empleo y autonomía', detail: 'Empleo, consultoría, fraccional o emprendimiento' },
     ],
+  },
+  platformPreview: {
+    eyebrow: 'Experiencia real · Web y móvil 24/7',
+    title: 'Visualiza lo que ve cada persona y tu equipo de RR. HH.',
+    subtitle: 'Una plataforma intuitiva, moderna y fácil de usar en computadora o celular, disponible 24/7 desde cualquier lugar. Selecciona una vista para recorrer la experiencia real.',
+    switchHint: 'Haz clic en cada pestaña para cambiar de vista:',
+    activeBadge: 'Vista activa',
+    switchCta: 'Ver ejemplo',
   },
   orbit: {
     eyebrow: 'Beneficio integral para el participante',

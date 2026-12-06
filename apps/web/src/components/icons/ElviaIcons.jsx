@@ -208,10 +208,22 @@ export function IconMentores(props) {
     <ElviaSvg iconName="mentores" {...props}>
       {(accent) => (
         <>
-          <circle cx="7.5" cy="10" r="2.2" fill={accent} fillOpacity="0.16" stroke="currentColor" strokeWidth="1.6" />
-          <circle cx="16.5" cy="10" r="2.2" fill={accent} fillOpacity="0.16" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M4 18.5a3.8 3.8 0 0 1 7 0M13 18.5a3.8 3.8 0 0 1 7 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          <path d="M8 5.8c2.4-1.8 5.6-1.8 8 0" stroke={accent} strokeWidth="1.8" strokeLinecap="round" />
+          <path
+            d="M4.5 6.5A2.5 2.5 0 0 1 7 4h8a2.5 2.5 0 0 1 2.5 2.5v4.5A2.5 2.5 0 0 1 15 13.5H9.5L6 16.5v-3H7A2.5 2.5 0 0 1 4.5 11V6.5Z"
+            fill={accent}
+            fillOpacity="0.14"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M17.5 9.5H18a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-.5v2.5l-2.8-2.5H12a2 2 0 0 1-1.9-1.4"
+            stroke={accent}
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path d="M8 8.2h6M8 10.7h3.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </>
       )}
     </ElviaSvg>
