@@ -16,8 +16,11 @@ rules:
     severity: ERROR
     languages: [javascript, typescript]
     patterns:
-      - pattern: 'dangerouslySetInnerHTML={{ __html: $HTML }}'
-      - pattern-not: 'dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(...) }}'
+      - pattern-either:
+          - pattern: '<$EL ... dangerouslySetInnerHTML={{ __html: $HTML }} ... />'
+          - pattern: '<$EL ... dangerouslySetInnerHTML={{ __html: $HTML }} ...>...</$EL>'
+      - pattern-not: '<$EL ... dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(...) }} ... />'
+      - pattern-not: '<$EL ... dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(...) }} ...>...</$EL>'
     paths:
       exclude:
         - "**/*.test.*"
@@ -29,7 +32,7 @@ rules:
     pattern: 'supabase.from(...)'
     paths:
       include:
-        - "apps/web/src/pages/**"
+        - "/apps/web/src/pages/**"
       exclude:
         - "**/*.test.*"
 
@@ -48,6 +51,6 @@ rules:
       - pattern: 'res.status(500).send($ERR.message)'
     paths:
       include:
-        - "services/api/src/**"
+        - "/services/api/src/**"
       exclude:
         - "**/*.test.*"
