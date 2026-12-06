@@ -82,7 +82,7 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
   }, [reducedMotion])
 
   const handleTimeUpdate = (e) => {
-    if (!settled && e.currentTarget.currentTime >= 4.1) {
+    if (!settled && e.currentTarget.currentTime >= 5.4) {
       setSettled(true)
     }
   }
@@ -107,9 +107,7 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
               aria-label={bt.ariaLabel}
               onTimeUpdate={handleTimeUpdate}
               onEnded={() => setSettled(true)}
-              className={`absolute inset-0 w-full h-full object-contain bg-white select-none pointer-events-none transition-opacity duration-500 ease-out ${
-                settled ? 'opacity-0' : 'opacity-100'
-              }`}
+              className="absolute inset-0 w-full h-full object-contain bg-white select-none pointer-events-none opacity-100"
             />
           )}
 
@@ -122,18 +120,21 @@ export default function BrandTransition({ lang = 'es', t, edition = 'editorial' 
             }}
           />
 
-          {/* Cierre vectorial oficial (SVG + tipografía Elms Sans) con nitidez 4K al detenerse */}
+          {/* Cierre vectorial oficial (SVG + tipografía Elms Sans) alineado 1:1 en escala y posición con el frame final del video */}
           <div
-            className={`absolute inset-0 flex flex-col items-center justify-center gap-3 px-3 text-center transition-opacity duration-500 ease-out ${
+            className={`absolute inset-0 bg-white transition-opacity duration-1000 ease-in-out ${
               settled ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           >
             <img
               src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
               alt="ELVIA"
-              className="w-[52%] max-w-[330px] h-auto object-contain"
+              className="absolute top-[20.8%] left-[51%] -translate-x-1/2 w-[61%] h-auto object-contain select-none"
             />
-            <p className="text-xs sm:text-sm font-medium tracking-[0.11em] uppercase leading-snug">
+            <p
+              className="absolute top-[69.2%] inset-x-0 px-2 text-center font-medium tracking-[0.04em] uppercase leading-none whitespace-nowrap"
+              style={{ fontSize: 'clamp(9.5px, 2.25vw, 16px)' }}
+            >
               <span className="text-[#007A7D] font-semibold">{tagline.accent}</span>{' '}
               <span className="text-[#0B1F36] font-medium">{tagline.rest}</span>
             </p>
