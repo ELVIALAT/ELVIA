@@ -286,7 +286,7 @@ export default function Dashboard() {
   const val = (v, suffix = '') => loadingMetricas ? '—' : `${v ?? 0}${suffix}`
 
   return (
-    <div className="max-w-[1000px] mx-auto px-4 sm:px-6 py-8 space-y-8 bg-slate-50/50 min-h-screen text-slate-700 font-sans leading-relaxed animate-in fade-in duration-700" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+    <div className="max-w-[1000px] mx-auto px-4 sm:px-6 py-8 space-y-8 bg-slate-50/50 min-h-screen text-slate-700 font-sans leading-relaxed animate-in fade-in duration-700" style={{ fontFamily: "'Elms Sans', sans-serif" }}>
       
       {isB2B && session?.access_token && <PeriodicFeedbackPrompt token={session.access_token} />}
       {/* ── CABECERA APPLE PREMIUM B2B ── */}

@@ -1,6 +1,6 @@
 // Agregador legal de Vacantes Remotas vía APIs públicas y feeds RSS oficiales.
 // - Cero scraping no autorizado (whitelist fija de 5 fuentes oficiales).
-// - Cero PII saliente (solo se envía keyword de rol/categoría; el perfil queda en ELVIA®).
+// - Cero PII saliente (solo se envía keyword de rol/categoría; el perfil queda en ELVIA).
 // - Filtrado por idiomas del candidato: Nativo + C2 + C1 por defecto (+ B2 opcional por toggle).
 // - Caché en memoria (60 min), timeout estricto (4s por fuente) y Promise.allSettled.
 

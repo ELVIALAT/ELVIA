@@ -125,7 +125,7 @@ export default function Expertos() {
   const excludedItems = Array.isArray(rawExcluded) ? rawExcluded : []
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+    <div className="min-h-screen bg-slate-50 pb-16" style={{ fontFamily: "'Elms Sans', sans-serif" }}>
       {modalPriv && <ModalPrivacidad onClose={() => setModalPriv(false)} />}
 
       {/* Hero */}

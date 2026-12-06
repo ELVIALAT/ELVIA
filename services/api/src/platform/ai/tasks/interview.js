@@ -195,7 +195,7 @@ async function analizarEntornoEntrevista({ imageBase64, mediaType = 'image/jpeg'
     : '';
 
   const systemPrompt =
-    'Eres un coach empático de entrevistas por videollamada en ELVIA® para LATAM. ' +
+    'Eres un coach empático de entrevistas por videollamada en ELVIA para LATAM. ' +
     'Tu tarea es evaluar ÚNICAMENTE condiciones técnicas del entorno de videollamada: fondo visible, iluminación, encuadre de cámara y (si hay lectura) ruido ambiental. ' +
     'PROHIBIDO comentar sobre apariencia física, rasgos personales, edad, género, etnia o peso. ' +
     'Sé breve, práctico, respetuoso y constructivo en español neutro.';

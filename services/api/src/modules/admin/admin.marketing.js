@@ -13,6 +13,8 @@ const { buildMarketingCampaignEmail } = require('../../platform/email/tenancy')
 const { recordAuditEvent, hashIdentifier } = require('./audit.service')
 
 const keys = ['seo_title', 'seo_meta_description']
+const LANDING_EDITIONS = ['editorial', 'executive']
+const LANDING_FOCUSES = ['hr_corporate', 'exec_transition']
 const CONTENT_KINDS = ['article', 'infographic']
 const CONTENT_STATUSES = ['draft', 'published', 'archived']
 const CONTENT_CATEGORIES = ['Entrevistas', 'LinkedIn', 'CV', 'Networking', 'Empleabilidad', 'Bienestar']
@@ -29,6 +31,12 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const EMAIL_CHECK_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const router = express.Router()
+
+const requireStepUpMFA = (req, res, next) => {
+  if (typeof requireMFA.verifyAal2 === 'function') return requireMFA.verifyAal2(req, res, next)
+  if (typeof requireMFA.requireSuperAdminMFA === 'function') return requireMFA.requireSuperAdminMFA(req, res, next)
+  return next()
+}
 
 function slugifyText(raw, fallback = 'recurso-elvia') {
   const base = String(raw || '')
@@ -177,6 +185,70 @@ router.put(
       res.json({ ok: true })
     } catch {
       res.status(503).json({ error: 'No se pudo guardar la configuración SEO.' })
+    }
+  }
+)
+
+router.get('/landing-experience', requireStaffPermission('marketing:view_assigned'), async (_req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('landing_config')
+      .select('config_key,config_value')
+      .in('config_key', ['landing_edition', 'landing_focus'])
+    if (error) throw error
+
+    const rows = data || []
+    const rawEdition = rows.find((r) => r.config_key === 'landing_edition')?.config_value
+    const rawFocus = rows.find((r) => r.config_key === 'landing_focus')?.config_value
+
+    res.json({
+      landing_edition: LANDING_EDITIONS.includes(rawEdition) ? rawEdition : 'editorial',
+      landing_focus: LANDING_FOCUSES.includes(rawFocus) ? rawFocus : 'hr_corporate',
+    })
+  } catch {
+    res.status(503).json({ error: 'No se pudo consultar la apariencia de la Landing.' })
+  }
+})
+
+router.put(
+  '/landing-experience',
+  requireStaffPermission('marketing:manage'),
+  requireStepUpMFA,
+  validate(
+    z.object({
+      landing_edition: z.enum(LANDING_EDITIONS),
+      landing_focus: z.enum(LANDING_FOCUSES),
+    }).strict()
+  ),
+  async (req, res) => {
+    try {
+      const now = new Date().toISOString()
+      const { landing_edition, landing_focus } = req.body
+      const { error } = await supabaseAdmin
+        .from('landing_config')
+        .upsert(
+          [
+            { config_key: 'landing_edition', config_value: landing_edition, updated_at: now },
+            { config_key: 'landing_focus', config_value: landing_focus, updated_at: now },
+          ],
+          { onConflict: 'config_key' }
+        )
+      if (error) throw error
+
+      await recordAuditEvent(
+        {
+          category: 'marketing',
+          action: 'marketing.landing_experience_updated',
+          metadata: { landing_edition, landing_focus },
+          req,
+          statusCode: 200,
+        },
+        { db: supabaseAdmin }
+      )
+
+      res.json({ ok: true, landing_edition, landing_focus })
+    } catch {
+      res.status(503).json({ error: 'No se pudo guardar la apariencia de la Landing.' })
     }
   }
 )
@@ -1133,13 +1205,7 @@ router.post(
   }
 )
 
-const requireCampaignSendMFA = (req, res, next) => {
-  if (typeof requireMFA.verifyAal2 === 'function') return requireMFA.verifyAal2(req, res, next)
-  if (typeof requireMFA.requireSuperAdminMFA === 'function') return requireMFA.requireSuperAdminMFA(req, res, next)
-  return next()
-}
-
-router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manage'), requireCampaignSendMFA, async (req, res) => {
+router.post('/email-campaigns/:id/send', requireStaffPermission('marketing:manage'), requireStepUpMFA, async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.id).success) {
     return res.status(400).json({ error: 'Identificador inválido' })
   }

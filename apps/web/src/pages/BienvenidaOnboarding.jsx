@@ -1,5 +1,5 @@
 // BienvenidaOnboarding.jsx — Premium dark · Fully accessible · Full content
-// Font: Plus Jakarta Sans (app standard) · Large type · All-ages friendly
+// Font: Elms Sans (app standard) · Large type · All-ages friendly
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +18,7 @@ import {
   }
 })
 
-const FONT = "'Plus Jakarta Sans', sans-serif"
+const FONT = "'Elms Sans', sans-serif"
 
 // ── Subtle ambient canvas ──
 function AmbientCanvas() {

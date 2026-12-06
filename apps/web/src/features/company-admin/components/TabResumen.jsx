@@ -204,7 +204,7 @@ export default function TabResumen() {
           <h3 className="text-sm font-bold text-gray-900 mb-1">Tu rol como administrador del programa</h3>
           <p className="text-sm text-gray-500 leading-relaxed">
             Como administrador, puedes invitar {L.members}, ver métricas de uso agregadas y exportar reportes.
-            <strong className="text-gray-700"> No tienes acceso a los CVs, mensajes con el bot, ni postulaciones individuales</strong> — eso es estrictamente confidencial entre cada {L.member} y ELVIA®.
+            <strong className="text-gray-700"> No tienes acceso a los CVs, mensajes con el bot, ni postulaciones individuales</strong> — eso es estrictamente confidencial entre cada {L.member} y ELVIA.
           </p>
         </div>
       </div>

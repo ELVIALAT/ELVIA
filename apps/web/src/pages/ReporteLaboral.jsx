@@ -7,7 +7,7 @@ import { parseMonto, formatearMonto } from '../features/career-project/utils'
 import { getMonedaSymbol } from '../features/career-project/compensacion'
 import { ArrowLeft, DownloadSimple } from '@phosphor-icons/react'
 
-const FONT = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+const FONT = "'Elms Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 
 // Paleta ELVIA — alineada con la plataforma
 const C = {

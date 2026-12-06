@@ -415,7 +415,7 @@ export default function Bienestar() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+    <div className="min-h-screen bg-slate-50 pb-20" style={{ fontFamily: "'Elms Sans', sans-serif" }}>
 
       {/* Hero */}
       <div className="bg-white border-b border-slate-200">

@@ -34,7 +34,7 @@ function buildContextSummary({ perfil = {}, cvText = '', extraNote = '' }) {
 async function generarPlanConsultoria({ perfil = {}, cvText = '', enfoque = '' }, ctx = {}) {
   const contexto = buildContextSummary({ perfil, cvText, extraNote: enfoque });
 
-  const prompt = `Eres un consultor senior de transición ejecutiva y desarrollo de negocios de ELVIA® para Hispanoamérica (LATAM y USA Hispano).
+  const prompt = `Eres un consultor senior de transición ejecutiva y desarrollo de negocios de ELVIA para Hispanoamérica (LATAM y USA Hispano).
 Con base en el perfil real y CV del candidato, diseña exactamente 3 líneas de consultoría independiente altamente monetizables y un mini plan de negocio accionable para cada una.
 
 DATOS REALES DEL CANDIDATO:
@@ -90,7 +90,7 @@ REGLAS ESTRICTAS:
 async function generarOfertaFractional({ perfil = {}, cvText = '', rolObjetivo = '' }, ctx = {}) {
   const contexto = buildContextSummary({ perfil, cvText, extraNote: rolObjetivo ? `Rol Fractional objetivo: ${rolObjetivo}` : '' });
 
-  const prompt = `Eres un asesor ejecutivo de ELVIA® especializado en posicionamiento de Ejecutivos Fractional (C-Level, VP, Dirección y Especialistas Senior) en LATAM y USA Hispano.
+  const prompt = `Eres un asesor ejecutivo de ELVIA especializado en posicionamiento de Ejecutivos Fractional (C-Level, VP, Dirección y Especialistas Senior) en LATAM y USA Hispano.
 Con base en el perfil real y CV del candidato, redacta una Oferta de Valor Fractional lista para presentar a CEOs, fundadores y consejos directivos.
 
 DATOS REALES DEL CANDIDATO:
