@@ -18,21 +18,29 @@ export default function NavLanding({
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [pastHero, setPastHero] = useState(false)
+  const [overDarkSection, setOverDarkSection] = useState(true)
+  const isExecutive = edition === 'executive'
 
   useEffect(() => {
     const updateScrollState = () => {
       const y = window.scrollY || 0
       setScrolled(y > 12)
       const heroEl = document.getElementById('landing-hero')
-      if (heroEl) {
-        const rect = heroEl.getBoundingClientRect()
-        if (rect.height > 0) {
-          setPastHero(rect.bottom <= 72)
-          return
+      const heroRect = heroEl?.getBoundingClientRect?.()
+      if (heroRect && heroRect.height > 0) {
+        const inHero = heroRect.bottom > 72
+        let inDarkSecurity = false
+        if (isExecutive) {
+          const segEl = document.getElementById('seguridad')
+          const segRect = segEl?.getBoundingClientRect?.()
+          if (segRect && segRect.height > 0) {
+            inDarkSecurity = segRect.top <= 68 && segRect.bottom > 24
+          }
         }
+        setOverDarkSection(inHero || inDarkSecurity)
+        return
       }
-      setPastHero(y > 420)
+      setOverDarkSection(y <= 420)
     }
 
     updateScrollState()
@@ -42,7 +50,7 @@ export default function NavLanding({
       window.removeEventListener('scroll', updateScrollState)
       window.removeEventListener('resize', updateScrollState)
     }
-  }, [])
+  }, [isExecutive])
 
   const links = [
     { href: '#solucion', label: t.nav.solucion },
@@ -62,8 +70,7 @@ export default function NavLanding({
     document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
 
-  const isExecutive = edition === 'executive'
-  const isDarkNav = !pastHero
+  const isDarkNav = overDarkSection
   const showBorder = scrolled || menuOpen
 
   const headerSurface = isDarkNav
@@ -71,8 +78,8 @@ export default function NavLanding({
         ? 'bg-[#0B1F36]/95 backdrop-blur-md border-white/10'
         : 'bg-[#0B1F36] border-transparent')
     : isExecutive
-      ? 'bg-white/92 backdrop-blur-md border-[#0B1F36]/[0.08]'
-      : 'bg-[#FAF9F6]/92 backdrop-blur-md border-[#0B1F36]/[0.08]'
+      ? 'bg-white/95 backdrop-blur-md border-[#0B1F36]/[0.08]'
+      : 'bg-[#FAF9F6]/95 backdrop-blur-md border-[#0B1F36]/[0.08]'
 
   const drawerSurface = isDarkNav
     ? 'bg-[#0B1F36] border-white/10'
@@ -91,13 +98,13 @@ export default function NavLanding({
           />
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-2" aria-label="Principal">
+        <nav className="hidden lg:flex items-center gap-1 xl:gap-2" aria-label="Principal">
           {links.map((item) => (
             <button
               key={item.href}
               type="button"
               onClick={() => scrollTo(item.href)}
-              className={`min-h-[48px] px-3 inline-flex items-center text-sm font-medium transition-colors ${
+              className={`min-h-[48px] px-2.5 xl:px-3 inline-flex items-center whitespace-nowrap text-sm font-medium transition-colors ${
                 isDarkNav ? 'text-white/80 hover:text-white' : 'text-[#4A5B6D] hover:text-[#0B1F36]'
               }`}
             >

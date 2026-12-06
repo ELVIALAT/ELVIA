@@ -359,6 +359,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(header).toBeTruthy()
     expect(header.className).toContain('border-transparent')
     expect(header.className).toContain('bg-[#0B1F36]')
+    expect(header.className).not.toContain('/92')
 
     const headerLogo = container.querySelector('header img')
     expect(headerLogo).toBeTruthy()
