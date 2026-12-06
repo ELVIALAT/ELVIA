@@ -102,7 +102,9 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(screen.getAllByText(/TU PRESENTE CON EL FUTURO QUE QUIERES\./i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/ELVIA IA/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Gerente de Búsqueda/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/disponibles bajo demanda/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/ecosistema autogestionado/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/gestión de proyectos/i).length).toBeGreaterThan(0)
+    expect(document.body.textContent).not.toMatch(/disponibles bajo demanda como complemento/i)
 
     expect(document.body.textContent).not.toContain('app.elvia.lat')
     expect(document.body.textContent).not.toMatch(/Mi Proyecto Laboral/i)
@@ -120,7 +122,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(screen.getAllByText(/Building Community/i).length).toBeGreaterThan(0)
   })
 
-  test('ventana real ELVIA en el Hero alterna entre [Vista Participante | Portal RR. HH.] en ES y EN', () => {
+  test('sección PlataformaPreview se ubica después de Acompañamiento 24/7 y alterna entre [Vista Participante | Portal RR. HH.] con indicador claro en ES y EN', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container } = render(
       <MemoryRouter initialEntries={['/']}>
@@ -131,6 +133,19 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     const root = container.firstElementChild
     expect(root.getAttribute('data-landing-edition')).toBe('editorial')
     expect(root.getAttribute('data-landing-focus')).toBe('hr_corporate')
+
+    const sections = Array.from(container.querySelectorAll('main > section'))
+    const valorIdx = sections.findIndex((s) => s.id === 'valor-elvia')
+    const previewIdx = sections.findIndex((s) => s.id === 'plataforma-preview')
+    const secIdx = sections.findIndex((s) => s.id === 'seguridad')
+    expect(valorIdx).toBeGreaterThan(-1)
+    expect(previewIdx).toBe(valorIdx + 1)
+    expect(secIdx).toBe(previewIdx + 1)
+
+    const previewSec = sections[previewIdx]
+    expect(within(previewSec).getByText(/Visualiza lo que ve cada persona/i)).toBeTruthy()
+    expect(within(previewSec).getByText(/Haz clic en cada pestaña para cambiar de vista/i)).toBeTruthy()
+    expect(within(previewSec).getByText(/Ver ejemplo/i)).toBeTruthy()
 
     // Vista Participante real activa por defecto (Dashboard + Sidebar real)
     expect(screen.getByRole('tab', { name: /Vista Participante/i }).getAttribute('aria-selected')).toBe('true')
@@ -148,6 +163,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
 
     // Cambio a EN mantiene el modo activo y traduce a inglés
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(within(previewSec).getByText(/View demo/i)).toBeTruthy()
     expect(screen.getByText(/Zero access to private CVs or conversations/i)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('tab', { name: /Participant View/i }))
@@ -263,7 +279,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(within(securitySection).getByText(/LFPDPPP · GDPR · LGPD · Ley 1581/i)).toBeTruthy()
   })
 
-  test('BrandTransition reproduce exclusivamente el video Flow 1080p v2 (sin overlay SVG al final) entre Confidencialidad y Activa tu compañía (ES ↔ EN)', () => {
+  test('Activa el portal en franja separada + formulario en fondo blanco con video Flow 1080p v2 al costado (ES ↔ EN)', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container } = render(
       <MemoryRouter>
@@ -273,26 +289,32 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
 
     const sections = Array.from(container.querySelectorAll('main > section'))
     const secIdx = sections.findIndex((s) => s.id === 'seguridad')
-    const brandIdx = sections.findIndex((s) => s.getAttribute('data-testid') === 'brand-transition')
+    const activaIdx = sections.findIndex((s) => s.id === 'activa-portal')
     const contactSecIdx = sections.findIndex((s) => s.id === 'contacto-comercial')
     expect(secIdx).toBeGreaterThan(-1)
-    expect(brandIdx).toBe(secIdx + 1)
-    expect(contactSecIdx).toBe(brandIdx + 1)
+    expect(activaIdx).toBe(secIdx + 1)
+    expect(contactSecIdx).toBe(activaIdx + 1)
 
-    const brandSec = sections[brandIdx]
-    expect(within(brandSec).queryByRole('button')).toBeNull()
-    expect(brandSec.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-es.mp4?v=2')
-    expect(brandSec.querySelector('video')?.className).not.toContain('mix-blend-multiply')
-    expect(brandSec.querySelector('video')?.style.maskImage).toBe('')
-    expect(brandSec.querySelector('img')).toBeNull()
-    expect(brandSec.textContent).toMatch(/CONECTA/i)
-    expect(brandSec.textContent).toMatch(/TU PRESENTE CON EL FUTURO QUE QUIERES\./i)
+    const activaSec = sections[activaIdx]
+    expect(within(activaSec).getByText(/Activa el portal de tu compañía/i)).toBeTruthy()
+
+    const contactSec = sections[contactSecIdx]
+    expect(contactSec.className).toContain('bg-white')
+    const brandBlock = contactSec.querySelector('[data-testid="brand-transition"]')
+    expect(brandBlock).toBeTruthy()
+    expect(within(brandBlock).queryByRole('button')).toBeNull()
+    expect(brandBlock.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-es.mp4?v=2')
+    expect(brandBlock.querySelector('video')?.className).not.toContain('mix-blend-multiply')
+    expect(brandBlock.querySelector('video')?.style.maskImage).toBe('')
+    expect(brandBlock.querySelector('img')).toBeNull()
+    expect(brandBlock.textContent).toMatch(/CONECTA/i)
+    expect(brandBlock.textContent).toMatch(/TU PRESENTE CON EL FUTURO QUE QUIERES\./i)
 
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
-    expect(brandSec.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-en.mp4?v=2')
-    expect(brandSec.querySelector('img')).toBeNull()
-    expect(brandSec.textContent).toMatch(/CONNECT/i)
-    expect(brandSec.textContent).toMatch(/YOUR PRESENT WITH THE FUTURE YOU WANT\./i)
+    expect(brandBlock.querySelector('video')?.getAttribute('src')).toBe('/media/elvia-transition-en.mp4?v=2')
+    expect(brandBlock.querySelector('img')).toBeNull()
+    expect(brandBlock.textContent).toMatch(/CONNECT/i)
+    expect(brandBlock.textContent).toMatch(/YOUR PRESENT WITH THE FUTURE YOU WANT\./i)
   })
 
   test('Bot flotante ELVIA (cero tokens/IA) abre formulario de contacto no bloqueante y envía vía landingApi', async () => {

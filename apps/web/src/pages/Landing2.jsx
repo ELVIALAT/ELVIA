@@ -22,8 +22,8 @@ import BannerOnboarding from '../features/landing/components/BannerOnboarding'
 import HeroSection from '../features/landing/components/HeroSection'
 import SuiteHerramientasSection from '../features/landing/components/SuiteHerramientasSection'
 import ValorConsolidadoSection from '../features/landing/components/ValorConsolidadoSection'
+import PlataformaPreviewSection from '../features/landing/components/PlataformaPreviewSection'
 import SeguridadSection from '../features/landing/components/SeguridadSection'
-import BrandTransition from '../features/landing/components/BrandTransition'
 import ContactoComercial from '../features/landing/components/ContactoComercial'
 import ElviaContactBot from '../features/landing/components/ElviaContactBot'
 import FooterLanding from '../features/landing/components/FooterLanding'
@@ -180,7 +180,7 @@ export default function Landing() {
       {onboardingIncompleto && <BannerOnboarding navigate={navigate} />}
 
       <main>
-        {/* Bloque 1: Hero + Ventana Miniatura ELVIA + Franja de 4 métricas */}
+        {/* Bloque 1: Hero monumental centrado sobre azul marino */}
         <HeroSection t={t} edition={edition} focus={focus} />
 
         {/* Bloque 2: Rueda Orbital Interactiva de Doble Geometría (Núcleo + 10 capacidades) */}
@@ -194,14 +194,15 @@ export default function Landing() {
           onTabChange={setValorTab}
         />
 
-        {/* Bloque 4: Confidencialidad en Lenguaje Humano + Ficha Técnica Desplegable */}
+        {/* Bloque 4: Recorrido Interactivo de Plataforma Real (Participante | Portal RR. HH.) */}
+        <PlataformaPreviewSection t={t} edition={edition} />
+
+        {/* Bloque 5: Confidencialidad en Lenguaje Humano + Ficha Técnica Desplegable */}
         <SeguridadSection t={t} edition={edition} />
 
-        {/* Transición vectorial pura bilingüe sin bordes hacia Activa tu compañía */}
-        <BrandTransition lang={lang} t={t} edition={edition} />
-
-        {/* Bloque 5: Lanzamiento < 48 h + Formulario Comercial */}
+        {/* Bloque 6: Activa el portal (3 pasos) + Formulario en blanco puro con Video Flow 1080p al costado */}
         <ContactoComercial
+          lang={lang}
           t={t}
           edition={edition}
           contactoForm={contactoForm}

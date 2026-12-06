@@ -27,13 +27,13 @@ export const EN = {
     eyebrow: 'Corporate outplacement · Companies & universities',
     titleLead: 'Support every career transition with dignity, structure, and human care',
     titleAccent: 'while protecting your employer brand.',
-    subtitle: 'An integrated platform powered by ELVIA AI that turns a sensitive transition into clear structure for every person and measurable governance for your company.',
+    subtitle: 'A self-guided ecosystem powered by ELVIA AI designed for people in career transition: it turns a sensitive moment into a clear roadmap built on project management and agile discipline, with measurable governance for your company.',
     focuses: {
       hr_corporate: {
         eyebrow: 'Corporate outplacement · Companies & universities',
         titleLead: 'Support every career transition with dignity, structure, and human care',
         titleAccent: 'while protecting your employer brand.',
-        subtitle: 'An integrated platform powered by ELVIA AI that turns a sensitive transition into clear structure for every person and measurable governance for your company.',
+        subtitle: 'A self-guided ecosystem powered by ELVIA AI designed for people in career transition: it turns a sensitive moment into a clear roadmap built on project management and agile discipline, with measurable governance for your company.',
       },
       exec_transition: {
         eyebrow: 'Executive transition · Senior leadership & key talent',
@@ -132,6 +132,14 @@ export const EN = {
       { value: '< 48 h', label: 'Rapid deployment', detail: 'Co-branded portal ready' },
       { value: '4 pathways', label: 'Employment & autonomy', detail: 'Role, consulting, fractional, or venture' },
     ],
+  },
+  platformPreview: {
+    eyebrow: 'Real experience · Web & mobile 24/7',
+    title: 'See what every participant and your HR team experience',
+    subtitle: 'An intuitive, modern platform built for desktop and mobile, accessible 24/7 from anywhere. Select either view below to explore the real interface.',
+    switchHint: 'Click each tab to switch views:',
+    activeBadge: 'Active view',
+    switchCta: 'View demo',
   },
   orbit: {
     eyebrow: 'Comprehensive participant benefit',
