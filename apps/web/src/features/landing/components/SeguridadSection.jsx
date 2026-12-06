@@ -23,7 +23,7 @@ export default function SeguridadSection({ t, edition = 'editorial' }) {
       className={`py-12 sm:py-16 lg:py-20 scroll-mt-20 ${
         isExecutive
           ? 'bg-[#0B1F36] text-white'
-          : 'bg-white text-[#0B1F36] border-y border-[#0B1F36]/[0.08]'
+          : 'bg-white text-[#0B1F36] border-t border-[#0B1F36]/[0.08]'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

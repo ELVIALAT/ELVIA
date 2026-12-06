@@ -263,6 +263,33 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(within(securitySection).getByText(/LFPDPPP · GDPR · LGPD · Ley 1581/i)).toBeTruthy()
   })
 
+  test('BrandTransitionVideo funde el video bilingüe sin bordes entre Confidencialidad y Activa tu compañía (ES ↔ EN)', () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const sections = Array.from(container.querySelectorAll('main > section'))
+    const secIdx = sections.findIndex((s) => s.id === 'seguridad')
+    const videoSecIdx = sections.findIndex((s) => s.getAttribute('data-testid') === 'brand-transition-video')
+    const contactSecIdx = sections.findIndex((s) => s.id === 'contacto-comercial')
+    expect(secIdx).toBeGreaterThan(-1)
+    expect(videoSecIdx).toBe(secIdx + 1)
+    expect(contactSecIdx).toBe(videoSecIdx + 1)
+
+    const esVideo = container.querySelector('[data-testid="brand-transition-video"] video')
+    expect(esVideo).toBeTruthy()
+    expect(esVideo.getAttribute('src')).toBe('/media/elvia-transition-es.mp4')
+    expect(esVideo.className).toContain('mix-blend-multiply')
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    const enVideo = container.querySelector('[data-testid="brand-transition-video"] video')
+    expect(enVideo).toBeTruthy()
+    expect(enVideo.getAttribute('src')).toBe('/media/elvia-transition-en.mp4')
+  })
+
   test('Bot flotante ELVIA (cero tokens/IA) abre formulario de contacto no bloqueante y envía vía landingApi', async () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container } = render(

@@ -464,6 +464,10 @@ export const ES = {
     openAria: 'Abrir asistente de contacto ELVIA',
     closeAria: 'Cerrar asistente de contacto ELVIA',
   },
+  brandTransition: {
+    ariaLabel: 'Animación de transición ELVIA: Eleva tu valor, conecta tu presente con el futuro que quieres',
+    replayLabel: 'Repetir animación',
+  },
   footer: {
     tagline: 'CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES.',
     privacidad: 'Privacidad',
