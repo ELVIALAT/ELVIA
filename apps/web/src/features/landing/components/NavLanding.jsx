@@ -17,12 +17,30 @@ export default function NavLanding({
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [pastHero, setPastHero] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    const updateScrollState = () => {
+      const y = window.scrollY || 0
+      setScrolled(y > 12)
+      const heroEl = document.getElementById('landing-hero')
+      if (heroEl) {
+        const rect = heroEl.getBoundingClientRect()
+        if (rect.height > 0) {
+          setPastHero(rect.bottom <= 72)
+          return
+        }
+      }
+      setPastHero(y > 420)
+    }
+
+    updateScrollState()
+    window.addEventListener('scroll', updateScrollState, { passive: true })
+    window.addEventListener('resize', updateScrollState, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', updateScrollState)
+      window.removeEventListener('resize', updateScrollState)
+    }
   }, [])
 
   const links = [
@@ -44,11 +62,21 @@ export default function NavLanding({
   }
 
   const isExecutive = edition === 'executive'
+  const isDarkNav = !pastHero
   const showBorder = scrolled || menuOpen
-  const headerSurface = isExecutive
-    ? (showBorder ? 'bg-white/92 backdrop-blur-md border-[#0B1F36]/[0.08]' : 'bg-white border-transparent')
-    : (showBorder ? 'bg-[#FAF9F6]/92 backdrop-blur-md border-[#0B1F36]/[0.08]' : 'bg-[#FAF9F6] border-transparent')
-  const drawerSurface = isExecutive ? 'bg-white' : 'bg-[#FAF9F6]'
+
+  const headerSurface = isDarkNav
+    ? (showBorder
+        ? 'bg-[#0B1F36]/95 backdrop-blur-md border-white/10'
+        : 'bg-[#0B1F36] border-transparent')
+    : isExecutive
+      ? 'bg-white/92 backdrop-blur-md border-[#0B1F36]/[0.08]'
+      : 'bg-[#FAF9F6]/92 backdrop-blur-md border-[#0B1F36]/[0.08]'
+
+  const drawerSurface = isDarkNav
+    ? 'bg-[#0B1F36] border-white/10'
+    : (isExecutive ? 'bg-white border-[#0B1F36]/[0.08]' : 'bg-[#FAF9F6] border-[#0B1F36]/[0.08]')
+
   const btnRadius = isExecutive ? 'rounded-xl' : 'rounded-full'
 
   return (
@@ -56,7 +84,7 @@ export default function NavLanding({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-3">
         <Link to="/" className="flex items-center py-1 shrink-0" aria-label="ELVIA">
           <img
-            src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
+            src={isDarkNav ? '/LOGOS/ELVIA_logo_dark_bg.svg' : '/LOGOS/ELVIA_logo_fondo_transparente.svg'}
             alt="ELVIA"
             className="h-7 sm:h-8 w-auto object-contain"
           />
@@ -68,7 +96,9 @@ export default function NavLanding({
               key={item.href}
               type="button"
               onClick={() => scrollTo(item.href)}
-              className="min-h-[48px] px-3 inline-flex items-center text-sm font-medium text-[#4A5B6D] hover:text-[#0B1F36] transition-colors"
+              className={`min-h-[48px] px-3 inline-flex items-center text-sm font-medium transition-colors ${
+                isDarkNav ? 'text-white/80 hover:text-white' : 'text-[#4A5B6D] hover:text-[#0B1F36]'
+              }`}
             >
               {item.label}
             </button>
@@ -77,7 +107,9 @@ export default function NavLanding({
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <div
-            className="inline-flex items-center rounded-full bg-white border border-[#0B1F36]/12 p-0.5"
+            className={`inline-flex items-center rounded-full p-0.5 border transition-colors ${
+              isDarkNav ? 'bg-white/[0.08] border-white/15' : 'bg-white border-[#0B1F36]/12'
+            }`}
             role="group"
             aria-label="Language"
           >
@@ -87,8 +119,8 @@ export default function NavLanding({
               aria-pressed={lang === 'es'}
               className={`min-h-[48px] min-w-[48px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
                 lang === 'es'
-                  ? 'bg-[#0B1F36] text-white'
-                  : 'text-[#4A5B6D] hover:text-[#0B1F36]'
+                  ? (isDarkNav ? 'bg-white text-[#0B1F36]' : 'bg-[#0B1F36] text-white')
+                  : (isDarkNav ? 'text-white/80 hover:text-white' : 'text-[#4A5B6D] hover:text-[#0B1F36]')
               }`}
             >
               ES
@@ -99,8 +131,8 @@ export default function NavLanding({
               aria-pressed={lang === 'en'}
               className={`min-h-[48px] min-w-[48px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
                 lang === 'en'
-                  ? 'bg-[#0B1F36] text-white'
-                  : 'text-[#4A5B6D] hover:text-[#0B1F36]'
+                  ? (isDarkNav ? 'bg-white text-[#0B1F36]' : 'bg-[#0B1F36] text-white')
+                  : (isDarkNav ? 'text-white/80 hover:text-white' : 'text-[#4A5B6D] hover:text-[#0B1F36]')
               }`}
             >
               EN
@@ -111,7 +143,11 @@ export default function NavLanding({
             <button
               type="button"
               onClick={() => navigate('/dashboard')}
-              className={`hidden sm:inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold bg-[#0B1F36] text-white hover:bg-[#132C4A] transition-colors`}
+              className={`hidden sm:inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold transition-colors ${
+                isDarkNav
+                  ? 'bg-white text-[#0B1F36] hover:bg-[#F4F8FB]'
+                  : 'bg-[#0B1F36] text-white hover:bg-[#132C4A]'
+              }`}
             >
               {t.nav.dashboard}
               <ArrowRight size={14} weight="bold" />
@@ -121,17 +157,25 @@ export default function NavLanding({
               <button
                 type="button"
                 onClick={() => navigate('/auth')}
-                className={`inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold text-[#0B1F36] bg-white border border-[#0B1F36]/15 hover:border-[#0B1F36]/30 hover:bg-[#0B1F36]/[0.03] transition-colors whitespace-nowrap`}
+                className={`inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold border transition-colors whitespace-nowrap ${
+                  isDarkNav
+                    ? 'text-white bg-white/[0.06] border-white/20 hover:bg-white/12'
+                    : 'text-[#0B1F36] bg-white border-[#0B1F36]/15 hover:border-[#0B1F36]/30 hover:bg-[#0B1F36]/[0.03]'
+                }`}
               >
-                <User size={14} weight="regular" className="text-[#0B1F36]" />
+                <User size={14} weight="regular" className={isDarkNav ? 'text-white' : 'text-[#0B1F36]'} />
                 {t.nav.accesoUsuarios}
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/acceso-empresas')}
-                className={`inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold text-white bg-[#0B1F36] hover:bg-[#132C4A] transition-colors whitespace-nowrap`}
+                className={`inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold transition-colors whitespace-nowrap ${
+                  isDarkNav
+                    ? 'text-[#0B1F36] bg-white hover:bg-[#F4F8FB]'
+                    : 'text-white bg-[#0B1F36] hover:bg-[#132C4A]'
+                }`}
               >
-                <Buildings size={14} weight="regular" className="text-[#00B4B8]" />
+                <Buildings size={14} weight="regular" className={isDarkNav ? 'text-[#007A7D]' : 'text-[#00B4B8]'} />
                 {t.nav.accesoEmpresas}
               </button>
             </div>
@@ -142,7 +186,9 @@ export default function NavLanding({
             onClick={() => setMenuOpen((o) => !o)}
             aria-label={menuOpen ? (t.nav.closeMenuLabel || t.nav.menuLabel) : t.nav.menuLabel}
             aria-expanded={menuOpen}
-            className="lg:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl text-[#0B1F36] hover:bg-[#0B1F36]/[0.05] transition-colors"
+            className={`lg:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl transition-colors ${
+              isDarkNav ? 'text-white hover:bg-white/10' : 'text-[#0B1F36] hover:bg-[#0B1F36]/[0.05]'
+            }`}
           >
             {menuOpen ? <X size={22} weight="regular" /> : <List size={22} weight="regular" />}
           </button>
@@ -150,23 +196,27 @@ export default function NavLanding({
       </div>
 
       {menuOpen && (
-        <div className={`lg:hidden border-t border-[#0B1F36]/[0.08] ${drawerSurface} px-4 pt-3 pb-5 space-y-1.5`}>
+        <div className={`lg:hidden border-t ${drawerSurface} px-4 pt-3 pb-5 space-y-1.5`}>
           {links.map((item) => (
             <button
               key={item.href}
               type="button"
               onClick={() => scrollTo(item.href)}
-              className="flex items-center w-full min-h-[48px] text-left px-3.5 rounded-xl text-sm font-medium text-[#0B1F36] hover:bg-[#0B1F36]/[0.04] transition-colors"
+              className={`flex items-center w-full min-h-[48px] text-left px-3.5 rounded-xl text-sm font-medium transition-colors ${
+                isDarkNav ? 'text-white hover:bg-white/10' : 'text-[#0B1F36] hover:bg-[#0B1F36]/[0.04]'
+              }`}
             >
               {item.label}
             </button>
           ))}
-          <div className="pt-3 mt-2 border-t border-[#0B1F36]/[0.08] flex flex-col gap-2.5">
+          <div className={`pt-3 mt-2 border-t flex flex-col gap-2.5 ${isDarkNav ? 'border-white/10' : 'border-[#0B1F36]/[0.08]'}`}>
             {user ? (
               <button
                 type="button"
                 onClick={() => { setMenuOpen(false); navigate('/dashboard') }}
-                className={`w-full min-h-[48px] px-4 ${btnRadius} text-sm font-semibold bg-[#0B1F36] text-white inline-flex items-center justify-center gap-2`}
+                className={`w-full min-h-[48px] px-4 ${btnRadius} text-sm font-semibold inline-flex items-center justify-center gap-2 ${
+                  isDarkNav ? 'bg-white text-[#0B1F36]' : 'bg-[#0B1F36] text-white'
+                }`}
               >
                 {t.nav.dashboard}
                 <ArrowRight size={15} weight="bold" />
@@ -176,17 +226,25 @@ export default function NavLanding({
                 <button
                   type="button"
                   onClick={() => { setMenuOpen(false); navigate('/auth') }}
-                  className={`w-full min-h-[48px] px-4 ${btnRadius} text-sm font-semibold text-[#0B1F36] bg-white border border-[#0B1F36]/15 inline-flex items-center justify-center gap-2`}
+                  className={`w-full min-h-[48px] px-4 ${btnRadius} text-sm font-semibold border inline-flex items-center justify-center gap-2 ${
+                    isDarkNav
+                      ? 'text-white bg-white/[0.06] border-white/20'
+                      : 'text-[#0B1F36] bg-white border-[#0B1F36]/15'
+                  }`}
                 >
-                  <User size={16} weight="regular" className="text-[#0B1F36]" />
+                  <User size={16} weight="regular" className={isDarkNav ? 'text-white' : 'text-[#0B1F36]'} />
                   {t.nav.accesoUsuarios}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMenuOpen(false); navigate('/acceso-empresas') }}
-                  className={`w-full min-h-[48px] px-4 ${btnRadius} text-sm font-semibold text-white bg-[#0B1F36] inline-flex items-center justify-center gap-2`}
+                  className={`w-full min-h-[48px] px-4 ${btnRadius} text-sm font-semibold inline-flex items-center justify-center gap-2 ${
+                    isDarkNav
+                      ? 'text-[#0B1F36] bg-white'
+                      : 'text-white bg-[#0B1F36]'
+                  }`}
                 >
-                  <Buildings size={16} weight="regular" className="text-[#00B4B8]" />
+                  <Buildings size={16} weight="regular" className={isDarkNav ? 'text-[#007A7D]' : 'text-[#00B4B8]'} />
                   {t.nav.accesoEmpresas}
                 </button>
               </>

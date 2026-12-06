@@ -58,20 +58,27 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
   }
 
   return (
-    <section className={`relative ${sectionBg}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20">
-        {/* Composición monumental centrada */}
+    <section id="landing-hero" className={`relative overflow-hidden ${sectionBg}`}>
+      {/* Fondo azul marino institucional mate (#0B1F36) hasta detrás de la ventana puente */}
+      <div
+        aria-hidden="true"
+        data-hero-navy-backdrop="true"
+        className="absolute inset-x-0 top-0 h-[74%] sm:h-[70%] bg-[#0B1F36] pointer-events-none"
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20">
+        {/* Composición monumental centrada sobre azul institucional */}
         <div className="max-w-4xl mx-auto text-center space-y-4 sm:space-y-5">
           <p className="text-[13px] font-medium tracking-[0.11em] uppercase">
-            <span className="text-[#007A7D] font-semibold">{tagline.accent}</span>{' '}
-            <span className="text-[#64748B]">{tagline.rest}</span>
+            <span className="text-[#5EEAD4] font-semibold">{tagline.accent}</span>{' '}
+            <span className="text-white/75">{tagline.rest}</span>
           </p>
 
-          <h1 className="text-[1.95rem] sm:text-[2.9rem] lg:text-[3.5rem] font-semibold tracking-[-0.035em] leading-[1.08] text-[#0B1F36]">
+          <h1 className="text-[1.95rem] sm:text-[2.9rem] lg:text-[3.5rem] font-semibold tracking-[-0.035em] leading-[1.08] text-white">
             {`${activeFocusCopy.titleLead} ${activeFocusCopy.titleAccent}`}
           </h1>
 
-          <p className="text-base sm:text-lg text-[#4A5B6D] leading-[1.55] max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg text-white/80 leading-[1.55] max-w-2xl mx-auto">
             {activeFocusCopy.subtitle}
           </p>
 
@@ -80,27 +87,27 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
             {(t.hero.valuePillars || []).map((pillar) => (
               <div
                 key={pillar.who}
-                className="rounded-xl bg-white border border-[#0B1F36]/12 px-4 py-3.5 shadow-[0_8px_24px_-18px_rgba(11,31,54,0.12)]"
+                className="rounded-xl bg-white/[0.06] border border-white/14 px-4 py-3.5"
               >
-                <p className="text-[13px] font-semibold text-[#007A7D]">
+                <p className="text-[13px] font-semibold text-[#5EEAD4]">
                   {pillar.who}
                 </p>
-                <p className="text-sm text-[#0B1F36] leading-relaxed mt-1">
+                <p className="text-sm text-white/90 leading-relaxed mt-1">
                   {pillar.desc}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="flex items-start sm:items-center justify-center gap-2 text-[13px] text-[#4A5B6D] pt-0.5">
-            <ShieldCheck size={17} weight="regular" className="text-[#007A7D] shrink-0 mt-0.5 sm:mt-0" />
+          <div className="flex items-start sm:items-center justify-center gap-2 text-[13px] text-white/75 pt-0.5">
+            <ShieldCheck size={17} weight="regular" className="text-[#5EEAD4] shrink-0 mt-0.5 sm:mt-0" />
             <span className="leading-relaxed">{t.hero.trustNote}</span>
           </div>
         </div>
 
-        {/* Ventana ancha auténtica reflejando Dashboard.jsx y CompanyAdmin.jsx */}
+        {/* Ventana ancha auténtica como puente visual hacia el lienzo luminoso */}
         <div className="mt-8 sm:mt-11 max-w-5xl mx-auto">
-          <div className="bg-white border border-[#0B1F36]/12 rounded-2xl shadow-[0_24px_56px_-28px_rgba(11,31,54,0.14)] overflow-hidden">
+          <div className="bg-white border border-[#0B1F36]/12 rounded-2xl shadow-[0_28px_64px_-24px_rgba(11,31,54,0.32)] overflow-hidden">
             {/* Barra superior limpia sin app.elvia.lat ni marca duplicada */}
             <div className="px-4 py-2.5 bg-[#FAF9F6] border-b border-[#0B1F36]/[0.08] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">

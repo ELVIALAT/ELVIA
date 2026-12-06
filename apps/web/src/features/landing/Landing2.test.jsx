@@ -327,13 +327,16 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     const header = container.querySelector('header')
     expect(header).toBeTruthy()
     expect(header.className).toContain('border-transparent')
+    expect(header.className).toContain('bg-[#0B1F36]')
 
     const headerLogo = container.querySelector('header img')
     expect(headerLogo).toBeTruthy()
-    expect(headerLogo.getAttribute('src')).toBe('/LOGOS/ELVIA_logo_fondo_transparente.svg')
+    expect(headerLogo.getAttribute('src')).toBe('/LOGOS/ELVIA_logo_dark_bg.svg')
 
-    const heroSection = container.querySelector('main section')
+    const heroSection = container.querySelector('#landing-hero')
     expect(heroSection).toBeTruthy()
+    expect(heroSection.querySelector('[data-hero-navy-backdrop="true"]')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('text-white')
     expect(heroSection.querySelector('dl')).toBeNull()
     expect(within(heroSection).queryByRole('button', { name: /Solicitar demostración/i })).toBeNull()
     expect(heroSection.innerHTML).not.toMatch(/text-\[(?:8|9|10|11)px\]/)
