@@ -150,6 +150,10 @@ export const ES = {
     hubMobileLabel: 'Núcleo',
     prevLabel: 'Anterior',
     nextLabel: 'Siguiente',
+    interactionHintDesktop: 'Haz clic en cada herramienta para explorar cómo funciona',
+    interactionHintMobile: 'Toca cada ícono para explorar cómo funciona',
+    pauseTourLabel: 'Pausar recorrido',
+    resumeTourLabel: 'Reanudar recorrido',
     center: {
       id: 'autoconocimiento',
       shortLabel: 'Autoconocimiento',

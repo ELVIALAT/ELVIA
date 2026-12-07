@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, test, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../../context/AuthContext', () => ({
@@ -33,6 +33,7 @@ import { ES } from './i18n/es'
 import { EN } from './i18n/en'
 import Landing from '../../pages/Landing2'
 import Privacidad from '../../pages/Privacidad'
+import SuiteHerramientasSection from './components/SuiteHerramientasSection'
 import Cookies from '../../pages/Cookies'
 import PortalClientes from '../../pages/PortalClientes'
 
@@ -190,13 +191,19 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(mobileWheel.querySelectorAll('[data-orbit-mobile-node]')).toHaveLength(11)
     expect(within(desktopWheel).queryByRole('button', { name: /Portal RR\. HH\./i })).toBeNull()
 
+    // Aviso explícito de clic + control de pausa/reanudar del auto-recorrido
+    const hint = screen.getByTestId('orbital-interaction-hint')
+    expect(hint.textContent).toMatch(/Haz clic en cada herramienta para explorar cómo funciona/i)
+    expect(within(hint).getByRole('button', { name: /Pausar recorrido/i })).toBeTruthy()
+
     const stage = screen.getByTestId('orbital-live-stage')
     expect(within(stage).getByText(/Autoconocimiento Estratégico/i)).toBeTruthy()
 
-    // Seleccionar satélite Biblioteca (Microlearning)
+    // Seleccionar satélite Biblioteca (Microlearning) pausa el recorrido y actualiza la tarjeta
     fireEvent.click(within(desktopWheel).getByRole('button', { name: /Biblioteca/i }))
     expect(within(stage).getByText(/Biblioteca y Microlearning de Carrera/i)).toBeTruthy()
     expect(within(stage).getByText(/Microlearning en temas de interés/i)).toBeTruthy()
+    expect(within(hint).getByRole('button', { name: /Reanudar recorrido/i })).toBeTruthy()
 
     // Seleccionar satélite Emprendimiento
     fireEvent.click(within(desktopWheel).getByRole('button', { name: /Emprendimiento/i }))
@@ -210,6 +217,54 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     fireEvent.click(within(mobileWheel).getByRole('button', { name: /LinkedIn® Pro e Infografía Ejecutiva/i }))
     expect(within(stage).getByText(/LinkedIn® Pro e Infografía Ejecutiva/i)).toBeTruthy()
     expect(within(stage).getByText('88 / 100')).toBeTruthy()
+
+    // Cambio a inglés traduce el aviso y el botón de recorrido
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(screen.getByTestId('orbital-interaction-hint').textContent).toMatch(/Click any tool to explore how it works/i)
+    expect(within(screen.getByTestId('orbital-interaction-hint')).getByRole('button', { name: /Resume tour/i })).toBeTruthy()
+  })
+
+  test('Rueda Orbital ejecuta auto-recorrido de 3s iniciando en Autoconocimiento → CV Harvard → LinkedIn® Pro (sentido horario) y pausa al clic', () => {
+    vi.useFakeTimers()
+    try {
+      const { container } = render(<SuiteHerramientasSection t={ES} />)
+      const desktopWheel = container.querySelector('[data-orbital-wheel="desktop"]')
+      const stage = screen.getByTestId('orbital-live-stage')
+
+      expect(within(stage).getByText(/Autoconocimiento Estratégico/i)).toBeTruthy()
+      expect(within(stage).getByText('1 / 11')).toBeTruthy()
+
+      // 3s -> pasa a CV Harvard (nodo superior / 12h)
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      expect(within(stage).getByText(/Generador Inteligente de CVs/i)).toBeTruthy()
+      expect(within(stage).getByText('2 / 11')).toBeTruthy()
+
+      // 3s -> avanza hacia la derecha en sentido horario a LinkedIn® Pro
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      expect(within(stage).getByText(/LinkedIn® Pro/i)).toBeTruthy()
+      expect(within(stage).getByText('3 / 11')).toBeTruthy()
+
+      // 3s -> Entrevistas
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+      expect(within(stage).getByText(/Simulador de Entrevistas/i)).toBeTruthy()
+      expect(within(stage).getByText('4 / 11')).toBeTruthy()
+
+      // Clic manual pausa definitivamente el auto-recorrido
+      fireEvent.click(within(desktopWheel).getByRole('button', { name: /Vacantes/i }))
+      expect(within(stage).getByText('5 / 11')).toBeTruthy()
+      act(() => {
+        vi.advanceTimersByTime(6000)
+      })
+      expect(within(stage).getByText('5 / 11')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   test('sección consolidada de 3 pestañas respeta orden [Por qué ELVIA -> Marca empleadora -> Acompañamiento con Mentores], KPIs verificables y Creamos Comunidad con red de talento', () => {
