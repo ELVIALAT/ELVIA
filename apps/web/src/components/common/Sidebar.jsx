@@ -9,7 +9,7 @@ import { useProfile } from '../../context/ProfileContext'
 import {
   Folders, BookmarkSimple,
   X, Crown, CaretDown,
-  Lock, SpinnerGap, Question,
+  Lock, SpinnerGap, Question, Trophy,
 } from '@phosphor-icons/react'
 import {
   IconAutoconocimiento,
@@ -460,6 +460,11 @@ export default function Sidebar({ open, onClose }) {
               locked
                 ? <LockedNavItem label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} />
                 : <NavItem to="/emprendimiento" label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} onClick={onClose} badge={t('sidebar.shortcuts.newBadge')} />
+            )}
+            {user && (
+              locked
+                ? <LockedNavItem label={t('sidebar.shortcuts.newJob')} Icon={Trophy} />
+                : <NavItem to="/mi-nuevo-empleo" label={t('sidebar.shortcuts.newJob')} Icon={Trophy} onClick={onClose} badge={t('sidebar.shortcuts.newJobBadge')} />
             )}
           </div>
 

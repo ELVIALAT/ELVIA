@@ -1354,5 +1354,139 @@
         "pt": "Português"
       }
     }
+  },
+  "placement": {
+    "loading": "Cargando tu registro de transición...",
+    "savedToast": "¡Tu logro ha quedado registrado! Te enviamos tu Diploma por correo.",
+    "errors": {
+      "load": "No se pudo cargar tu información de recolocación.",
+      "save": "No fue posible guardar tu registro. Verifica los campos requeridos.",
+      "survey": "No se pudo guardar la encuesta.",
+      "ninetyDays": "No se pudo activar tu reserva para 90Days."
+    },
+    "outcomes": {
+      "employment": "Nuevo empleo",
+      "consulting": "Consultoría",
+      "entrepreneurship": "Emprendimiento"
+    },
+    "modalities": {
+      "hybrid": "Híbrido",
+      "remote": "Remoto",
+      "onsite": "Presencial"
+    },
+    "channels": {
+      "elvia": "Gerente de Búsqueda / Vacantes ELVIA",
+      "linkedin": "LinkedIn®",
+      "headhunter": "Headhunter / Reclutamiento ejecutivo",
+      "network": "Red de contactos",
+      "job_board": "Portal de empleo",
+      "other": "Otro canal"
+    },
+    "hero": {
+      "eyebrow": "¡Meta alcanzada!",
+      "title": "¡Felicidades, {{name}}! Llegó el momento de celebrar tu nuevo capítulo",
+      "celebratingTitle": "¡Felicidades, {{name}}! Lo lograste",
+      "subtitle": "Comparte los detalles confidenciales de tu nueva etapa para recibir tu Diploma oficial de culminación y desbloquear tu beneficio preferencial para tus primeros 90 días.",
+      "celebratingSubtitle": "Gracias por confiar en ELVIA para estructurar tu transición profesional. Descarga tu diploma, evalúa tu experiencia y activa el acompañamiento para tu entrada.",
+      "daysInProgram": "Días en ELVIA"
+    },
+    "form": {
+      "title": "Detalles de tu nueva oportunidad",
+      "subtitle": "Esta información nos ayuda a medir nuestro impacto y emitir tu reconocimiento oficial.",
+      "privacyBadge": "100% Confidencial ante tu empresa anterior",
+      "outcomeLabel": "¿Qué camino profesional lograste?",
+      "newCompany": "Nueva empresa u organización",
+      "newCompanyPlaceholder": "Ej. Grupo Financiero Norte / Práctica propia",
+      "newRole": "Cargo o rol al que ingresas",
+      "newRolePlaceholder": "Ej. Gerencia de Operaciones",
+      "city": "Ciudad",
+      "cityPlaceholder": "Ej. Ciudad de México / Monterrey / Bogotá",
+      "country": "País",
+      "countryPlaceholder": "Ej. México",
+      "startDate": "Fecha de ingreso",
+      "modality": "Modalidad de trabajo",
+      "compensationTitle": "Compensación y beneficios (estrictamente privado para tu seguimiento interno en ELVIA)",
+      "currency": "Moneda",
+      "baseSalary": "Sueldo base",
+      "salaryPeriod": "Periodicidad",
+      "monthly": "Mensual",
+      "annual": "Anual",
+      "bonus": "Bono / variable anual",
+      "benefits": "Beneficios principales",
+      "benefitsPlaceholder": "Ej. Seguro de gastos médicos mayores, vales, acciones",
+      "channel": "¿Cómo conseguiste esta oportunidad?",
+      "shareNameLabel": "Autorizar a ELVIA a compartir mi nombre en la felicitación hacia RR. HH.",
+      "shareNameHelp": "Si lo mantienes activo, {{company}} únicamente recibirá la noticia de que ya conseguiste empleo. Tu nueva empresa, cargo, fecha y salario jamás se comparten. Si lo desmarcas, se avisará como 'un participante de la cohorte'.",
+      "cancelBtn": "Cancelar",
+      "savingBtn": "Registrando logro...",
+      "submitBtn": "¡Ya conseguí empleo! Guardar y celebrar"
+    },
+    "summary": {
+      "startDateLabel": "Ingreso: {{date}}",
+      "view90DaysCode": "Ver mi código ELVIA 90Days",
+      "open90Days": "Conocer ELVIA 90Days",
+      "editBtn": "Editar detalles",
+      "diplomaMailStatus": "Diploma enviado a tu correo",
+      "hrMailStatus": "Notificación confidencial enviada a tu empresa patrocinadora"
+    },
+    "survey": {
+      "title": "Encuesta final de satisfacción ELVIA",
+      "subtitle": "Toma menos de 1 minuto. Tu evaluación nos ayuda a perfeccionar cada herramienta.",
+      "completedBadge": "Encuesta registrada",
+      "scoreQuestion": "¿Qué tan satisfecho te sientes con tu acompañamiento en ELVIA? (1 = Muy bajo, 5 = Excelente)",
+      "npsQuestion": "De 0 a 10, ¿qué tan probable es que recomiendes ELVIA a un colega en transición?",
+      "commentLabel": "¿Algún comentario sobre lo que más te sirvió o mejorarías? (opcional)",
+      "commentPlaceholder": "Cuéntanos brevemente tu experiencia...",
+      "saving": "Guardando evaluación...",
+      "submit": "Enviar evaluación final",
+      "validationError": "Selecciona una calificación del 1 al 5 y tu puntaje de recomendación de 0 a 10.",
+      "savedToast": "¡Gracias! Tu evaluación final quedó registrada."
+    },
+    "diploma": {
+      "sectionTitle": "Tu Certificado de Culminación ELVIA",
+      "sectionSubtitle": "Reconocimiento ejecutivo por haber completado tu proceso de estrategia y transición de carrera.",
+      "downloadCta": "Descargar Diploma PDF",
+      "downloading": "Generando PDF...",
+      "eyebrow": "CERTIFICADO DE CULMINACIÓN",
+      "programName": "Programa Ejecutivo de Estrategia y Transición de Carrera — ELVIA",
+      "awardedTo": "Otorgado con orgullo a",
+      "recognitionText": "Por haber culminado con disciplina estratégica y claridad profesional su transición hacia la ruta de {{outcome}}.",
+      "sponsoredBy": "Con el respaldo corporativo de {{company}}",
+      "alumniNetwork": "Red Alumni Ejecutiva ELVIA",
+      "completedOn": "Emitido el {{date}}",
+      "slogan": "CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES."
+    },
+    "ninetyDays": {
+      "closeAria": "Cerrar ventana de ELVIA 90Days",
+      "badge": "ELVIA 90DAYS · TRANSICIÓN DE ENTRADA",
+      "headline": "¡Felicidades por tu nuevo rol como {{role}} en {{company}}!",
+      "leadMessage": "Te acompañamos hasta aquí. Ahora déjanos acompañarte durante tu transición de entrada para que tus primeros tres meses marquen diferencia.",
+      "bridgeCopy": "Ya te conociste, definiste tu oferta de valor y lograste el sí. Ahora prepárate y hagamos seguimiento estructurado para tus primeros 90 días.",
+      "pillars": {
+        "plan": {
+          "title": "Plan 30 / 60 / 90 con IA",
+          "desc": "Hoja de ruta ejecutiva adaptada a las metas y expectativas de tu nuevo cargo."
+        },
+        "allies": {
+          "title": "Mapa de aliados",
+          "desc": "Identifica stakeholders clave, cultura interna y victorias rápidas de alto impacto."
+        },
+        "followup": {
+          "title": "Seguimiento y mentores",
+          "desc": "Pulso semanal de adaptación más sesiones opcionales con mentores senior."
+        }
+      },
+      "discountTag": "Descuento exclusivo Alumni ELVIA",
+      "pricingPending": "Condiciones y tarifa preferencial por confirmar",
+      "offerDesc": "Por formar parte del ecosistema ELVIA tienes acceso prioritario y precio preferencial para activar 90Days cuando confirmes tu ingreso. Reserva hoy sin compromiso.",
+      "activatedTitle": "¡Tu beneficio Alumni 90Days quedó reservado!",
+      "activatedDesc": "Nuestro equipo de Customer Success te contactará con el descuento preferencial apenas definamos tu ventana de arranque.",
+      "codeLabel": "Código de beneficio",
+      "activateCta": "Quiero activar mi beneficio 90Days →",
+      "activatingCta": "Activando reserva...",
+      "laterBtn": "Quizá más adelante",
+      "continueBtn": "Ver mi Diploma",
+      "activatedToast": "¡Beneficio ELVIA 90Days reservado! Te contactaremos con tu descuento Alumni."
+    }
   }
 }

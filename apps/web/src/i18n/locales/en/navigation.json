@@ -24,7 +24,9 @@
       "finances": "Personal Finances",
       "financesTooltip": "Complete Personal Finances inside Self-Discovery to activate your monthly tracker",
       "entrepreneurship": "Entrepreneurship",
-      "newBadge": "New"
+      "newBadge": "New",
+      "newJob": "I landed a job!",
+      "newJobBadge": "Milestone"
     },
     "groups": {
       "preparacion": {

@@ -7,7 +7,7 @@ import { jobsApi } from '../features/jobs/api'
 import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
 import DetalleVacanteDrawer from '../components/common/DetalleVacanteDrawer'
-import { Kanban, Headphones, Trash } from '@phosphor-icons/react'
+import { Kanban, Headphones, Trash, Trophy } from '@phosphor-icons/react'
 import BarraEtapas, { ETAPAS, ETAPA_PERDIDA, colorEtapa, formatFechaCorta, getStageLabel } from '../components/pipeline/BarraEtapas'
 
 const badgeScore = (score) => {
@@ -311,6 +311,7 @@ export default function Pipeline() {
   const [filtroPerdidas, setFiltro] = useState(false)
   const [filtroEtapa, setFiltroEtapa] = useState(null) // null = todas
   const [detalleAbierto, setDetalleAbierto] = useState(null)
+  const [ofertaReciente, setOfertaReciente] = useState(null)
 
   const cargarTodo = async () => {
     setLoading(true)
@@ -366,6 +367,9 @@ export default function Pipeline() {
     }
     await jobsApi.moverEtapa(item.id, { estado: nuevaEtapa, etapas_fechas: etapasFechas })
     setVacantes(prev => prev.map(v => v.id === item.id ? { ...v, estado: nuevaEtapa, etapas_fechas: etapasFechas } : v))
+    if (nuevaEtapa === 'Ofertado') {
+      setOfertaReciente(item)
+    }
   }
 
   const eliminar = async (item) => {
@@ -426,6 +430,49 @@ export default function Pipeline() {
           </button>
         </div>
       </div>
+
+      {ofertaReciente && (
+        <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <Trophy size={22} weight="duotone" className="text-emerald-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-emerald-950">
+                {t('pipeline.offerBanner.title', {
+                  role: ofertaReciente.job_data?.title || '',
+                  company: ofertaReciente.job_data?.company || '',
+                })}
+              </p>
+              <p className="text-xs text-emerald-800 mt-0.5">
+                {t('pipeline.offerBanner.subtitle')}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setOfertaReciente(null)}
+              className="text-xs font-semibold text-emerald-800 px-3 py-2 rounded-lg hover:bg-emerald-100"
+            >
+              {t('pipeline.offerBanner.later')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.setItem('placement_prefill', JSON.stringify({
+                  new_company: ofertaReciente.job_data?.company || '',
+                  new_role: ofertaReciente.job_data?.title || '',
+                  city: ofertaReciente.job_data?.location || '',
+                  source_saved_job_id: ofertaReciente.id || null,
+                }))
+                navigate('/mi-nuevo-empleo')
+              }}
+              className="text-xs font-bold bg-emerald-700 text-white px-4 py-2 rounded-xl hover:bg-emerald-800 transition-colors"
+            >
+              {t('pipeline.offerBanner.cta')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {!loading && vacantes.length > 0 && (
         <div className="mb-6 flex gap-2 flex-wrap">

@@ -138,6 +138,13 @@ export const ADMIN_NAV_GROUPS = [
         iconName: 'Buildings',
       },
       {
+        id: 'recolocados',
+        label: 'Recolocados',
+        title: 'Seguimiento de Recolocados y 90Days',
+        permission: 'cohorts:view',
+        iconName: 'Trophy',
+      },
+      {
         id: 'franquicias',
         label: 'Franquicias',
         title: 'Catálogo de Franquicias',
