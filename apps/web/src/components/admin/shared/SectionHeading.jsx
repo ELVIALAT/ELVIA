@@ -10,9 +10,9 @@ const SectionHeading = ({ title, subtitle, icon: Icon, children }) => {
           </div>
         )}
         <div>
-          <h2 className="text-2xl font-black text-white tracking-tighter uppercase italic">{title}</h2>
+          <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tighter uppercase italic">{title}</h2>
           {subtitle && (
-            <p className="text-[10px] text-gray-500 font-bold uppercase tracking-[0.3em] mt-1">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-[0.3em] mt-1">
               {subtitle}
             </p>
           )}

@@ -217,7 +217,7 @@ const MarketingTab = ({
     })
     const json = await res.json().catch(() => null)
     if (!res.ok) {
-      throw new Error(json?.error || 'Operación de marketing no disponible.')
+      throw new Error(json?.message || json?.error || 'Operación de marketing no disponible.')
     }
     return json
   }, [API_URL, getToken])
@@ -250,7 +250,7 @@ const MarketingTab = ({
       const [campRes, overviewRes, seoRes] = await Promise.all(requests)
       const campJson = await campRes.json().catch(() => null)
       if (!campRes.ok) {
-        throw new Error(campJson?.error || 'No se pudo consultar el resumen de campañas por cliente.')
+        throw new Error(campJson?.message || campJson?.error || 'No se pudo consultar el resumen de campañas por cliente.')
       }
       setCampaigns(Array.isArray(campJson?.campaigns) ? campJson.campaigns : [])
 

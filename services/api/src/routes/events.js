@@ -1,6 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
+const auth = require('../middleware/auth');
 const { supabaseAdmin } = require('../lib/supabase');
 
 // Eventos permitidos — evita que se inserte metadata arbitraria
@@ -55,6 +56,41 @@ router.post('/track', eventsLimiter, async (req, res) => {
     console.error('[Events] Error tracking event:', err?.code || err?.name || 'Error');
     // Silent fail para no romper UX
     res.status(200).json({ status: 'error' });
+  }
+});
+
+const heartbeatLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.id || 'anon',
+  handler: (_req, res) => res.status(200).json({ ok: true, throttled: true }),
+});
+
+/**
+ * POST /api/events/session-heartbeat
+ * Acumula minutos de uso activo del participante autenticado mediante RPC SECURITY DEFINER.
+ */
+router.post('/session-heartbeat', auth, heartbeatLimiter, async (req, res) => {
+  const rawMinutes = Number.parseInt(req.body?.minutes, 10);
+  const minutes = Number.isFinite(rawMinutes) ? Math.min(15, Math.max(1, rawMinutes)) : 5;
+
+  if (!supabaseAdmin || typeof supabaseAdmin.rpc !== 'function') {
+    return res.status(200).json({ ok: true, skipped: true });
+  }
+
+  try {
+    const { error } = await supabaseAdmin.rpc('increment_user_active_minutes', {
+      p_user_id: req.user.id,
+      p_delta_minutes: minutes,
+    });
+    if (error) {
+      return res.status(200).json({ ok: true, skipped: true });
+    }
+    return res.status(200).json({ ok: true, minutes });
+  } catch {
+    return res.status(200).json({ ok: true, skipped: true });
   }
 });
 

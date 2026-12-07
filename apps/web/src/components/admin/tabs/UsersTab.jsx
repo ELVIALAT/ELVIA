@@ -18,6 +18,7 @@ import {
   MagnifyingGlass,
   Robot,
   ShieldCheck,
+  Timer,
   UserFocus,
   UsersThree,
   X,
@@ -40,8 +41,19 @@ const ALL_EXPORT_COLUMNS = [
   { key: 'rol', label: 'Rol', superAdminOnly: false },
   { key: 'estado', label: 'Estado', superAdminOnly: false },
   { key: 'uso_ia', label: 'Uso IA', superAdminOnly: false },
+  { key: 'tiempo_plataforma', label: 'Tiempo en plataforma', superAdminOnly: false },
+  { key: 'recolocado', label: 'Recolocado', superAdminOnly: false },
   { key: 'creado', label: 'Fecha de alta', superAdminOnly: false },
 ]
+
+function formatActiveMinutes(mins) {
+  const total = Math.max(0, Number(mins) || 0)
+  if (total === 0) return '0 min'
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  if (h === 0) return `${m} min`
+  return m > 0 ? `${h}h ${m}m` : `${h}h`
+}
 
 function defaultFmtDate(iso) {
   if (!iso) return '—'
@@ -108,12 +120,22 @@ const UserRow = ({ u, onEdit, onView, fmtDate, canEdit, isLight }) => {
         </div>
       </td>
       <td className="px-5 py-4">
-        {u.role === 'super_admin' ? (
-          <Badge color="purple">Super Admin</Badge>
+        <div className="flex flex-col gap-0.5 whitespace-nowrap">
+          <span className={`text-xs font-bold tabular-nums ${isLight ? 'text-slate-900' : 'text-white'}`}>
+            {formatActiveMinutes(u.active_minutes_total)}
+          </span>
+          <span className="text-[10px] text-slate-400">
+            {u.days_in_platform ?? 0}d desde alta
+          </span>
+        </div>
+      </td>
+      <td className="px-5 py-4 whitespace-nowrap">
+        {u.is_placed ? (
+          <Badge color="green">Recolocado</Badge>
         ) : u.role === 'company_admin' ? (
-          <Badge color="blue">Empresa</Badge>
+          <Badge color="blue">Empresa HR</Badge>
         ) : (
-          <span className="text-xs font-semibold text-slate-400">Participante</span>
+          <Badge color="gray">En transición</Badge>
         )}
       </td>
       <td className="px-5 py-4">
@@ -176,7 +198,7 @@ const UsersTab = ({
   const [area, setArea] = useState('')
   const [pais, setPais] = useState('')
   const [locale, setLocale] = useState('')
-  const [roleFilter, setRoleFilter] = useState('')
+  const [roleFilter, setRoleFilter] = useState('user')
   const [status, setStatus] = useState('')
 
   // Modals
@@ -253,7 +275,7 @@ const UsersTab = ({
           if (area.trim() && !(u.area || '').toLowerCase().includes(area.trim().toLowerCase())) return false
           if (pais.trim() && (u.pais || '').toLowerCase() !== pais.trim().toLowerCase()) return false
           if (locale && u.preferred_locale !== locale) return false
-          if (roleFilter && u.role !== roleFilter) return false
+          if (roleFilter && roleFilter !== 'all' && u.role !== roleFilter) return false
           if (status === 'active' && u.suspended) return false
           if (status === 'suspended' && !u.suspended) return false
           if (q) {
@@ -320,12 +342,12 @@ const UsersTab = ({
     setArea('')
     setPais('')
     setLocale('')
-    setRoleFilter('')
+    setRoleFilter('user')
     setStatus('')
     setPage(0)
   }
 
-  const hasActiveFilters = Boolean(search || companyId || area || pais || locale || roleFilter || status)
+  const hasActiveFilters = Boolean(search || companyId || area || pais || locale || (roleFilter && roleFilter !== 'user') || status)
 
   const availableExportCols = ALL_EXPORT_COLUMNS.filter((c) => !c.superAdminOnly || isSuperAdmin)
 
@@ -395,10 +417,10 @@ const UsersTab = ({
         <div>
           <h2 className={`text-2xl font-black uppercase tracking-tight flex items-center gap-3 ${isLight ? 'text-slate-900' : 'text-white'}`}>
             <UserFocus size={28} className="text-indigo-400" weight="duotone" />
-            Directorio de Usuarios
+            Directorio de Participantes
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Búsqueda multicriterio server-side y constructor de reportes CSV auditados.
+            Participantes activos en transición (excluye RR. HH. y staff interno) · Exportación CSV auditada.
           </p>
         </div>
 
@@ -537,9 +559,9 @@ const UsersTab = ({
               }}
               className={inputCls}
             >
-              <option value="">Todos los roles</option>
-              <option value="user">Participante (user)</option>
-              <option value="company_admin">Admin Empresa (company_admin)</option>
+              <option value="user">Solo Participantes</option>
+              <option value="company_admin">Admin Empresa (RR. HH.)</option>
+              <option value="all">Todos los perfiles</option>
             </select>
           </label>
 
@@ -576,7 +598,7 @@ const UsersTab = ({
           <table className="w-full text-left">
             <thead className={isLight ? 'bg-slate-100 border-b border-slate-200' : 'bg-slate-900/60 border-b border-slate-800'}>
               <tr>
-                {['Candidato', 'Empresa / Área', 'País / Idioma', 'Suscripción', 'Inteligencia', 'Rol', 'Estado', 'Registro', 'Gestión'].map((h) => (
+                {['Candidato', 'Empresa / Área', 'País / Idioma', 'Suscripción', 'Inteligencia', 'Tiempo activo', 'Empleabilidad', 'Estado', 'Registro', 'Gestión'].map((h) => (
                   <th key={h} className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">
                     {h}
                   </th>
@@ -586,7 +608,7 @@ const UsersTab = ({
             <tbody className="divide-y divide-slate-800/50">
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-16 text-center text-slate-400 text-xs font-bold uppercase tracking-widest">
+                  <td colSpan={10} className="px-6 py-16 text-center text-slate-400 text-xs font-bold uppercase tracking-widest">
                     No se encontraron usuarios con los criterios seleccionados
                   </td>
                 </tr>
@@ -820,7 +842,9 @@ const ViewUserDetailModal = ({ user, onClose, fmtDate, db }) => {
               <UsageCard label="CVs Generados" value={stats.loading ? '...' : stats.cvs} icon={FileText} color="indigo" />
               <UsageCard label="Matches" value={stats.loading ? '...' : stats.matches} icon={Robot} color="violet" />
               <UsageCard label="Total Acciones" value={user.usage_count || 0} icon={Fingerprint} color="blue" />
-              <UsageCard label="Registro" value={fmtDate(user.created_at)} icon={ClockCounterClockwise} color="emerald" smaller />
+              <UsageCard label="Tiempo en plataforma" value={formatActiveMinutes(user.active_minutes_total)} icon={Timer} color="emerald" />
+              <UsageCard label="Última actividad" value={user.last_active_at ? fmtDate(user.last_active_at) : 'Sin registro'} icon={ClockCounterClockwise} color="indigo" smaller />
+              <UsageCard label="Registro" value={fmtDate(user.created_at)} icon={CalendarCheck} color="violet" smaller />
             </div>
           </div>
 
@@ -835,6 +859,16 @@ const ViewUserDetailModal = ({ user, onClose, fmtDate, db }) => {
               <div className="grid grid-cols-2 gap-4 pt-3 border-t border-slate-800">
                 <DetailItem label="Registro" value={fmtDate(user.created_at)} />
                 <DetailItem label="Caducidad" value={user.plan_expires_at ? fmtDate(user.plan_expires_at) : 'Sin límite'} />
+                <DetailItem
+                  label="Empleabilidad"
+                  value={user.is_placed ? 'Recolocado' : 'En transición'}
+                  isBadge
+                  color={user.is_placed ? 'green' : 'gray'}
+                />
+                <DetailItem
+                  label="Días desde alta"
+                  value={`${user.days_in_platform ?? 0} días`}
+                />
               </div>
               {daysRemaining !== null && (
                 <div className={`p-3 rounded-2xl border flex items-center justify-between ${isExpiringSoon ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'}`}>

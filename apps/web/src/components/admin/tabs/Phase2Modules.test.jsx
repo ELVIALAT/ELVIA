@@ -281,7 +281,7 @@ describe('Super Admin 2.0 Phase 2 Modules', () => {
       await waitFor(() => {
         expect(screen.getByText('Acme Saludable')).toBeTruthy()
       })
-      expect(screen.getByText(/Salud 86\/100/i)).toBeTruthy()
+      expect(screen.getByText(/Score uso 86\/100/i)).toBeTruthy()
       expect(screen.getByText(/Renueva en 15d/i)).toBeTruthy()
       expect(screen.getByText(/Riesgo 32\/100/i)).toBeTruthy()
       expect(screen.getByText(/Contrato vencido/i)).toBeTruthy()
@@ -326,6 +326,9 @@ describe('Super Admin 2.0 Phase 2 Modules', () => {
                   role: 'user',
                   suspended: false,
                   usage_count: 2,
+                  active_minutes_total: 135,
+                  days_in_platform: 12,
+                  is_placed: true,
                   created_at: '2026-12-01T00:00:00Z',
                   companies: { name: 'Acme Corp', slug: 'acme' },
                 },
@@ -358,6 +361,8 @@ describe('Super Admin 2.0 Phase 2 Modules', () => {
       await waitFor(() => {
         expect(screen.getByText(/Ana López/i)).toBeTruthy()
       })
+      expect(screen.getByText('2h 15m')).toBeTruthy()
+      expect(screen.getByText('Recolocado')).toBeTruthy()
 
       expect(screen.getByLabelText(/Empresa/i)).toBeTruthy()
       expect(screen.getByLabelText(/Área/i)).toBeTruthy()
@@ -488,6 +493,87 @@ describe('Super Admin 2.0 Phase 2 Modules', () => {
         expect(screen.queryByRole('button', { name: /Aprobar y Acreditar/i })).toBeNull()
         unmountOther()
       }
+    })
+  })
+
+  describe('Score de Uso, Stack Health y Tiempo Promedio (Admin 2.1)', () => {
+    it('OverviewTab muestra Score de Uso General, Tiempo Promedio y Sistemas Activos interactivos', () => {
+      const onNavigateTab = vi.fn()
+      render(
+        <OverviewTab
+          summary={{
+            ...SAMPLE_SUMMARY,
+            usageScore: { avgScore: 68, evaluatedCount: 4, healthyCount: 2, attentionCount: 1, riskCount: 1 },
+            engagement: { avgActiveMinutes: 95, trackedUsers: 12, placedParticipantsCount: 3 },
+            stackHealth: {
+              availabilityPct: 86,
+              activeServices: 6,
+              totalServices: 7,
+              degradedServices: ['Google Gemini'],
+              services: [
+                { key: 'database', name: 'Supabase DB', status: 'active', detail: '12 ms' },
+                { key: 'gemini', name: 'Google Gemini', status: 'inactive', detail: 'Falta API Key' },
+              ],
+            },
+          }}
+          role="super_admin"
+          theme="dark"
+          onNavigateTab={onNavigateTab}
+        />
+      )
+
+      expect(screen.getByText('68/100')).toBeTruthy()
+      expect(screen.getByText('1h 35m')).toBeTruthy()
+      expect(screen.getByText('86%')).toBeTruthy()
+      expect(screen.getByText('Supabase DB')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: /Ver stack/i }))
+      expect(onNavigateTab).toHaveBeenCalledWith('sistema')
+    })
+
+    it('CompanyPanel muestra Detalle de Score de Uso con desglose 50/30/20', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url) => ({
+          ok: true,
+          json: async () =>
+            String(url).includes('participantes')
+              ? { rows: [], total: 0 }
+              : { admins: [], rows: [], total: 0 },
+        }))
+      )
+      render(
+        <CompanyPanel
+          company={{
+            id: 'co-1',
+            name: 'APAZ TS',
+            slug: 'apaz-ts',
+            is_active: true,
+            has_contract: true,
+            seat_count: 50,
+            activated: 2,
+            pending: 0,
+            available: 48,
+            expired: 0,
+            health: {
+              score: 32,
+              status: 'risk',
+              breakdown: { activationPts: 2, adoptionPts: 10, supportPts: 20 },
+            },
+          }}
+          db={makeDb()}
+          base="http://localhost:3001"
+          onChange={vi.fn()}
+          onClose={vi.fn()}
+        />
+      )
+
+      await waitFor(() => {
+        expect(screen.getByText(/Detalle de Score de Uso/i)).toBeTruthy()
+      })
+      expect(screen.getByText('32/100')).toBeTruthy()
+      expect(screen.getByText('2/50 pts')).toBeTruthy()
+      expect(screen.getByText('10/30 pts')).toBeTruthy()
+      expect(screen.getByText('20/20 pts')).toBeTruthy()
     })
   })
 })

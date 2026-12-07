@@ -132,8 +132,10 @@ function FullLayout({ children }) {
   )
 }
 
+const HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000
+
 function SessionTimeoutGuard() {
-  const { user, logout, isRecovering } = useAuth()
+  const { user, session, logout, isRecovering } = useAuth()
   const { isAdmin, isCompanyAdmin, perfilCargado } = useProfile()
   const location = useLocation()
   const navigate = useNavigate()
@@ -170,6 +172,28 @@ function SessionTimeoutGuard() {
     timeoutMs,
     onTimeout: handleTimeout,
   })
+
+  useEffect(() => {
+    const canHeartbeat = enabled && !isAdmin && !isCompanyAdmin && Boolean(session?.access_token)
+    if (!canHeartbeat) return undefined
+    const rawBase = (import.meta.env.VITE_API_URL || 'http://localhost:3001').trim().replace(/\/+$/, '')
+    const apiUrl = /^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`
+
+    const sendHeartbeat = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      fetch(`${apiUrl}/api/events/session-heartbeat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ minutes: 5 }),
+      }).catch(() => {})
+    }
+
+    const intervalId = window.setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS)
+    return () => window.clearInterval(intervalId)
+  }, [enabled, isAdmin, isCompanyAdmin, session?.access_token])
 
   return (
     <SessionTimeoutModal

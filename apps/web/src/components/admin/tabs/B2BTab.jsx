@@ -674,7 +674,7 @@ function HealthBadge({ health }) {
   if (status === 'healthy') {
     return (
       <span className="inline-flex items-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 whitespace-nowrap">
-        Salud {score}/100
+        Score uso {score}/100
       </span>
     )
   }
@@ -862,7 +862,7 @@ const B2BTab = ({ db, API_URL, theme = 'dark', role = 'super_admin', refreshSign
           </button>)}
         </div>
         {metric && <button className="rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 cursor-pointer" onClick={() => setMetric(null)}>Ver todas las empresas</button>}
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por salud del cliente">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por score de uso del cliente">
           {HEALTH_FILTERS.map((f) => (
             <button
               key={f.id}
@@ -881,7 +881,7 @@ const B2BTab = ({ db, API_URL, theme = 'dark', role = 'super_admin', refreshSign
         </div>
         <div className="overflow-x-auto rounded-2xl border border-slate-700 bg-slate-900 p-2 text-slate-100" aria-busy={loading}>
           <table className="w-full text-left text-sm">
-            <thead><tr>{['Empresa', 'Salud', 'Estado', 'Plan y vigencia', ...metrics.map(([, label]) => label), 'Alta', 'Gestión'].map(label =>
+            <thead><tr>{['Empresa', 'Score uso', 'Estado', 'Plan y vigencia', ...metrics.map(([, label]) => label), 'Alta', 'Gestión'].map(label =>
               <th key={label} className="whitespace-nowrap px-3 py-3 text-xs font-medium text-slate-300">{label}</th>)}</tr></thead>
             <tbody>{visible.map(c => <tr key={c.id} className="border-t border-slate-700">
               <td className="px-3 py-4">

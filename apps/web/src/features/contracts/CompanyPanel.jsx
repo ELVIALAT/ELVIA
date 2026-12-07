@@ -265,6 +265,98 @@ export default function CompanyPanel({ company, db, base, onChange, onClose, ext
         ))}
       </div>
 
+      {(() => {
+        const health = company.health || {}
+        const status = health.status || 'unconfigured'
+        const score = Number(health.score ?? 0)
+        const breakdown = health.breakdown || {}
+        const activationPts = Number(breakdown.activationPts ?? 0)
+        const adoptionPts = Number(breakdown.adoptionPts ?? 0)
+        const supportPts = Number(breakdown.supportPts ?? 0)
+        const statusMeta =
+          status === 'healthy'
+            ? { label: 'Saludable', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' }
+            : status === 'attention'
+              ? { label: 'Atención', cls: 'border-amber-500/40 bg-amber-500/10 text-amber-300' }
+              : status === 'risk'
+                ? { label: 'Riesgo', cls: 'border-rose-500/40 bg-rose-500/10 text-rose-300' }
+                : { label: 'Sin contrato', cls: 'border-slate-600 bg-slate-800 text-slate-300' }
+
+        const pillars = [
+          {
+            key: 'activation',
+            label: 'Activación de licencias',
+            pts: activationPts,
+            max: 50,
+            barCls: 'bg-indigo-500',
+            hint: `${company.activated ?? 0} de ${company.seat_count ?? 0} cupos activos en la cuenta.`,
+          },
+          {
+            key: 'adoption',
+            label: 'Adopción en módulos',
+            pts: adoptionPts,
+            max: 30,
+            barCls: 'bg-teal-400',
+            hint: 'Avance promedio en autoconocimiento, CV y LinkedIn® Pro.',
+          },
+          {
+            key: 'support',
+            label: 'Satisfacción y soporte',
+            pts: supportPts,
+            max: 20,
+            barCls: 'bg-emerald-400',
+            hint: 'CSAT promedio del programa y tickets SLA al día (-8 pts por ticket vencido).',
+          },
+        ]
+
+        return (
+          <section
+            aria-label="Detalle de Score de Uso"
+            className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-white">Detalle de Score de Uso</h3>
+                <p className="text-xs text-slate-400">
+                  Evaluación sobre 100 puntos ponderada por activación (50), adopción (30) y soporte (20).
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-black text-white tabular-nums">
+                  {status === 'unconfigured' ? '—' : `${score}/100`}
+                </span>
+                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusMeta.cls}`}>
+                  {statusMeta.label}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-3">
+              {pillars.map((pillar) => {
+                const pct = Math.min(100, Math.round((pillar.pts / pillar.max) * 100))
+                return (
+                  <div key={pillar.key} className="rounded-lg border border-slate-800 bg-slate-950 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-200">{pillar.label}</span>
+                      <span className="text-xs font-black text-white tabular-nums">
+                        {pillar.pts}/{pillar.max} pts
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className={`h-full rounded-full ${pillar.barCls} transition-all`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-400 leading-snug">{pillar.hint}</p>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })()}
+
       {Array.isArray(company.onboarding?.steps) && company.onboarding.steps.length > 0 && (() => {
         const steps = company.onboarding.steps
         const total = company.onboarding.total ?? steps.length
