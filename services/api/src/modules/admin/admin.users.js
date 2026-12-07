@@ -39,8 +39,19 @@ const ALLOWED_EXPORT_COLUMNS = [
   'rol',
   'estado',
   'uso_ia',
+  'tiempo_plataforma',
+  'recolocado',
   'creado',
 ]
+
+function formatActiveMinutesLabel(mins) {
+  const total = Math.max(0, Number(mins) || 0)
+  if (total === 0) return '0 min'
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  if (h === 0) return `${m} min`
+  return m > 0 ? `${h}h ${m}m` : `${h}h`
+}
 
 const EXPORT_COLUMN_DEFS = {
   nombre: {
@@ -78,6 +89,14 @@ const EXPORT_COLUMN_DEFS = {
   uso_ia: {
     header: 'Uso IA',
     getValue: (u) => u.usage_count ?? 0,
+  },
+  tiempo_plataforma: {
+    header: 'Tiempo en plataforma',
+    getValue: (u) => formatActiveMinutesLabel(u.active_minutes_total),
+  },
+  recolocado: {
+    header: 'Recolocado',
+    getValue: (u) => (u.is_placed ? 'Sí' : 'No'),
   },
   creado: {
     header: 'Fecha de alta',
@@ -124,7 +143,7 @@ async function resolveFilteredUsersQuery(
   }
 
   const selectCols =
-    'id,nombre1,apellido1,email_principal,pais,preferred_locale,plan,role,company_id,suspended,usage_count,created_at,companies:company_id(name,slug)'
+    'id,nombre1,apellido1,email_principal,pais,preferred_locale,plan,role,company_id,suspended,usage_count,created_at,hired_at,companies:company_id(name,slug)'
   let query = supabaseAdmin
     .from('profiles')
     .select(selectCols, withCount ? { count: 'exact' } : undefined)
@@ -141,9 +160,26 @@ async function resolveFilteredUsersQuery(
     query = query.eq('preferred_locale', locale)
   }
 
-  const role = queryParams.role ? String(queryParams.role).trim() : ''
-  if (role === 'user' || role === 'company_admin') {
-    query = query.eq('role', role)
+  // Por defecto el directorio muestra solo participantes reales (no HR ni staff admin).
+  const roleParam = queryParams.role !== undefined ? String(queryParams.role).trim() : 'user'
+  if (roleParam === '' || roleParam === 'user') {
+    query = query.eq('role', 'user')
+    try {
+      const { data: admRows } = await supabaseAdmin
+        .from('administrators')
+        .select('id')
+        .range(0, 499)
+      const adminIds = (admRows || []).map((a) => a?.id).filter(Boolean)
+      if (adminIds.length > 0 && typeof query.not === 'function') {
+        query = query.not('id', 'in', `(${adminIds.join(',')})`)
+      }
+    } catch {
+      // Silenciar si el mock de pruebas no implementa administrators
+    }
+  } else if (roleParam === 'company_admin') {
+    query = query.eq('role', 'company_admin')
+  } else if (roleParam !== 'all') {
+    query = query.eq('role', 'user')
   }
 
   const status = queryParams.status ? String(queryParams.status).trim().toLowerCase() : ''
@@ -183,6 +219,8 @@ async function enrichUsersWithAreaAndSanitize(rows = [], { includeRawEmail = fal
   if (!Array.isArray(rows) || rows.length === 0) return []
   const userIds = rows.map((u) => u.id).filter(Boolean)
   const areaByUser = new Map()
+  const placementByUser = new Map()
+  const activityByUser = new Map()
 
   if (userIds.length > 0) {
     try {
@@ -199,10 +237,48 @@ async function enrichUsersWithAreaAndSanitize(rows = [], { includeRawEmail = fal
     } catch {
       // Fallback limpio si company_allowlist no devuelve filas en mocks unitarios simples.
     }
+
+    try {
+      const { data: placementRows } = await supabaseAdmin
+        .from('participant_placements')
+        .select('user_id,days_in_program,created_at')
+        .in('user_id', userIds)
+        .range(0, Math.max(1999, userIds.length))
+      for (const p of placementRows || []) {
+        if (p?.user_id && !placementByUser.has(p.user_id)) {
+          placementByUser.set(p.user_id, p)
+        }
+      }
+    } catch {
+      // Fallback limpio si participant_placements aún no existe o no responde en mocks
+    }
+
+    try {
+      const { data: actRows, error: actErr } = await supabaseAdmin
+        .from('profiles')
+        .select('id,active_minutes_total,last_active_at')
+        .in('id', userIds)
+        .range(0, Math.max(1999, userIds.length))
+      if (!actErr) {
+        for (const a of actRows || []) {
+          if (a?.id) activityByUser.set(a.id, a)
+        }
+      }
+    } catch {
+      // Fallback limpio si las columnas de actividad aún no están migradas
+    }
   }
 
+  const nowMs = Date.now()
   return rows.map((u) => {
-    const { salario_monto: _s, job_search_profile: _j, ...safe } = u || {}
+    const { salario_monto: _s, salario_esperado: _se, job_search_profile: _j, hired_at: _ha, ...safe } = u || {}
+    const placement = placementByUser.get(u.id)
+    const activity = activityByUser.get(u.id)
+    const placedAt = placement?.created_at || u.hired_at || null
+    const daysInPlatform = u.created_at
+      ? Math.max(0, Math.floor((nowMs - Date.parse(u.created_at)) / 86400000))
+      : 0
+
     return {
       ...safe,
       email_principal: includeRawEmail
@@ -210,6 +286,12 @@ async function enrichUsersWithAreaAndSanitize(rows = [], { includeRawEmail = fal
         : maskEmail(u.email_principal),
       area: areaByUser.get(u.id) || u.area || null,
       preferred_locale: u.preferred_locale || null,
+      active_minutes_total: Number(activity?.active_minutes_total ?? u.active_minutes_total ?? 0),
+      last_active_at: activity?.last_active_at || u.last_active_at || null,
+      days_in_platform: Number.isFinite(daysInPlatform) ? daysInPlatform : 0,
+      is_placed: Boolean(placement || u.hired_at),
+      placed_at: placedAt,
+      placement_days: placement?.days_in_program ?? null,
     }
   })
 }
@@ -217,8 +299,13 @@ async function enrichUsersWithAreaAndSanitize(rows = [], { includeRawEmail = fal
 function computePillarProgress(u, documents = []) {
   const jp = u?.job_search_profile || {}
   const dPerfil = jp.perfil
-  const campos = ['nombre1', 'apellido1', 'pais', 'ciudad', 'salario_monto']
-  const filled = campos.filter((c) => u?.[c] || dPerfil?.[c]).length
+  const campos = ['nombre1', 'apellido1', 'pais', 'ciudad', 'salario_esperado']
+  const filled = campos.filter((c) => {
+    if (c === 'salario_esperado') {
+      return Boolean(u?.salario_esperado || u?.salario_monto || dPerfil?.salario_esperado || dPerfil?.salario_monto)
+    }
+    return Boolean(u?.[c] || dPerfil?.[c])
+  }).length
   const perfil = Math.round((filled / campos.length) * 100)
 
   const dAuto = jp.autoconocimiento
@@ -412,7 +499,7 @@ router.get('/cohorts', auth, requireStaffPermission('cohorts:view'), async (req,
     let profileQuery = supabaseAdmin
       .from('profiles')
       .select(
-        'id,nombre1,apellido1,email_principal,pais,ciudad,salario_monto,created_at,company_id,job_search_profile,companies:company_id(name,slug)'
+        'id,nombre1,apellido1,email_principal,pais,ciudad,salario_esperado,created_at,company_id,job_search_profile,companies:company_id(name,slug)'
       )
       .not('company_id', 'is', null)
       .neq('role', 'company_admin')

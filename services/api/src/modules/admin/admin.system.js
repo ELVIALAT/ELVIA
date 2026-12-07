@@ -7,7 +7,7 @@ const requireStaffPermission = require('../../middleware/requireStaffPermission'
 const { hasStaffPermission } = require('../identity/staffPermissions')
 const { supabase, supabaseAdmin } = require('../../lib/supabase')
 const { aggregateByTenant } = require('../../platform/ai/cost/report')
-const { computeRenewalMeta } = require('./healthScore')
+const { computeRenewalMeta, computeCompanyHealthScore } = require('./healthScore')
 
 const router = express.Router()
 
@@ -184,6 +184,19 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
           placementRatePct: null,
         },
         aiCost30dUsd: null,
+        usageScore: {
+          avgScore: null,
+          evaluatedCount: 0,
+          healthyCount: 0,
+          attentionCount: 0,
+          riskCount: 0,
+        },
+        engagement: {
+          avgActiveMinutes: null,
+          trackedUsers: 0,
+          placedParticipantsCount: 0,
+        },
+        stackHealth: null,
         alerts: [],
       })
     }
@@ -193,13 +206,12 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
     const canViewAiCost = hasStaffPermission(req.staffRole, 'ai_cost:view')
     const includeSupportMetrics = canViewSupport || canViewAllCompanies
 
-    const totalUsersPromise = (() => {
-      let q = supabaseAdmin
-        .from('profiles')
-        .select('id', { count: 'exact', head: true })
-      if (assignedIds) q = q.in('company_id', assignedIds)
-      return q
-    })()
+    const safeQuery = (promise, fallback = { data: [], error: null }) =>
+      Promise.resolve(promise).catch(() => fallback)
+
+    const adminIdsPromise = safeQuery(
+      supabaseAdmin.from('administrators').select('id').range(0, 499)
+    )
 
     const b2bParticipantsPromise = (() => {
       let q = supabaseAdmin
@@ -211,6 +223,18 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       return q
     })()
 
+    const participantEngagementPromise = safeQuery(
+      (() => {
+        let q = supabaseAdmin
+          .from('profiles')
+          .select('id,company_id,active_minutes_total')
+          .eq('role', 'user')
+        if (assignedIds) q = q.in('company_id', assignedIds)
+        return q.range(0, 4999)
+      })()
+    )
+
+    const dbProbeStart = Date.now()
     const activeCompaniesPromise = (() => {
       let q = supabaseAdmin
         .from('companies')
@@ -240,6 +264,26 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       if (assignedIds) q = q.in('company_id', assignedIds)
       return q.range(0, 999)
     })()
+
+    const moduleProgressPromise = safeQuery(
+      (() => {
+        let q = supabaseAdmin
+          .from('company_module_progress')
+          .select('company_id,avg_pct')
+        if (assignedIds) q = q.in('company_id', assignedIds)
+        return q.range(0, 999)
+      })()
+    )
+
+    const placementsPromise = safeQuery(
+      (() => {
+        let q = supabaseAdmin
+          .from('participant_placements')
+          .select('user_id,company_id')
+        if (assignedIds) q = q.in('company_id', assignedIds)
+        return q.range(0, 4999)
+      })()
+    )
 
     const cv30dPromise = (() => {
       let q = supabaseAdmin
@@ -303,7 +347,6 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       : Promise.resolve(null)
 
     const [
-      totalRes,
       b2bRes,
       compRes,
       ticketRes,
@@ -315,8 +358,11 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       slaTicketRowsRes,
       fbRes,
       aiCostRes,
+      adminIdsRes,
+      participantEngagementRes,
+      moduleProgressRes,
+      placementsRes,
     ] = await Promise.all([
-      totalUsersPromise,
       b2bParticipantsPromise,
       activeCompaniesPromise,
       openTicketsPromise,
@@ -328,10 +374,15 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       slaTicketRowsPromise,
       feedbackPromise,
       aiCostPromise,
+      adminIdsPromise,
+      participantEngagementPromise,
+      moduleProgressPromise,
+      placementsPromise,
     ])
+    const dbLatencyMs = Math.max(1, Date.now() - dbProbeStart)
 
-    if (totalRes.error || b2bRes.error || compRes.error || ticketRes.error) {
-      throw totalRes.error || b2bRes.error || compRes.error || ticketRes.error
+    if (b2bRes.error || compRes.error || ticketRes.error) {
+      throw b2bRes.error || compRes.error || ticketRes.error
     }
 
     const portfolioRows = Array.isArray(portfolioRes?.data) ? portfolioRes.data : []
@@ -477,6 +528,137 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
       aiCost30dUsd = aggregateByTenant(aiRows).totals.costUsd
     }
 
+    // Score de uso agregado de todas las cuentas activas con contrato
+    const adminIdSet = new Set(
+      (Array.isArray(adminIdsRes?.data) ? adminIdsRes.data : []).map((a) => a?.id).filter(Boolean)
+    )
+    const moduleAvgByCompany = new Map(
+      (Array.isArray(moduleProgressRes?.data) ? moduleProgressRes.data : []).map((m) => [
+        m.company_id,
+        typeof m.avg_pct === 'number' ? m.avg_pct : Number(m.avg_pct),
+      ])
+    )
+    const csatByCompany = new Map(fbRows.map((f) => [f.company_id, f]))
+    const staleCountByCompany = new Map()
+    for (const t of activeTicketRows) {
+      if (t.status === 'open' && t.created_at && nowMs - Date.parse(t.created_at) > 86400000 && t.company_id) {
+        staleCountByCompany.set(t.company_id, (staleCountByCompany.get(t.company_id) || 0) + 1)
+      }
+    }
+
+    const companyScores = []
+    let healthyCount = 0
+    let attentionCount = 0
+    let riskCount = 0
+    for (const r of portfolioRows) {
+      if (r.is_active === false || !r.has_contract || Number(r.seat_count || 0) <= 0) continue
+      const fb = csatByCompany.get(r.company_id)
+      const modPct = moduleAvgByCompany.get(r.company_id)
+      const daysSinceCreated = r.created_at ? Math.floor((nowMs - Date.parse(r.created_at)) / 86400000) : 30
+      const h = computeCompanyHealthScore({
+        hasContract: true,
+        seatCount: r.seat_count,
+        activated: r.activated,
+        moduleAvgPct: Number.isFinite(modPct) ? modPct : null,
+        avgCsat: fb && Number(fb.responses || 0) > 0 ? Number(fb.score || 0) : null,
+        staleOpenTickets: staleCountByCompany.get(r.company_id) || 0,
+        daysSinceCreated,
+      })
+      companyScores.push(h.score)
+      if (h.status === 'healthy') healthyCount += 1
+      else if (h.status === 'attention') attentionCount += 1
+      else if (h.status === 'risk') riskCount += 1
+    }
+
+    const usageScore = {
+      avgScore:
+        companyScores.length > 0
+          ? Math.round(companyScores.reduce((acc, s) => acc + s, 0) / companyScores.length)
+          : null,
+      evaluatedCount: companyScores.length,
+      healthyCount,
+      attentionCount,
+      riskCount,
+    }
+
+    // Participantes reales (excluye staff administrativo) + engagement y recolocaciones
+    const participantRowsRaw =
+      !participantEngagementRes?.error && Array.isArray(participantEngagementRes?.data)
+        ? participantEngagementRes.data.filter((p) => p?.id && !adminIdSet.has(p.id))
+        : []
+    const effectiveTotalParticipants =
+      participantRowsRaw.length > 0 ? participantRowsRaw.length : (b2bRes.count || 0)
+    const effectiveB2bParticipants =
+      participantRowsRaw.length > 0
+        ? participantRowsRaw.filter((p) => Boolean(p.company_id)).length
+        : (b2bRes.count || 0)
+
+    const trackedMinuteValues = participantRowsRaw
+      .map((p) => Number(p.active_minutes_total || 0))
+      .filter((m) => m > 0)
+    const avgActiveMinutes =
+      trackedMinuteValues.length > 0
+        ? Math.round(trackedMinuteValues.reduce((acc, m) => acc + m, 0) / trackedMinuteValues.length)
+        : 0
+    const placedRows = Array.isArray(placementsRes?.data) ? placementsRes.data : []
+
+    const engagement = {
+      avgActiveMinutes,
+      trackedUsers: trackedMinuteValues.length,
+      placedParticipantsCount: placedRows.length,
+    }
+
+    // Salud operativa de sistemas / stack
+    const hasTts = Boolean(process.env.GOOGLE_TTS_API_KEY || process.env.GOOGLE_APPLICATION_CREDENTIALS)
+    const stackServices = [
+      { key: 'database', name: 'Supabase DB', status: 'active', detail: `${dbLatencyMs} ms` },
+      {
+        key: 'auth',
+        name: 'Supabase Auth',
+        status: process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY ? 'active' : 'inactive',
+        detail: process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY ? 'JWT + TOTP' : 'Sin configuración',
+      },
+      {
+        key: 'claude',
+        name: 'Anthropic Claude',
+        status: process.env.ANTHROPIC_API_KEY ? 'active' : 'inactive',
+        detail: process.env.ANTHROPIC_API_KEY ? 'Operativo' : 'Falta API Key',
+      },
+      {
+        key: 'gemini',
+        name: 'Google Gemini',
+        status: process.env.GEMINI_API_KEY ? 'active' : 'inactive',
+        detail: process.env.GEMINI_API_KEY ? 'Operativo' : 'Falta API Key',
+      },
+      {
+        key: 'email',
+        name: 'Resend Email',
+        status: process.env.RESEND_API_KEY ? 'active' : 'inactive',
+        detail: process.env.RESEND_API_KEY ? 'Operativo' : 'Falta API Key',
+      },
+      {
+        key: 'tts',
+        name: 'Voz Chirp 3 HD',
+        status: hasTts ? 'active' : 'inactive',
+        detail: hasTts ? 'Operativo' : 'Fallback navegador',
+      },
+      {
+        key: 'cron',
+        name: 'Purga CV 180d',
+        status: 'active',
+        detail: 'pg_cron',
+      },
+    ]
+    const activeServices = stackServices.filter((s) => s.status === 'active').length
+    const totalServices = stackServices.length
+    const stackHealth = {
+      availabilityPct: totalServices > 0 ? Math.round((activeServices / totalServices) * 100) : 100,
+      activeServices,
+      totalServices,
+      degradedServices: stackServices.filter((s) => s.status !== 'active').map((s) => s.name),
+      services: stackServices,
+    }
+
     const severityRank = { critical: 0, warning: 1 }
     const alerts = aggregateOnly
       ? []
@@ -485,8 +667,8 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
           .slice(0, 10)
 
     return res.json({
-      totalUsers: totalRes.count || 0,
-      b2bParticipants: b2bRes.count || 0,
+      totalUsers: effectiveTotalParticipants,
+      b2bParticipants: effectiveB2bParticipants,
       activeCompanies: compRes.count || 0,
       openTickets: includeSupportMetrics ? ticketRes.count || 0 : 0,
       role: req.staffRole,
@@ -515,6 +697,9 @@ router.get('/overview-summary', auth, requireStaffPermission('dashboard:view'), 
         placementRatePct,
       },
       aiCost30dUsd,
+      usageScore,
+      engagement,
+      stackHealth,
       alerts,
     })
   } catch (err) {

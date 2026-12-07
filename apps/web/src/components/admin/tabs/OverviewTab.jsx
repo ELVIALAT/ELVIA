@@ -13,6 +13,8 @@ import {
   Pulse,
   ShieldCheck,
   Smiley,
+  Timer,
+  TrendUp,
   Warning,
 } from '@phosphor-icons/react'
 import SectionHeading from '../shared/SectionHeading'
@@ -50,16 +52,16 @@ const KPI_COLOR_THEMES = {
   },
 }
 
-const ExecutiveKpi = ({ label, value, sub, icon: Icon, color = 'blue', isLight = false }) => {
+const ExecutiveKpi = ({ label, value, sub, icon: Icon, color = 'blue', isLight = false, onClick }) => {
   const palette = KPI_COLOR_THEMES[color] || KPI_COLOR_THEMES.blue
-  return (
-    <div
-      className={`rounded-3xl p-6 border shadow-xl transition-all duration-300 group hover:-translate-y-0.5 ${
-        isLight
-          ? 'bg-white border-slate-200 hover:border-slate-300'
-          : 'bg-[#111827] border-slate-800 hover:border-slate-700'
-      }`}
-    >
+  const baseCls = `rounded-3xl p-6 border shadow-xl transition-all duration-300 group hover:-translate-y-0.5 text-left w-full ${
+    isLight
+      ? 'bg-white border-slate-200 hover:border-slate-300'
+      : 'bg-[#111827] border-slate-800 hover:border-slate-700'
+  } ${onClick ? 'cursor-pointer' : ''}`
+
+  const inner = (
+    <>
       <div className="flex items-center justify-between mb-4 gap-2">
         <p className={`text-[10px] font-black uppercase tracking-[0.25em] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
           {label}
@@ -74,15 +76,36 @@ const ExecutiveKpi = ({ label, value, sub, icon: Icon, color = 'blue', isLight =
         {value}
       </p>
       {sub && (
-        <div className="mt-4 flex items-center gap-2">
-          <div className={`h-1.5 w-1.5 rounded-full shrink-0 ${palette.dot}`} />
-          <p className={`text-[10px] font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-            {sub}
-          </p>
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className={`h-1.5 w-1.5 rounded-full shrink-0 ${palette.dot}`} />
+            <p className={`text-[10px] font-bold uppercase tracking-wider truncate ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+              {sub}
+            </p>
+          </div>
+          {onClick && <ArrowRight size={13} weight="bold" className="text-indigo-400 shrink-0 opacity-75 group-hover:opacity-100" />}
         </div>
       )}
-    </div>
+    </>
   )
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={baseCls}>
+        {inner}
+      </button>
+    )
+  }
+  return <div className={baseCls}>{inner}</div>
+}
+
+function formatAvgMinutes(mins) {
+  const total = Math.max(0, Number(mins) || 0)
+  if (total === 0) return '0 min'
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  if (h === 0) return `${m} min`
+  return m > 0 ? `${h}h ${m}m` : `${h}h`
 }
 
 const OverviewTab = ({
@@ -123,6 +146,25 @@ const OverviewTab = ({
   const totalResponses = Number(satisfaction.totalResponses ?? 0)
   const placementRatePct = satisfaction.placementRatePct
 
+  const usageScore = summary?.usageScore || {}
+  const avgUsageScore = usageScore.avgScore
+  const healthyCount = Number(usageScore.healthyCount ?? 0)
+  const attentionCount = Number(usageScore.attentionCount ?? 0)
+  const riskCount = Number(usageScore.riskCount ?? 0)
+  const evaluatedCount = Number(usageScore.evaluatedCount ?? 0)
+
+  const engagement = summary?.engagement || {}
+  const avgActiveMinutes = Number(engagement.avgActiveMinutes ?? 0)
+  const trackedUsers = Number(engagement.trackedUsers ?? 0)
+  const placedParticipantsCount = Number(engagement.placedParticipantsCount ?? 0)
+
+  const stackHealth = summary?.stackHealth || null
+  const stackAvailability = stackHealth?.availabilityPct ?? 100
+  const stackActive = stackHealth?.activeServices ?? 0
+  const stackTotal = stackHealth?.totalServices ?? 0
+  const stackDegraded = Array.isArray(stackHealth?.degradedServices) ? stackHealth.degradedServices : []
+  const stackServices = Array.isArray(stackHealth?.services) ? stackHealth.services : []
+
   const showAiCostCard =
     hasStaffPermission(role, 'ai_cost:view') && typeof summary?.aiCost30dUsd === 'number'
   const alerts = Array.isArray(summary?.alerts) ? summary.alerts : []
@@ -160,6 +202,7 @@ const OverviewTab = ({
           icon={Buildings}
           color="purple"
           isLight={isLight}
+          onClick={onNavigateTab ? () => onNavigateTab('b2b') : undefined}
         />
         <ExecutiveKpi
           label="Licencias Activadas"
@@ -168,6 +211,7 @@ const OverviewTab = ({
           icon={Key}
           color="blue"
           isLight={isLight}
+          onClick={onNavigateTab ? () => onNavigateTab('b2b') : undefined}
         />
         <ExecutiveKpi
           label="Satisfacción CSAT"
@@ -180,6 +224,7 @@ const OverviewTab = ({
           icon={Smiley}
           color="green"
           isLight={isLight}
+          onClick={onNavigateTab ? () => onNavigateTab('recolocados') : undefined}
         />
         <ExecutiveKpi
           label="Soporte Activo"
@@ -192,6 +237,7 @@ const OverviewTab = ({
           icon={Lifebuoy}
           color="amber"
           isLight={isLight}
+          onClick={onNavigateTab ? () => onNavigateTab('soporte-b2b') : undefined}
         />
         {showAiCostCard && (
           <ExecutiveKpi
@@ -201,8 +247,102 @@ const OverviewTab = ({
             icon={CurrencyDollar}
             color="cyan"
             isLight={isLight}
+            onClick={onNavigateTab ? () => onNavigateTab('ai-cost') : undefined}
           />
         )}
+      </div>
+
+      {/* Row 1.5: Score General de Cuentas, Tiempo Promedio y Sistemas Activos del Stack */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+        <ExecutiveKpi
+          label="Score de Uso General"
+          value={avgUsageScore !== null && avgUsageScore !== undefined ? `${avgUsageScore}/100` : 'Sin contratos'}
+          sub={
+            evaluatedCount > 0
+              ? `${healthyCount} saludables · ${attentionCount} atención · ${riskCount} riesgo`
+              : 'Pendiente de contratos activos'
+          }
+          icon={TrendUp}
+          color={avgUsageScore >= 75 ? 'green' : avgUsageScore >= 45 ? 'amber' : 'blue'}
+          isLight={isLight}
+          onClick={onNavigateTab ? () => onNavigateTab('b2b') : undefined}
+        />
+        <ExecutiveKpi
+          label="Tiempo Promedio"
+          value={trackedUsers > 0 ? formatAvgMinutes(avgActiveMinutes) : 'Sin registros'}
+          sub={
+            trackedUsers > 0
+              ? `${trackedUsers} participantes medidos · ${placedParticipantsCount} recolocados`
+              : `${placedParticipantsCount} recolocados en programa`
+          }
+          icon={Timer}
+          color="purple"
+          isLight={isLight}
+          onClick={onNavigateTab ? () => onNavigateTab('users') : undefined}
+        />
+        <div
+          className={`md:col-span-2 ${cardBg} rounded-3xl p-6 border ${cardBorder} shadow-xl flex flex-col justify-between gap-4`}
+          aria-label="Sistemas Activos y Salud del Stack"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className={`text-[10px] font-black uppercase tracking-[0.25em] ${textSub}`}>
+                Sistemas Activos & Salud del Stack
+              </p>
+              <div className="flex items-baseline gap-3 mt-1.5">
+                <p className={`text-2xl sm:text-3xl font-black tracking-tighter italic ${textTitle}`}>
+                  {stackHealth ? `${stackAvailability}%` : 'Monitoreo activo'}
+                </p>
+                {stackHealth && (
+                  <span className={`text-xs font-bold ${stackDegraded.length > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                    {stackActive}/{stackTotal} operativos
+                    {stackDegraded.length > 0 ? ` · ${stackDegraded.length} alerta(s)` : ' · Sin fallas'}
+                  </span>
+                )}
+              </div>
+            </div>
+            {onNavigateTab && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab('sistema')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-indigo-400 hover:bg-indigo-600 hover:text-white transition-colors cursor-pointer"
+              >
+                Ver stack
+                <ArrowRight size={13} weight="bold" />
+              </button>
+            )}
+          </div>
+
+          {stackServices.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {stackServices.map((srv) => {
+                const isOk = srv.status === 'active'
+                return (
+                  <span
+                    key={srv.key}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold ${
+                      isOk
+                        ? isLight
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
+                        : isLight
+                          ? 'bg-amber-50 border-amber-200 text-amber-800'
+                          : 'bg-amber-500/10 border-amber-500/25 text-amber-300'
+                    }`}
+                    title={srv.detail || ''}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${isOk ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                    {srv.name}
+                  </span>
+                )
+              })}
+            </div>
+          ) : (
+            <p className={`text-xs ${textSub}`}>
+              Conecta y audita DB, Auth, LLM y Resend desde la pestaña Plataforma.
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Row 2: Actionable Alerts (Left 2 cols) + 30d Tool Activity & RBAC Modules (Right 1 col) */}
@@ -339,7 +479,7 @@ const OverviewTab = ({
             </div>
 
             <div className={`pt-3 border-t ${isLight ? 'border-slate-200' : 'border-slate-800'} flex items-center justify-between text-xs ${textSub}`}>
-              <span>Usuarios totales en plataforma</span>
+              <span>Participantes registrados (sin RR. HH. / staff)</span>
               <span className={`font-black ${textTitle}`}>{totalUsers}</span>
             </div>
           </section>

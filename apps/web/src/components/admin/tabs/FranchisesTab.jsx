@@ -46,7 +46,7 @@ export default function FranchisesTab({ db, API_URL, theme }) {
         headers: { Authorization: `Bearer ${token}` },
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data?.error || 'Error cargando franquicias')
+      if (!res.ok) throw new Error(data?.message || data?.error || 'Error cargando franquicias')
       setEnabled(data.enabled !== false)
       setFranchises(data.franchises || [])
     } catch (err) {
@@ -71,7 +71,7 @@ export default function FranchisesTab({ db, API_URL, theme }) {
         body: JSON.stringify({ enabled: next }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data?.error || 'No se pudo actualizar el estado')
+      if (!res.ok) throw new Error(data?.message || data?.error || 'No se pudo actualizar el estado')
       setEnabled(Boolean(data.enabled))
       setNotice(data.enabled ? 'Módulo Franquicias activado globalmente.' : 'Módulo Franquicias desactivado globalmente.')
     } catch (err) {
@@ -88,6 +88,10 @@ export default function FranchisesTab({ db, API_URL, theme }) {
     setNotice('')
     try {
       const token = await getToken()
+      const rawUrl = form.info_url.trim()
+      const normalizedUrl = rawUrl
+        ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`)
+        : null
       const payload = {
         name: form.name.trim(),
         sector: form.sector,
@@ -98,7 +102,7 @@ export default function FranchisesTab({ db, API_URL, theme }) {
         royalty_info: form.royalty_info.trim() || null,
         partner_name: form.partner_name.trim() || 'Asociación Mexicana de Franquicias (AMF)',
         partner_verified: Boolean(form.partner_verified),
-        info_url: form.info_url.trim() || null,
+        info_url: normalizedUrl,
         contact_email: form.contact_email.trim() || null,
         summary: form.summary.trim(),
         highlights: form.highlightsText.split('\n').map((l) => l.trim()).filter(Boolean),
@@ -111,7 +115,7 @@ export default function FranchisesTab({ db, API_URL, theme }) {
         body: JSON.stringify(payload),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data?.error || 'Error creando franquicia')
+      if (!res.ok) throw new Error(data?.message || data?.error || 'Error creando franquicia')
       setForm(EMPTY_FORM)
       setShowForm(false)
       setNotice(`Franquicia "${data.franchise?.name}" creada correctamente.`)
