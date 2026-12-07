@@ -28,6 +28,12 @@ import ContactoComercial from '../features/landing/components/ContactoComercial'
 import ElviaContactBot from '../features/landing/components/ElviaContactBot'
 import FooterLanding from '../features/landing/components/FooterLanding'
 
+function sanitizeReferralCode(raw) {
+  if (typeof raw !== 'string') return ''
+  const upper = raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '')
+  return upper.slice(0, 32)
+}
+
 function resolveValorTabFromHash(hash) {
   const clean = String(hash || '').replace(/^#/, '')
   if (clean === 'mentor-experto' || clean === 'comunidad') return 'humano'
@@ -61,6 +67,12 @@ export default function Landing() {
   const edition = previewOverrides.edition || dbExperience.landing_edition || 'editorial'
   const focus = previewOverrides.focus || dbExperience.landing_focus || 'hr_corporate'
 
+  const initialReferralCode = useMemo(() => {
+    const rawSearch = location?.search || (typeof window !== 'undefined' ? window.location.search : '')
+    const params = new URLSearchParams(rawSearch || '')
+    return sanitizeReferralCode(params.get('ref') || '')
+  }, [location?.search])
+
   const [contactoForm, setContactoForm] = useState({
     tipo: 'Compañía',
     nombre: '',
@@ -70,8 +82,20 @@ export default function Landing() {
     personas: '',
     cuando: '',
     niveles: [],
+    codigoReferido: initialReferralCode,
     mensaje: '',
   })
+
+  useEffect(() => {
+    if (initialReferralCode) {
+      setContactoForm((prev) =>
+        prev.codigoReferido ? prev : { ...prev, codigoReferido: initialReferralCode }
+      )
+      if (String(location?.hash || '') === '#contacto-comercial') {
+        document.getElementById('contacto-comercial')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+      }
+    }
+  }, [initialReferralCode, location?.hash])
   const [contactoEnviando, setContactoEnviando] = useState(false)
   const [contactoEnviado, setContactoEnviado] = useState(false)
   const [contactoError, setContactoError] = useState('')
@@ -166,6 +190,10 @@ export default function Landing() {
         detailLines.push(`Cuándo: ${contactoForm.cuando}`)
         detailLines.push(`Nivel jerárquico: ${contactoForm.niveles.join(', ')}`)
       }
+      const cleanReferral = sanitizeReferralCode(contactoForm.codigoReferido || '')
+      if (cleanReferral) {
+        detailLines.push(`Código de referido: ${cleanReferral}`)
+      }
       if (contactoForm.mensaje.trim()) {
         detailLines.push(contactoForm.mensaje.trim())
       }
@@ -175,6 +203,7 @@ export default function Landing() {
         email: contactoForm.email.trim(),
         telefono: contactoForm.telefono.trim(),
         mensaje: detailLines.join('\n'),
+        referral_code: cleanReferral,
       })
       setContactoEnviado(true)
       setContactoForm((prev) => ({
@@ -186,6 +215,7 @@ export default function Landing() {
         personas: '',
         cuando: '',
         niveles: [],
+        codigoReferido: '',
         mensaje: '',
       }))
     } catch {

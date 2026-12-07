@@ -494,6 +494,105 @@ describe('Super Admin 2.0 Phase 2 Modules', () => {
         unmountOther()
       }
     })
+
+    it('permite abrir modal de compartir estilo Muse, cargar usuarios registrados de empresa y crear Embajador externo', async () => {
+      const fetchMock = vi.fn(async (url, opts) => {
+        const u = String(url)
+        if (u.includes('/api/admin/codes')) {
+          return { ok: true, json: async () => ({ codes: [], redemptions: [] }) }
+        }
+        if (u.includes('/referral-candidates')) {
+          return {
+            ok: true,
+            json: async () => ({
+              users: [
+                { id: 'usr-hr-1', full_name: 'Elena RH', email: 'elena@acme.com', role: 'company_admin' },
+              ],
+            }),
+          }
+        }
+        if (u.includes('/api/admin/companies')) {
+          return {
+            ok: true,
+            json: async () => ({ companies: [{ id: 'co-1', name: 'Acme Corp' }] }),
+          }
+        }
+        if (u.includes('/api/admin/referrals') && (!opts || opts.method !== 'POST')) {
+          return {
+            ok: true,
+            json: async () => ({
+              referrals: [
+                {
+                  id: 'ref-share-1',
+                  code: 'AMB-SOFIA-88AB',
+                  referrer_type: 'ambassador',
+                  referrer_company_id: null,
+                  referrer_contact_name: 'Sofía Embajadora',
+                  reward_preference: 'commission_pct',
+                  commission_pct: 10,
+                  bonus_seats: 0,
+                  leads_count: 3,
+                  status: 'active',
+                },
+              ],
+            }),
+          }
+        }
+        if (u.includes('/api/admin/referrals') && opts?.method === 'POST') {
+          return {
+            ok: true,
+            json: async () => ({ referral: { id: 'ref-new', code: 'AMB-NEW-1234' } }),
+          }
+        }
+        return { ok: true, json: async () => ({}) }
+      })
+      vi.stubGlobal('fetch', fetchMock)
+
+      render(<CodesTab db={makeDb()} API_URL="http://localhost:3001" role="super_admin" />)
+
+      fireEvent.click(screen.getByRole('button', { name: /Referidos HR \(B2B\)/i }))
+      await waitFor(() => {
+        expect(screen.getByText('AMB-SOFIA-88AB')).toBeTruthy()
+      })
+
+      // Abrir modal estilo Muse con enlace ?ref=
+      fireEvent.click(screen.getByRole('button', { name: /Compartir/i }))
+      const dialog = screen.getByRole('dialog', { name: /Compartir código AMB-SOFIA-88AB/i })
+      expect(dialog.textContent).toContain('?ref=AMB-SOFIA-88AB#contacto-comercial')
+      expect(dialog.textContent).toContain('3 leads recibidos')
+      fireEvent.click(screen.getByRole('button', { name: /Cerrar modal de compartir/i }))
+
+      // Abrir formulario HR y seleccionar empresa carga usuarios registrados
+      fireEvent.click(screen.getByRole('button', { name: /\+ Nuevo Código HR Champion/i }))
+      fireEvent.change(screen.getByLabelText(/Empresa Referente/i), { target: { value: 'co-1' } })
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith(
+          'http://localhost:3001/api/admin/companies/co-1/referral-candidates',
+          expect.anything()
+        )
+      })
+      fireEvent.change(screen.getByLabelText(/Usuario registrado de la empresa/i), { target: { value: 'usr-hr-1' } })
+      expect(screen.getByDisplayValue('Elena RH')).toBeTruthy()
+      expect(screen.getByDisplayValue('elena@acme.com')).toBeTruthy()
+
+      // Cambiar a Nuevo Embajador (externo) y enviar con regla 51+ (15%)
+      fireEvent.click(screen.getByRole('button', { name: /Nuevo Embajador \(externo\)/i }))
+      fireEvent.change(screen.getByLabelText(/Nombre del Embajador/i), { target: { value: 'Marco Partner' } })
+      fireEvent.click(screen.getByRole('button', { name: /51\+ participantes: 15%/i }))
+      fireEvent.click(screen.getByRole('button', { name: /Crear Referido/i }))
+
+      await waitFor(() => {
+        const postCall = fetchMock.mock.calls.find(
+          ([u, opts]) => String(u).endsWith('/api/admin/referrals') && opts?.method === 'POST'
+        )
+        expect(postCall).toBeTruthy()
+        const body = JSON.parse(postCall[1].body)
+        expect(body.referrer_type).toBe('ambassador')
+        expect(body.referrer_company_id).toBeNull()
+        expect(body.reward_preference).toBe('commission_pct')
+        expect(body.commission_pct).toBe(15)
+      })
+    })
   })
 
   describe('Score de Uso, Stack Health y Tiempo Promedio (Admin 2.1)', () => {

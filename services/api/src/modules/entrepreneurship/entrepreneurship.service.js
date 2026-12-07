@@ -8,6 +8,7 @@ const {
 const repo = require('./entrepreneurship.repository');
 const { getCuratedFractionalPlatforms } = require('./fractionalPlatforms');
 const { fetchRemoteJobs } = require('./remoteJobs.service');
+const { getFxRates } = require('../../platform/fx/rates.service');
 
 class DomainError extends Error {
   constructor(message, status = 400) {
@@ -149,8 +150,16 @@ async function getFranchises(db, userId, { sector, country, maxInvestment } = {}
   if (!enabled) {
     return { enabled: false, franchises: [] };
   }
-  const franchises = await repo.listActiveFranchises(db, { sector, country, maxInvestment });
-  return { enabled: true, franchises };
+  const [franchises, fx] = await Promise.all([
+    repo.listActiveFranchises(db, { sector, country, maxInvestment }),
+    getFxRates(),
+  ]);
+  return {
+    enabled: true,
+    franchises,
+    fx,
+    userCountry: profile?.pais || null,
+  };
 }
 
 module.exports = {

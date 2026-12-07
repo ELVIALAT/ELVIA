@@ -339,8 +339,14 @@ router.post('/invitacion', auth, requireRole('company_admin'), requireTenantCont
 
 // ── POST /api/email/contacto-comercial — formulario "Quiero más información" ──
 // Público, rate-limited (3/10min por IP)
+function sanitizeReferralCode(raw) {
+  if (typeof raw !== 'string') return ''
+  const upper = raw.trim().toUpperCase()
+  return /^[A-Z0-9_-]{3,32}$/.test(upper) ? upper : ''
+}
+
 router.post('/contacto-comercial', emailRateLimit, async (req, res) => {
-  const { nombre, empresa, email, telefono, mensaje } = req.body || {}
+  const { nombre, empresa, email, telefono, mensaje, referral_code } = req.body || {}
 
   if (!nombre || !empresa || !email) {
     return res.status(400).json({ error: 'Faltan datos: nombre, empresa y email son requeridos' })
@@ -349,16 +355,43 @@ router.post('/contacto-comercial', emailRateLimit, async (req, res) => {
     return res.status(400).json({ error: 'Email inválido' })
   }
 
+  const cleanReferralCode = sanitizeReferralCode(referral_code)
+
   if (!resend) {
     console.warn('[email/contacto-comercial] Resend no configurado')
     return res.status(503).json({ error: 'Servicio de email no disponible' })
   }
 
   try {
+    // Atribución best-effort en CRM B2B + incremento de leads referidos (sin bloquear envío de correo)
+    if (supabaseAdmin && typeof supabaseAdmin.from === 'function') {
+      try {
+        if (cleanReferralCode && typeof supabaseAdmin.rpc === 'function') {
+          await supabaseAdmin.rpc('increment_referral_lead_count', { p_code: cleanReferralCode })
+        }
+        const cleanCompany = String(empresa).trim().slice(0, 160)
+        const cleanContact = String(nombre).trim().slice(0, 140)
+        if (cleanCompany.length >= 2 && cleanContact.length >= 2) {
+          await supabaseAdmin.from('marketing_b2b_leads').insert({
+            company_name: cleanCompany,
+            contact_name: cleanContact,
+            contact_email: String(email).trim().slice(0, 254),
+            contact_phone: telefono ? String(telefono).trim().slice(0, 40) : null,
+            source: cleanReferralCode ? 'referral' : 'web_form',
+            referral_code: cleanReferralCode || null,
+            notes: mensaje ? String(mensaje).trim().slice(0, 3900) : null,
+          })
+        }
+      } catch (dbErr) {
+        console.warn('[email/contacto-comercial] Atribución best-effort omitida:', dbErr?.message || 'error')
+      }
+    }
+
     const nombreSafe   = escapeHtml(nombre)
     const empresaSafe  = escapeHtml(empresa)
     const emailSafe    = escapeHtml(email)
     const telefonoSafe = escapeHtml(telefono || 'No proporcionado')
+    const referralSafe = cleanReferralCode ? escapeHtml(cleanReferralCode) : ''
     const mensajeSafe  = escapeHtml(mensaje || 'Sin mensaje').replace(/\n/g, '<br/>')
     const fecha        = new Date().toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' })
 
@@ -366,7 +399,7 @@ router.post('/contacto-comercial', emailRateLimit, async (req, res) => {
       from: 'ELVIA Web <noreply@elvia.lat>',
       to: ['comercial@elvia.lat'],
       reply_to: email,
-      subject: `🎯 Nueva solicitud comercial: ${empresaSafe}`,
+      subject: `🎯 Nueva solicitud comercial: ${empresaSafe}${referralSafe ? ` [Ref: ${referralSafe}]` : ''}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; line-height: 1.6; color: #1e293b;">
           <h2 style="color:#E8541A;margin-bottom:8px;">Nueva solicitud desde elvia.lat</h2>
@@ -378,6 +411,7 @@ router.post('/contacto-comercial', emailRateLimit, async (req, res) => {
               <tr style="border-top:1px solid #e2e8f0;"><td style="padding:6px 0;color:#64748b;">Empresa</td><td style="padding:6px 0;font-weight:bold;">${empresaSafe}</td></tr>
               <tr style="border-top:1px solid #e2e8f0;"><td style="padding:6px 0;color:#64748b;">Email</td><td style="padding:6px 0;"><a href="mailto:${emailSafe}" style="color:#E8541A;">${emailSafe}</a></td></tr>
               <tr style="border-top:1px solid #e2e8f0;"><td style="padding:6px 0;color:#64748b;">Teléfono</td><td style="padding:6px 0;">${telefonoSafe}</td></tr>
+              ${referralSafe ? `<tr style="border-top:1px solid #e2e8f0;"><td style="padding:6px 0;color:#0f766e;font-weight:bold;">Código de referido</td><td style="padding:6px 0;font-weight:bold;color:#0f766e;font-family:monospace;">${referralSafe}</td></tr>` : ''}
             </table>
           </div>
 
@@ -393,7 +427,7 @@ router.post('/contacto-comercial', emailRateLimit, async (req, res) => {
       `,
     })
 
-    res.json({ ok: true, message: 'Solicitud enviada' })
+    res.json({ ok: true, message: 'Solicitud enviada', referralAttributed: Boolean(cleanReferralCode) })
   } catch (err) {
     console.error('[email/contacto-comercial]', err.message)
     res.status(500).json({ error: 'No se pudo enviar la solicitud' })

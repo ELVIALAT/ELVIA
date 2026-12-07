@@ -7,12 +7,16 @@ import {
   Gift,
   Handshake,
   Plus,
+  ShareNetwork,
   Tag,
   Trophy,
+  UserPlus,
+  UsersThree,
 } from '@phosphor-icons/react'
 import KpiCard from '../shared/KpiCard'
 import SectionHeading from '../shared/SectionHeading'
 import Badge from '../shared/Badge'
+import ReferralShareModal from './ReferralShareModal'
 import { toast } from 'react-hot-toast'
 import { hasStaffPermission } from '../../../features/staff/permissions'
 
@@ -30,6 +34,12 @@ function generarCodigo() {
   return r
 }
 
+export const REFERRAL_TIERS = [
+  { id: '1-20', label: '1–20 participantes', seatsEstimate: 15, commissionPct: 5, bonusSeats: 4 },
+  { id: '21-50', label: '21–50 participantes', seatsEstimate: 35, commissionPct: 10, bonusSeats: 8 },
+  { id: '51+', label: '51+ participantes', seatsEstimate: 60, commissionPct: 15, bonusSeats: 10 },
+]
+
 const PLAN_THEMES = {
   semanal: 'emerald',
   mensual: 'blue',
@@ -44,10 +54,16 @@ const REFERRAL_STATUS_META = {
 }
 
 const INITIAL_REFERRAL_FORM = {
+  referrer_type: 'hr_champion',
   referrer_company_id: '',
+  referrer_user_id: '',
   referrer_contact_name: '',
   referrer_contact_email: '',
-  bonus_seats: 5,
+  referrer_phone: '',
+  reward_preference: 'seats',
+  referred_seats_estimate: 15,
+  commission_pct: 5,
+  bonus_seats: 4,
   referred_company_id: '',
   code: '',
   notes: '',
@@ -57,9 +73,12 @@ const CodesTab = ({
   db,
   API_URL = DEFAULT_API_URL,
   role = 'super_admin',
+  theme = 'light',
   fmtDate = defaultFmtDate,
   refreshSignal = 0,
 }) => {
+  const isLight = theme === 'light'
+  const headingContrastClass = isLight ? '[&_h2]:!text-[#0B1F36] [&_p]:!text-slate-600' : ''
   const canManageCodes = hasStaffPermission(role, 'codes:manage')
   const canApproveReferrals = hasStaffPermission(role, 'companies:manage_all')
 
@@ -79,9 +98,11 @@ const CodesTab = ({
     notes: '',
   })
 
-  // HR Referrals state
+  // Referrals & Ambassadors state
   const [referrals, setReferrals] = useState([])
   const [companies, setCompanies] = useState([])
+  const [companyUsers, setCompanyUsers] = useState([])
+  const [loadingCompanyUsers, setLoadingCompanyUsers] = useState(false)
   const [loadingRef, setLoadingRef] = useState(false)
   const [showRefForm, setShowRefForm] = useState(false)
   const [savingRef, setSavingRef] = useState(false)
@@ -89,6 +110,7 @@ const CodesTab = ({
   const [linkDrafts, setLinkDrafts] = useState({})
   const [busyRefId, setBusyRefId] = useState(null)
   const [confirmApproveRef, setConfirmApproveRef] = useState(null)
+  const [shareModalRef, setShareModalRef] = useState(null)
 
   const getToken = useCallback(async () => {
     const { data: { session } } = await db.auth.getSession()
@@ -141,9 +163,30 @@ const CodesTab = ({
         setCompanies(Array.isArray(compJson) ? compJson : (compJson?.companies || []))
       }
     } catch (err) {
-      toast.error(err?.message || 'Error cargando referidos HR')
+      toast.error(err?.message || 'Error cargando referidos y embajadores')
     } finally {
       setLoadingRef(false)
+    }
+  }, [API_URL, getToken])
+
+  const fetchCompanyCandidates = useCallback(async (companyId) => {
+    if (!companyId) {
+      setCompanyUsers([])
+      return
+    }
+    setLoadingCompanyUsers(true)
+    try {
+      const token = await getToken()
+      const res = await fetch(`${API_URL}/api/admin/companies/${encodeURIComponent(companyId)}/referral-candidates`, {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const json = await res.json().catch(() => null)
+      setCompanyUsers(res.ok && Array.isArray(json?.users) ? json.users : [])
+    } catch {
+      setCompanyUsers([])
+    } finally {
+      setLoadingCompanyUsers(false)
     }
   }, [API_URL, getToken])
 
@@ -156,6 +199,51 @@ const CodesTab = ({
       fetchReferralsAndCompanies()
     }
   }, [activeSection, fetchReferralsAndCompanies, refreshSignal])
+
+  const handleSelectReferrerType = (nextType) => {
+    setCompanyUsers([])
+    setRefForm((prev) => ({
+      ...INITIAL_REFERRAL_FORM,
+      referrer_type: nextType,
+      reward_preference: nextType === 'ambassador' ? 'commission_pct' : 'seats',
+      bonus_seats: nextType === 'ambassador' ? 0 : 4,
+      commission_pct: 5,
+      referred_seats_estimate: 15,
+    }))
+  }
+
+  const handleSelectCompany = (companyId) => {
+    setRefForm((prev) => ({
+      ...prev,
+      referrer_company_id: companyId,
+      referrer_user_id: '',
+    }))
+    fetchCompanyCandidates(companyId)
+  }
+
+  const handleSelectCompanyUser = (userId) => {
+    if (!userId) {
+      setRefForm((prev) => ({ ...prev, referrer_user_id: '' }))
+      return
+    }
+    const found = companyUsers.find((u) => u.id === userId)
+    if (!found) return
+    setRefForm((prev) => ({
+      ...prev,
+      referrer_user_id: found.id,
+      referrer_contact_name: found.full_name || prev.referrer_contact_name,
+      referrer_contact_email: found.email || prev.referrer_contact_email,
+    }))
+  }
+
+  const handleApplyTier = (tier) => {
+    setRefForm((prev) => ({
+      ...prev,
+      referred_seats_estimate: tier.seatsEstimate,
+      commission_pct: tier.commissionPct,
+      bonus_seats: prev.reward_preference === 'commission_pct' ? 0 : tier.bonusSeats,
+    }))
+  }
 
   const handleCreate = async (e) => {
     e.preventDefault()
@@ -220,18 +308,33 @@ const CodesTab = ({
   const handleCreateReferral = async (e) => {
     e.preventDefault()
     if (!canManageCodes) return
-    if (!refForm.referrer_company_id || !refForm.referrer_contact_name.trim()) {
-      toast.error('Selecciona la empresa referente e indica el nombre del líder HR')
+    const isAmbassador = refForm.referrer_type === 'ambassador'
+    if (!isAmbassador && !refForm.referrer_company_id) {
+      toast.error('Selecciona la empresa referente')
+      return
+    }
+    if (!refForm.referrer_contact_name.trim()) {
+      toast.error(isAmbassador ? 'Indica el nombre del embajador' : 'Indica el nombre del líder HR')
       return
     }
     setSavingRef(true)
     try {
       const token = await getToken()
       const payload = {
-        referrer_company_id: refForm.referrer_company_id,
+        referrer_type: refForm.referrer_type,
+        referrer_company_id: isAmbassador ? null : refForm.referrer_company_id,
+        referrer_user_id: isAmbassador ? null : (refForm.referrer_user_id || null),
         referrer_contact_name: refForm.referrer_contact_name.trim(),
         referrer_contact_email: refForm.referrer_contact_email.trim() || null,
-        bonus_seats: Math.max(1, Math.min(500, Number(refForm.bonus_seats) || 5)),
+        referrer_phone: refForm.referrer_phone.trim() || null,
+        reward_preference: refForm.reward_preference,
+        referred_seats_estimate: refForm.referred_seats_estimate ? Number(refForm.referred_seats_estimate) : null,
+        commission_pct: refForm.reward_preference === 'commission_pct'
+          ? Math.max(1, Math.min(50, Number(refForm.commission_pct) || 5))
+          : null,
+        bonus_seats: refForm.reward_preference === 'seats'
+          ? Math.max(1, Math.min(500, Number(refForm.bonus_seats) || 4))
+          : 0,
         referred_company_id: refForm.referred_company_id || null,
         code: refForm.code.trim().toUpperCase() || undefined,
         notes: refForm.notes.trim() || null,
@@ -246,9 +349,10 @@ const CodesTab = ({
         body: JSON.stringify(payload),
       })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json?.error || 'No se pudo crear el código HR Champion')
+      if (!res.ok) throw new Error(json?.error || 'No se pudo crear el código de referido')
       toast.success(`Código ${json?.referral?.code || ''} registrado`.trim())
       setRefForm(INITIAL_REFERRAL_FORM)
+      setCompanyUsers([])
       setShowRefForm(false)
       fetchReferralsAndCompanies()
     } catch (err) {
@@ -295,15 +399,19 @@ const CodesTab = ({
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json?.error || 'No se pudo acreditar el referido')
+      const rewardLabel =
+        refRow.reward_preference === 'commission_pct'
+          ? `Comisión del ${refRow.commission_pct ?? 5}% acreditada`
+          : `+${refRow.bonus_seats} cupos acreditados`
       toast.success(
         json?.emailSent
-          ? `+${refRow.bonus_seats} cupos acreditados y correo de agradecimiento enviado`
-          : `+${refRow.bonus_seats} cupos acreditados al contrato referente`
+          ? `${rewardLabel} y correo de agradecimiento enviado`
+          : rewardLabel
       )
       setConfirmApproveRef(null)
       fetchReferralsAndCompanies()
     } catch (err) {
-      toast.error(err?.message || 'Error acreditando cupos de referido')
+      toast.error(err?.message || 'Error acreditando recompensa de referido')
     } finally {
       setBusyRefId(null)
     }
@@ -316,9 +424,13 @@ const CodesTab = ({
   }, {})
 
   const activeReferralsCount = referrals.filter((r) => r.status === 'active').length
+  const totalLeadsCount = referrals.reduce((acc, r) => acc + Number(r.leads_count || 0), 0)
   const pendingApprovalCount = referrals.filter((r) => r.status === 'pending_approval').length
   const rewardedReferrals = referrals.filter((r) => r.status === 'rewarded')
-  const totalBonusSeatsGranted = rewardedReferrals.reduce((acc, r) => acc + Number(r.bonus_seats || 0), 0)
+  const totalBonusSeatsGranted = rewardedReferrals
+    .filter((r) => r.reward_preference !== 'commission_pct')
+    .reduce((acc, r) => acc + Number(r.bonus_seats || 0), 0)
+  const commissionCount = referrals.filter((r) => r.reward_preference === 'commission_pct').length
 
   return (
     <div className="space-y-8 animate-fade-in max-w-6xl">
@@ -351,7 +463,7 @@ const CodesTab = ({
       </div>
 
       {activeSection === 'promos' ? (
-        <div className="space-y-10">
+        <div className={`space-y-10 ${headingContrastClass}`}>
           <SectionHeading
             title="Llaves Maestras"
             subtitle="Generación y canje de códigos de acceso premium"
@@ -525,52 +637,143 @@ const CodesTab = ({
           </div>
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className={`space-y-8 ${headingContrastClass}`}>
           <SectionHeading
-            title="HR Champions · Referidos B2B"
-            subtitle="Códigos de recomendación para líderes HR con acreditación atómica de cupos gratis"
+            title="Embajadores y Referidos B2B"
+            subtitle="Códigos para clientes HR Champions y Embajadores externos con atribución directa desde elvia.lat"
             icon={Trophy}
           >
             {canManageCodes && (
-              <button
-                type="button"
-                onClick={() => setShowRefForm((v) => !v)}
-                className="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all shadow-xl shadow-indigo-900/20 cursor-pointer"
-              >
-                <Plus size={16} weight="bold" /> + Nuevo Código HR Champion
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSelectReferrerType('hr_champion')
+                    setShowRefForm((v) => !v)
+                  }}
+                  className="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all shadow-xl shadow-indigo-900/20 cursor-pointer"
+                >
+                  <Plus size={16} weight="bold" /> + Nuevo Código HR Champion
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSelectReferrerType('ambassador')
+                    setShowRefForm(true)
+                  }}
+                  className="px-5 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer"
+                >
+                  <UserPlus size={16} weight="bold" /> Nuevo Embajador
+                </button>
+              </div>
             )}
           </SectionHeading>
 
           {/* KPIs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <KpiCard label="Códigos HR Activos" value={activeReferralsCount} icon={Handshake} color="blue" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <KpiCard label="Códigos Activos" value={activeReferralsCount} icon={Handshake} color="blue" />
+            <KpiCard label="Leads Referidos" value={totalLeadsCount} icon={UsersThree} color="cyan" sub="Vía ?ref= landing" />
             <KpiCard label="Pendientes de Acreditar" value={pendingApprovalCount} icon={Clock} color="amber" />
             <KpiCard label="Referidos Recompensados" value={rewardedReferrals.length} icon={CheckCircle} color="green" />
-            <KpiCard label="Cupos Gratis Otorgados" value={totalBonusSeatsGranted} icon={Gift} color="purple" />
+            <KpiCard
+              label="Cupos / Comisiones"
+              value={`+${totalBonusSeatsGranted}`}
+              icon={Gift}
+              color="purple"
+              sub={`${commissionCount} acuerdos %`}
+            />
+          </div>
+
+          {/* Tabla de reglas por defecto */}
+          <div className="rounded-2xl bg-slate-900/80 border border-slate-800 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="font-bold text-slate-200 uppercase tracking-wider text-[11px]">
+              Reglas sugeridas por tamaño de proyecto:
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {REFERRAL_TIERS.map((tier) => (
+                <span key={tier.id} className="inline-flex items-center gap-1.5 rounded-full bg-slate-800 border border-slate-700 px-3 py-1 text-[11px] text-slate-200">
+                  <strong className="text-teal-300">{tier.label}:</strong> {tier.commissionPct}% comisión o {tier.bonusSeats} cupos gratis
+                </span>
+              ))}
+            </div>
           </div>
 
           {canManageCodes && showRefForm && (
             <form onSubmit={handleCreateReferral} className="bg-[#111827] rounded-3xl p-8 border border-indigo-500/20 shadow-2xl space-y-5">
-              <h4 className="text-sm font-black text-white uppercase tracking-widest">Nuevo Código HR Champion</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Empresa Referente *</span>
-                  <select
-                    required
-                    value={refForm.referrer_company_id}
-                    onChange={(e) => setRefForm((f) => ({ ...f, referrer_company_id: e.target.value }))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h4 className="text-sm font-black text-white uppercase tracking-widest">
+                  {refForm.referrer_type === 'ambassador' ? 'Nuevo Embajador Externo' : 'Nuevo Código HR Champion'}
+                </h4>
+                <div className="inline-flex rounded-xl bg-slate-950 border border-slate-800 p-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectReferrerType('hr_champion')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                      refForm.referrer_type === 'hr_champion' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
                   >
-                    <option value="">Selecciona empresa referente</option>
-                    {companies.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </label>
+                    Cliente actual (HR)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectReferrerType('ambassador')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                      refForm.referrer_type === 'ambassador' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Nuevo Embajador (externo)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {refForm.referrer_type === 'hr_champion' && (
+                  <>
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Empresa Referente *</span>
+                      <select
+                        required
+                        value={refForm.referrer_company_id}
+                        onChange={(e) => handleSelectCompany(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"
+                      >
+                        <option value="">Selecciona empresa referente</option>
+                        {companies.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                        Usuario registrado de la empresa {loadingCompanyUsers ? '(cargando...)' : ''}
+                      </span>
+                      <select
+                        aria-label="Usuario registrado de la empresa"
+                        value={refForm.referrer_user_id}
+                        onChange={(e) => handleSelectCompanyUser(e.target.value)}
+                        disabled={!refForm.referrer_company_id || loadingCompanyUsers}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white disabled:opacity-50"
+                      >
+                        <option value="">
+                          {companyUsers.length > 0
+                            ? 'Selecciona usuario registrado (o captura manual)'
+                            : 'Captura manual'}
+                        </option>
+                        {companyUsers.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.full_name} · {u.role === 'company_admin' ? 'RR. HH.' : 'Participante'}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                )}
 
                 <label className="block space-y-1">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Nombre Líder HR *</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    {refForm.referrer_type === 'ambassador' ? 'Nombre del Embajador *' : 'Nombre Líder HR *'}
+                  </span>
                   <input
                     type="text"
                     required
@@ -582,7 +785,9 @@ const CodesTab = ({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Correo Líder HR (opcional)</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    {refForm.referrer_type === 'ambassador' ? 'Correo del Embajador' : 'Correo Líder HR (opcional)'}
+                  </span>
                   <input
                     type="email"
                     value={refForm.referrer_contact_email}
@@ -592,18 +797,88 @@ const CodesTab = ({
                   />
                 </label>
 
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Cupos de Recompensa</span>
-                  <input
-                    type="number"
-                    min="1"
-                    max="500"
-                    required
-                    value={refForm.bonus_seats}
-                    onChange={(e) => setRefForm((f) => ({ ...f, bonus_seats: e.target.value }))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"
-                  />
-                </label>
+                {refForm.referrer_type === 'ambassador' && (
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Teléfono / WhatsApp (opcional)</span>
+                    <input
+                      type="text"
+                      value={refForm.referrer_phone}
+                      onChange={(e) => setRefForm((f) => ({ ...f, referrer_phone: e.target.value }))}
+                      placeholder="+52 55 1234 5678"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"
+                    />
+                  </label>
+                )}
+
+                <div className="md:col-span-2 rounded-2xl bg-slate-950/70 border border-slate-800 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">
+                      Modalidad y Tramo de Recompensa
+                    </span>
+                    <div className="inline-flex rounded-xl bg-slate-900 border border-slate-800 p-1">
+                      <button
+                        type="button"
+                        onClick={() => setRefForm((f) => ({ ...f, reward_preference: 'seats', bonus_seats: f.bonus_seats || 4 }))}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                          refForm.reward_preference === 'seats' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+                        }`}
+                      >
+                        Cupos gratis
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRefForm((f) => ({ ...f, reward_preference: 'commission_pct', commission_pct: f.commission_pct || 5 }))}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                          refForm.reward_preference === 'commission_pct' ? 'bg-teal-600 text-white' : 'text-slate-400'
+                        }`}
+                      >
+                        % Comisión del proyecto
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {REFERRAL_TIERS.map((tier) => (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        onClick={() => handleApplyTier(tier)}
+                        className="rounded-xl border border-slate-700 bg-slate-900 hover:border-teal-500 px-3 py-1.5 text-xs font-semibold text-slate-200 cursor-pointer"
+                      >
+                        {tier.label}: {refForm.reward_preference === 'commission_pct' ? `${tier.commissionPct}%` : `${tier.bonusSeats} cupos`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {refForm.reward_preference === 'commission_pct' ? (
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Comisión (% del proyecto)</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="50"
+                      step="0.5"
+                      required
+                      value={refForm.commission_pct}
+                      onChange={(e) => setRefForm((f) => ({ ...f, commission_pct: e.target.value }))}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"
+                    />
+                  </label>
+                ) : (
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Cupos de Recompensa</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="500"
+                      required
+                      value={refForm.bonus_seats}
+                      onChange={(e) => setRefForm((f) => ({ ...f, bonus_seats: e.target.value }))}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"
+                    />
+                  </label>
+                )}
 
                 <label className="block space-y-1">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Empresa Referida (opcional)</span>
@@ -621,13 +896,13 @@ const CodesTab = ({
                   </select>
                 </label>
 
-                <label className="block space-y-1">
+                <label className="block space-y-1 md:col-span-2">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Notas</span>
                   <input
                     type="text"
                     value={refForm.notes}
                     onChange={(e) => setRefForm((f) => ({ ...f, notes: e.target.value }))}
-                    placeholder="Contexto del referido..."
+                    placeholder="Contexto del referido o acuerdo de embajador..."
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"
                   />
                 </label>
@@ -662,13 +937,25 @@ const CodesTab = ({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
                   <h4 className="text-sm font-black uppercase tracking-wider text-emerald-300">
-                    Confirmar acreditación de +{confirmApproveRef.bonus_seats} cupos ({confirmApproveRef.code})
+                    {confirmApproveRef.reward_preference === 'commission_pct'
+                      ? `Confirmar acreditación de ${confirmApproveRef.commission_pct ?? 5}% comisión (${confirmApproveRef.code})`
+                      : `Confirmar acreditación de +${confirmApproveRef.bonus_seats} cupos (${confirmApproveRef.code})`}
                   </h4>
                   <p className="text-xs text-slate-200">
-                    Se sumarán <strong className="text-white">+{confirmApproveRef.bonus_seats} cupos</strong> al contrato de{' '}
-                    <strong className="text-white">{confirmApproveRef.referrer?.name || confirmApproveRef.referrer_company_id}</strong>{' '}
-                    por la vinculación de{' '}
-                    <strong className="text-white">{confirmApproveRef.referred?.name || confirmApproveRef.referred_company_id}</strong>.
+                    {confirmApproveRef.reward_preference === 'commission_pct' ? (
+                      <>
+                        Se aprobará una comisión de <strong className="text-white">{confirmApproveRef.commission_pct ?? 5}%</strong> para{' '}
+                        <strong className="text-white">{confirmApproveRef.referrer_contact_name}</strong> por la vinculación de{' '}
+                        <strong className="text-white">{confirmApproveRef.referred?.name || confirmApproveRef.referred_company_id}</strong>.
+                      </>
+                    ) : (
+                      <>
+                        Se sumarán <strong className="text-white">+{confirmApproveRef.bonus_seats} cupos</strong> al contrato de{' '}
+                        <strong className="text-white">{confirmApproveRef.referrer?.name || confirmApproveRef.referrer_company_id}</strong>{' '}
+                        por la vinculación de{' '}
+                        <strong className="text-white">{confirmApproveRef.referred?.name || confirmApproveRef.referred_company_id}</strong>.
+                      </>
+                    )}
                   </p>
                   <p className="text-xs text-emerald-200">
                     {confirmApproveRef.referrer_contact_email ? (
@@ -709,19 +996,19 @@ const CodesTab = ({
             <table className="w-full text-left">
               <thead className="bg-slate-900/60 border-b border-slate-800">
                 <tr>
-                  {['Código', 'Empresa Referente', 'Líder HR', 'Cupos Bonus', 'Empresa Referida', 'Estado', 'Gestión'].map((h) => (
-                    <th key={h} className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">{h}</th>
+                  {['Código', 'Referente', 'Embajador / Líder', 'Recompensa', 'Leads', 'Empresa Referida', 'Estado', 'Gestión'].map((h) => (
+                    <th key={h} className="px-5 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50">
                 {loadingRef && referrals.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-xs text-slate-400">Cargando referidos HR…</td>
+                    <td colSpan={8} className="px-6 py-12 text-center text-xs text-slate-400">Cargando referidos y embajadores…</td>
                   </tr>
                 ) : referrals.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-xs text-slate-400">Aún no hay códigos de referidos B2B registrados.</td>
+                    <td colSpan={8} className="px-6 py-12 text-center text-xs text-slate-400">Aún no hay códigos de referidos ni embajadores registrados.</td>
                   </tr>
                 ) : (
                   referrals.map((r) => {
@@ -731,23 +1018,42 @@ const CodesTab = ({
                       (r.status === 'pending_approval' || (r.status === 'active' && Boolean(r.referred_company_id)))
                     const draftCompanyId = linkDrafts[r.id] ?? ''
                     const isBusy = busyRefId === r.id
+                    const isAmbassador = r.referrer_type === 'ambassador'
+                    const isCommission = r.reward_preference === 'commission_pct'
 
                     return (
                       <tr key={r.id} className="hover:bg-slate-800/30 transition-colors">
-                        <td className="px-6 py-4 font-mono text-sm font-black text-white whitespace-nowrap">{r.code}</td>
-                        <td className="px-6 py-4 text-xs font-semibold text-slate-200">{r.referrer?.name || r.referrer_company_id}</td>
-                        <td className="px-6 py-4">
+                        <td className="px-5 py-4 font-mono text-sm font-black text-white whitespace-nowrap">{r.code}</td>
+                        <td className="px-5 py-4 text-xs font-semibold text-slate-200">
+                          {isAmbassador ? (
+                            <span className="inline-flex items-center rounded-full bg-teal-500/15 border border-teal-500/30 px-2.5 py-0.5 text-[11px] font-bold text-teal-300">
+                              Embajador externo
+                            </span>
+                          ) : (
+                            r.referrer?.name || r.referrer_company_id
+                          )}
+                        </td>
+                        <td className="px-5 py-4">
                           <p className="text-xs font-semibold text-white">{r.referrer_contact_name}</p>
                           {r.referrer_contact_email && (
                             <p className="text-[11px] text-slate-400">{r.referrer_contact_email}</p>
                           )}
                         </td>
-                        <td className="px-6 py-4">
-                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
-                            +{r.bonus_seats}
-                          </span>
+                        <td className="px-5 py-4">
+                          {isCommission ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-teal-500/30 bg-teal-500/10 px-2.5 py-0.5 text-xs font-bold text-teal-300 whitespace-nowrap">
+                              {r.commission_pct ?? 5}% comisión
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-300 whitespace-nowrap">
+                              +{r.bonus_seats} cupos
+                            </span>
+                          )}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-5 py-4 text-xs font-bold text-slate-200 whitespace-nowrap">
+                          {r.leads_count || 0}
+                        </td>
+                        <td className="px-5 py-4">
                           {r.referred?.name ? (
                             <span className="text-xs font-semibold text-indigo-300">{r.referred.name}</span>
                           ) : canManageCodes && r.status === 'active' ? (
@@ -784,11 +1090,20 @@ const CodesTab = ({
                             <span className="text-xs text-slate-500">Sin vincular</span>
                           )}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-5 py-4">
                           <Badge color={meta.color}>{meta.label}</Badge>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-5 py-4">
                           <div className="flex flex-wrap items-center gap-2">
+                            {r.status !== 'revoked' && (
+                              <button
+                                type="button"
+                                onClick={() => setShareModalRef(r)}
+                                className="inline-flex items-center gap-1 rounded-xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 px-2.5 py-1.5 text-xs font-bold text-indigo-300 cursor-pointer whitespace-nowrap"
+                              >
+                                <ShareNetwork size={13} weight="bold" /> Compartir
+                              </button>
+                            )}
                             {canApproveRow && (
                               <button
                                 type="button"
@@ -796,7 +1111,9 @@ const CodesTab = ({
                                 onClick={() => setConfirmApproveRef(r)}
                                 className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer whitespace-nowrap"
                               >
-                                Aprobar y Acreditar +{r.bonus_seats} Cupos
+                                {isCommission
+                                  ? `Aprobar y Acreditar (${r.commission_pct ?? 5}%)`
+                                  : `Aprobar y Acreditar +${r.bonus_seats} Cupos`}
                               </button>
                             )}
                             {canManageCodes && (r.status === 'active' || r.status === 'pending_approval') && (
@@ -821,6 +1138,13 @@ const CodesTab = ({
             </table>
           </div>
         </div>
+      )}
+
+      {shareModalRef && (
+        <ReferralShareModal
+          referral={shareModalRef}
+          onClose={() => setShareModalRef(null)}
+        />
       )}
     </div>
   )
