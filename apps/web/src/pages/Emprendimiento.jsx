@@ -23,7 +23,7 @@ const BASE_TABS = [
 export default function Emprendimiento() {
   const { t } = useTranslation('modules')
   const { user } = useAuth()
-  const { jpData } = useProfile()
+  const { jpData, perfil } = useProfile()
   const [activeTab, setActiveTab] = useState('consultoria')
 
   const resumenFinanciero = useMemo(() => {
@@ -58,6 +58,8 @@ export default function Emprendimiento() {
   // Franquicias MVP
   const [franchisesEnabled, setFranchisesEnabled] = useState(true)
   const [franchises, setFranchises] = useState([])
+  const [franchisesFx, setFranchisesFx] = useState(null)
+  const [franchiseUserCountry, setFranchiseUserCountry] = useState('')
   const [loadingFranchises, setLoadingFranchises] = useState(false)
   const [franchisesLoaded, setFranchisesLoaded] = useState(false)
 
@@ -124,6 +126,8 @@ export default function Emprendimiento() {
     if (res.ok && res.data) {
       setFranchisesEnabled(res.data.enabled !== false)
       setFranchises(res.data.franchises || [])
+      if (res.data.fx) setFranchisesFx(res.data.fx)
+      if (res.data.userCountry) setFranchiseUserCountry(res.data.userCountry)
     }
   }, [])
 
@@ -300,6 +304,8 @@ export default function Emprendimiento() {
               franchises={franchises}
               loading={loadingFranchises}
               onFilter={loadFranchises}
+              fx={franchisesFx}
+              userCountry={franchiseUserCountry || perfil?.pais || ''}
             />
           )}
         </>

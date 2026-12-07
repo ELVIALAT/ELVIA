@@ -107,7 +107,7 @@ async function isFranchisesEnabled(db, companyId, adminDb = supabaseAdmin) {
 async function listActiveFranchises(db, { sector, country, maxInvestment } = {}) {
   let query = db
     .from('franchises')
-    .select('id, name, slug, logo_url, sector, country, regions, investment_min_usd, investment_max_usd, franchise_fee_usd, royalty_info, estimated_roi_months, summary, highlights, partner_name, partner_verified, info_url, is_featured')
+    .select('id, name, slug, logo_url, sector, country, city, currency_code, regions, investment_min_local, investment_max_local, investment_min_usd, investment_max_usd, franchise_fee_usd, royalty_info, estimated_roi_months, summary, highlights, partner_name, partner_verified, info_url, is_featured')
     .eq('is_active', true)
     .order('is_featured', { ascending: false })
     .order('name', { ascending: true })

@@ -107,11 +107,11 @@ export const landingApi = {
     fetch(`${API_URL}/api/waitlist/track`, { method: 'POST' }).catch(() => {})
   },
 
-  async sendContactoComercial({ nombre, empresa, email, telefono = '', mensaje = '' }) {
+  async sendContactoComercial({ nombre, empresa, email, telefono = '', mensaje = '', referral_code = '' }) {
     const res = await fetch(`${API_URL}/api/email/contacto-comercial`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre, empresa, email, telefono, mensaje }),
+      body: JSON.stringify({ nombre, empresa, email, telefono, mensaje, referral_code }),
     })
     if (!res.ok) {
       const body = await res.json().catch(() => ({}))

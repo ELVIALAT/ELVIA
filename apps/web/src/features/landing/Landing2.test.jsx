@@ -587,4 +587,35 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(screen.getByText(/Client Portal Sign In/i)).toBeTruthy()
     expect(screen.getByText(/100% Anonymized Analytics/i)).toBeTruthy()
   })
+
+  test('parámetro ?ref=AMB-TEST-1234 pre-carga el código de referido y se envía al endpoint comercial', async () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter initialEntries={['/?ref=amb-test-1234#contacto-comercial']}>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const contactSec = container.querySelector('#contacto-comercial')
+    const referralInput = within(contactSec).getByLabelText(/Código de referido/i)
+    expect(referralInput.value).toBe('AMB-TEST-1234')
+    expect(within(contactSec).getByText(/Código aplicado desde invitación/i)).toBeTruthy()
+
+    fireEvent.change(within(contactSec).getByLabelText(/Nombre completo/i), { target: { value: 'Laura Soto' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Compañía \*/i), { target: { value: 'Norte SA' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Correo corporativo/i), { target: { value: 'laura@norte.com' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Teléfono o WhatsApp/i), { target: { value: '+52 55 1234 5678' } })
+    fireEvent.click(within(contactSec).getByRole('button', { name: '11-40' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: 'Inmediato' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: 'Dirección' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar solicitud/i }))
+
+    await waitFor(() => {
+      expect(landingApi.sendContactoComercial).toHaveBeenCalledWith(
+        expect.objectContaining({
+          referral_code: 'AMB-TEST-1234',
+        })
+      )
+    })
+  })
 })

@@ -282,6 +282,30 @@ export default function ContactoComercial({
                     )}
 
                     <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label htmlFor="landing-referral" className="block text-xs font-semibold text-[#0B1F36]">
+                          {c.referralLabel}
+                        </label>
+                        {contactoForm.codigoReferido && (
+                          <span className="text-[11px] font-semibold text-[#007A7D] bg-[#EBF8F8] px-2.5 py-0.5 rounded-full">
+                            {c.referralAppliedBadge}
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        id="landing-referral"
+                        type="text"
+                        maxLength={32}
+                        value={contactoForm.codigoReferido || ''}
+                        onChange={(e) =>
+                          setContactoForm((f) => ({ ...f, codigoReferido: e.target.value.toUpperCase() }))
+                        }
+                        placeholder={c.referralPlaceholder}
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div>
                       <label htmlFor="landing-mensaje" className="block text-xs font-semibold text-[#0B1F36] mb-1.5">
                         {c.mensajeLabel}
                       </label>

@@ -19,6 +19,13 @@ const router = express.Router()
 const ALLOWED_PLANS = new Set(['semanal', 'mensual', 'trimestral'])
 const CODE_FORMAT_RE = /^[A-Z0-9_-]{2,32}$/
 
+function computeReferralRewardTier(seatsEstimate) {
+  const n = Math.max(1, Number(seatsEstimate) || 1)
+  if (n <= 20) return { tier: '1-20', commissionPct: 5, bonusSeats: 4 }
+  if (n <= 50) return { tier: '21-50', commissionPct: 10, bonusSeats: 8 }
+  return { tier: '51+', commissionPct: 15, bonusSeats: 10 }
+}
+
 const createReferralSchema = z.object({
   code: z.preprocess(
     (v) =>
@@ -29,13 +36,34 @@ const createReferralSchema = z.object({
           : v,
     z.string().regex(/^[A-Z0-9_-]{3,32}$/).optional()
   ),
-  referrer_company_id: z.string().uuid(),
+  referrer_type: z.enum(['hr_champion', 'ambassador']).default('hr_champion'),
+  referrer_company_id: z.preprocess(
+    (v) => (v === '' || v === undefined ? null : v),
+    z.string().uuid().nullable().optional()
+  ),
+  referrer_user_id: z.preprocess(
+    (v) => (v === '' || v === undefined ? null : v),
+    z.string().uuid().nullable().optional()
+  ),
   referrer_contact_name: z.string().trim().min(2).max(120),
   referrer_contact_email: z.preprocess(
     (v) => (v === '' || v === undefined ? null : v),
     z.string().trim().email().max(255).nullable().optional()
   ),
-  bonus_seats: z.coerce.number().int().min(1).max(500).default(5),
+  referrer_phone: z.preprocess(
+    (v) => (v === '' || v === undefined ? null : v),
+    z.string().trim().max(40).nullable().optional()
+  ),
+  reward_preference: z.enum(['seats', 'commission_pct']).default('seats'),
+  referred_seats_estimate: z.preprocess(
+    (v) => (v === '' || v === undefined || v === null ? null : v),
+    z.coerce.number().int().min(1).max(100000).nullable().optional()
+  ),
+  commission_pct: z.preprocess(
+    (v) => (v === '' || v === undefined || v === null ? null : v),
+    z.coerce.number().min(0).max(50).nullable().optional()
+  ),
+  bonus_seats: z.coerce.number().int().min(0).max(500).optional(),
   referred_company_id: z.preprocess(
     (v) => (v === '' || v === undefined ? null : v),
     z.string().uuid().nullable().optional()
@@ -44,6 +72,14 @@ const createReferralSchema = z.object({
     (v) => (v === '' || v === undefined ? null : v),
     z.string().trim().max(400).nullable().optional()
   ),
+}).superRefine((data, ctx) => {
+  if (data.referrer_type === 'hr_champion' && !data.referrer_company_id) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['referrer_company_id'],
+      message: 'Selecciona la empresa referente para un referido HR Champion.',
+    })
+  }
 })
 
 const patchReferralSchema = z.object({
@@ -52,6 +88,16 @@ const patchReferralSchema = z.object({
     z.string().uuid().nullable().optional()
   ),
   status: z.enum(['active', 'pending_approval', 'revoked']).optional(),
+  reward_preference: z.enum(['seats', 'commission_pct']).optional(),
+  bonus_seats: z.coerce.number().int().min(0).max(500).optional(),
+  commission_pct: z.preprocess(
+    (v) => (v === '' || v === undefined || v === null ? null : v),
+    z.coerce.number().min(0).max(50).nullable().optional()
+  ),
+  referred_seats_estimate: z.preprocess(
+    (v) => (v === '' || v === undefined || v === null ? null : v),
+    z.coerce.number().int().min(1).max(100000).nullable().optional()
+  ),
   notes: z.preprocess(
     (v) => (v === '' ? null : v),
     z.string().trim().max(400).nullable().optional()
@@ -196,7 +242,68 @@ router.patch('/codes/:id/deactivate', auth, requireStaffPermission('codes:manage
   }
 })
 
-// ── Programa de Referidos B2B ("HR Champions") ─────────────────────────────
+// ── Programa de Referidos B2B ("HR Champions" + Embajadores Externos) ──────
+router.get('/companies/:id/referral-candidates', auth, requireStaffPermission('codes:view'), async (req, res) => {
+  res.set('Cache-Control', 'no-store')
+  if (!supabaseAdmin) {
+    return res.status(503).json({ error: 'Servicio no disponible' })
+  }
+
+  const companyId = String(req.params.id || '').trim()
+  if (!z.string().uuid().safeParse(companyId).success) {
+    return res.status(400).json({ error: 'Identificador de empresa inválido.' })
+  }
+
+  try {
+    if (req.staffRole === 'kam') {
+      const { data: contract, error: cErr } = await supabaseAdmin
+        .from('company_contracts')
+        .select('company_id')
+        .eq('company_id', companyId)
+        .eq('kam_id', req.user.id)
+        .maybeSingle()
+      if (cErr) throw cErr
+      if (!contract) {
+        return res.status(403).json({
+          error: 'Solo puedes consultar usuarios de empresas asignadas a tu cartera.',
+        })
+      }
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('profiles')
+      .select('id,nombre1,apellido1,email,role,suspended')
+      .eq('company_id', companyId)
+      .eq('suspended', false)
+      .order('role', { ascending: true })
+      .range(0, 199)
+
+    if (error) throw error
+
+    const includeEmail = hasStaffPermission(req.staffRole, 'codes:manage')
+    const users = (data || [])
+      .sort((a, b) => {
+        const aHr = a.role === 'company_admin' ? 0 : 1
+        const bHr = b.role === 'company_admin' ? 0 : 1
+        return aHr - bHr
+      })
+      .map((u) => {
+        const fullName = [u.nombre1, u.apellido1].filter(Boolean).join(' ').trim() || u.email || 'Usuario registrado'
+        return {
+          id: u.id,
+          full_name: fullName,
+          email: includeEmail ? (u.email || null) : null,
+          role: u.role || 'participant',
+        }
+      })
+
+    return res.json({ users })
+  } catch (err) {
+    console.error('[admin.codes] GET /companies/:id/referral-candidates error:', err?.code || err?.name || 'Error')
+    return res.status(500).json({ error: 'No se pudieron consultar los usuarios de la empresa.' })
+  }
+})
+
 router.get('/referrals', auth, requireStaffPermission('codes:view'), async (req, res) => {
   res.set('Cache-Control', 'no-store')
   if (!supabaseAdmin) {
@@ -218,7 +325,7 @@ router.get('/referrals', auth, requireStaffPermission('codes:view'), async (req,
       if (cErr) throw cErr
       assignedIds = (contracts || []).map((c) => c.company_id).filter(Boolean)
       if (assignedIds.length === 0) {
-        return res.json({ referrals: [] })
+        ownCreatedOnly = true
       }
     } else if (!canViewAllCompanies) {
       ownCreatedOnly = true
@@ -226,30 +333,66 @@ router.get('/referrals', auth, requireStaffPermission('codes:view'), async (req,
 
     const isSuperAdmin = req.staffRole === 'super_admin'
     const selectCols = isSuperAdmin
-      ? 'id,code,referrer_company_id,referrer_contact_name,referrer_contact_email,bonus_seats,referred_company_id,status,notes,rewarded_at,created_at,referrer:referrer_company_id(name,slug,default_locale),referred:referred_company_id(name,slug)'
-      : 'id,code,referrer_company_id,referrer_contact_name,bonus_seats,referred_company_id,status,notes,rewarded_at,created_at,referrer:referrer_company_id(name,slug,default_locale),referred:referred_company_id(name,slug)'
+      ? 'id,code,referrer_type,referrer_company_id,referrer_user_id,referrer_contact_name,referrer_contact_email,referrer_phone,reward_preference,commission_pct,referred_seats_estimate,leads_count,bonus_seats,referred_company_id,status,notes,rewarded_at,created_at,referrer:referrer_company_id(name,slug,default_locale),referred:referred_company_id(name,slug)'
+      : 'id,code,referrer_type,referrer_company_id,referrer_user_id,referrer_contact_name,reward_preference,commission_pct,referred_seats_estimate,leads_count,bonus_seats,referred_company_id,status,notes,rewarded_at,created_at,referrer:referrer_company_id(name,slug,default_locale),referred:referred_company_id(name,slug)'
 
     let q = supabaseAdmin
       .from('company_referrals')
       .select(selectCols)
       .order('created_at', { ascending: false })
 
-    if (assignedIds) {
-      q = q.in('referrer_company_id', assignedIds)
-    } else if (ownCreatedOnly) {
+    let extraAmbassadorsPromise = null
+    if (ownCreatedOnly) {
       q = q.eq('created_by', req.user.id)
+    } else if (assignedIds) {
+      const safeIds = assignedIds.filter((id) => z.string().uuid().safeParse(id).success)
+      if (safeIds.length > 0) {
+        q = q.in('referrer_company_id', safeIds)
+        extraAmbassadorsPromise = supabaseAdmin
+          .from('company_referrals')
+          .select(selectCols)
+          .is('referrer_company_id', null)
+          .eq('created_by', req.user.id)
+          .order('created_at', { ascending: false })
+          .range(0, 199)
+      } else {
+        q = q.eq('created_by', req.user.id)
+      }
     }
 
-    const { data, error } = await q.range(0, 199)
+    const [{ data, error }, extraRes] = await Promise.all([
+      q.range(0, 199),
+      extraAmbassadorsPromise || Promise.resolve({ data: [], error: null }),
+    ])
     if (error) throw error
+    if (extraRes?.error) throw extraRes.error
 
-    const referrals = (data || []).map((row) => {
+    const seenIds = new Set()
+    const mergedRows = []
+    for (const row of [...(data || []), ...(extraRes?.data || [])]) {
+      if (row?.id && seenIds.has(row.id)) continue
+      if (row?.id) seenIds.add(row.id)
+      mergedRows.push(row)
+    }
+
+    const referrals = mergedRows.map((row) => {
       if (isSuperAdmin) return row
-      const { referrer_contact_email: _hidden, ...rest } = row
+      const { referrer_contact_email: _hidden, referrer_phone: _hiddenPhone, ...rest } = row
       return rest
     })
 
-    return res.json({ referrals })
+    const summary = {
+      activeCodes: referrals.filter((r) => r.status === 'active').length,
+      totalLeads: referrals.reduce((acc, r) => acc + Number(r.leads_count || 0), 0),
+      pendingApproval: referrals.filter((r) => r.status === 'pending_approval').length,
+      rewarded: referrals.filter((r) => r.status === 'rewarded').length,
+      totalBonusSeats: referrals
+        .filter((r) => r.status === 'rewarded' && r.reward_preference !== 'commission_pct')
+        .reduce((acc, r) => acc + Number(r.bonus_seats || 0), 0),
+      totalCommissionReferrals: referrals.filter((r) => r.reward_preference === 'commission_pct').length,
+    }
+
+    return res.json({ referrals, summary })
   } catch (err) {
     console.error('[admin.codes] GET /referrals error:', err?.code || err?.name || 'Error')
     return res.status(500).json({ error: 'No se pudieron consultar los referidos B2B.' })
@@ -269,24 +412,31 @@ router.post('/referrals', auth, requireStaffPermission('codes:manage'), async (r
 
   const {
     code: requestedCode,
+    referrer_type,
     referrer_company_id,
+    referrer_user_id,
     referrer_contact_name,
     referrer_contact_email,
+    referrer_phone,
+    reward_preference,
+    referred_seats_estimate,
+    commission_pct,
     bonus_seats,
     referred_company_id,
     notes,
   } = parsed.data
 
-  if (referred_company_id && referred_company_id === referrer_company_id) {
+  const effectiveCompanyId = referrer_type === 'ambassador' ? null : referrer_company_id
+  if (referred_company_id && effectiveCompanyId && referred_company_id === effectiveCompanyId) {
     return res.status(400).json({ error: 'La empresa referida no puede ser la misma empresa referente.' })
   }
 
   try {
-    if (req.staffRole === 'kam') {
+    if (req.staffRole === 'kam' && effectiveCompanyId) {
       const { data: contract, error: cErr } = await supabaseAdmin
         .from('company_contracts')
         .select('company_id')
-        .eq('company_id', referrer_company_id)
+        .eq('company_id', effectiveCompanyId)
         .eq('kam_id', req.user.id)
         .maybeSingle()
       if (cErr) throw cErr
@@ -297,28 +447,55 @@ router.post('/referrals', auth, requireStaffPermission('codes:manage'), async (r
       }
     }
 
+    const tierDefaults = computeReferralRewardTier(referred_seats_estimate || 20)
+    const effectivePreference = reward_preference || (referrer_type === 'ambassador' ? 'commission_pct' : 'seats')
+    const finalBonusSeats =
+      effectivePreference === 'commission_pct'
+        ? (bonus_seats !== undefined ? bonus_seats : 0)
+        : (bonus_seats !== undefined ? Math.max(1, bonus_seats) : tierDefaults.bonusSeats)
+    const finalCommissionPct =
+      effectivePreference === 'commission_pct'
+        ? (commission_pct != null ? commission_pct : tierDefaults.commissionPct)
+        : commission_pct ?? null
+
     let finalCode = requestedCode
     if (!finalCode) {
-      let slugPart = 'HR'
-      const { data: comp } = await supabaseAdmin
-        .from('companies')
-        .select('slug')
-        .eq('id', referrer_company_id)
-        .maybeSingle()
-      if (comp?.slug) {
-        slugPart = String(comp.slug).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'HR'
-      }
       const rand4 = crypto.randomBytes(2).toString('hex').toUpperCase()
-      finalCode = `REF-${slugPart}-${rand4}`
+      if (referrer_type === 'ambassador') {
+        const namePart = String(referrer_contact_name)
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, '')
+          .slice(0, 8) || 'EMB'
+        finalCode = `AMB-${namePart}-${rand4}`
+      } else {
+        let slugPart = 'HR'
+        const { data: comp } = await supabaseAdmin
+          .from('companies')
+          .select('slug')
+          .eq('id', effectiveCompanyId)
+          .maybeSingle()
+        if (comp?.slug) {
+          slugPart = String(comp.slug).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'HR'
+        }
+        finalCode = `REF-${slugPart}-${rand4}`
+      }
     }
 
     const initialStatus = referred_company_id ? 'pending_approval' : 'active'
     const insertPayload = {
       code: finalCode,
-      referrer_company_id,
+      referrer_type,
+      referrer_company_id: effectiveCompanyId,
+      referrer_user_id: referrer_user_id || null,
       referrer_contact_name,
       referrer_contact_email: referrer_contact_email || null,
-      bonus_seats,
+      referrer_phone: referrer_phone || null,
+      reward_preference: effectivePreference,
+      commission_pct: finalCommissionPct,
+      referred_seats_estimate: referred_seats_estimate || null,
+      bonus_seats: finalBonusSeats,
       referred_company_id: referred_company_id || null,
       status: initialStatus,
       notes: notes || null,
@@ -342,12 +519,15 @@ router.post('/referrals', auth, requireStaffPermission('codes:manage'), async (r
       {
         category: 'marketing',
         action: 'referral.created',
-        companyId: referrer_company_id,
+        companyId: effectiveCompanyId,
         targetType: 'company_referral',
         targetId: created?.id || null,
         metadata: {
           code: finalCode,
-          bonus_seats,
+          referrer_type,
+          reward_preference: effectivePreference,
+          bonus_seats: finalBonusSeats,
+          commission_pct: finalCommissionPct,
           referrer_contact_email: referrer_contact_email || null,
         },
         req,
@@ -397,7 +577,7 @@ router.patch('/referrals/:id', auth, requireStaffPermission('codes:manage'), asy
     const canViewAllCompanies = hasStaffPermission(req.staffRole, 'companies:view_all')
     const canViewAssignedCompanies = hasStaffPermission(req.staffRole, 'companies:view_assigned')
 
-    if (!canViewAllCompanies && canViewAssignedCompanies) {
+    if (!canViewAllCompanies && canViewAssignedCompanies && existing.referrer_company_id) {
       const { data: contract, error: cErr } = await supabaseAdmin
         .from('company_contracts')
         .select('company_id')
@@ -418,14 +598,27 @@ router.patch('/referrals/:id', auth, requireStaffPermission('codes:manage'), asy
       }
     }
 
-    const { referred_company_id, status, notes } = parsed.data
-    if (referred_company_id && referred_company_id === existing.referrer_company_id) {
+    const {
+      referred_company_id,
+      status,
+      notes,
+      reward_preference,
+      bonus_seats,
+      commission_pct,
+      referred_seats_estimate,
+    } = parsed.data
+    if (referred_company_id && existing.referrer_company_id && referred_company_id === existing.referrer_company_id) {
       return res.status(400).json({ error: 'La empresa referida no puede ser la misma empresa referente.' })
     }
 
     const updates = {}
     if (referred_company_id !== undefined) updates.referred_company_id = referred_company_id
     if (notes !== undefined) updates.notes = notes
+    if (reward_preference !== undefined) updates.reward_preference = reward_preference
+    if (bonus_seats !== undefined) updates.bonus_seats = bonus_seats
+    if (commission_pct !== undefined) updates.commission_pct = commission_pct
+    if (referred_seats_estimate !== undefined) updates.referred_seats_estimate = referred_seats_estimate
+
     if (status === 'revoked') {
       updates.status = 'revoked'
     } else if (referred_company_id) {
@@ -571,9 +764,11 @@ router.post(
 
           const mail = buildHrReferralRewardEmail({
             contactName: rewarded.referrer_contact_name,
-            referrerCompanyName: referrerComp?.name || 'Tu organización',
+            referrerCompanyName: referrerComp?.name || (rewarded.referrer_type === 'ambassador' ? 'Programa de Embajadores ELVIA' : 'Tu organización'),
             referredCompanyName: referredComp?.name || 'Nueva organización aliada',
             bonusSeats: rewarded.bonus_seats,
+            rewardPreference: rewarded.reward_preference || 'seats',
+            commissionPct: rewarded.commission_pct,
             locale: referrerComp?.default_locale || 'es',
           })
 
@@ -602,3 +797,4 @@ router.post(
 )
 
 module.exports = router
+module.exports.computeReferralRewardTier = computeReferralRewardTier

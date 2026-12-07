@@ -790,13 +790,19 @@ const buildHrReferralRewardEmail = ({
   referrerCompanyName,
   referredCompanyName,
   bonusSeats,
+  rewardPreference = 'seats',
+  commissionPct = null,
   locale = 'es',
 } = {}) => {
   const loc = normalizeLocale(locale)
   const isEn = loc === 'en'
-  const seats = Math.max(1, Number(bonusSeats) || 1)
+  const isCommission = rewardPreference === 'commission_pct'
+  const seats = Math.max(0, Number(bonusSeats) || 0)
+  const pct = Number(commissionPct) || 5
   const contactSafe = escapeHtml(String(contactName || '').trim())
-  const referrerPlain = String(referrerCompanyName || (isEn ? 'Your organization' : 'Tu organización'))
+  const referrerPlain = String(
+    referrerCompanyName || (isEn ? 'ELVIA Ambassador Program' : 'Programa de Embajadores ELVIA')
+  )
     .replace(/[\r\n]+/g, ' ')
     .trim()
   const referredPlain = String(referredCompanyName || (isEn ? 'your referred organization' : 'tu organización referida'))
@@ -809,24 +815,44 @@ const buildHrReferralRewardEmail = ({
 
   const copy = isEn
     ? {
-        subject: `ELVIA HR Champions · +${seats} complimentary seats credited to ${referrerPlain}`,
-        text: `Hello${contactName ? `, ${String(contactName).trim()}` : ''}!\n\nThank you for referring ${referredPlain} to ELVIA. We have credited +${seats} complimentary seats to ${referrerPlain}'s career transition program.\n\nAccess your corporate portal: ${frontendBase()}/acceso-empresas`,
-        badge: 'HR Champions · B2B Referral',
+        subject: isCommission
+          ? `ELVIA Ambassadors · ${pct}% commission approved for ${referredPlain}`
+          : `ELVIA HR Champions · +${Math.max(1, seats)} complimentary seats credited to ${referrerPlain}`,
+        text: isCommission
+          ? `Hello${contactName ? `, ${String(contactName).trim()}` : ''}!\n\nThank you for referring ${referredPlain} to ELVIA. Your ${pct}% project commission reward has been approved.`
+          : `Hello${contactName ? `, ${String(contactName).trim()}` : ''}!\n\nThank you for referring ${referredPlain} to ELVIA. We have credited +${Math.max(1, seats)} complimentary seats to ${referrerPlain}'s career transition program.\n\nAccess your corporate portal: ${frontendBase()}/acceso-empresas`,
+        badge: isCommission ? 'ELVIA Ambassadors · Commission' : 'HR Champions · B2B Referral',
         heading: `Thank you for your trust${contactSafe ? `, ${contactSafe}` : ''}!`,
-        intro: `Thanks to your referral of <strong>${referredSafe}</strong>, we have credited complimentary seats directly to <strong>${referrerSafe}</strong>'s active program on <strong>ELVIA</strong>.`,
-        creditBadge: `+${seats} complimentary seats credited`,
-        detail: 'These seats are already available in your contract total so your organization can support more people in their career transition at no extra cost.',
+        intro: isCommission
+          ? `Thanks to your referral of <strong>${referredSafe}</strong>, your <strong>${pct}%</strong> project commission reward with <strong>ELVIA</strong> has been approved.`
+          : `Thanks to your referral of <strong>${referredSafe}</strong>, we have credited complimentary seats directly to <strong>${referrerSafe}</strong>'s active program on <strong>ELVIA</strong>.`,
+        creditBadge: isCommission
+          ? `${pct}% project commission approved`
+          : `+${Math.max(1, seats)} complimentary seats credited`,
+        detail: isCommission
+          ? 'Our finance & partnerships team will process your commission payout according to your active agreement.'
+          : 'These seats are already available in your contract total so your organization can support more people in their career transition at no extra cost.',
         cta: 'Go to Corporate Portal',
         footer: `© ${new Date().getFullYear()} ELVIA · Executive Career Transition and Outplacement`,
       }
     : {
-        subject: `ELVIA HR Champions · +${seats} cupos de cortesía acreditados para ${referrerPlain}`,
-        text: `¡Hola${contactName ? `, ${String(contactName).trim()}` : ''}!\n\nGracias por recomendar a ${referredPlain} en ELVIA. Hemos acreditado +${seats} cupos de cortesía al programa de transición laboral de ${referrerPlain}.\n\nIngresa a tu portal corporativo: ${frontendBase()}/acceso-empresas`,
-        badge: 'HR Champions · Referidos B2B',
+        subject: isCommission
+          ? `Embajadores ELVIA · Comisión del ${pct}% acreditada por ${referredPlain}`
+          : `ELVIA HR Champions · +${Math.max(1, seats)} cupos de cortesía acreditados para ${referrerPlain}`,
+        text: isCommission
+          ? `¡Hola${contactName ? `, ${String(contactName).trim()}` : ''}!\n\nGracias por referir a ${referredPlain} en ELVIA. Hemos aprobado tu recompensa del ${pct}% del proyecto.`
+          : `¡Hola${contactName ? `, ${String(contactName).trim()}` : ''}!\n\nGracias por recomendar a ${referredPlain} en ELVIA. Hemos acreditado +${Math.max(1, seats)} cupos de cortesía al programa de transición laboral de ${referrerPlain}.\n\nIngresa a tu portal corporativo: ${frontendBase()}/acceso-empresas`,
+        badge: isCommission ? 'Embajadores ELVIA · Comisión' : 'HR Champions · Referidos B2B',
         heading: `¡Gracias por tu confianza${contactSafe ? `, ${contactSafe}` : ''}!`,
-        intro: `Gracias por recomendar a <strong>${referredSafe}</strong>, hemos acreditado nuevos beneficios directamente al programa de <strong>${referrerSafe}</strong> en <strong>ELVIA</strong>.`,
-        creditBadge: `+${seats} cupos de cortesía`,
-        detail: 'Estos cupos ya se sumaron al total disponible de tu contrato para que puedas acompañar a más colaboradores en su transición laboral sin costo adicional.',
+        intro: isCommission
+          ? `Gracias por referir a <strong>${referredSafe}</strong>, aprobamos tu recompensa del <strong>${pct}%</strong> del proyecto en <strong>ELVIA</strong>.`
+          : `Gracias por recomendar a <strong>${referredSafe}</strong>, hemos acreditado nuevos beneficios directamente al programa de <strong>${referrerSafe}</strong> en <strong>ELVIA</strong>.`,
+        creditBadge: isCommission
+          ? `Comisión aprobada: ${pct}% del programa`
+          : `+${Math.max(1, seats)} cupos de cortesía`,
+        detail: isCommission
+          ? 'Nuestro equipo de alianzas y finanzas coordinará la liquidación correspondiente conforme a tu convenio.'
+          : 'Estos cupos ya se sumaron al total disponible de tu contrato para que puedas acompañar a más colaboradores en su transición laboral sin costo adicional.',
         cta: 'Ir al Portal de Empresas',
         footer: `© ${new Date().getFullYear()} ELVIA · Acompañamiento Ejecutivo y Transición Laboral`,
       }
