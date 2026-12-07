@@ -52,6 +52,15 @@ export default function NavLanding({
     }
   }, [isExecutive])
 
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
+
   const links = [
     { href: '#solucion', label: t.nav.solucion },
     { href: '#para-quien', label: t.nav.audiencias },
@@ -88,7 +97,16 @@ export default function NavLanding({
   const btnRadius = isExecutive ? 'rounded-xl' : 'rounded-full'
 
   return (
-    <header className={`sticky top-0 z-50 border-b transition-colors duration-200 ${headerSurface} pt-[env(safe-area-inset-top)]`}>
+    <>
+      {menuOpen && (
+        <div
+          data-testid="mobile-nav-backdrop"
+          aria-hidden="true"
+          onClick={() => setMenuOpen(false)}
+          className="fixed inset-0 z-40 bg-[#0B1F36]/35 backdrop-blur-[2px] lg:hidden"
+        />
+      )}
+      <header className={`sticky top-0 z-50 border-b transition-colors duration-200 ${headerSurface} pt-[env(safe-area-inset-top)]`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-3">
         <Link to="/" className="flex items-center py-1 shrink-0" aria-label="ELVIA">
           <img
@@ -261,5 +279,6 @@ export default function NavLanding({
         </div>
       )}
     </header>
+    </>
   )
 }

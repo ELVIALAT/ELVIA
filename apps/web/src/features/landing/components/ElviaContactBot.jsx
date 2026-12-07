@@ -1,7 +1,7 @@
 // features/landing/components/ElviaContactBot.jsx
 // Bot flotante 100% estático (cero IA, cero consumo de tokens) que permite abrir
 // el formulario de contacto sin bloquear ni interrumpir la navegación en la landing.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, ChatCircleText, CheckCircle, X } from '@phosphor-icons/react'
 
 export default function ElviaContactBot({
@@ -16,6 +16,22 @@ export default function ElviaContactBot({
   onResetEnviado,
 }) {
   const [open, setOpen] = useState(false)
+  const [contactInView, setContactInView] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return
+    const target = document.getElementById('contacto-comercial')
+    if (!target) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const anyVisible = entries.some((entry) => entry.isIntersecting)
+        setContactInView(anyVisible)
+      },
+      { threshold: 0.15 }
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [])
   const bot = t.assistantBot
   const c = t.contacto
   const isExecutive = edition === 'executive'
@@ -172,7 +188,7 @@ export default function ElviaContactBot({
         </aside>
       )}
 
-      {!open && (
+      {!open && !contactInView && (
         <button
           type="button"
           onClick={() => setOpen(true)}

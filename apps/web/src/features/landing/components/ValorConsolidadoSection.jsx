@@ -1,9 +1,8 @@
 // features/landing/components/ValorConsolidadoSection.jsx
-// Bloque 3 consolidado: unifica Comparativa ("Por qué ELVIA"), Factor Humano ("Mentores 1 a 1 y Creamos Comunidad")
-// e Instituciones ("Empresas y Universidades") en una sola sección interactiva de 3 pestañas ejecutivas.
-// Incluye anclas limpias (#mentor-experto, #comunidad, #para-quien) sincronizadas con NavLanding.
+// Bloque 3 consolidado: 4 pestañas ejecutivas ("Por qué ELVIA", "Marca empleadora",
+// "Acompañamiento con Mentores" y "Creamos Comunidad") + navegación secuencial inferior.
 import { useState } from 'react'
-import { Check, CheckCircle, Minus } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, Check, CheckCircle, Minus } from '@phosphor-icons/react'
 import {
   IconCompania,
   IconComunidad,
@@ -17,14 +16,21 @@ export default function ValorConsolidadoSection({
 }) {
   const [internalTab, setInternalTab] = useState('metodo')
   const activeTab = controlledTab || internalTab
-  const setTab = (next) => {
+  const setTab = (next, { scrollToSection = false } = {}) => {
     if (onTabChange) onTabChange(next)
     else setInternalTab(next)
+    if (scrollToSection && typeof document !== 'undefined') {
+      document.getElementById('valor-elvia')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    }
   }
 
   const v = t.valor
   const isExecutive = edition === 'executive'
   const sectionBg = isExecutive ? 'bg-white' : 'bg-[#FAF9F6]'
+  const currentIndex = Math.max(0, v.tabs.findIndex((tab) => tab.id === activeTab))
+  const prevTab = currentIndex > 0 ? v.tabs[currentIndex - 1] : null
+  const nextTab = v.tabs[(currentIndex + 1) % v.tabs.length]
+  const isLastTab = currentIndex === v.tabs.length - 1
 
   return (
     <section
@@ -37,18 +43,21 @@ export default function ValorConsolidadoSection({
       <span id="para-quien" className="block scroll-mt-24" aria-hidden="true" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto text-center mb-7 sm:mb-10">
+        <div className="max-w-3xl mx-auto text-center mb-6 sm:mb-9">
           <h2 className="text-2xl sm:text-[2.35rem] font-semibold text-[#0B1F36] tracking-[-0.035em] leading-[1.13]">
             {`${v.titleLead} ${v.titleAccent}`}
           </h2>
+          <p className="mt-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
+            {v.tabsHint}
+          </p>
         </div>
 
-        {/* Selector de 3 pestañas ejecutivas con contraste claro en reposo (min-h-[48px]) */}
-        <div className="max-w-3xl mx-auto mb-7 sm:mb-9">
+        {/* Selector de 4 pestañas ejecutivas (2x2 compacto en móvil, 4 cols en desktop, min-h-[48px]) */}
+        <div className="max-w-4xl mx-auto mb-7 sm:mb-9">
           <div
             role="tablist"
             aria-label={v.tabsLabel}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2 rounded-2xl bg-white border border-[#0B1F36]/12 shadow-2xs"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-2 p-2 rounded-2xl bg-white border border-[#0B1F36]/12 shadow-2xs"
           >
             {v.tabs.map((tab) => {
               const selected = activeTab === tab.id
@@ -59,7 +68,7 @@ export default function ValorConsolidadoSection({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setTab(tab.id)}
-                  className={`min-h-[48px] px-3.5 rounded-xl text-xs sm:text-[13px] font-semibold tracking-[-0.01em] border transition-colors ${
+                  className={`min-h-[48px] px-3 rounded-xl text-xs sm:text-[13px] font-semibold tracking-[-0.01em] border transition-colors ${
                     selected
                       ? 'bg-[#0B1F36] text-white border-[#0B1F36] shadow-xs'
                       : 'bg-[#F4F8FB] text-[#0B1F36] border-[#0B1F36]/15 hover:border-[#007A7D]/45 hover:bg-[#EBF8F8]/60'
@@ -113,93 +122,6 @@ export default function ValorConsolidadoSection({
                     </div>
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'humano' && (
-            <div className="max-w-6xl mx-auto space-y-5 sm:space-y-6">
-              {/* Tarjeta 1: Mentoría 1 a 1 */}
-              <div className="rounded-2xl bg-white border border-[#0B1F36]/10 p-5 sm:p-8 shadow-[0_14px_34px_-26px_rgba(11,31,54,0.10)]">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
-                  {/* Retrato editorial limpio (cero etiquetas superpuestas ni degradados oscuros) */}
-                  <div className="lg:col-span-5 space-y-3">
-                    <figure className="rounded-2xl overflow-hidden border border-[#0B1F36]/10 bg-[#FAF9F6]">
-                      <img
-                        src="/media/mentor-editorial.jpg"
-                        alt={v.humano.imageAlt}
-                        className="w-full aspect-[4/3] object-cover object-center block"
-                      />
-                    </figure>
-                    <p className="text-xs text-[#64748B] leading-relaxed">
-                      {v.humano.imageCaption}
-                    </p>
-                  </div>
-
-                  {/* Mentores 1 a 1 */}
-                  <div className="lg:col-span-7 space-y-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
-                      {v.humano.mentorEyebrow}
-                    </p>
-                    <h3 className="text-xl sm:text-2xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-snug">
-                      {v.humano.mentorTitle}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
-                      {v.humano.mentorDesc}
-                    </p>
-                    <p className="text-xs sm:text-[13px] font-medium text-[#007A7D] bg-[#F4F8FB] border border-[#0B1F36]/[0.08] rounded-xl px-3.5 py-2.5 leading-relaxed">
-                      {v.humano.mentorDisclaimer}
-                    </p>
-                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                      {v.humano.mentorBullets.map((b, i) => (
-                        <li key={i} className="flex items-start gap-2 text-xs font-medium text-[#0B1F36]">
-                          <CheckCircle size={15} weight="regular" className="text-[#007A7D] shrink-0 mt-0.5" />
-                          <span className="leading-snug">{b}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-
-              {/* Tarjeta 2 protagónica: Creamos Comunidad y Red de Talento */}
-              <div className="rounded-2xl bg-[#F4F8FB] border border-[#007A7D]/20 p-5 sm:p-8 shadow-[0_14px_34px_-26px_rgba(11,31,54,0.10)]">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                  <div className="space-y-2 max-w-3xl">
-                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
-                      <IconComunidad size={22} className="text-[#0B1F36] shrink-0" />
-                      <span>{v.humano.comunidadEyebrow}</span>
-                    </div>
-                    <h4 className="text-lg sm:text-2xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-snug">
-                      {v.humano.comunidadTitle}
-                    </h4>
-                    <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
-                      {v.humano.comunidadDesc}
-                    </p>
-                  </div>
-                  <span className="self-start md:self-auto inline-flex items-center rounded-full bg-white border border-[#0B1F36]/12 px-3.5 py-1.5 text-xs font-semibold text-[#0B1F36] shrink-0">
-                    {v.humano.comunidadBadge}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
-                  {v.humano.comunidadHighlights.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-xl bg-white border border-[#0B1F36]/10 p-4 sm:p-5 space-y-2"
-                    >
-                      <div className="flex items-start gap-2">
-                        <CheckCircle size={17} weight="regular" className="text-[#007A7D] shrink-0 mt-0.5" />
-                        <h5 className="text-sm font-semibold text-[#0B1F36] leading-snug">
-                          {item.title}
-                        </h5>
-                      </div>
-                      <p className="text-xs text-[#4A5B6D] leading-relaxed">
-                        {item.desc}
-                      </p>
-                    </div>
-                  ))}
-                </div>
               </div>
             </div>
           )}
@@ -281,6 +203,126 @@ export default function ValorConsolidadoSection({
               </div>
             </div>
           )}
+
+          {activeTab === 'humano' && (
+            <div className="max-w-6xl mx-auto">
+              <div className="rounded-2xl bg-white border border-[#0B1F36]/10 p-5 sm:p-8 shadow-[0_14px_34px_-26px_rgba(11,31,54,0.10)]">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+                  {/* Retrato editorial limpio */}
+                  <div className="lg:col-span-5 space-y-3">
+                    <figure className="rounded-2xl overflow-hidden border border-[#0B1F36]/10 bg-[#FAF9F6]">
+                      <img
+                        src="/media/mentor-editorial.jpg"
+                        alt={v.humano.imageAlt}
+                        className="w-full aspect-[4/3] object-cover object-center block"
+                      />
+                    </figure>
+                    <p className="text-xs text-[#64748B] leading-relaxed">
+                      {v.humano.imageCaption}
+                    </p>
+                  </div>
+
+                  {/* Mentores 1 a 1 */}
+                  <div className="lg:col-span-7 space-y-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
+                      {v.humano.mentorEyebrow}
+                    </p>
+                    <h3 className="text-xl sm:text-2xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-snug">
+                      {v.humano.mentorTitle}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
+                      {v.humano.mentorDesc}
+                    </p>
+                    <p className="text-xs sm:text-[13px] font-medium text-[#007A7D] bg-[#F4F8FB] border border-[#0B1F36]/[0.08] rounded-xl px-3.5 py-2.5 leading-relaxed">
+                      {v.humano.mentorDisclaimer}
+                    </p>
+                    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                      {v.humano.mentorBullets.map((b, i) => (
+                        <li key={i} className="flex items-start gap-2 text-xs font-medium text-[#0B1F36]">
+                          <CheckCircle size={15} weight="regular" className="text-[#007A7D] shrink-0 mt-0.5" />
+                          <span className="leading-snug">{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'comunidad' && (
+            <div className="max-w-6xl mx-auto">
+              <div className="rounded-2xl bg-[#F4F8FB] border border-[#007A7D]/20 p-5 sm:p-8 shadow-[0_14px_34px_-26px_rgba(11,31,54,0.10)]">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                  <div className="space-y-2 max-w-3xl">
+                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
+                      <IconComunidad size={22} className="text-[#0B1F36] shrink-0" />
+                      <span>{v.humano.comunidadEyebrow}</span>
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-snug">
+                      {v.humano.comunidadTitle}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
+                      {v.humano.comunidadDesc}
+                    </p>
+                  </div>
+                  <span className="self-start md:self-auto inline-flex items-center rounded-full bg-white border border-[#0B1F36]/12 px-3.5 py-1.5 text-xs font-semibold text-[#0B1F36] shrink-0">
+                    {v.humano.comunidadBadge}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+                  {v.humano.comunidadHighlights.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl bg-white border border-[#0B1F36]/10 p-4 sm:p-5 space-y-2"
+                    >
+                      <div className="flex items-start gap-2">
+                        <CheckCircle size={17} weight="regular" className="text-[#007A7D] shrink-0 mt-0.5" />
+                        <h4 className="text-sm font-semibold text-[#0B1F36] leading-snug">
+                          {item.title}
+                        </h4>
+                      </div>
+                      <p className="text-xs text-[#4A5B6D] leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Barra inferior de avance secuencial entre pilares (evita perderse abajo en móvil) */}
+          <div className="max-w-5xl mx-auto mt-6 flex flex-wrap items-center justify-between gap-3">
+            {prevTab ? (
+              <button
+                type="button"
+                onClick={() => setTab(prevTab.id, { scrollToSection: true })}
+                className="min-h-[48px] px-4 rounded-xl bg-white border border-[#0B1F36]/15 text-xs sm:text-sm font-semibold text-[#0B1F36] hover:border-[#007A7D]/45 hover:bg-[#F4F8FB] transition-colors inline-flex items-center gap-2"
+              >
+                <ArrowLeft size={15} weight="bold" />
+                <span>{v.prevTab}</span>
+              </button>
+            ) : (
+              <span className="text-xs font-semibold text-[#64748B] tabular-nums">
+                {`${currentIndex + 1} / ${v.tabs.length}`}
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setTab(nextTab.id, { scrollToSection: true })}
+              className="min-h-[48px] px-4 sm:px-5 rounded-xl bg-[#0B1F36] text-white hover:bg-[#132C4A] transition-colors text-xs sm:text-sm font-semibold inline-flex items-center gap-2 ml-auto"
+            >
+              <span>
+                {isLastTab
+                  ? `${v.backToFirstPrefix} ${nextTab.label}`
+                  : `${v.nextTabPrefix} ${nextTab.label}`}
+              </span>
+              <ArrowRight size={15} weight="bold" />
+            </button>
+          </div>
         </div>
       </div>
     </section>

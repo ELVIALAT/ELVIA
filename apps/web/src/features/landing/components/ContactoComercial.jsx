@@ -205,79 +205,122 @@ export default function ContactoComercial({
                     {!isUniversity && (
                       <div className="space-y-4 pt-1">
                         <div>
-                          <p className="block text-xs font-semibold text-[#0B1F36] mb-2">{c.personasLabel}</p>
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {c.personasOptions.map((opt) => {
-                              const active = contactoForm.personas === opt
+                          <p className="block text-xs font-semibold text-[#0B1F36] mb-2">{c.intentLabel}</p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {[
+                              { value: 'si', label: c.intentYes },
+                              { value: 'no', label: c.intentNo },
+                            ].map((opt) => {
+                              const active = contactoForm.contratarProximos3Meses === opt.value
                               return (
                                 <button
-                                  key={opt}
+                                  key={opt.value}
                                   type="button"
                                   aria-pressed={active}
-                                  onClick={() => setContactoForm((f) => ({ ...f, personas: opt }))}
-                                  className={`min-h-[48px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
-                                    active
-                                      ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
-                                      : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/12 hover:text-[#0B1F36]'
-                                  }`}
-                                >
-                                  {opt}
-                                </button>
-                              )
-                            })}
-                          </div>
-                        </div>
-
-                        <div>
-                          <p className="block text-xs font-semibold text-[#0B1F36] mb-2">{c.cuandoLabel}</p>
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            {c.cuandoOptions.map((opt) => {
-                              const active = contactoForm.cuando === opt
-                              return (
-                                <button
-                                  key={opt}
-                                  type="button"
-                                  aria-pressed={active}
-                                  onClick={() => setContactoForm((f) => ({ ...f, cuando: opt }))}
+                                  onClick={() =>
+                                    setContactoForm((f) => ({
+                                      ...f,
+                                      contratarProximos3Meses: opt.value,
+                                      ...(opt.value === 'no' ? { personas: '', cuando: '', niveles: [] } : {}),
+                                    }))
+                                  }
                                   className={`min-h-[48px] px-3 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
                                     active
                                       ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
                                       : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/12 hover:text-[#0B1F36]'
                                   }`}
                                 >
-                                  {opt}
+                                  {opt.label}
                                 </button>
                               )
                             })}
                           </div>
                         </div>
 
-                        <div>
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <p className="text-xs font-semibold text-[#0B1F36]">{c.nivelesLabel}</p>
-                            <span className="text-xs font-medium text-[#007A7D]">{c.nivelesHint}</span>
+                        {contactoForm.contratarProximos3Meses === 'no' && (
+                          <div className="rounded-xl bg-[#F4F8FB] border border-[#00B4B8]/35 px-4 py-3 text-xs sm:text-sm text-[#0B1F36] leading-relaxed">
+                            {c.intentInfoNote}
                           </div>
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {c.nivelesOptions.map((opt) => {
-                              const active = Array.isArray(contactoForm.niveles) && contactoForm.niveles.includes(opt)
-                              return (
-                                <button
-                                  key={opt}
-                                  type="button"
-                                  aria-pressed={active}
-                                  onClick={() => toggleNivel(opt)}
-                                  className={`min-h-[48px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
-                                    active
-                                      ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
-                                      : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/12 hover:text-[#0B1F36]'
-                                  }`}
-                                >
-                                  {opt}
-                                </button>
-                              )
-                            })}
-                          </div>
-                        </div>
+                        )}
+
+                        {contactoForm.contratarProximos3Meses === 'si' && (
+                          <>
+                            <div>
+                              <p className="block text-xs font-semibold text-[#0B1F36] mb-2">{c.personasLabel}</p>
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                {c.personasOptions.map((opt) => {
+                                  const active = contactoForm.personas === opt
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      aria-pressed={active}
+                                      onClick={() => setContactoForm((f) => ({ ...f, personas: opt }))}
+                                      className={`min-h-[48px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
+                                        active
+                                          ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
+                                          : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/12 hover:text-[#0B1F36]'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            </div>
+
+                            <div>
+                              <p className="block text-xs font-semibold text-[#0B1F36] mb-2">{c.cuandoLabel}</p>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                {c.cuandoOptions.map((opt) => {
+                                  const active = contactoForm.cuando === opt
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      aria-pressed={active}
+                                      onClick={() => setContactoForm((f) => ({ ...f, cuando: opt }))}
+                                      className={`min-h-[48px] px-3 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
+                                        active
+                                          ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
+                                          : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/12 hover:text-[#0B1F36]'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            </div>
+
+                            <div>
+                              <div className="flex items-center justify-between gap-2 mb-2">
+                                <p className="text-xs font-semibold text-[#0B1F36]">{c.nivelesLabel}</p>
+                                <span className="text-xs font-medium text-[#007A7D]">{c.nivelesHint}</span>
+                              </div>
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                {c.nivelesOptions.map((opt) => {
+                                  const active = Array.isArray(contactoForm.niveles) && contactoForm.niveles.includes(opt)
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      aria-pressed={active}
+                                      onClick={() => toggleNivel(opt)}
+                                      className={`min-h-[48px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
+                                        active
+                                          ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
+                                          : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/12 hover:text-[#0B1F36]'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          </>
+                        )}
                       </div>
                     )}
 

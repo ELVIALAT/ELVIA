@@ -267,7 +267,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     }
   })
 
-  test('sección consolidada de 3 pestañas respeta orden [Por qué ELVIA -> Marca empleadora -> Acompañamiento con Mentores], KPIs verificables y Creamos Comunidad con red de talento', () => {
+  test('sección consolidada de 4 pestañas respeta orden [Por qué ELVIA -> Marca empleadora -> Acompañamiento con Mentores -> Creamos Comunidad], navegación inferior y red de talento', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container } = render(
       <MemoryRouter>
@@ -282,19 +282,21 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
       'Por qué ELVIA',
       'Marca empleadora',
       'Acompañamiento con Mentores',
+      'Creamos Comunidad',
     ])
 
-    const [whyTab, brandTab, mentorsTab] = tabs
+    const [whyTab, brandTab, mentorsTab, communityTab] = tabs
     expect(whyTab.getAttribute('aria-selected')).toBe('true')
     expect(brandTab.className).toContain('border-[#0B1F36]/15')
     expect(mentorsTab.className).toContain('border-[#0B1F36]/15')
+    expect(communityTab.className).toContain('border-[#0B1F36]/15')
 
     // Etiquetas móviles y desktop presentes para Agencia tradicional vs Estándar ELVIA
     expect(screen.getAllByText('Agencia tradicional').length).toBeGreaterThan(1)
     expect(screen.getAllByText('Estándar ELVIA').length).toBeGreaterThan(1)
 
-    // Clic en "Marca empleadora" en la navegación superior activa la 2.ª pestaña con KPIs verificables y RSE/ESG
-    fireEvent.click(screen.getByRole('button', { name: 'Marca empleadora' }))
+    // Botón inferior "Siguiente: Marca empleadora" avanza a la 2.ª pestaña
+    fireEvent.click(within(valorSection).getByRole('button', { name: /Siguiente: Marca empleadora/i }))
     expect(brandTab.getAttribute('aria-selected')).toBe('true')
     expect(within(valorSection).getByText('+10%')).toBeTruthy()
     expect(within(valorSection).getByText('-50%')).toBeTruthy()
@@ -308,17 +310,21 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(screen.queryByRole('button', { name: /Conversar con equipo corporativo/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Solicitar piloto universitario/i })).toBeNull()
 
-    // Clic en "Mentor experto" en la navegación superior activa la 3.ª pestaña con Mentores 1:1 y bloque protagónico Creamos Comunidad
+    // Clic en "Mentor experto" en la navegación superior activa la 3.ª pestaña con Mentores 1:1
     fireEvent.click(screen.getByRole('button', { name: 'Mentor experto' }))
     expect(mentorsTab.getAttribute('aria-selected')).toBe('true')
     expect(screen.getByAltText(/Sesión privada de mentoría ejecutiva/i)).toBeTruthy()
     expect(screen.getByText(/costo adicional según el plan seleccionado/i)).toBeTruthy()
+
+    // Clic en "Comunidad" en la navegación superior activa la 4.ª pestaña dedicada "Creamos Comunidad"
+    fireEvent.click(screen.getByRole('button', { name: 'Comunidad' }))
+    expect(communityTab.getAttribute('aria-selected')).toBe('true')
     expect(within(valorSection).getAllByText(/Creamos Comunidad/i).length).toBeGreaterThan(0)
     expect(within(valorSection).getAllByText(/headhunters, compañías en búsqueda activa/i).length).toBeGreaterThan(0)
     expect(within(valorSection).getAllByText(/Participación 100% voluntaria \(opt-in\)/i).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /Cotizar programa con Mentores Expertos/i })).toBeNull()
 
-    // Cambiar a inglés traduce la 3.ª pestaña activa con Building Community + headhunters
+    // Cambiar a inglés traduce la 4.ª pestaña activa con Building Community + headhunters
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
     expect(within(valorSection).getAllByText(/Building Community/i).length).toBeGreaterThan(0)
     expect(within(valorSection).getAllByText(/headhunters/i).length).toBeGreaterThan(0)
@@ -428,7 +434,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(within(botContainer).queryByText(/Asistente ELVIA/i)).toBeNull()
   })
 
-  test('ContactoComercial ("Déjanos conocer tus necesidades") valida calificación obligatoria en Compañía y ofrece aviso consultivo para Universidad', async () => {
+  test('ContactoComercial ("Déjanos conocer tus necesidades") pregunta intención a 3 meses, permite solo información o despliega calificación completa + menú móvil cierra al tocar fuera', async () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container } = render(
       <MemoryRouter>
@@ -436,23 +442,56 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
       </MemoryRouter>,
     )
 
+    // Menú móvil abre con las 3 líneas y se cierra al tocar el backdrop fuera del menú
+    const openMenuBtn = screen.getByRole('button', { name: /Abrir menú de navegación/i })
+    fireEvent.click(openMenuBtn)
+    const backdrop = screen.getByTestId('mobile-nav-backdrop')
+    expect(backdrop).toBeTruthy()
+    fireEvent.click(backdrop)
+    expect(screen.queryByTestId('mobile-nav-backdrop')).toBeNull()
+
     const contactSec = container.querySelector('#contacto-comercial')
     expect(contactSec).toBeTruthy()
     expect(within(contactSec).getByText(/Déjanos conocer tus necesidades/i)).toBeTruthy()
     expect(within(contactSec).getByRole('button', { name: 'Compañía' })).toBeTruthy()
     expect(within(contactSec).queryByRole('button', { name: /Compañía \(RR\. HH\.\)/i })).toBeNull()
 
+    // Inicialmente oculta Personas/Cuándo/Niveles hasta responder si contrata en 3 meses
+    expect(within(contactSec).queryByRole('button', { name: '11-40' })).toBeNull()
+
     fireEvent.change(within(contactSec).getByLabelText(/Nombre completo/i), { target: { value: 'Ana Morales' } })
     fireEvent.change(within(contactSec).getByLabelText(/Compañía \*/i), { target: { value: 'Industrias Sur' } })
     fireEvent.change(within(contactSec).getByLabelText(/Correo corporativo/i), { target: { value: 'ana@industriassur.com' } })
     fireEvent.change(within(contactSec).getByLabelText(/Teléfono o WhatsApp/i), { target: { value: '+52 55 9876 5432' } })
 
-    // Falta seleccionar Personas, Cuándo y Nivel jerárquico
+    // Falta seleccionar Sí o No en intención 3 meses
     fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar solicitud/i }))
-    expect(within(contactSec).getByText(/Por favor selecciona el número de personas/i)).toBeTruthy()
+    expect(within(contactSec).getByText(/indícanos si estás interesado en contratar en los próximos 3 meses/i)).toBeTruthy()
     expect(landingApi.sendContactoComercial).not.toHaveBeenCalled()
 
-    // Completa calificación obligatoria (con selección múltiple en Nivel jerárquico) sin llenar campo abierto opcional
+    // Elegir "No, solo información" avanza directo sin pedir número de personas
+    fireEvent.click(within(contactSec).getByRole('button', { name: /No, solo información/i }))
+    expect(within(contactSec).getByText(/te compartiremos la información ejecutiva de ELVIA/i)).toBeTruthy()
+    expect(within(contactSec).queryByRole('button', { name: '11-40' })).toBeNull()
+    fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar solicitud/i }))
+
+    await waitFor(() => {
+      expect(landingApi.sendContactoComercial).toHaveBeenCalledTimes(1)
+    })
+    expect(landingApi.sendContactoComercial.mock.calls[0][0].mensaje).toContain('Intención: Solo información')
+
+    // Nuevo envío eligiendo "Sí" abre los campos de calificación y los valida
+    fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar otra consulta/i }))
+    fireEvent.change(within(contactSec).getByLabelText(/Nombre completo/i), { target: { value: 'Ana Morales' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Compañía \*/i), { target: { value: 'Industrias Sur' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Correo corporativo/i), { target: { value: 'ana@industriassur.com' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Teléfono o WhatsApp/i), { target: { value: '+52 55 9876 5432' } })
+    fireEvent.click(within(contactSec).getByRole('button', { name: /^Sí$/i }))
+
+    expect(within(contactSec).getByRole('button', { name: '11-40' })).toBeTruthy()
+    fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar solicitud/i }))
+    expect(within(contactSec).getByText(/Por favor selecciona el número de personas/i)).toBeTruthy()
+
     fireEvent.click(within(contactSec).getByRole('button', { name: '11-40' }))
     fireEvent.click(within(contactSec).getByRole('button', { name: 'Inmediato' }))
     fireEvent.click(within(contactSec).getByRole('button', { name: 'Dirección' }))
@@ -460,9 +499,9 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar solicitud/i }))
 
     await waitFor(() => {
-      expect(landingApi.sendContactoComercial).toHaveBeenCalledTimes(1)
+      expect(landingApi.sendContactoComercial).toHaveBeenCalledTimes(2)
     })
-    const payload = landingApi.sendContactoComercial.mock.calls[0][0]
+    const payload = landingApi.sendContactoComercial.mock.calls[1][0]
     expect(payload.telefono).toBe('+52 55 9876 5432')
     expect(payload.mensaje).toContain('Personas en reestructura/salidas: 11-40')
     expect(payload.mensaje).toContain('Cuándo: Inmediato')
@@ -605,6 +644,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     fireEvent.change(within(contactSec).getByLabelText(/Compañía \*/i), { target: { value: 'Norte SA' } })
     fireEvent.change(within(contactSec).getByLabelText(/Correo corporativo/i), { target: { value: 'laura@norte.com' } })
     fireEvent.change(within(contactSec).getByLabelText(/Teléfono o WhatsApp/i), { target: { value: '+52 55 1234 5678' } })
+    fireEvent.click(within(contactSec).getByRole('button', { name: /^Sí$/i }))
     fireEvent.click(within(contactSec).getByRole('button', { name: '11-40' }))
     fireEvent.click(within(contactSec).getByRole('button', { name: 'Inmediato' }))
     fireEvent.click(within(contactSec).getByRole('button', { name: 'Dirección' }))
