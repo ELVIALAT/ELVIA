@@ -4,7 +4,7 @@
 // Incluye el recorrido de 3 diferenciales visibles (PlataformaDiferencialesPreview) y acceso al Blog Corporativo (/blog).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, BookOpen, List, X } from '@phosphor-icons/react'
+import { List, X } from '@phosphor-icons/react'
 import { landingApi } from '../features/landing/api'
 import HeroSection from '../features/landing/components/HeroSection'
 import ExperienciaComprobadaSection from '../features/landing/components/ExperienciaComprobadaSection'
@@ -14,7 +14,6 @@ import SeguridadSection from '../features/landing/components/SeguridadSection'
 import ContactoComercial from '../features/landing/components/ContactoComercial'
 import PlataformaDiferencialesPreview from '../features/landing-v2/PlataformaDiferencialesPreview'
 import { V2_COPY, buildLanding2PrunedT } from '../features/landing-v2/copy'
-import { BLOG_ARTICLES } from '../features/blog/articles'
 import { IconCompania } from '../components/icons/ElviaIcons'
 
 function sanitizeReferralCode(raw) {
@@ -212,7 +211,6 @@ export default function LandingPropuestaV2() {
     { id: 'v2-plataforma-preview', label: v2.nav.plataforma },
     { id: 'valor-elvia', label: v2.nav.marca, valorTab: 'instituciones' },
     { id: 'valor-elvia', label: v2.nav.comunidad, valorTab: 'comunidad' },
-    { to: '/blog', label: v2.nav.blog },
     { id: 'seguridad', label: v2.nav.seguridad },
   ]
 
@@ -362,70 +360,10 @@ export default function LandingPropuestaV2() {
         {/* 5. Confidencialidad humana + ficha técnica */}
         <SeguridadSection t={prunedT} edition="editorial" />
 
-        {/* 6. Franja editorial hacia el Blog Corporativo B2B (/blog) */}
-        <section
-          id="v2-blog-preview"
-          data-testid="v2-blog-preview"
-          className="bg-[#F4F8FB] border-t border-[#0B1F36]/[0.08] py-12 sm:py-16"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-1.5 max-w-2xl">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
-                  <BookOpen size={15} />
-                  <span>{v2.blogStrip.eyebrow}</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-semibold text-[#0B1F36] tracking-[-0.03em]">
-                  {v2.blogStrip.title}
-                </h2>
-                <p className="text-sm text-[#4A5B6D] leading-relaxed">
-                  {v2.blogStrip.subtitle}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/blog')}
-                className="min-h-[48px] px-5 rounded-full bg-[#0B1F36] text-white text-xs sm:text-sm font-semibold hover:bg-[#19283F] transition-colors inline-flex items-center justify-center gap-2 shrink-0"
-              >
-                <span>{v2.blogStrip.ctaAll}</span>
-                <ArrowRight size={15} weight="bold" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-              {BLOG_ARTICLES.slice(0, 3).map((article) => {
-                const loc = article[lang] || article.es
-                return (
-                  <button
-                    key={article.slug}
-                    type="button"
-                    onClick={() => navigate(`/blog/${article.slug}`)}
-                    className="min-h-[48px] rounded-2xl bg-white border border-[#0B1F36]/10 p-5 text-left hover:border-[#007A7D]/45 transition-colors flex flex-col justify-between gap-3 shadow-[0_12px_30px_-24px_rgba(11,31,54,0.12)]"
-                  >
-                    <div className="space-y-1.5">
-                      <p className="text-xs font-semibold text-[#007A7D]">{loc.categoryLabel}</p>
-                      <h3 className="text-base font-semibold text-[#0B1F36] leading-snug">
-                        {loc.title}
-                      </h3>
-                      <p className="text-xs text-[#4A5B6D] leading-relaxed line-clamp-2">
-                        {loc.excerpt}
-                      </p>
-                    </div>
-                    <span className="text-xs font-semibold text-[#0B1F36] inline-flex items-center gap-1.5">
-                      <span>{v2.blogStrip.readArticle}</span>
-                      <ArrowRight size={13} weight="bold" className="text-[#007A7D]" />
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 7. Experiencia comprobada compacta al cierre informativo antes del contacto */}
+        {/* 6. Experiencia comprobada compacta al cierre informativo antes del contacto */}
         <ExperienciaComprobadaSection t={prunedT} edition="editorial" compact />
 
-        {/* 8. Arranque < 48 h + Formulario progresivo 3 meses + Video Flow 1080p */}
+        {/* 7. Arranque < 48 h + Formulario progresivo 3 meses + Video Flow 1080p */}
         <ContactoComercial
           lang={lang}
           t={prunedT}
@@ -447,7 +385,9 @@ export default function LandingPropuestaV2() {
             <Link to="/" className="font-semibold text-[#007A7D] hover:text-[#0B1F36]">
               {v2.footer.compareCurrent}
             </Link>
-            <Link to="/blog" className="hover:text-[#0B1F36]">Blog</Link>
+            <Link to="/blog" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EBF8F8] border border-[#00B4B8]/35 font-semibold text-[#0B1F36] hover:text-[#007A7D] transition-colors">
+              {v2.footer.blogLabel}
+            </Link>
             <Link to="/privacidad" className="hover:text-[#0B1F36]">{prunedT.footer.privacidad}</Link>
             <Link to="/cookies" className="hover:text-[#0B1F36]">{prunedT.footer.cookies}</Link>
             <Link to="/acceso-empresas" className="hover:text-[#0B1F36]">{prunedT.footer.accesoEmpresas}</Link>

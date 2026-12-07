@@ -123,16 +123,20 @@ describe('LandingPropuestaV2 (/propuesta-v2 · Landing 2)', () => {
     expect(within(valorSec).queryByText(/Glassdoor/i)).toBeNull()
     expect(within(valorSec).getByTestId('esg-pillars-grid').textContent).toMatch(/Pilar Social \(S\) ESG/i)
 
-    // 3. Experiencia comprobada compacta ubicada al final antes de Contacto (después de Blog preview)
+    // 3. Experiencia comprobada compacta al final antes de Contacto (sin sección pesada de blog)
+    expect(container.querySelector('#v2-blog-preview')).toBeNull()
+    const secSection = container.querySelector('#seguridad')
     const expSec = container.querySelector('#experiencia-elvia')
-    const blogPreview = screen.getByTestId('v2-blog-preview')
     const contactSec = container.querySelector('#contacto-comercial')
-    expect(Boolean(blogPreview.compareDocumentPosition(expSec) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    expect(Boolean(secSection.compareDocumentPosition(expSec) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
     expect(Boolean(expSec.compareDocumentPosition(contactSec) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
     expect(within(expSec).getByRole('button', { name: /10\+ años/i })).toBeTruthy()
     expect(within(expSec).getByRole('button', { name: /100\+ personas/i })).toBeTruthy()
     expect(within(expSec).getByRole('button', { name: /4 a 6 meses/i })).toBeTruthy()
     expect(within(expSec).getByRole('button', { name: /Desde 1 persona/i })).toBeTruthy()
+
+    const footer = container.querySelector('footer')
+    expect(within(footer).getByRole('link', { name: /Blog Corporativo/i }).getAttribute('href')).toBe('/blog')
 
     // Invariantes Mobile-First y Craft Editorial
     expect(container.innerHTML).not.toContain('transition-all')
@@ -147,7 +151,7 @@ describe('LandingPropuestaV2 (/propuesta-v2 · Landing 2)', () => {
     const header = container.querySelector('header')
     fireEvent.click(within(header).getByRole('button', { name: 'EN' }))
     expect(valorSec.textContent).toMatch(/ELVIA technology available 24\/7 with human judgment\./i)
-    expect(within(blogPreview).getByText(/ELVIA Corporate Blog/i)).toBeTruthy()
+    expect(within(footer).getByRole('link', { name: /Corporate Blog/i })).toBeTruthy()
 
     unmount()
     expect(document.querySelector('meta[name="robots"]')).toBeNull()
