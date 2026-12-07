@@ -26,13 +26,13 @@ export const EN = {
   hero: {
     eyebrow: 'Corporate outplacement · Built for companies',
     titleLead: 'Support every career transition with dignity, structure, and human care',
-    titleAccent: 'while protecting your employer brand.',
+    titleAccent: 'while elevating your employer brand.',
     subtitle: 'A self-guided ecosystem powered by ELVIA AI designed for people in career transition: it turns a sensitive moment into a clear roadmap built on project management and agile discipline, with measurable governance for your company.',
     focuses: {
       hr_corporate: {
         eyebrow: 'Corporate outplacement · Built for companies',
         titleLead: 'Support every career transition with dignity, structure, and human care',
-        titleAccent: 'while protecting your employer brand.',
+        titleAccent: 'while elevating your employer brand.',
         subtitle: 'A self-guided ecosystem powered by ELVIA AI designed for people in career transition: it turns a sensitive moment into a clear roadmap built on project management and agile discipline, with measurable governance for your company.',
       },
       exec_transition: {
@@ -146,26 +146,26 @@ export const EN = {
     metrics: [
       {
         id: 'anios',
-        value: '+X years',
+        value: '10+ years',
         label: 'Direct field experience',
         detail: 'Real track record guiding corporate and individual career transitions across Latin America.',
       },
       {
         id: 'personas',
-        value: '+X people',
-        label: 'Transitions supported',
+        value: '100+ people',
+        label: 'Supported across CALATAM',
         detail: 'Professionals guided through structured human coaching, wellbeing support, and 24/7 digital tools.',
       },
       {
         id: 'meses',
-        value: 'X months',
+        value: '4 to 6 months',
         label: 'Average transition time',
         detail: 'Consistent momentum from initial diagnostic through landing a new role or launching an independent path.',
       },
       {
         id: 'desde1',
-        value: 'From 1',
-        label: 'No seat minimums',
+        value: 'From 1 person',
+        label: 'Any level',
         detail: 'Tailored to your needs starting from a single person or full cohorts across the entire region.',
       },
     ],

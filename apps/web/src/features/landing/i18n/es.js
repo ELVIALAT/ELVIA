@@ -26,13 +26,13 @@ export const ES = {
   hero: {
     eyebrow: 'Outplacement corporativo · Para compañías',
     titleLead: 'Acompaña cada transición laboral con dignidad, método y cuidado humano,',
-    titleAccent: 'mientras cuidas tu marca empleadora.',
+    titleAccent: 'mientras exponencias tu marca empleadora.',
     subtitle: 'Un ecosistema autogestionado con ELVIA IA diseñado para las personas en transición laboral: convierte un momento sensible en una ruta clara, con disciplina de gestión de proyectos y agilidad, mientras ofrece respaldo medible para tu compañía.',
     focuses: {
       hr_corporate: {
         eyebrow: 'Outplacement corporativo · Para compañías',
         titleLead: 'Acompaña cada transición laboral con dignidad, método y cuidado humano,',
-        titleAccent: 'mientras cuidas tu marca empleadora.',
+        titleAccent: 'mientras exponencias tu marca empleadora.',
         subtitle: 'Un ecosistema autogestionado con ELVIA IA diseñado para las personas en transición laboral: convierte un momento sensible en una ruta clara, con disciplina de gestión de proyectos y agilidad, mientras ofrece respaldo medible para tu compañía.',
       },
       exec_transition: {
@@ -146,26 +146,26 @@ export const ES = {
     metrics: [
       {
         id: 'anios',
-        value: '+X años',
+        value: '10+ años',
         label: 'Experiencia directa en campo',
         detail: 'Trayectoria real guiando procesos corporativos e individuales de transición laboral en Hispanoamérica.',
       },
       {
         id: 'personas',
-        value: '+X personas',
-        label: 'Procesos acompañados',
+        value: '100+ personas',
+        label: 'Acompañadas en CALATAM',
         detail: 'Profesionales orientados con método humano estructurado, bienestar y herramientas digitales 24/7.',
       },
       {
         id: 'meses',
-        value: 'X meses',
+        value: '4 a 6 meses',
         label: 'Tiempo promedio de transición',
         detail: 'Ritmo constante desde el diagnóstico inicial hasta el cierre de una nueva posición o proyecto.',
       },
       {
         id: 'desde1',
-        value: 'Desde 1',
-        label: 'Sin mínimo de licencias',
+        value: 'Desde 1 persona',
+        label: 'Cualquier nivel',
         detail: 'Nos adaptamos a tus requerimientos desde una persona o cohortes completas en toda la región.',
       },
     ],

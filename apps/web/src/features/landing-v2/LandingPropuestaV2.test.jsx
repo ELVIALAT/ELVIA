@@ -73,7 +73,7 @@ describe('LandingPropuestaV2 (/propuesta-v2 · Landing 2)', () => {
 
     // 1 y 2. Hero conserva copy base anterior + boxes resaltados + ESG en Para tu compañía
     const heroSec = container.querySelector('#landing-hero')
-    expect(heroSec.textContent).toMatch(/dignidad, método y cuidado humano/i)
+    expect(heroSec.textContent).toMatch(/exponencias tu marca empleadora/i)
     expect(heroSec.textContent).toMatch(/Pilar Social \(S\) ESG/i)
     expect(within(heroSec).getByTestId('hero-reach-strip').textContent).toMatch(/Hispanoamérica/i)
 
@@ -129,8 +129,10 @@ describe('LandingPropuestaV2 (/propuesta-v2 · Landing 2)', () => {
     const contactSec = container.querySelector('#contacto-comercial')
     expect(Boolean(blogPreview.compareDocumentPosition(expSec) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
     expect(Boolean(expSec.compareDocumentPosition(contactSec) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
-    expect(within(expSec).getByRole('button', { name: /\+X años/i })).toBeTruthy()
-    expect(within(expSec).getByRole('button', { name: /Desde 1/i })).toBeTruthy()
+    expect(within(expSec).getByRole('button', { name: /10\+ años/i })).toBeTruthy()
+    expect(within(expSec).getByRole('button', { name: /100\+ personas/i })).toBeTruthy()
+    expect(within(expSec).getByRole('button', { name: /4 a 6 meses/i })).toBeTruthy()
+    expect(within(expSec).getByRole('button', { name: /Desde 1 persona/i })).toBeTruthy()
 
     // Invariantes Mobile-First y Craft Editorial
     expect(container.innerHTML).not.toContain('transition-all')
