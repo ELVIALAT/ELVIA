@@ -13,6 +13,7 @@ import {
   Storefront,
   Tag,
   TrendUp,
+  Trophy,
   UsersThree,
 } from '@phosphor-icons/react'
 import {
@@ -25,6 +26,7 @@ const ICON_MAP = {
   Kanban,
   Buildings,
   Storefront,
+  Trophy,
   UsersThree,
   Lifebuoy,
   TrendUp,

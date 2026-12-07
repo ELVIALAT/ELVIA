@@ -209,6 +209,12 @@
       "contactName": "Contacto Nombre",
       "contactEmail": "Contacto Email",
       "contactPhone": "Contacto Tel"
+    },
+    "offerBanner": {
+      "title": "¡Felicidades por avanzar a oferta en {{company}} ({{role}})!",
+      "subtitle": "Registra tu nueva oportunidad laboral para recibir tu Diploma ELVIA y tu beneficio preferencial para tus primeros 90 días.",
+      "cta": "¡Ya conseguí empleo! →",
+      "later": "Más tarde"
     }
   },
   "metrics": {

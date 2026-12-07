@@ -30,6 +30,7 @@ describe('AdminSidebar & RBAC Fase 1', () => {
     expect(screen.getByText('Gobernanza y Plataforma')).toBeTruthy()
 
     expect(screen.getByText('Empresas')).toBeTruthy()
+    expect(screen.getByText('Recolocados')).toBeTruthy()
     expect(screen.getByText('Franquicias')).toBeTruthy()
     expect(screen.getByText('Revenue y P&L')).toBeTruthy()
     expect(screen.getByText('Audit Log')).toBeTruthy()

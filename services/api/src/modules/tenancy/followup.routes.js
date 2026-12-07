@@ -207,7 +207,7 @@ async function report(db, req) {
   }
   const countAll = table => tq(table).select('*',{ count:'exact',head:true })
   const currentPeriod = new Date().toISOString().slice(0, 7) + '-01'
-  const [summary, feedback, tickets, ai, auto, cv, linkedin, total, activated, allowlistRows, progressRows, ownFeedback] = await Promise.all([
+  const [summary, feedback, tickets, ai, auto, cv, linkedin, total, activated, allowlistRows, progressRows, ownFeedback, placementRows] = await Promise.all([
     hrSummary(db,companyId),
     read(tq('company_feedback_summary').select('audience,responses,score,searching,placed,outcome_responses').eq('period',start)),
     count(countAll('company_support_tickets').gte('created_at',start).lt('created_at',end.toISOString())),
@@ -220,6 +220,7 @@ async function report(db, req) {
     req.user?.id
       ? read(tq('company_feedback').select('score,created_at').eq('user_id', req.user.id).eq('period', currentPeriod).maybeSingle())
       : Promise.resolve(null),
+    readAllPages((from, to) => tq('participant_placements').select('outcome_type,days_in_program').order('created_at').range(from, to)),
   ])
   const progressByUser = new Map((progressRows || []).map(r => [r.user_id, r]))
   const areaMap = new Map()
@@ -239,6 +240,11 @@ async function report(db, req) {
     }
   }
   const byArea = Array.from(areaMap.values()).sort((a, b) => b.invited - a.invited)
+  const placementDays = (placementRows || []).map(r => r.days_in_program).filter(n => Number.isFinite(n))
+  const byOutcome = { employment: 0, consulting: 0, entrepreneurship: 0 }
+  for (const r of (placementRows || [])) {
+    if (r.outcome_type in byOutcome) byOutcome[r.outcome_type] += 1
+  }
   return {
     period: month,
     summary,
@@ -248,6 +254,11 @@ async function report(db, req) {
     activated,
     modules: { autoconocimiento: auto, cv, linkedin, total },
     byArea,
+    placementsSummary: {
+      totalPlaced: (placementRows || []).length,
+      avgDaysInProgram: placementDays.length ? Math.round(placementDays.reduce((a, b) => a + b, 0) / placementDays.length) : null,
+      byOutcome,
+    },
     myFeedbackSubmitted: Boolean(ownFeedback),
   }
 }
@@ -952,4 +963,5 @@ router.post('/hr/assistant',...hr,chatLimit,validate(assistantSchema),dailyCap,r
     messages:[...prior,{role:'user',content:req.body.question}]})
   return {reply}
 }))
+router.use(require('./placements.routes'))
 module.exports=router

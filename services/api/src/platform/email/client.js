@@ -15,6 +15,7 @@ if (!_resendKey) {
   }
 }
 const FROM_EMAIL = 'Equipo ELVIA <noreply@elvia.lat>'; // Dominio verificado en Resend
+const SUCCESS_FROM_EMAIL = process.env.SUCCESS_FROM_EMAIL || FROM_EMAIL;
 
 // Escapa caracteres HTML para evitar XSS en emails generados con template strings
 const escapeHtml = (str) =>
@@ -25,4 +26,4 @@ const escapeHtml = (str) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#x27;');
 
-module.exports = { resend, FROM_EMAIL, escapeHtml };
+module.exports = { resend, FROM_EMAIL, SUCCESS_FROM_EMAIL, escapeHtml };

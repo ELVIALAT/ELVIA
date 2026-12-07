@@ -1030,6 +1030,252 @@ const buildMarketingCampaignEmail = ({
   }
 }
 
+const buildPlacementHrEmail = ({
+  participantName,
+  shareNameWithHr = true,
+  companyName,
+  companyLogoUrl,
+  primaryColor,
+  locale = 'es',
+} = {}) => {
+  const loc = normalizeLocale(locale)
+  const isEn = loc === 'en'
+  const companyPlain = String(companyName || (isEn ? 'your company' : 'tu compañía')).replace(/[\r\n]+/g, ' ').trim()
+  const companySafe = escapeHtml(companyPlain)
+  const cleanName = String(participantName || '').replace(/[\r\n]+/g, ' ').trim()
+  const displayWho = shareNameWithHr && cleanName
+    ? cleanName
+    : (isEn ? 'A participant from your cohort' : 'Un participante de tu cohorte')
+  const whoSafe = escapeHtml(displayWho)
+  const elviaLogo = escapeHtml(elviaLogoUrl())
+  const clientLogo = companyLogoUrl ? safeHttpsUrl(companyLogoUrl) : null
+  const brandBar = HEX_RE.test(primaryColor || '') ? primaryColor : CYAN
+
+  const subject = isEn
+    ? `Good news (${companyPlain}): a new career placement milestone`
+    : `Buena noticia (${companyPlain}): nuevo hito de recolocación laboral`
+
+  const copy = isEn
+    ? {
+        badge: `Career Placement · ${companySafe}`,
+        heading: `${whoSafe} just landed a new professional opportunity.`,
+        body: `Thank you for partnering with <strong>ELVIA</strong> to accompany their career transition. Your organization's structured support made a tangible difference in this step forward.`,
+        privacyNote: 'In accordance with ELVIA strict confidentiality standards, details about their new company, role, start date, and compensation remain completely private.',
+        portalCta: 'Open Corporate HR Portal',
+        footer: `© ${new Date().getFullYear()} ELVIA · Executive Career Transition & Employer Brand`,
+      }
+    : {
+        badge: `Recolocación Laboral · ${companySafe}`,
+        heading: `${whoSafe} ya consiguió su siguiente paso profesional.`,
+        body: `Gracias por acompañarlo con <strong>ELVIA</strong> hacia esta nueva etapa. El respaldo estructurado de tu compañía marcó una diferencia real en su proceso de transición.`,
+        privacyNote: 'Por estricta confidencialidad de ELVIA, los detalles de su nueva empresa, cargo, fecha de ingreso y compensación se mantienen completamente privados.',
+        portalCta: 'Ver Portal Corporativo de RR. HH.',
+        footer: `© ${new Date().getFullYear()} ELVIA · Transición Laboral y Marca Empleadora`,
+      }
+
+  const hrPortalUrl = escapeHtml(`${frontendBase()}/acceso-empresas`)
+  const text = isEn
+    ? `${displayWho} just landed a new professional opportunity.\n\nThank you for accompanying their transition with ELVIA.\n\n${copy.privacyNote}`
+    : `${displayWho} ya consiguió su siguiente paso profesional.\n\nGracias por acompañarlo con ELVIA.\n\n${copy.privacyNote}`
+
+  return {
+    subject,
+    text,
+    html: `<!DOCTYPE html><html lang="${loc}"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+        <tr><td style="background:#FFFFFF;padding:22px 32px;border-bottom:1px solid #EEF2F7;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td align="left" valign="middle"><img src="${elviaLogo}" alt="ELVIA" height="34" style="display:block;height:34px;width:auto;" /></td>
+            ${clientLogo ? `<td align="right" valign="middle"><img src="${escapeHtml(clientLogo)}" alt="${companySafe}" style="display:block;max-height:34px;max-width:150px;width:auto;height:auto;" /></td>` : ''}
+          </tr></table>
+        </td></tr>
+        <tr><td style="height:4px;background:${brandBar};line-height:4px;font-size:0;">&nbsp;</td></tr>
+        <tr><td style="padding:32px;line-height:1.65;font-size:15px;">
+          <p style="margin:0 0 8px;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#0F766E;font-weight:700;">${copy.badge}</p>
+          <h2 style="margin:0 0 14px;color:${NAVY};font-size:21px;line-height:1.3;">${copy.heading}</h2>
+          <p style="margin:0 0 18px;color:#334155;">${copy.body}</p>
+          <div style="background:#F8FAFC;border-left:4px solid ${CYAN};padding:14px 16px;border-radius:8px;margin:18px 0 24px;font-size:13px;color:#475569;">
+            ${copy.privacyNote}
+          </div>
+          <div style="text-align:center;margin:24px 0;">
+            <a href="${hrPortalUrl}" style="display:inline-block;background:${NAVY};color:#FFFFFF;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">${copy.portalCta}</a>
+          </div>
+          <hr style="border:none;border-top:1px solid #E2E8F0;margin:26px 0 14px;" />
+          <p style="margin:0;font-size:11px;color:#94A3B8;text-align:center;">${copy.footer}</p>
+        </td></tr>
+      </table>
+    </body></html>`,
+  }
+}
+
+const buildPlacementInternalEmail = ({
+  participantName,
+  participantEmail,
+  companyName,
+  outcomeType = 'employment',
+  newCompany,
+  newRole,
+  city,
+  startDate,
+  daysInProgram,
+  interestedIn90Days = false,
+  promoCode,
+  eventKind = 'placed',
+  locale = 'es',
+} = {}) => {
+  const loc = normalizeLocale(locale)
+  const isEn = loc === 'en'
+  const cleanName = String(participantName || (isEn ? 'Participant' : 'Participante')).replace(/[\r\n]+/g, ' ').trim()
+  const cleanOrigin = String(companyName || (isEn ? 'Independent' : 'Programa Directo')).replace(/[\r\n]+/g, ' ').trim()
+  const cleanNewCompany = String(newCompany || '').replace(/[\r\n]+/g, ' ').trim()
+  const cleanNewRole = String(newRole || '').replace(/[\r\n]+/g, ' ').trim()
+  const is90DaysTrigger = eventKind === '90days_interest'
+
+  const outcomeLabels = isEn
+    ? { employment: 'New Role', consulting: 'Consulting', entrepreneurship: 'Entrepreneurship' }
+    : { employment: 'Nuevo empleo', consulting: 'Consultoría', entrepreneurship: 'Emprendimiento' }
+  const outcomeSafe = escapeHtml(outcomeLabels[outcomeType] || outcomeLabels.employment)
+  const daysSafe = Number.isFinite(Number(daysInProgram)) ? `${Number(daysInProgram)} ${isEn ? 'days' : 'días'}` : (isEn ? 'N/A' : 'N/D')
+
+  const subject = isEn
+    ? (is90DaysTrigger
+      ? `ELVIA 90Days Lead: ${cleanName} (${cleanOrigin})`
+      : `New placement logged: ${cleanName} (${cleanOrigin})`)
+    : (is90DaysTrigger
+      ? `Interés en ELVIA 90Days: ${cleanName} (${cleanOrigin})`
+      : `Nueva colocación registrada: ${cleanName} (${cleanOrigin})`)
+
+  const adminUrl = escapeHtml(`${frontendBase()}/admin`)
+  const logo = escapeHtml(elviaLogoUrl())
+
+  const text = `${subject}\nParticipante: ${cleanName} (${participantEmail || '-'})\nCompañía origen: ${cleanOrigin}\nRuta: ${outcomeLabels[outcomeType] || outcomeType}\nNueva empresa: ${cleanNewCompany}\nNuevo rol: ${cleanNewRole}\nCiudad: ${city || '-'}\nIngreso: ${startDate || '-'}\nTiempo en programa: ${daysSafe}\nInterés 90Days: ${interestedIn90Days ? `Sí (${promoCode || 'Pendiente'})` : 'Pendiente'}\nAdmin: ${frontendBase()}/admin`
+
+  return {
+    subject,
+    text,
+    html: `<!DOCTYPE html><html lang="${loc}"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+        <tr><td style="background:#FFFFFF;padding:20px 30px;border-bottom:1px solid #E2E8F0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td valign="middle"><img src="${logo}" alt="ELVIA" height="32" style="display:block;height:32px;width:auto;" /></td>
+            <td align="right" valign="middle"><span style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#0891B2;font-weight:700;">Customer Success · Recolocados</span></td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="height:4px;background:${CYAN};line-height:4px;font-size:0;">&nbsp;</td></tr>
+        <tr><td style="padding:28px 30px;line-height:1.6;font-size:14px;">
+          <h2 style="margin:0 0 12px;color:${NAVY};font-size:19px;">${escapeHtml(subject)}</h2>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="6" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;font-size:13px;color:#0F172A;">
+            <tr><td style="font-weight:700;width:165px;">Participante:</td><td>${escapeHtml(cleanName)} (${escapeHtml(participantEmail || '-')})</td></tr>
+            <tr><td style="font-weight:700;">Compañía patrocinadora:</td><td>${escapeHtml(cleanOrigin)}</td></tr>
+            <tr><td style="font-weight:700;">Ruta profesional:</td><td>${outcomeSafe}</td></tr>
+            <tr><td style="font-weight:700;">Nueva organización:</td><td>${escapeHtml(cleanNewCompany)}</td></tr>
+            <tr><td style="font-weight:700;">Nuevo rol:</td><td>${escapeHtml(cleanNewRole)}</td></tr>
+            <tr><td style="font-weight:700;">Ciudad / Ingreso:</td><td>${escapeHtml(city || '-')} · ${escapeHtml(startDate || '-')}</td></tr>
+            <tr><td style="font-weight:700;">Tiempo en ELVIA:</td><td>${escapeHtml(daysSafe)}</td></tr>
+            <tr><td style="font-weight:700;">Interés en 90Days:</td><td>${interestedIn90Days ? `Sí (${escapeHtml(promoCode || 'Alumni')})` : 'Por confirmar'}</td></tr>
+          </table>
+          <div style="text-align:center;margin:24px 0 8px;">
+            <a href="${adminUrl}" style="display:inline-block;background:${NAVY};color:#FFFFFF;padding:12px 26px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">Abrir Recolocados en ELVIA</a>
+          </div>
+        </td></tr>
+      </table>
+    </body></html>`,
+  }
+}
+
+const buildPlacementDiplomaEmail = ({
+  participantName,
+  companyName,
+  completedDate,
+  diplomaUrl,
+  surveyUrl,
+  locale = 'es',
+} = {}) => {
+  const loc = normalizeLocale(locale)
+  const isEn = loc === 'en'
+  const cleanName = String(participantName || (isEn ? 'Graduate' : 'Graduado/a')).replace(/[\r\n]+/g, ' ').trim()
+  const nameSafe = escapeHtml(cleanName)
+  const originSafe = companyName ? escapeHtml(String(companyName).replace(/[\r\n]+/g, ' ').trim()) : ''
+  const dateSafe = escapeHtml(completedDate || new Date().toISOString().slice(0, 10))
+  const safeDiplomaUrl = escapeHtml(diplomaUrl || `${frontendBase()}/mi-nuevo-empleo`)
+  const safeSurveyUrl = escapeHtml(surveyUrl || `${frontendBase()}/mi-nuevo-empleo#encuesta`)
+  const logo = escapeHtml(elviaLogoUrl())
+
+  const copy = isEn
+    ? {
+        subject: `Congratulations, ${cleanName}! Your ELVIA Certificate of Completion`,
+        eyebrow: 'CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT',
+        heading: `Congratulations on your next chapter, ${nameSafe}`,
+        intro: 'Thank you for trusting <strong>ELVIA</strong> to guide your career transition with structure, clarity, and purpose.',
+        certEyebrow: 'CERTIFICATE OF COMPLETION',
+        certTitle: 'Executive Career Strategy & Transition Program — ELVIA',
+        certAwardedTo: 'Awarded to',
+        certDateLabel: 'Completion date:',
+        certOriginLabel: originSafe ? `Sponsored with support from ${originSafe}` : 'ELVIA Executive Alumni',
+        ctaDiploma: 'Download my PDF Certificate',
+        surveyPrompt: 'Could you share a 1-minute final satisfaction rating of your experience? Your feedback helps us keep elevating the program.',
+        ctaSurvey: 'Answer brief survey',
+        footer: `© ${new Date().getFullYear()} ELVIA · Executive Career Transition & Onboarding`,
+      }
+    : {
+        subject: `¡Felicidades, ${cleanName}! Tu Certificado de Culminación ELVIA`,
+        eyebrow: 'CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES',
+        heading: `¡Felicidades por este gran logro, ${nameSafe}!`,
+        intro: 'Gracias por confiar en <strong>ELVIA</strong> para construir tu siguiente paso profesional con método, claridad y propósito.',
+        certEyebrow: 'CERTIFICADO DE CULMINACIÓN',
+        certTitle: 'Programa Ejecutivo de Estrategia y Transición de Carrera — ELVIA',
+        certAwardedTo: 'Otorgado a',
+        certDateLabel: 'Fecha de culminación:',
+        certOriginLabel: originSafe ? `Con el respaldo de ${originSafe}` : 'Red Alumni Ejecutiva ELVIA',
+        ctaDiploma: 'Descargar mi Diploma en PDF',
+        surveyPrompt: '¿Nos regalas 1 minuto para responder la encuesta final de satisfacción sobre tu experiencia? Tu opinión nos ayuda a seguir mejorando.',
+        ctaSurvey: 'Responder encuesta breve',
+        footer: `© ${new Date().getFullYear()} ELVIA · Estrategia y Transición de Carrera`,
+      }
+
+  const text = `${copy.heading}\n\n${copy.certTitle}\n${copy.certAwardedTo}: ${cleanName}\n${copy.certDateLabel} ${completedDate || ''}\n\n${copy.ctaDiploma}: ${diplomaUrl || frontendBase() + '/mi-nuevo-empleo'}\n${copy.ctaSurvey}: ${surveyUrl || frontendBase() + '/mi-nuevo-empleo'}`
+
+  return {
+    subject: copy.subject,
+    text,
+    html: `<!DOCTYPE html><html lang="${loc}"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1E293B;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
+        <tr><td style="background:${NAVY};padding:22px 32px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td valign="middle"><img src="${logo}" alt="ELVIA" height="32" style="display:block;height:32px;width:auto;" /></td>
+            <td align="right" valign="middle"><span style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:${CYAN};font-weight:700;">${copy.eyebrow}</span></td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="height:4px;background:${CYAN};line-height:4px;font-size:0;">&nbsp;</td></tr>
+        <tr><td style="padding:32px;line-height:1.65;font-size:15px;">
+          <h2 style="margin:0 0 10px;color:${NAVY};font-size:22px;line-height:1.3;">${copy.heading}</h2>
+          <p style="margin:0 0 22px;color:#334155;">${copy.intro}</p>
+
+          <div style="border:2px solid ${NAVY};border-radius:14px;padding:24px 22px;background:#FAF9F6;text-align:center;margin:0 0 24px;">
+            <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#0F766E;font-weight:700;">${copy.certEyebrow}</p>
+            <p style="margin:0 0 14px;font-size:15px;font-weight:700;color:${NAVY};">${copy.certTitle}</p>
+            <p style="margin:0 0 4px;font-size:12px;color:#64748B;text-transform:uppercase;letter-spacing:0.08em;">${copy.certAwardedTo}</p>
+            <p style="margin:0 0 12px;font-size:24px;font-weight:700;color:${NAVY};">${nameSafe}</p>
+            <p style="margin:0;font-size:12px;color:#475569;">${copy.certOriginLabel} · ${copy.certDateLabel} ${dateSafe}</p>
+          </div>
+
+          <div style="text-align:center;margin:0 0 22px;">
+            <a href="${safeDiplomaUrl}" style="display:inline-block;background:${NAVY};color:#FFFFFF;padding:13px 30px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">${copy.ctaDiploma}</a>
+          </div>
+
+          <div style="background:#F4F8FB;border:1px solid #CBD5E1;border-radius:10px;padding:16px;text-align:center;">
+            <p style="margin:0 0 10px;font-size:13px;color:#334155;">${copy.surveyPrompt}</p>
+            <a href="${safeSurveyUrl}" style="color:#0F766E;font-weight:700;font-size:13px;text-decoration:underline;">${copy.ctaSurvey}</a>
+          </div>
+
+          <hr style="border:none;border-top:1px solid #E2E8F0;margin:26px 0 14px;" />
+          <p style="margin:0;font-size:11px;color:#94A3B8;text-align:center;">${copy.footer}</p>
+        </td></tr>
+      </table>
+    </body></html>`,
+  }
+}
+
 module.exports = {
   sendInvitacionEmail,
   sendHRWelcomeEmail,
@@ -1044,4 +1290,7 @@ module.exports = {
   buildSupportReplyEmail,
   buildHrReferralRewardEmail,
   buildMarketingCampaignEmail,
+  buildPlacementHrEmail,
+  buildPlacementInternalEmail,
+  buildPlacementDiplomaEmail,
 };

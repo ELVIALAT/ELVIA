@@ -209,6 +209,12 @@
       "contactName": "Contact Name",
       "contactEmail": "Contact Email",
       "contactPhone": "Contact Phone"
+    },
+    "offerBanner": {
+      "title": "Congratulations on reaching an offer at {{company}} ({{role}})!",
+      "subtitle": "Log your new job milestone to receive your ELVIA Completion Certificate and unlock your Alumni 90Days onboarding benefit.",
+      "cta": "I landed a job! →",
+      "later": "Later"
     }
   },
   "metrics": {

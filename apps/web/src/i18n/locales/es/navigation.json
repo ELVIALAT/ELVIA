@@ -24,7 +24,9 @@
       "finances": "Finanzas Personales",
       "financesTooltip": "Completa Finanzas Personales dentro de Autoconocimiento para activar tu control mensual",
       "entrepreneurship": "Emprendimiento",
-      "newBadge": "Nuevo"
+      "newBadge": "Nuevo",
+      "newJob": "¡Ya conseguí empleo!",
+      "newJobBadge": "¡Logro!"
     },
     "groups": {
       "preparacion": {

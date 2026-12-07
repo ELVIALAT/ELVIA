@@ -152,11 +152,11 @@ describe('evaluateBienvenida', () => {
 // eran arrays hardcodeados en App.jsx. Si alguien agrega/quita una ruta y rompe un set,
 // esto lo caza.
 describe('conjuntos derivados del registry', () => {
-  test('APP_PATHS = las 21 rutas de app (incluye /emprendimiento y /finanzas)', () => {
+  test('APP_PATHS = las 22 rutas de app (incluye /emprendimiento, /finanzas y /mi-nuevo-empleo)', () => {
     expect([...APP_PATHS].sort()).toEqual([
       '/ayuda', '/biblioteca', '/bienestar', '/cv-desde-cero', '/cv-optimizer', '/cv-vs-job',
       '/dashboard', '/emprendimiento', '/entrevista', '/expertos', '/finanzas', '/infografias', '/jobs', '/linkedin-pro',
-      '/mis-cvs', '/mis-metricas', '/mis-vacantes', '/onboarding', '/perfil', '/pipeline',
+      '/mi-nuevo-empleo', '/mis-cvs', '/mis-metricas', '/mis-vacantes', '/onboarding', '/perfil', '/pipeline',
       '/proyecto-laboral',
     ])
   })
