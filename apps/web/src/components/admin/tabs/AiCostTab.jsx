@@ -39,6 +39,7 @@ const fmtNum = (n) => Number(n || 0).toLocaleString('es-MX')
 
 const PROVIDER_LABELS = {
   claude: 'Anthropic Claude',
+  gemini: 'Google Gemini (Pago)',
   deepseek: 'DeepSeek',
   google_tts: 'Google Cloud TTS',
   openai_tts: 'OpenAI TTS',
@@ -50,6 +51,7 @@ const SUB_TABS = [
   { id: 'tasks', label: 'Por Tarea', icon: ListChecks },
   { id: 'users', label: 'Top Usuarios', icon: UsersThree },
   { id: 'budgets', label: 'Presupuestos y Alertas', icon: BellRinging },
+  { id: 'routing', label: 'Motor IA y Reglas FinOps', icon: Lightning },
 ]
 
 const INITIAL_BUDGET_FORM = {
@@ -86,6 +88,19 @@ const AiCostTab = ({
   const [checkingAlerts, setCheckingAlerts] = useState(false)
   const [deletingBudgetId, setDeletingBudgetId] = useState(null)
 
+  // AI Routing FinOps state
+  const [routingData, setRoutingData] = useState(null)
+  const [routingForm, setRoutingForm] = useState({
+    mode: 'claude_only',
+    volume_model: 'claude-haiku-4-5-20251001',
+    auto_downgrade_enabled: false,
+    auto_downgrade_threshold_pct: 80,
+    auto_downgrade_target_model: 'gemini-2.5-flash-lite',
+  })
+  const [loadingRouting, setLoadingRouting] = useState(false)
+  const [savingRouting, setSavingRouting] = useState(false)
+  const [lockingCompanyId, setLockingCompanyId] = useState(null)
+
   const getToken = useCallback(async () => {
     const { data: { session } } = await db.auth.getSession()
     return session?.access_token || ''
@@ -116,6 +131,99 @@ const AiCostTab = ({
   useEffect(() => {
     fetchCost(days)
   }, [days, fetchCost, refreshSignal])
+
+  const fetchRouting = useCallback(async () => {
+    setLoadingRouting(true)
+    try {
+      const token = await getToken()
+      const res = await fetch(`${API_URL}/api/admin/ai-cost/routing`, {
+        cache: 'no-store',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const json = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(json?.error || `HTTP ${res.status}`)
+      setRoutingData(json)
+      if (json?.config) {
+        setRoutingForm({
+          mode: json.config.mode || 'claude_only',
+          volume_model: json.config.volume_model || 'claude-haiku-4-5-20251001',
+          auto_downgrade_enabled: Boolean(json.config.auto_downgrade_enabled),
+          auto_downgrade_threshold_pct: Number(json.config.auto_downgrade_threshold_pct || 80),
+          auto_downgrade_target_model: json.config.auto_downgrade_target_model || 'gemini-2.5-flash-lite',
+        })
+      }
+    } catch (err) {
+      toast.error(err?.message || 'No se pudo cargar Motor IA')
+    } finally {
+      setLoadingRouting(false)
+    }
+  }, [API_URL, getToken])
+
+  useEffect(() => {
+    if (subTab === 'routing') {
+      fetchRouting()
+    }
+  }, [subTab, fetchRouting, refreshSignal])
+
+  const handleSaveRouting = async (e) => {
+    e.preventDefault()
+    if (!canManageBudgets || savingRouting) return
+    setSavingRouting(true)
+    try {
+      const token = await getToken()
+      const res = await fetch(`${API_URL}/api/admin/ai-cost/routing`, {
+        method: 'PUT',
+        cache: 'no-store',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...routingForm,
+          auto_downgrade_threshold_pct: Number(routingForm.auto_downgrade_threshold_pct),
+        }),
+      })
+      const json = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(json?.error || 'No se pudo guardar el router IA')
+      toast.success('Reglas de Motor IA actualizadas')
+      await fetchRouting()
+    } catch (err) {
+      toast.error(err?.message || 'Error guardando reglas del Motor IA')
+    } finally {
+      setSavingRouting(false)
+    }
+  }
+
+  const handleToggleCompanyLock = async (company) => {
+    if (!canManageBudgets || lockingCompanyId) return
+    const nextLock = company.ai_provider_lock === 'claude' ? null : 'claude'
+    setLockingCompanyId(company.id)
+    try {
+      const token = await getToken()
+      const res = await fetch(`${API_URL}/api/admin/ai-cost/routing/company-lock/${company.id}`, {
+        method: 'PATCH',
+        cache: 'no-store',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ai_provider_lock: nextLock }),
+      })
+      const json = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(json?.error || 'No se pudo actualizar candado')
+      setRoutingData((prev) => ({
+        ...(prev || {}),
+        companies: (prev?.companies || []).map((c) =>
+          c.id === company.id ? { ...c, ai_provider_lock: nextLock } : c
+        ),
+      }))
+      toast.success(nextLock ? `${company.name} fijado a 100% Claude` : `${company.name} liberado a reglas globales`)
+    } catch (err) {
+      toast.error(err?.message || 'Error actualizando candado del cliente')
+    } finally {
+      setLockingCompanyId(null)
+    }
+  }
 
   const loadCompaniesForBudget = useCallback(async () => {
     if (!canManageBudgets) return
@@ -766,6 +874,185 @@ const AiCostTab = ({
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {/* SUBTAB: Motor IA y Reglas FinOps (Claude <-> Gemini) */}
+      {subTab === 'routing' && (
+        <div className="space-y-6">
+          {/* Estado de proveedores */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className={`rounded-3xl border p-5 flex items-center justify-between ${cardSurface}`}>
+              <div>
+                <p className="text-xs font-black uppercase tracking-wider">Anthropic Claude (Sonnet &amp; Haiku)</p>
+                <p className={`text-xs mt-1 ${mutedText}`}>Motor principal B2B · Obligatorio para CVs y entrevistas</p>
+              </div>
+              <Badge color={routingData?.providers?.claudeReady ? 'green' : 'amber'}>
+                {routingData?.providers?.claudeReady ? 'Conectado' : 'Sin ANTHROPIC_API_KEY'}
+              </Badge>
+            </div>
+
+            <div className={`rounded-3xl border p-5 flex items-center justify-between ${cardSurface}`}>
+              <div>
+                <p className="text-xs font-black uppercase tracking-wider">Google Gemini 2.5 Flash / Flash-Lite</p>
+                <p className={`text-xs mt-1 ${mutedText}`}>Tier pago sin entrenamiento · Alto ahorro en tareas de volumen</p>
+              </div>
+              <Badge color={routingData?.providers?.geminiReady ? 'green' : 'amber'}>
+                {routingData?.providers?.geminiReady ? 'Conectado (Pago)' : 'Pendiente GEMINI_API_KEY'}
+              </Badge>
+            </div>
+          </div>
+
+          {/* Configuración global de routing */}
+          <form onSubmit={handleSaveRouting} className={`rounded-3xl border p-6 space-y-5 ${cardSurface}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-tight">Estrategia de Enrutamiento FinOps</h3>
+                <p className={`text-xs mt-0.5 ${mutedText}`}>
+                  Aplica únicamente a tareas elegibles de volumen (Indicador ELVIA, Mentor Chat, Soporte L1, Asistente HR y Vacantes). Con respaldo automático a Claude ante error.
+                </p>
+              </div>
+              {routingData?.globalBudgetPct !== null && routingData?.globalBudgetPct !== undefined && (
+                <Badge color={routingData.globalBudgetPct >= 80 ? 'amber' : 'blue'}>
+                  Uso MTD presupuesto global: {routingData.globalBudgetPct}%
+                </Badge>
+              )}
+            </div>
+
+            {loadingRouting ? (
+              <p className={`text-xs ${mutedText}`}>Cargando configuración del Motor IA...</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <label className="grid gap-1.5 text-xs font-bold">
+                    <span className={`text-[10px] uppercase tracking-widest ${mutedText}`}>Modo de operación</span>
+                    <select
+                      aria-label="Modo del Router IA"
+                      disabled={!canManageBudgets}
+                      value={routingForm.mode}
+                      onChange={(e) => setRoutingForm((f) => ({ ...f, mode: e.target.value }))}
+                      className={inputCls}
+                    >
+                      <option value="claude_only">100% Anthropic Claude</option>
+                      <option value="hybrid_finops">Híbrido FinOps (seleccionar modelo volumen)</option>
+                      <option value="auto_budget">Auto-Ahorro por Presupuesto MTD</option>
+                    </select>
+                  </label>
+
+                  <label className="grid gap-1.5 text-xs font-bold">
+                    <span className={`text-[10px] uppercase tracking-widest ${mutedText}`}>Modelo para tareas de volumen</span>
+                    <select
+                      aria-label="Modelo para tareas de volumen"
+                      disabled={!canManageBudgets}
+                      value={routingForm.volume_model}
+                      onChange={(e) => setRoutingForm((f) => ({ ...f, volume_model: e.target.value }))}
+                      className={inputCls}
+                    >
+                      <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 ($1.00 / $5.00 1M)</option>
+                      <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite ($0.10 / $0.40 1M)</option>
+                      <option value="gemini-2.5-flash">Gemini 2.5 Flash ($0.30 / $2.50 1M)</option>
+                    </select>
+                  </label>
+
+                  <label className="grid gap-1.5 text-xs font-bold">
+                    <span className={`text-[10px] uppercase tracking-widest ${mutedText}`}>Umbral Auto-Ahorro (%)</span>
+                    <input
+                      type="number"
+                      min={50}
+                      max={100}
+                      aria-label="Umbral Auto-Ahorro porcentaje"
+                      disabled={!canManageBudgets}
+                      value={routingForm.auto_downgrade_threshold_pct}
+                      onChange={(e) => setRoutingForm((f) => ({ ...f, auto_downgrade_threshold_pct: e.target.value }))}
+                      className={inputCls}
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                  <label className="inline-flex items-center gap-2.5 text-xs font-bold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      disabled={!canManageBudgets}
+                      checked={routingForm.auto_downgrade_enabled}
+                      onChange={(e) => setRoutingForm((f) => ({ ...f, auto_downgrade_enabled: e.target.checked }))}
+                      className="h-4 w-4 rounded accent-indigo-600"
+                    />
+                    <span>Activar cambio automático al superar umbral del presupuesto global</span>
+                  </label>
+
+                  <label className="grid gap-1.5 text-xs font-bold">
+                    <span className={`text-[10px] uppercase tracking-widest ${mutedText}`}>Modelo destino en Auto-Ahorro</span>
+                    <select
+                      aria-label="Modelo destino Auto-Ahorro"
+                      disabled={!canManageBudgets}
+                      value={routingForm.auto_downgrade_target_model}
+                      onChange={(e) => setRoutingForm((f) => ({ ...f, auto_downgrade_target_model: e.target.value }))}
+                      className={inputCls}
+                    >
+                      <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite ($0.10 / $0.40)</option>
+                      <option value="gemini-2.5-flash">Gemini 2.5 Flash ($0.30 / $2.50)</option>
+                    </select>
+                  </label>
+                </div>
+
+                {canManageBudgets && (
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={savingRouting}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                    >
+                      <CheckCircle size={16} weight="bold" />
+                      <span>{savingRouting ? 'Guardando...' : 'Guardar reglas Motor IA'}</span>
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </form>
+
+          {/* Candados por cliente Enterprise */}
+          <div className={`rounded-3xl border overflow-hidden ${cardSurface}`}>
+            <div className="p-5 border-b border-slate-800/40 flex items-center gap-2.5">
+              <ShieldCheck size={18} weight="duotone" className="text-emerald-400" />
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-tight">Candado B2B por Cliente (100% Claude)</h3>
+                <p className={`text-xs ${mutedText}`}>
+                  Los clientes con candado activo jamás salen de Anthropic Claude aunque se active el ahorro automático global.
+                </p>
+              </div>
+            </div>
+            <div className={`divide-y ${isLight ? 'divide-slate-200' : 'divide-slate-800/70'}`}>
+              {(routingData?.companies || []).length === 0 ? (
+                <p className={`p-5 text-xs ${mutedText}`}>No hay compañías activas configuradas.</p>
+              ) : (routingData?.companies || []).map((c) => {
+                const locked = c.ai_provider_lock === 'claude'
+                return (
+                  <div key={c.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold">{c.name}</p>
+                      <p className={`text-[11px] ${mutedText}`}>{locked ? 'Bloqueado exclusivamente a Anthropic Claude' : 'Sigue reglas globales FinOps'}</p>
+                    </div>
+                    {canManageBudgets && (
+                      <button
+                        type="button"
+                        disabled={lockingCompanyId === c.id}
+                        onClick={() => handleToggleCompanyLock(c)}
+                        className={`px-3.5 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider cursor-pointer transition-colors ${
+                          locked
+                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25'
+                            : `${subSurface} hover:border-indigo-500/50`
+                        }`}
+                      >
+                        {locked ? 'Candado Claude Activo' : 'Activar Candado Claude'}
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         </div>
       )}
 

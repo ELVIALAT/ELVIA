@@ -51,6 +51,7 @@
         "label": "Acompañamiento & Ayuda",
         "items": {
           "expertMentor": "Mentor Experto",
+          "exitPulse": "Indicador ELVIA (Anónimo)",
           "library": "Biblioteca",
           "userGuide": "Manual de uso"
         }

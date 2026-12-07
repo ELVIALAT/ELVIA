@@ -22,6 +22,7 @@ const NONPII_PROVIDER = process.env.AI_NONPII_PROVIDER || 'deepseek';
 
 const TASKS = {
   HR_ASSISTANT: 'hr.assistant',
+  HR_EXIT_PULSE_SYNTHESIS: 'hr.exitPulseSynthesis',
   SUPPORT_L1_TRIAGE: 'support.l1Triage',
   SUPPORT_L2_COPILOT: 'support.l2Copilot',
   MARKETING_CONTENT_FACTORY: 'marketing.contentFactory',
@@ -51,6 +52,7 @@ const TASKS = {
 // piiLock=true → Claude-lock (privacidad). claudeModel = tier en Claude.
 const POLICY = {
   [TASKS.HR_ASSISTANT]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
+  [TASKS.HR_EXIT_PULSE_SYNTHESIS]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
   [TASKS.SUPPORT_L1_TRIAGE]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
   [TASKS.SUPPORT_L2_COPILOT]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
   [TASKS.MARKETING_CONTENT_FACTORY]: { claudeModel: 'sonnet', piiLock: true, neutralSpanish: true },
@@ -83,6 +85,15 @@ const POLICY = {
   [TASKS.ENTREPRENEURSHIP_FRACTIONAL]: { claudeModel: 'sonnet', piiLock: true },
 };
 
+const ELIGIBLE_VOLUME_TASKS = new Set([
+  TASKS.HR_EXIT_PULSE_SYNTHESIS,
+  TASKS.MENTOR_CHAT,
+  TASKS.SUPPORT_L1_TRIAGE,
+  TASKS.JOBS_CLEAN,
+  TASKS.JOBS_FILTER,
+  TASKS.HR_ASSISTANT,
+]);
+
 // Resuelve provider + modelo para una tarea. Aplica el lock de PII de forma estructural:
 // una tarea piiLock jamás puede salir a un provider que no sea Claude, ni por env ni por tabla.
 function resolve(task) {
@@ -93,4 +104,4 @@ function resolve(task) {
   return { provider, model, piiLock: !!p.piiLock, neutralSpanish: !!p.neutralSpanish };
 }
 
-module.exports = { TASKS, POLICY, MODELS, MODEL_DEEPSEEK, resolve };
+module.exports = { TASKS, POLICY, MODELS, MODEL_DEEPSEEK, ELIGIBLE_VOLUME_TASKS, resolve };

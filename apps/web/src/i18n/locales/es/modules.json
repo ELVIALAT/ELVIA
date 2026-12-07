@@ -1488,5 +1488,56 @@
       "continueBtn": "Ver mi Diploma",
       "activatedToast": "¡Beneficio ELVIA 90Days reservado! Te contactaremos con tu descuento Alumni."
     }
+  },
+  "exitPulse": {
+    "loading": "Cargando encuesta anónima...",
+    "submittedToast": "¡Gracias! Tu aporte anónimo fue registrado con éxito.",
+    "defaultCompany": "tu compañía anterior",
+    "backDashboard": "Volver al Dashboard",
+    "errors": {
+      "load": "No se pudo verificar el estado de tu encuesta.",
+      "submit": "No se pudo guardar tu respuesta. Intenta nuevamente."
+    },
+    "hero": {
+      "eyebrow": "PULSO 100% ANÓNIMO · INDICADOR ELVIA",
+      "title": "Tu perspectiva ayuda a transformar futuras salidas",
+      "subtitle": "Responde en menos de 2 minutos sobre tu experiencia previa. Tu identidad jamás se vincula a tus respuestas y RR. HH. solo ve síntesis globales cuando hay al menos 5 respuestas."
+    },
+    "notEligible": {
+      "title": "Encuesta exclusiva para programas corporativos",
+      "desc": "Esta evaluación anónima se habilita automáticamente cuando formas parte de una cohorte corporativa activa."
+    },
+    "completed": {
+      "title": "¡Gracias por compartir tu perspectiva!",
+      "desc": "Tu aporte anónimo ya forma parte del Indicador ELVIA de forma agregada. Ningún dato personal fue almacenado con tus respuestas."
+    },
+    "dimensions": {
+      "exit_treatment_score": "1. Trato, claridad y dignidad en tu proceso de salida",
+      "leadership_score": "2. Liderazgo directo y acompañamiento de tu jefatura",
+      "culture_score": "3. Cultura interna y clima de trabajo",
+      "growth_score": "4. Reconocimiento y desarrollo profesional en la compañía"
+    },
+    "form": {
+      "validationError": "Por favor califica las 4 dimensiones del 1 al 5 y el índice de recomendación del 0 al 10.",
+      "anonymityTitle": "Privacidad estricta (umbral mínimo de 5 personas)",
+      "anonymityDesc": "{{company}} nunca ve respuestas individuales ni tu nombre; nuestra IA resume únicamente tendencias colectivas.",
+      "enpsQuestion": "De 0 a 10, ¿qué tan probable es que recomiendes a {{company}} como lugar para trabajar?",
+      "enpsAria": "Probabilidad de recomendar a tu empresa anterior de 0 a 10",
+      "praiseLabel": "Puntos de aplauso: ¿qué valoraste más de tu empresa o del trato en tu salida? (opcional)",
+      "praisePlaceholder": "Ej. Claridad en el proceso, compañerismo, respaldo con ELVIA...",
+      "criticalLabel": "Puntos críticos: ¿qué consejo anónimo le darías a RR. HH. o Dirección? (opcional)",
+      "criticalPlaceholder": "Ej. Mejorar la retroalimentación de líderes o comunicación de cambios...",
+      "noNamesStored": "Sin registro de nombre ni correo en las respuestas",
+      "submitting": "Enviando aporte anónimo...",
+      "submit": "Enviar pulso anónimo"
+    },
+    "prompt": {
+      "aria": "Invitación a responder el Indicador ELVIA anónimo",
+      "eyebrow": "100% Anónimo · Toma menos de 2 min",
+      "title": "¿Cómo fue tu experiencia en {{company}}?",
+      "subtitle": "Comparte de forma totalmente anónima qué hizo bien tu empresa anterior y qué podría mejorar en futuros procesos.",
+      "later": "Recordar después",
+      "cta": "Responder Indicador ELVIA →"
+    }
   }
 }

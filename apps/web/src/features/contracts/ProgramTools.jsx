@@ -10,6 +10,7 @@ export const programSections = [
   ['licencias', 'Licencias y activaciones'],
   ['adopcion', 'Uso y adopción'],
   ['satisfaccion', 'Satisfacción'],
+  ['indicador', 'Indicador ELVIA'],
   ['empleabilidad', 'Empleabilidad'],
   ['soporte', 'Soporte'],
 ]

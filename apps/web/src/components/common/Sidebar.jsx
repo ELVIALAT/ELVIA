@@ -9,7 +9,7 @@ import { useProfile } from '../../context/ProfileContext'
 import {
   Folders, BookmarkSimple,
   X, Crown, CaretDown,
-  Lock, SpinnerGap, Question, Trophy,
+  Lock, SpinnerGap, Question, Trophy, ChartBar,
 } from '@phosphor-icons/react'
 import {
   IconAutoconocimiento,
@@ -58,6 +58,7 @@ export const SIDEBAR_GROUPS = [
     labelKey: 'sidebar.groups.acompanamiento.label',
     items: [
       { to: '/expertos', label: 'Mentor Experto', labelKey: 'sidebar.groups.acompanamiento.items.expertMentor', Icon: IconMentores, requiresUser: true },
+      { to: '/pulso-empresa', label: 'Indicador ELVIA (Anónimo)', labelKey: 'sidebar.groups.acompanamiento.items.exitPulse', Icon: ChartBar, requiresUser: true, alwaysUnlocked: true },
       { to: '/biblioteca', label: 'Biblioteca', labelKey: 'sidebar.groups.acompanamiento.items.library', Icon: IconBiblioteca },
       { to: '/ayuda', label: 'Manual de uso', labelKey: 'sidebar.groups.acompanamiento.items.userGuide', Icon: Question, alwaysUnlocked: true },
     ],

@@ -1,6 +1,7 @@
 // Primitiva central del router de IA: resuelve provider+model por política, ejecuta y registra costo.
 // Devuelve el TEXTO crudo del modelo — el parseo/retry/fallback vive en cada task (fiel al original).
-const { TASKS, resolve } = require('./policy');
+const { TASKS, MODELS, resolve } = require('./policy');
+const { resolveRuntimeRoute } = require('./routingConfig');
 const { recordCost } = require('./cost/ledger');
 const { getAiContext, normalizeAiLocale } = require('./context');
 const {
@@ -11,6 +12,7 @@ const {
 
 const PROVIDERS = {
   claude: require('./providers/claude'),
+  gemini: require('./providers/gemini'),
   deepseek: require('./providers/deepseek'),
 };
 
@@ -23,11 +25,12 @@ const EXTRACTION_ONLY_TASKS = new Set([
 ]);
 
 async function complete({ task, system, messages, maxTokens, temperature, cacheSystem, tenant, neutralSpanish, locale: explicitLocale }) {
-  const { provider, model, neutralSpanish: policyNeutral } = resolve(task);
-  const impl = PROVIDERS[provider];
+  const aiCtx = getAiContext();
+  const effectiveTenant = tenant || aiCtx.tenant || null;
+  let { provider, model, neutralSpanish: policyNeutral } = await resolveRuntimeRoute(task, { tenantId: effectiveTenant });
+  let impl = PROVIDERS[provider];
   if (!impl) throw new Error(`[ai] provider desconocido: ${provider}`);
 
-  const aiCtx = getAiContext();
   const locale = normalizeAiLocale(explicitLocale || aiCtx.locale || 'es');
   const isExtractionOnly = EXTRACTION_ONLY_TASKS.has(task);
   const applyEnglish = locale === 'en' && (!isExtractionOnly || Boolean(explicitLocale));
@@ -41,10 +44,25 @@ async function complete({ task, system, messages, maxTokens, temperature, cacheS
     effectiveSystem = appendNeutralSpanishSystem(system);
   }
 
-  const { text, usage } = await impl.call({ model, system: effectiveSystem, messages, maxTokens, temperature, cacheSystem });
+  let result;
+  try {
+    result = await impl.call({ model, system: effectiveSystem, messages, maxTokens, temperature, cacheSystem });
+  } catch (err) {
+    // Respaldo automático: si Gemini falla en runtime, cae sin fricción a Claude Haiku.
+    if (provider === 'gemini' && PROVIDERS.claude && PROVIDERS.claude.isReady()) {
+      console.warn(`[ai] failover gemini -> claude para ${task}:`, err?.message || 'ERR');
+      provider = 'claude';
+      model = MODELS.haiku;
+      impl = PROVIDERS.claude;
+      result = await impl.call({ model, system: effectiveSystem, messages, maxTokens, temperature, cacheSystem });
+    } else {
+      throw err;
+    }
+  }
+  const { text, usage } = result;
 
   // Atribución de costo: tenant explícito gana; si no, el del request (AsyncLocalStorage).
-  recordCost({ tenant: tenant || aiCtx.tenant || null, userId: aiCtx.userId || null, task, provider, model, usage });
+  recordCost({ tenant: effectiveTenant, userId: aiCtx.userId || null, task, provider, model, usage });
 
   if (process.env.AI_LOG_TIMING === '1') {
     console.log(`[ai] ${task} via ${provider}/${model} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
