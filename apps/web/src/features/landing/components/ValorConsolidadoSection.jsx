@@ -14,6 +14,8 @@ export default function ValorConsolidadoSection({
   edition = 'editorial',
   activeTab: controlledTab,
   onTabChange,
+  showKpiSources = true,
+  prominentEsg = false,
 }) {
   const [internalTab, setInternalTab] = useState('metodo')
   const [activeKpiIndex, setActiveKpiIndex] = useState(0)
@@ -180,9 +182,11 @@ export default function ValorConsolidadoSection({
                             {kpi.label}
                           </p>
                         </div>
-                        <p className={`text-[11px] font-medium pt-2 border-t ${selected ? 'text-white/75 border-white/12' : 'text-[#64748B] border-[#0B1F36]/[0.07]'}`}>
-                          {kpi.source}
-                        </p>
+                        {showKpiSources && (
+                          <p className={`text-[11px] font-medium pt-2 border-t ${selected ? 'text-white/75 border-white/12' : 'text-[#64748B] border-[#0B1F36]/[0.07]'}`}>
+                            {kpi.source}
+                          </p>
+                        )}
                       </button>
                     )
                   })}
@@ -199,9 +203,11 @@ export default function ValorConsolidadoSection({
                         <h4 className="text-base sm:text-lg font-semibold text-[#0B1F36] leading-snug">
                           {`${activeKpi.value} · ${activeKpi.label}`}
                         </h4>
-                        <span className="text-xs font-medium text-[#64748B] shrink-0">
-                          {activeKpi.source}
-                        </span>
+                        {showKpiSources && (
+                          <span className="text-xs font-medium text-[#64748B] shrink-0">
+                            {activeKpi.source}
+                          </span>
+                        )}
                       </div>
 
                       <div className="space-y-1.5">
@@ -274,20 +280,40 @@ export default function ValorConsolidadoSection({
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5 pt-5 border-t border-white/10">
-                  {v.instituciones.esgPillars.map((pillar, idx) => (
-                    <div key={idx} className="flex items-start gap-2.5">
-                      <CheckCircle size={17} weight="regular" className="text-[#00B4B8] shrink-0 mt-0.5" />
-                      <div className="space-y-1">
-                        <p className="text-sm font-semibold text-white leading-snug">
+                <div
+                  data-testid="esg-pillars-grid"
+                  className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5 pt-5 border-t border-white/10"
+                >
+                  {v.instituciones.esgPillars.map((pillar, idx) =>
+                    prominentEsg ? (
+                      <div
+                        key={idx}
+                        className="rounded-2xl bg-white/[0.08] border border-[#5EEAD4]/25 p-5 space-y-2"
+                      >
+                        <span className="text-xs font-semibold text-[#5EEAD4] tabular-nums block">
+                          {`0${idx + 1}`}
+                        </span>
+                        <h5 className="text-base font-semibold text-white leading-snug">
                           {pillar.title}
-                        </p>
-                        <p className="text-xs text-white/80 leading-relaxed">
+                        </h5>
+                        <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
                           {pillar.desc}
                         </p>
                       </div>
-                    </div>
-                  ))}
+                    ) : (
+                      <div key={idx} className="flex items-start gap-2.5">
+                        <CheckCircle size={17} weight="regular" className="text-[#00B4B8] shrink-0 mt-0.5" />
+                        <div className="space-y-1">
+                          <p className="text-sm font-semibold text-white leading-snug">
+                            {pillar.title}
+                          </p>
+                          <p className="text-xs text-white/80 leading-relaxed">
+                            {pillar.desc}
+                          </p>
+                        </div>
+                      </div>
+                    )
+                  )}
                 </div>
               </div>
             </div>

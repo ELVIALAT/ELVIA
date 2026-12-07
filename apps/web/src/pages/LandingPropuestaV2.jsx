@@ -340,30 +340,29 @@ export default function LandingPropuestaV2() {
       </header>
 
       <main>
-        {/* 1. Hero podado + alcance Hispanoamérica y multilingüe */}
-        <HeroSection t={prunedT} edition="editorial" focus="hr_corporate" />
+        {/* 1. Hero con cajas Persona y Compañía resaltadas (incluyendo ESG) */}
+        <HeroSection t={prunedT} edition="editorial" focus="hr_corporate" elevateValueBoxes />
 
-        {/* 2. Experiencia comprobada (+X años, +X personas, X meses, Desde 1) */}
-        <ExperienciaComprobadaSection t={prunedT} edition="editorial" />
-
-        {/* 3. Rueda Orbital centrada en Persona */}
+        {/* 2. Rueda Orbital centrada en Persona */}
         <SuiteHerramientasSection t={prunedT} edition="editorial" />
 
-        {/* 4. Tres vistas diferenciales: Persona (Calma/Finanzas), IA ES/EN + 4 Rutas, Portal RR. HH. + Indicador ELVIA */}
-        <PlataformaDiferencialesPreview t={v2.diffPreview} defaultSampleLang={lang} />
+        {/* 3. Tres vistas diferenciales: Persona (Finanzas/Bienestar reales), Diferentes caminos de búsqueda, Portal RR. HH. + Indicador ELVIA */}
+        <PlataformaDiferencialesPreview t={v2.diffPreview} />
 
-        {/* 5. Valor consolidado en 4 pestañas podadas (Por qué ELVIA, Marca empleadora, Mentores 1:1, Creamos Comunidad) */}
+        {/* 4. Valor consolidado (Marca empleadora sin fuentes externas + ESG prominente + Indicador ELVIA + Comunidad) */}
         <ValorConsolidadoSection
           t={prunedT}
           edition="editorial"
           activeTab={valorTab}
           onTabChange={setValorTab}
+          showKpiSources={false}
+          prominentEsg
         />
 
-        {/* 6. Confidencialidad humana + ficha técnica */}
+        {/* 5. Confidencialidad humana + ficha técnica */}
         <SeguridadSection t={prunedT} edition="editorial" />
 
-        {/* 7. Franja editorial hacia el Blog Corporativo B2B (/blog) */}
+        {/* 6. Franja editorial hacia el Blog Corporativo B2B (/blog) */}
         <section
           id="v2-blog-preview"
           data-testid="v2-blog-preview"
@@ -422,6 +421,9 @@ export default function LandingPropuestaV2() {
             </div>
           </div>
         </section>
+
+        {/* 7. Experiencia comprobada compacta al cierre informativo antes del contacto */}
+        <ExperienciaComprobadaSection t={prunedT} edition="editorial" compact />
 
         {/* 8. Arranque < 48 h + Formulario progresivo 3 meses + Video Flow 1080p */}
         <ContactoComercial
