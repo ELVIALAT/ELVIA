@@ -26,13 +26,13 @@ export const EN = {
   hero: {
     eyebrow: 'Corporate outplacement · Built for companies',
     titleLead: 'Support every career transition with dignity, structure, and human care',
-    titleAccent: 'while protecting your employer brand.',
+    titleAccent: 'while elevating your employer brand.',
     subtitle: 'A self-guided ecosystem powered by ELVIA AI designed for people in career transition: it turns a sensitive moment into a clear roadmap built on project management and agile discipline, with measurable governance for your company.',
     focuses: {
       hr_corporate: {
         eyebrow: 'Corporate outplacement · Built for companies',
         titleLead: 'Support every career transition with dignity, structure, and human care',
-        titleAccent: 'while protecting your employer brand.',
+        titleAccent: 'while elevating your employer brand.',
         subtitle: 'A self-guided ecosystem powered by ELVIA AI designed for people in career transition: it turns a sensitive moment into a clear roadmap built on project management and agile discipline, with measurable governance for your company.',
       },
       exec_transition: {
@@ -49,8 +49,13 @@ export const EN = {
       },
       {
         who: 'For your company',
-        desc: 'Employer brand protection, corporate social responsibility, and 100% anonymized management indicators.',
+        desc: 'Employer brand protection, corporate social responsibility (CSR), ESG Social Pillar (S), and 100% anonymized ELVIA Indicator.',
       },
+    ],
+    reachBadges: [
+      'Latin America & US Hispanic reach',
+      'Multilingual platform (ES / EN)',
+      'Tailored from a single person',
     ],
     ctaPrimary: 'Request a demonstration',
     ctaSecondary: 'Explore the platform',
@@ -133,6 +138,135 @@ export const EN = {
       { value: '4 pathways', label: 'Employment & autonomy', detail: 'Role, consulting, fractional, or venture' },
     ],
   },
+  experiencia: {
+    eyebrow: 'Proven experience · Latin America',
+    title: 'Field-tested experience',
+    hint: 'Tap each indicator to view details',
+    footnote: 'Indicators from our direct practice in Spanish and English across Latin America and the US.',
+    metrics: [
+      {
+        id: 'anios',
+        value: '10+ years',
+        label: 'Direct field experience',
+        detail: 'Real track record guiding corporate and individual career transitions across Latin America.',
+      },
+      {
+        id: 'personas',
+        value: '100+ people',
+        label: 'Supported across CALATAM',
+        detail: 'Professionals guided through structured human coaching, wellbeing support, and 24/7 digital tools.',
+      },
+      {
+        id: 'meses',
+        value: '4 to 6 months',
+        label: 'Average transition time',
+        detail: 'Consistent momentum from initial diagnostic through landing a new role or launching an independent path.',
+      },
+      {
+        id: 'desde1',
+        value: 'From 1 person',
+        label: 'Any level',
+        detail: 'Tailored to your needs starting from a single person or full cohorts across the entire region.',
+      },
+    ],
+  },
+  diffPreview: {
+    eyebrow: 'Visible differentiators · Web & mobile 24/7',
+    title: 'What sets ELVIA apart in three views',
+    subtitle: 'Tap any tab to explore personal clarity, four career search paths, and the Corporate HR Portal.',
+    windowBadge: 'ELVIA product view',
+    switchHint: 'Choose a view:',
+    tabsLabel: 'ELVIA differential views',
+    tabs: [
+      { id: 'persona', label: 'Person · Calm & Clarity' },
+      { id: 'caminos', label: 'Different career search paths' },
+      { id: 'hr', label: 'HR Portal + ELVIA Indicator' },
+    ],
+    personaTab: {
+      selfTitle: 'Self-Discovery',
+      selfPct: '86%',
+      selfItems: ['Purpose & story', '360° strengths', 'Value proposition', 'Weekly schedule'],
+      financeTitle: 'Personal Finance',
+      financeSubtitle: 'Financial clarity before negotiating or making major decisions.',
+      financeItems: [
+        'Clear breakdown of your last salary and total compensation',
+        'Realistic assessment of current personal finances',
+        'Practical control of short-term transition expenses',
+      ],
+      wellbeingTitle: 'Wellbeing',
+      wellbeingHeadline: 'Practical tools to steady your transition',
+      wellbeingItems: [
+        'Ongoing mood check-ins and tracking',
+        'Self-guided daily actions',
+        'Practical exercises to navigate the transition',
+      ],
+    },
+    caminosTab: {
+      routesTitle: 'Each person chooses their path backed by ELVIA tools',
+      routesHint: 'Tap each path',
+      routes: [
+        {
+          id: 'empleo',
+          label: 'Employment',
+          desc: 'Guided support using our full toolkit to position candidates strongly and earn qualified interviews.',
+          highlights: [
+            'Harvard-standard ATS resume with per-role compatibility check',
+            'LinkedIn® Pro, Interview Simulator, and visual application Pipeline',
+          ],
+        },
+        {
+          id: 'consultoria',
+          label: 'Consulting',
+          desc: 'ELVIA AI analyzes your background to surface realistic independent consulting action fields.',
+          highlights: [
+            'Identification of high-value advisory areas from real experience',
+            'Clear structure for independent consulting service offers',
+          ],
+        },
+        {
+          id: 'fraccional',
+          label: 'Fractional role',
+          desc: 'We craft each leader’s executive value proposition to drive outcomes across multiple companies.',
+          highlights: [
+            'Adaptable executive positioning for part-time or project leadership',
+            'Impact-focused narrative built around measurable achievements',
+          ],
+        },
+        {
+          id: 'franquicias',
+          label: 'Franchises',
+          desc: 'Curated franchise directory across Latin America and the US matched to profile and budget.',
+          highlights: [
+            'Structured exploration across countries in local currency',
+            'Practical alignment with current financial capacity',
+          ],
+        },
+      ],
+    },
+    hrTab: {
+      portalBadge: 'Corporate HR Portal',
+      modulesIntro: 'Live modules to manage your program without invading anyone’s privacy:',
+      modules: [
+        'Overview',
+        'Licenses & activation',
+        'Usage & adoption',
+        'Satisfaction',
+        'Employability',
+        'Support',
+        'Report',
+      ],
+      privacySummary: 'Zero HR access to private CVs, target vacancies, or personal conversations.',
+      indicadorBadge: 'ELVIA Indicator · Optional pulse',
+      indicadorTitle: 'Candid company perception, kept strictly anonymous',
+      indicadorBody:
+        'An optional in-platform survey to understand how transitioning employees perceive your company. It is 100% anonymous, complements rather than competes with traditional exit interviews, and gives HR valuable insight for internal management.',
+      indicadorPoints: [
+        'Completely voluntary and confidential participation',
+        'Complements your standard exit interview with honest climate signals',
+        'Practical input for internal leadership, culture, and employer brand teams',
+      ],
+    },
+  },
   platformPreview: {
     eyebrow: 'Real experience · Web & mobile 24/7',
     title: 'See what every participant and your HR team experience',
@@ -146,8 +280,8 @@ export const EN = {
     titleLead: 'What every person receives',
     titleAccent: 'during their career transition',
     subtitle: 'The concrete experience your company delivers to every transitioning employee: self-discovery at the core and 10 connected tools powered by ELVIA AI.',
-    hubShortLabel: 'Self-Discovery',
-    hubMobileLabel: 'Core',
+    hubShortLabel: 'Person',
+    hubMobileLabel: 'Person',
     prevLabel: 'Previous',
     nextLabel: 'Next',
     interactionHintDesktop: 'Click any tool to explore how it works',
@@ -298,8 +432,8 @@ export const EN = {
   },
   valor: {
     eyebrow: 'Methodology, human judgment & company governance',
-    titleLead: '24/7 guidance powered by ELVIA technology,',
-    titleAccent: 'always with human judgment when it matters most.',
+    titleLead: 'ELVIA technology available 24/7',
+    titleAccent: 'with human judgment.',
     tabsLabel: 'Dimensions of the ELVIA model',
     tabsHint: 'Explore all 4 pillars',
     prevTab: 'Previous',
@@ -339,7 +473,7 @@ export const EN = {
         {
           criterio: 'Management KPIs & HR insight',
           tradicional: 'Weeks of manual setup and static end-of-contract PDFs',
-          elvia: 'Co-branded portal in < 48 h with 100% anonymized management KPIs',
+          elvia: 'Multilingual co-branded portal (ES / EN) in < 48 h with ELVIA Indicator and 100% anonymized management KPIs',
         },
       ],
     },
@@ -366,7 +500,7 @@ export const EN = {
         },
         {
           title: 'Candidate talent pool for the open market',
-          desc: 'Direct connection with headhunters, actively hiring companies, and recruiting partners to accelerate qualified interviews.',
+          desc: 'Direct connection with headhunters, actively hiring companies, Talent Acquisition (TA) teams, and recruiting partners across Latin America and US Hispanic markets.',
         },
         {
           title: '100% voluntary participation (opt-in)',
@@ -378,32 +512,51 @@ export const EN = {
       eyebrow: 'Employer Brand · CSR · Social Pillar (S) ESG',
       title: 'How people exit shapes your corporate reputation and real hiring costs',
       subtitle: 'Delivering structured career transition leaves a lasting impression on alumni, protects morale among remaining teams, and generates verifiable metrics for sustainability reporting.',
+      kpiHint: 'Tap any figure to view business impact',
       kpis: [
         {
           value: '+10%',
           label: 'Higher salary cost per hire',
           detail: 'Companies with a poor employer reputation must pay at least 10% higher salaries to persuade candidates to accept an offer.',
           source: 'Harvard Business Review · LinkedIn',
+          barPercent: 62,
+          barCaption: 'Direct impact on compensation offer cost',
         },
         {
           value: '-50%',
           label: 'Lower cost per hire',
           detail: 'A strong employer brand cuts recruitment costs by up to half while reducing voluntary employee turnover by up to 28%.',
           source: 'LinkedIn Talent Solutions',
+          barPercent: 50,
+          barCaption: 'Estimated savings in talent acquisition spend',
         },
         {
           value: '2.67×',
           label: 'Higher placement odds',
           detail: 'Structured transition programs multiply job landing probability and cut average job search timelines roughly in half.',
           source: 'Psychological Bulletin · Outplacement Industry',
+          barPercent: 88,
+          barCaption: 'Effectiveness compared with unguided searches',
         },
         {
           value: '83%',
           label: 'Check reviews before applying',
           detail: 'More than 8 in 10 candidates research alumni reviews before applying; structured exit care protects your public talent brand.',
           source: 'Glassdoor',
+          barPercent: 83,
+          barCaption: 'Applicants validating reputation before applying',
         },
       ],
+      indicadorElvia: {
+        badge: 'ELVIA Indicator · Optional pulse',
+        title: 'ELVIA Indicator: honest anonymous perception for internal HR management',
+        desc: 'An optional survey inside the platform so transitioning employees can share what they think about the company anonymously. It complements your traditional exit interview with valuable input for internal management.',
+        points: [
+          'Optional and 100% anonymous without exposing personal identity',
+          'Complements rather than competes with traditional exit interviews',
+          'Valuable insight for internal leadership, culture, and sustainability reports',
+        ],
+      },
       esgBadge: 'Corporate Social Responsibility & ESG',
       esgTitle: 'Tangible governance for your Social (S) Pillar and leadership committees',
       esgDesc: 'Beyond goodwill, structured career transition supports your organization across employees, executive boards, and international sustainability frameworks.',
@@ -543,6 +696,7 @@ export const EN = {
   },
   footer: {
     tagline: 'CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT.',
+    blog: 'Corporate Blog',
     privacidad: 'Privacy Policy',
     cookies: 'Cookie Policy',
     accesoUsuarios: 'User Login',

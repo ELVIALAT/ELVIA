@@ -2,7 +2,7 @@
 // Bloque 1 consolidado: Hero monumental centrado sobre azul marino institucional (#0B1F36),
 // con tagline oficial, copy enfocado en ecosistema autogestionado con gestión de proyectos y agilidad,
 // y diferenciación explícita Para la persona vs Para tu compañía.
-export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corporate' }) {
+export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corporate', elevateValueBoxes = false }) {
   const activeFocusCopy = t.hero.focuses?.[focus] || {
     titleLead: t.hero.titleLead,
     titleAccent: t.hero.titleAccent,
@@ -48,17 +48,36 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
             {(t.hero.valuePillars || []).map((pillar) => (
               <div
                 key={pillar.who}
-                className="rounded-xl bg-white/[0.06] border border-white/14 px-5 py-4"
+                className={
+                  elevateValueBoxes
+                    ? 'rounded-2xl bg-white/[0.11] border border-[#5EEAD4]/40 border-l-[3px] border-l-[#5EEAD4] shadow-[0_14px_34px_-16px_rgba(0,180,184,0.32)] px-5 py-5'
+                    : 'rounded-xl bg-white/[0.06] border border-white/14 px-5 py-4'
+                }
               >
-                <p className="text-[13px] font-semibold text-[#5EEAD4]">
+                <p className={elevateValueBoxes ? 'text-sm font-semibold text-[#5EEAD4]' : 'text-[13px] font-semibold text-[#5EEAD4]'}>
                   {pillar.who}
                 </p>
-                <p className="text-sm text-white/90 leading-relaxed mt-1.5">
+                <p className={`leading-relaxed mt-1.5 ${elevateValueBoxes ? 'text-sm sm:text-[15px] text-white/95' : 'text-sm text-white/90'}`}>
                   {pillar.desc}
                 </p>
               </div>
             ))}
           </div>
+
+          {/* Franja sobria de alcance regional, multilingüe y flexibilidad */}
+          {Array.isArray(t.hero.reachBadges) && t.hero.reachBadges.length > 0 && (
+            <div
+              data-testid="hero-reach-strip"
+              className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-2 text-[13px] text-white/80"
+            >
+              {t.hero.reachBadges.map((badge, idx) => (
+                <span key={idx} className="inline-flex items-center gap-2">
+                  <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#5EEAD4]" />
+                  <span>{badge}</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

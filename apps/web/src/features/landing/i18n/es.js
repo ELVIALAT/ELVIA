@@ -26,13 +26,13 @@ export const ES = {
   hero: {
     eyebrow: 'Outplacement corporativo · Para compañías',
     titleLead: 'Acompaña cada transición laboral con dignidad, método y cuidado humano,',
-    titleAccent: 'mientras cuidas tu marca empleadora.',
+    titleAccent: 'mientras exponencias tu marca empleadora.',
     subtitle: 'Un ecosistema autogestionado con ELVIA IA diseñado para las personas en transición laboral: convierte un momento sensible en una ruta clara, con disciplina de gestión de proyectos y agilidad, mientras ofrece respaldo medible para tu compañía.',
     focuses: {
       hr_corporate: {
         eyebrow: 'Outplacement corporativo · Para compañías',
         titleLead: 'Acompaña cada transición laboral con dignidad, método y cuidado humano,',
-        titleAccent: 'mientras cuidas tu marca empleadora.',
+        titleAccent: 'mientras exponencias tu marca empleadora.',
         subtitle: 'Un ecosistema autogestionado con ELVIA IA diseñado para las personas en transición laboral: convierte un momento sensible en una ruta clara, con disciplina de gestión de proyectos y agilidad, mientras ofrece respaldo medible para tu compañía.',
       },
       exec_transition: {
@@ -49,8 +49,13 @@ export const ES = {
       },
       {
         who: 'Para tu compañía',
-        desc: 'Marca empleadora, responsabilidad social empresarial e indicadores de gestión 100% anonimizados.',
+        desc: 'Marca empleadora, responsabilidad social empresarial (RSE), Pilar Social (S) ESG e Indicador ELVIA 100% anonimizado.',
       },
+    ],
+    reachBadges: [
+      'Alcance en toda Hispanoamérica y EE. UU.',
+      'Plataforma multilingüe (ES / EN)',
+      'Nos adaptamos desde una persona',
     ],
     ctaPrimary: 'Solicitar demostración',
     ctaSecondary: 'Explorar la plataforma',
@@ -133,6 +138,135 @@ export const ES = {
       { value: '4 rutas', label: 'Empleo y autonomía', detail: 'Empleo, consultoría, fraccional o emprendimiento' },
     ],
   },
+  experiencia: {
+    eyebrow: 'Experiencia comprobada · Hispanoamérica',
+    title: 'Experiencia comprobada en campo',
+    hint: 'Toca cada indicador para ver su alcance',
+    footnote: 'Indicadores de nuestra práctica directa en español e inglés para Hispanoamérica y EE. UU.',
+    metrics: [
+      {
+        id: 'anios',
+        value: '10+ años',
+        label: 'Experiencia directa en campo',
+        detail: 'Trayectoria real guiando procesos corporativos e individuales de transición laboral en Hispanoamérica.',
+      },
+      {
+        id: 'personas',
+        value: '100+ personas',
+        label: 'Acompañadas en CALATAM',
+        detail: 'Profesionales orientados con método humano estructurado, bienestar y herramientas digitales 24/7.',
+      },
+      {
+        id: 'meses',
+        value: '4 a 6 meses',
+        label: 'Tiempo promedio de transición',
+        detail: 'Ritmo constante desde el diagnóstico inicial hasta el cierre de una nueva posición o proyecto.',
+      },
+      {
+        id: 'desde1',
+        value: 'Desde 1 persona',
+        label: 'Cualquier nivel',
+        detail: 'Nos adaptamos a tus requerimientos desde una persona o cohortes completas en toda la región.',
+      },
+    ],
+  },
+  diffPreview: {
+    eyebrow: 'Diferenciales visibles · Web y móvil 24/7',
+    title: 'Lo que distingue a ELVIA en tres vistas',
+    subtitle: 'Toca cada pestaña para explorar la preparación personal, los caminos de búsqueda y el Portal de RR. HH.',
+    windowBadge: 'Vista de producto ELVIA',
+    switchHint: 'Selecciona una vista:',
+    tabsLabel: 'Vistas diferenciales de ELVIA',
+    tabs: [
+      { id: 'persona', label: 'Persona · Calma y Claridad' },
+      { id: 'caminos', label: 'Diferentes caminos de búsqueda' },
+      { id: 'hr', label: 'Portal RR. HH. + Indicador ELVIA' },
+    ],
+    personaTab: {
+      selfTitle: 'Autoconocimiento',
+      selfPct: '86%',
+      selfItems: ['Propósito y narrativa', 'Competencias 360°', 'Oferta de valor', 'Horario semanal'],
+      financeTitle: 'Finanzas Personales',
+      financeSubtitle: 'Orden financiero antes de negociar o tomar decisiones.',
+      financeItems: [
+        'Entendimiento claro de tu último salario y compensación total',
+        'Diagnóstico realista de tus finanzas actuales',
+        'Control práctico de gastos en el corto plazo',
+      ],
+      wellbeingTitle: 'Bienestar',
+      wellbeingHeadline: 'Herramientas concretas para sostener tu transición',
+      wellbeingItems: [
+        'Seguimiento a tu estado anímico',
+        'Acciones autogestionadas día a día',
+        'Ejercicios prácticos para manejar la transición',
+      ],
+    },
+    caminosTab: {
+      routesTitle: 'Cada persona define su ruta con respaldo práctico de ELVIA',
+      routesHint: 'Toca cada camino',
+      routes: [
+        {
+          id: 'empleo',
+          label: 'Empleo',
+          desc: 'Acompañamiento completo con nuestras herramientas para posicionarte mejor y acelerar entrevistas calificadas.',
+          highlights: [
+            'CV estándar Harvard optimizado para filtros ATS y match por vacante',
+            'LinkedIn® Pro, Simulador de Entrevistas y seguimiento en Pipeline',
+          ],
+        },
+        {
+          id: 'consultoria',
+          label: 'Consultoría',
+          desc: 'Nuestra ELVIA IA analiza tu trayectoria para generar posibles campos de acción en consultoría independiente.',
+          highlights: [
+            'Detección de áreas de mayor valor según tu experiencia real',
+            'Estructuración clara de propuesta de servicios consultivos',
+          ],
+        },
+        {
+          id: 'fraccional',
+          label: 'Rol fraccional',
+          desc: 'Generamos la oferta de valor ejecutiva de la persona para liderar proyectos por objetivos en distintas compañías.',
+          highlights: [
+            'Posicionamiento ejecutivo adaptable a esquemas parciales o por reto',
+            'Narrativa orientada a impacto y resultados medibles',
+          ],
+        },
+        {
+          id: 'franquicias',
+          label: 'Franquicias',
+          desc: 'Acceso a un catálogo curado de franquicias en Hispanoamérica y EE. UU. alineado a perfil, interés y presupuesto.',
+          highlights: [
+            'Exploración ordenada de alternativas en la región y moneda local',
+            'Cruce práctico con tu realidad financiera actual',
+          ],
+        },
+      ],
+    },
+    hrTab: {
+      portalBadge: 'Portal Corporativo RR. HH.',
+      modulesIntro: 'Módulos activos para gestionar tu programa sin invadir la privacidad de nadie:',
+      modules: [
+        'Resumen',
+        'Licencias y activaciones',
+        'Uso y adopción',
+        'Satisfacción',
+        'Empleabilidad',
+        'Soporte',
+        'Informe',
+      ],
+      privacySummary: 'Cero acceso de RR. HH. a CVs, vacantes o conversaciones privadas del participante.',
+      indicadorBadge: 'Indicador ELVIA · Pulso opcional',
+      indicadorTitle: 'Percepción real sobre tu compañía, de forma anónima',
+      indicadorBody:
+        'Es una encuesta opcional dentro de la plataforma para entender qué piensan las personas sobre la compañía durante su salida. Es 100% anónima, no compite con una encuesta de salida tradicional y entrega información valiosa para la gestión interna de RR. HH.',
+      indicadorPoints: [
+        'Participación completamente voluntaria y confidencial',
+        'No reemplaza tu entrevista de salida: la complementa con señales reales de clima',
+        'Útil para decisiones internas de liderazgo, cultura y marca empleadora',
+      ],
+    },
+  },
   platformPreview: {
     eyebrow: 'Experiencia real · Web y móvil 24/7',
     title: 'Visualiza lo que ve cada persona y tu equipo de RR. HH.',
@@ -146,8 +280,8 @@ export const ES = {
     titleLead: '¿Qué recibe cada persona',
     titleAccent: 'en su transición laboral?',
     subtitle: 'El beneficio concreto que tu compañía entrega a cada colaborador o excolaborador: autoconocimiento en el centro y 10 herramientas conectadas con ELVIA IA.',
-    hubShortLabel: 'Autoconocimiento',
-    hubMobileLabel: 'Núcleo',
+    hubShortLabel: 'Persona',
+    hubMobileLabel: 'Persona',
     prevLabel: 'Anterior',
     nextLabel: 'Siguiente',
     interactionHintDesktop: 'Haz clic en cada herramienta para explorar cómo funciona',
@@ -298,8 +432,8 @@ export const ES = {
   },
   valor: {
     eyebrow: 'Método, factor humano y respaldo para tu compañía',
-    titleLead: 'Acompañamiento disponible 24/7 con nuestra tecnología ELVIA,',
-    titleAccent: 'siempre con criterio humano cuando más importa.',
+    titleLead: 'Tecnología ELVIA disponible 24/7',
+    titleAccent: 'con criterio humano.',
     tabsLabel: 'Dimensiones del modelo ELVIA',
     tabsHint: 'Explora los 4 pilares',
     prevTab: 'Anterior',
@@ -339,7 +473,7 @@ export const ES = {
         {
           criterio: 'Indicadores de gestión y RR. HH.',
           tradicional: 'Semanas de gestión manual y reportes estáticos al final',
-          elvia: 'Portal co-brandeado en < 48 h con indicadores de gestión 100% anonimizados',
+          elvia: 'Portal co-brandeado multilingüe (ES / EN) en < 48 h con Indicador ELVIA e indicadores de gestión 100% anonimizados',
         },
       ],
     },
@@ -366,7 +500,7 @@ export const ES = {
         },
         {
           title: 'Base de potenciales candidatos para el mercado',
-          desc: 'Conexión con headhunters, compañías en búsqueda activa de talento y canales aliados de reclutamiento para acelerar entrevistas.',
+          desc: 'Conexión con headhunters, compañías en búsqueda activa, áreas de Talent Acquisition (TA) y empresas aliadas de reclutamiento en Hispanoamérica.',
         },
         {
           title: 'Participación 100% voluntaria (opt-in)',
@@ -378,32 +512,51 @@ export const ES = {
       eyebrow: 'Marca empleadora · RSE · Pilar Social (S) ESG',
       title: 'Cuidar cómo salen las personas protege tu reputación y reduce costos reales de talento',
       subtitle: 'Acompañar las transiciones laborales con estructura deja huella positiva en quienes salen, fortalece el compromiso de quienes permanecen y aporta evidencia medible para tus reportes de sostenibilidad.',
+      kpiHint: 'Toca cada cifra para ver el detalle de negocio',
       kpis: [
         {
           value: '+10%',
           label: 'En salario por contratación',
           detail: 'Las compañías con mala reputación empleadora deben pagar al menos 10% más en salario para convencer a un candidato de aceptar una oferta.',
           source: 'Harvard Business Review · LinkedIn',
+          barPercent: 62,
+          barCaption: 'Impacto directo en costo de compensación por vacante',
         },
         {
           value: '-50%',
           label: 'Costo por contratación',
           detail: 'Una marca empleadora sólida reduce hasta a la mitad el costo de atraer talento y disminuye hasta 28% la rotación voluntaria.',
           source: 'LinkedIn Talent Solutions',
+          barPercent: 50,
+          barCaption: 'Ahorro estimado en inversión de atracción',
         },
         {
           value: '2.67×',
           label: 'Probabilidad de colocación',
           detail: 'Los programas estructurados de búsqueda multiplican la probabilidad de reubicación y acortan cerca de la mitad el tiempo promedio de transición.',
           source: 'Psychological Bulletin · Industria Outplacement',
+          barPercent: 88,
+          barCaption: 'Efectividad frente a búsqueda sin acompañamiento',
         },
         {
           value: '83%',
           label: 'Revisa reseñas antes de postular',
           detail: 'Más de 8 de cada 10 candidatos consulta calificaciones de excolaboradores antes de aplicar; acompañar la salida protege tu imagen pública.',
           source: 'Glassdoor',
+          barPercent: 83,
+          barCaption: 'Candidatos que validan reputación antes de aplicar',
         },
       ],
+      indicadorElvia: {
+        badge: 'Indicador ELVIA · Pulso opcional',
+        title: 'Indicador ELVIA: percepción anónima para tu gestión interna',
+        desc: 'Encuesta opcional dentro de la plataforma para conocer lo que las personas piensan sobre la compañía de forma anónima. No compite con una encuesta de salida tradicional, pero aporta información valiosa para la gestión interna de RR. HH.',
+        points: [
+          'Encuesta opcional y 100% anónima sin exponer identidad individual',
+          'Complementa tu entrevista de salida tradicional sin competir con ella',
+          'Información práctica para gestión interna, cultura y reportes ESG',
+        ],
+      },
       esgBadge: 'Responsabilidad Social Empresarial y ESG',
       esgTitle: 'Evidencia tangible para tu Pilar Social (S) y comités directivos',
       esgDesc: 'Más allá de cumplir una buena práctica, entregar transición laboral estructurada respalda a tu organización frente a colaboradores, consejos de administración y estándares internacionales de sostenibilidad.',
@@ -543,6 +696,7 @@ export const ES = {
   },
   footer: {
     tagline: 'CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES.',
+    blog: 'Blog Corporativo',
     privacidad: 'Privacidad',
     cookies: 'Cookies',
     accesoUsuarios: 'Acceso Usuarios',
