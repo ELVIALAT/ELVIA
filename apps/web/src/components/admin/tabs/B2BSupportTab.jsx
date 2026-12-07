@@ -314,14 +314,12 @@ function HelpdeskDrawer({
               </p>
             )}
             <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-              {(ticket.requester_name || ticket.requester_email) && (
-                <span>
-                  Solicitante:{' '}
-                  <strong className={isLight ? 'text-slate-700' : 'text-slate-200'}>
-                    {[ticket.requester_name, ticket.requester_email].filter(Boolean).join(' · ')}
-                  </strong>
-                </span>
-              )}
+              <span>
+                Solicitante:{' '}
+                <strong className={isLight ? 'text-slate-700' : 'text-slate-200'}>
+                  {[ticket.requester_name, ticket.requester_email].filter(Boolean).join(' · ') || 'Responsable RR. HH. de la cuenta'}
+                </strong>
+              </span>
               <span>Registrada: {fmtDateTime(ticket.created_at)}</span>
             </div>
           </div>
@@ -577,6 +575,17 @@ function HelpdeskDrawer({
               )}
             </div>
 
+            {canManageSupport && !isInternal && (
+              <p className={`text-[11px] font-medium ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                Correo destinatario:{' '}
+                <strong className={isLight ? 'text-slate-800' : 'text-slate-200'}>
+                  {ticket.requester_email
+                    ? [ticket.requester_name, ticket.requester_email].filter(Boolean).join(' · ')
+                    : 'Se intentará enviar al responsable RR. HH. activo de la cuenta'}
+                </strong>
+              </p>
+            )}
+
             <textarea
               aria-label="Mensaje del ticket"
               rows={3}
@@ -648,6 +657,7 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
   const [priorityFilter, setPriorityFilter] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [assignedToFilter, setAssignedToFilter] = useState('')
+  const [onlyUnread, setOnlyUnread] = useState(false)
   const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(true)
   const [updatingId, setUpdatingId] = useState(null)
@@ -878,7 +888,20 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
         setSelectedTicket((prev) => (prev && prev.id === ticketId ? { ...prev, status: payload.next_status } : prev))
       }
 
-      toast.success(payload.is_internal ? 'Nota interna guardada' : 'Respuesta enviada al cliente')
+      if (payload.is_internal) {
+        toast.success('Nota interna guardada')
+      } else {
+        const delivered = Boolean(json?.emailSent ?? createdMsg?.email_sent_at)
+        if (delivered) {
+          toast.success(
+            json?.emailRecipient
+              ? `Respuesta enviada y correo entregado a ${json.emailRecipient}`
+              : 'Respuesta enviada al cliente'
+          )
+        } else {
+          toast('Respuesta guardada en el hilo (sin destinatario de correo disponible).', { icon: '⚠️', duration: 5000 })
+        }
+      }
       if (!payload.is_internal) fetchSummaryCounts()
       return true
     } catch (err) {
@@ -895,10 +918,13 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
   const workingCount = summaryCounts?.workingCount ?? tickets.filter((t) => t.status === 'working').length
   const slaRiskCount = summaryCounts?.slaRiskCount ?? tickets.filter((t) => t.sla_state === 'breached' || t.sla_state === 'at_risk').length
   const unassignedCount = summaryCounts?.unassignedCount ?? tickets.filter((t) => t.status !== 'resolved' && !t.assigned_to).length
+  const unreadClientCount = tickets.filter((t) => t.has_unread_from_client).length
+  const visibleTickets = onlyUnread ? tickets.filter((t) => t.has_unread_from_client) : tickets
 
   const kpiCards = [
     { label: 'Abiertas', value: openCount, tone: isLight ? 'text-amber-700' : 'text-amber-300' },
     { label: 'En atención', value: workingCount, tone: isLight ? 'text-indigo-700' : 'text-indigo-300' },
+    { label: 'Con respuesta nueva', value: unreadClientCount, tone: isLight ? 'text-amber-700' : 'text-amber-300' },
     { label: 'SLA vencido / en riesgo', value: slaRiskCount, tone: isLight ? 'text-rose-700' : 'text-rose-300' },
     { label: 'Sin asignar', value: unassignedCount, tone: isLight ? 'text-slate-800' : 'text-slate-200' },
   ]
@@ -943,7 +969,7 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
       </header>
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {kpiCards.map((item) => (
           <div
             key={item.label}
@@ -966,14 +992,17 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar consultas por estado">
             {FILTERS.map((f) => {
-              const active = statusFilter === f.value
+              const active = statusFilter === f.value && !onlyUnread
               return (
                 <button
                   key={f.value || 'all'}
                   type="button"
-                  onClick={() => handleFilterChange(f.value)}
+                  onClick={() => {
+                    setOnlyUnread(false)
+                    handleFilterChange(f.value)
+                  }}
                   aria-pressed={active}
-                  className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border transition-all ${
+                  className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border transition-all cursor-pointer ${
                     active
                       ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-900/30'
                       : isLight
@@ -985,10 +1014,25 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
                 </button>
               )
             })}
+            <button
+              type="button"
+              onClick={() => setOnlyUnread((v) => !v)}
+              aria-pressed={onlyUnread}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border transition-all cursor-pointer ${
+                onlyUnread
+                  ? 'bg-amber-600 border-amber-500 text-white shadow-lg shadow-amber-900/30'
+                  : isLight
+                    ? 'bg-white border-amber-200 text-amber-800 hover:bg-amber-50'
+                    : 'bg-[#111827] border-amber-500/30 text-amber-300 hover:bg-amber-500/15'
+              }`}
+            >
+              <ChatCircleDots size={14} weight="duotone" />
+              Con mensaje nuevo ({unreadClientCount})
+            </button>
           </div>
 
           <p className={`text-xs font-bold ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-            Mostrando {tickets.length} {tickets.length === 1 ? 'consulta' : 'consultas'} · Página {pageNumber}
+            Mostrando {visibleTickets.length} {visibleTickets.length === 1 ? 'consulta' : 'consultas'} · Página {pageNumber}
           </p>
         </div>
 
@@ -1076,7 +1120,7 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
       )}
 
       {/* Lista de tickets */}
-      {!loading && tickets.length === 0 && !fetchError ? (
+      {!loading && visibleTickets.length === 0 && !fetchError ? (
         <div
           className={`rounded-2xl border p-12 text-center ${
             isLight
@@ -1094,20 +1138,25 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
         </div>
       ) : (
         <div className="space-y-4" aria-busy={loading}>
-          {tickets.map((ticket) => {
+          {visibleTickets.map((ticket) => {
             const companyName = ticket.companies?.name || 'Empresa'
             const companySlug = ticket.companies?.slug || ''
             const folio = (ticket.id || '').slice(0, 8)
             const isUpdating = updatingId === ticket.id
             const assigneeLabel = ticket.assigned_admin?.nombre || 'Sin asignar'
+            const msgCount = Number(ticket.message_count || 0)
 
             return (
               <article
                 key={ticket.id}
                 className={`rounded-2xl border p-6 transition-colors ${
-                  isLight
-                    ? 'bg-white border-slate-200 text-slate-800 shadow-sm'
-                    : 'bg-[#111827] border-slate-800 text-slate-100'
+                  ticket.has_unread_from_client
+                    ? isLight
+                      ? 'bg-amber-50/40 border-amber-400 shadow-sm'
+                      : 'bg-[#111827] border-amber-500/60'
+                    : isLight
+                      ? 'bg-white border-slate-200 text-slate-800 shadow-sm'
+                      : 'bg-[#111827] border-slate-800 text-slate-100'
                 }`}
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
@@ -1156,6 +1205,32 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
                         <UserCircle size={13} weight="duotone" />
                         {assigneeLabel}
                       </span>
+
+                      {ticket.has_unread_from_client && (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-black ${
+                            isLight
+                              ? 'bg-amber-100 border-amber-300 text-amber-900'
+                              : 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                          }`}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                          Nuevo mensaje de RR. HH.
+                        </span>
+                      )}
+
+                      {msgCount > 0 && (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${
+                            isLight
+                              ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                              : 'bg-indigo-500/10 border-indigo-500/25 text-indigo-300'
+                          }`}
+                        >
+                          <ChatCircleDots size={12} weight="duotone" />
+                          Hilo ({msgCount})
+                        </span>
+                      )}
                     </div>
 
                     {/* Texto de la consulta */}
@@ -1177,11 +1252,12 @@ const B2BSupportTab = ({ db, API_URL, theme, role, refreshSignal = 0, onRefreshi
                       </p>
                     )}
 
-                    {(ticket.requester_name || ticket.requester_email) && (
-                      <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                        Solicitante: {[ticket.requester_name, ticket.requester_email].filter(Boolean).join(' · ')}
-                      </p>
-                    )}
+                    <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                      Solicitante:{' '}
+                      <strong className={isLight ? 'text-slate-700' : 'text-slate-200'}>
+                        {[ticket.requester_name, ticket.requester_email].filter(Boolean).join(' · ') || 'Responsable RR. HH. de la cuenta'}
+                      </strong>
+                    </p>
 
                     {/* Fechas y estado de notificación por correo */}
                     <div

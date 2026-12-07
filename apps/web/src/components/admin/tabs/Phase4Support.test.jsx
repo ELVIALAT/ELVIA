@@ -10,7 +10,8 @@ vi.mock('react-hot-toast', () => ({
 
 import i18n from '../../../i18n'
 import B2BSupportTab from './B2BSupportTab'
-import { SupportBox } from '../../../features/contracts/ProgramTools'
+import { SupportBox, Tickets } from '../../../features/contracts/ProgramTools'
+import { toast } from 'react-hot-toast'
 
 const makeDb = () => ({
   auth: {
@@ -413,5 +414,121 @@ describe('Phase 4 — Smart Support L1 (HR) & Helpdesk L2 (Admin)', () => {
     expect(sentPayload.priority).toBeUndefined()
     expect(onChange).toHaveBeenCalled()
     expect(screen.getByRole('status').textContent).toContain('99999999')
+  })
+
+  it('muestra alertas de mensaje nuevo + Hilo (N) + toast con correo en Admin y tabs/no leídos en Portal RR. HH.', async () => {
+    const adminTickets = [
+      {
+        ...SAMPLE_TICKETS[0],
+        has_unread_from_client: true,
+        message_count: 2,
+        last_message_author_type: 'hr_requester',
+        last_message_author_label: 'Laura Gómez · RR. HH.',
+      },
+    ]
+
+    global.fetch = vi.fn(async (url, init = {}) => {
+      const u = String(url)
+      if (u.includes('/api/program/admin/support-agents')) return { ok: true, json: async () => ({ agents: SAMPLE_AGENTS }) }
+      if (u.includes('/api/program/admin/tickets-summary')) {
+        return { ok: true, json: async () => ({ openCount: 1, workingCount: 0, slaRiskCount: 1, slaBreachedCount: 1, unassignedCount: 1 }) }
+      }
+      if (u.includes('/api/program/admin/tickets?')) return { ok: true, json: async () => adminTickets }
+      if (u.endsWith('/messages') && (!init.method || init.method === 'GET')) return { ok: true, json: async () => ({ messages: SAMPLE_MESSAGES }) }
+      if (u.endsWith('/messages') && init.method === 'POST') {
+        const body = JSON.parse(init.body)
+        return {
+          ok: true,
+          json: async () => ({
+            message: { id: 'msg-email-1', author_type: 'elvia_staff', author_label: 'Soporte ELVIA', is_internal: false, email_sent_at: '2026-12-06T22:00:00Z', body: body.body, created_at: '2026-12-06T22:00:00Z' },
+            ticket: { ...adminTickets[0], status: 'working', has_unread_from_client: false },
+            emailSent: true,
+            emailRecipient: 'laura@acme.com',
+          }),
+        }
+      }
+      return { ok: true, json: async () => ({}) }
+    })
+
+    const { unmount } = render(
+      <B2BSupportTab db={makeDb()} API_URL="https://api.example.test" theme="light" role="super_admin" />
+    )
+
+    await waitFor(() => expect(screen.getByText('Nuevo mensaje de RR. HH.')).toBeTruthy())
+    expect(screen.getByText('Hilo (2)')).toBeTruthy()
+    expect(screen.getByText(/Laura Gómez · laura@acme\.com/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /Abrir mesa de ayuda/i }))
+    const dialog = await screen.findByRole('dialog', { name: /Detalle del ticket/i })
+    fireEvent.change(within(dialog).getByLabelText(/Mensaje del ticket/i), { target: { value: 'Listo, revisado.' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Enviar respuesta$/i }))
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('laura@acme.com'))
+    })
+    unmount()
+
+    // Portal RR. HH. (Tickets con 4 tabs + aviso de nueva respuesta de ELVIA)
+    localStorage.clear()
+    global.fetch = vi.fn(async (url) => {
+      const u = String(url)
+      if (u.includes('hr/tickets/') && u.endsWith('/messages')) {
+        return { ok: true, json: async () => ({ messages: [SAMPLE_MESSAGES[2]] }) }
+      }
+      if (u.includes('hr/tickets?')) {
+        return {
+          ok: true,
+          json: async () => [
+            {
+              id: 't-hr-1',
+              status: 'working',
+              category: 'operational_doubt',
+              priority: 'normal',
+              subject: 'Ticket con respuesta nueva',
+              created_at: '2026-12-05T10:00:00Z',
+              message_count: 1,
+              has_unread_from_staff: true,
+              last_message_at: '2026-12-06T15:00:00Z',
+            },
+            {
+              id: 't-hr-2',
+              status: 'resolved',
+              category: 'general',
+              priority: 'low',
+              subject: 'Ticket cerrado previo',
+              created_at: '2026-12-04T10:00:00Z',
+              resolved_at: '2026-12-04T12:00:00Z',
+              message_count: 0,
+              has_unread_from_staff: false,
+            },
+          ],
+        }
+      }
+      return { ok: true, json: async () => ({}) }
+    })
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <Tickets token="tok-hr" scope="hr" />
+      </I18nextProvider>
+    )
+
+    await waitFor(() => expect(screen.getByText('Ticket con respuesta nueva')).toBeTruthy())
+    expect(screen.getByRole('tab', { name: /Todos/i })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /Abiertos/i })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /Con respuesta/i })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /Cerrados/i })).toBeTruthy()
+    expect(screen.getByText('Nueva respuesta de ELVIA')).toBeTruthy()
+    expect(screen.getByText(/Tienes 1 consulta\(s\) con respuesta nueva/i)).toBeTruthy()
+
+    // Cambiar a Cerrados muestra solo el cerrado
+    fireEvent.click(screen.getByRole('tab', { name: /Cerrados/i }))
+    expect(screen.queryByText('Ticket con respuesta nueva')).toBeNull()
+    expect(screen.getByText('Ticket cerrado previo')).toBeTruthy()
+
+    // Volver a Todos y abrir hilo marca como leído
+    fireEvent.click(screen.getByRole('tab', { name: /Todos/i }))
+    fireEvent.click(screen.getAllByRole('button', { name: /Ver conversación/i })[0])
+    await waitFor(() => expect(screen.queryByText('Nueva respuesta de ELVIA')).toBeNull())
   })
 })

@@ -185,7 +185,18 @@
     "sendReply": "Enviar respuesta",
     "sendingReply": "Enviando…",
     "authorHr": "Equipo RR. HH.",
-    "authorElvia": "Equipo de Soporte ELVIA"
+    "authorElvia": "Equipo de Soporte ELVIA",
+    "tabs": {
+      "all": "Todos",
+      "open": "Abiertos",
+      "replied": "Con respuesta",
+      "closed": "Cerrados"
+    },
+    "newStaffReplyBadge": "Nueva respuesta de ELVIA",
+    "unreadBanner": "Tienes {{count}} consulta(s) con respuesta nueva del equipo ELVIA.",
+    "threadCount_one": "1 mensaje en hilo",
+    "threadCount_other": "{{count}} mensajes en hilo",
+    "emptyTab": "No hay consultas en esta categoría."
   },
   "feedback": {
     "title": "Encuesta mensual del programa",

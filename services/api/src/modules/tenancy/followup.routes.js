@@ -192,6 +192,104 @@ function decorateTicketForAdmin(ticket, staffRole, nowMs = Date.now()) {
   }
   return out
 }
+
+async function enrichTicketsWithThreadAndRequester(db, rows, { includeFallbackRequester = false } = {}) {
+  if (!Array.isArray(rows) || rows.length === 0) return []
+  const ticketIds = rows.map((r) => r?.id).filter(Boolean)
+  const threadMeta = new Map()
+
+  if (ticketIds.length > 0) {
+    try {
+      const { data: msgRows } = await db
+        .from('company_support_messages')
+        .select('ticket_id,author_type,author_label,created_at')
+        .in('ticket_id', ticketIds)
+        .eq('is_internal', false)
+        .order('created_at', { ascending: false })
+        .range(0, 1999)
+
+      for (const m of Array.isArray(msgRows) ? msgRows : []) {
+        if (!m?.ticket_id) continue
+        const cur = threadMeta.get(m.ticket_id)
+        if (!cur) {
+          threadMeta.set(m.ticket_id, {
+            message_count: 1,
+            last_message_author_type: m.author_type || null,
+            last_message_author_label: m.author_label || null,
+            last_message_at: m.created_at || null,
+          })
+        } else {
+          cur.message_count += 1
+        }
+      }
+    } catch {
+      // Mocks simples sin company_support_messages mantienen metadatos por defecto
+    }
+  }
+
+  const fallbackHrByCompany = new Map()
+  if (includeFallbackRequester) {
+    const missingCompanyIds = [
+      ...new Set(
+        rows
+          .filter((r) => r?.company_id && !r?.requester_email)
+          .map((r) => r.company_id)
+      ),
+    ]
+    if (missingCompanyIds.length > 0) {
+      try {
+        const { data: hrRows } = await db
+          .from('profiles')
+          .select('company_id,nombre1,apellido1,email_principal')
+          .in('company_id', missingCompanyIds)
+          .eq('role', 'company_admin')
+          .eq('suspended', false)
+          .order('created_at', { ascending: true })
+          .range(0, 199)
+
+        for (const hrRow of Array.isArray(hrRows) ? hrRows : []) {
+          if (!hrRow?.company_id || !hrRow?.email_principal || fallbackHrByCompany.has(hrRow.company_id)) continue
+          const fullName = [hrRow.nombre1, hrRow.apellido1].filter(Boolean).join(' ').trim() || null
+          fallbackHrByCompany.set(hrRow.company_id, {
+            email: String(hrRow.email_principal).trim().toLowerCase(),
+            name: sanitizeHrRequesterName(fullName),
+          })
+        }
+      } catch {
+        // Silenciar en mocks sin tabla profiles
+      }
+    }
+  }
+
+  return rows.map((row) => {
+    const meta = threadMeta.get(row.id) || {
+      message_count: 0,
+      last_message_author_type: null,
+      last_message_author_label: null,
+      last_message_at: null,
+    }
+    const fallbackHr = includeFallbackRequester && !row.requester_email
+      ? fallbackHrByCompany.get(row.company_id)
+      : null
+
+    return {
+      ...row,
+      ...(fallbackHr
+        ? {
+            requester_email: fallbackHr.email,
+            requester_name: row.requester_name || fallbackHr.name || null,
+            requester_is_fallback: true,
+          }
+        : {}),
+      message_count: meta.message_count,
+      last_message_author_type: meta.last_message_author_type,
+      last_message_author_label: meta.last_message_author_label,
+      last_message_at: meta.last_message_at,
+      has_unread_from_client: Boolean(meta.last_message_author_type === 'hr_requester' && row.status !== 'resolved'),
+      has_unread_from_staff: Boolean(meta.last_message_author_type === 'elvia_staff' && row.status !== 'resolved'),
+    }
+  })
+}
 async function report(db, req) {
   const companyId = req.companyId
   const month = req.query.period || new Date().toISOString().slice(0,7)
@@ -267,7 +365,8 @@ router.get('/kam/:companyId/report', ...kamRead, run(report))
 async function tickets(db,req) {
   const offset=Number(req.query.offset||0)
   if(!Number.isSafeInteger(offset)||offset<0) throw fail(400,'Página inválida')
-  return read(tenantQuery(db,req.companyId)('company_support_tickets').select(ticketFields).order('created_at',{ascending:false}).order('id').range(offset,offset+49))
+  const rows = await read(tenantQuery(db,req.companyId)('company_support_tickets').select(ticketFields).order('created_at',{ascending:false}).order('id').range(offset,offset+49))
+  return enrichTicketsWithThreadAndRequester(db, rows, { includeFallbackRequester: false })
 }
 router.get('/hr/tickets',...hr,run(tickets))
 router.get('/kam/:companyId/tickets',...kamRead,run(tickets))
@@ -395,14 +494,16 @@ router.get('/admin/tickets', ...supportView, run(async (db, req) => {
 
   if (req.query.slaState === 'at_risk') {
     const allCandidates = await readAllPages((from, to) => buildTicketQuery().range(from, to), 200)
-    return allCandidates
+    const filtered = allCandidates
       .map((row) => decorateTicketForAdmin(row, req.staffRole, nowMs))
       .filter((row) => row.sla_state === 'at_risk' || row.sla_state === 'breached')
       .slice(offset, offset + 50)
+    return enrichTicketsWithThreadAndRequester(db, filtered, { includeFallbackRequester: true })
   }
 
   const rows = await read(buildTicketQuery().range(offset, offset + 49))
-  return (rows || []).map((row) => decorateTicketForAdmin(row, req.staffRole, nowMs))
+  const enriched = await enrichTicketsWithThreadAndRequester(db, rows || [], { includeFallbackRequester: true })
+  return enriched.map((row) => decorateTicketForAdmin(row, req.staffRole, nowMs))
 }))
 
 const adminPatchTicketSchema = z.object({
@@ -594,6 +695,8 @@ router.post('/admin/tickets/:id/messages', ...supportView, validate(adminCreateM
 
   let updatedTicket = ticket
   let emailSent = false
+  let recipientEmail = ticket.requester_email || null
+  let recipientName = ticket.requester_name || null
 
   if (!isInternal) {
     const now = new Date().toISOString()
@@ -615,7 +718,30 @@ router.post('/admin/tickets/:id/messages', ...supportView, validate(adminCreateM
         .maybeSingle()
     )
 
-    if (ticket.requester_email && resend) {
+    if (!recipientEmail && ticket.company_id) {
+      try {
+        const { data: fallbackHr } = await db
+          .from('profiles')
+          .select('nombre1,apellido1,email_principal')
+          .eq('company_id', ticket.company_id)
+          .eq('role', 'company_admin')
+          .eq('suspended', false)
+          .order('created_at', { ascending: true })
+          .limit(1)
+          .maybeSingle()
+        const picked = Array.isArray(fallbackHr) ? fallbackHr[0] : fallbackHr
+        if (picked?.email_principal) {
+          recipientEmail = String(picked.email_principal).trim().toLowerCase()
+          if (!recipientName) {
+            recipientName = sanitizeHrRequesterName([picked.nombre1, picked.apellido1].filter(Boolean).join(' '))
+          }
+        }
+      } catch {
+        // Silenciar si fallback no disponible
+      }
+    }
+
+    if (recipientEmail && resend) {
       try {
         const frontendBase = String(process.env.FRONTEND_URL || 'https://elvia.lat').replace(/\/+$/, '')
         const portalUrl = ticket.companies?.slug
@@ -624,7 +750,7 @@ router.post('/admin/tickets/:id/messages', ...supportView, validate(adminCreateM
         const mailTpl = buildSupportReplyEmail({
           ticketId: ticket.id,
           companyName: ticket.companies?.name || (locale === 'en' ? 'Corporate Program' : 'Programa Corporativo'),
-          requesterName: ticket.requester_name,
+          requesterName: recipientName,
           subject: ticket.subject,
           replyBody: req.body.body,
           status: nextStatus,
@@ -634,7 +760,7 @@ router.post('/admin/tickets/:id/messages', ...supportView, validate(adminCreateM
         const sendRes = await resend.emails.send(
           {
             from: FROM_EMAIL,
-            to: ticket.requester_email,
+            to: recipientEmail,
             subject: mailTpl.subject,
             text: mailTpl.text,
             html: mailTpl.html,
@@ -667,7 +793,7 @@ router.post('/admin/tickets/:id/messages', ...supportView, validate(adminCreateM
         message_id: message.id,
         next_status: nextStatus,
         email_sent: emailSent,
-        recipient_email_hash: hashIdentifier(ticket.requester_email),
+        recipient_email_hash: hashIdentifier(recipientEmail),
       },
       req,
     })
@@ -687,6 +813,9 @@ router.post('/admin/tickets/:id/messages', ...supportView, validate(adminCreateM
     message,
     ticket: decorateTicketForAdmin(updatedTicket, req.staffRole),
     emailSent,
+    emailRecipient: emailSent
+      ? (hasStaffPermission(req.staffRole, 'support:manage') ? recipientEmail : maskEmailForStaff(recipientEmail))
+      : null,
   }
 }))
 
@@ -736,15 +865,25 @@ router.post('/admin/tickets/:id/copilot', ...supportManage, validate(copilotSche
     analystInstruction: req.body?.draftHint || null,
   })
 
-  const draft = await complete({
-    task: TASKS.SUPPORT_L2_COPILOT,
-    tenant: ticket.company_id,
-    maxTokens: 420,
-    locale,
-    system,
-    messages: [{ role: 'user', content: userContent }],
-  })
-  return { draft: String(draft || '').trim(), locale }
+  try {
+    const draft = await complete({
+      task: TASKS.SUPPORT_L2_COPILOT,
+      tenant: ticket.company_id,
+      maxTokens: 420,
+      locale,
+      system,
+      messages: [{ role: 'user', content: userContent }],
+    })
+    return { draft: String(draft || '').trim(), locale }
+  } catch (err) {
+    console.error('[support:copilot]', err?.status || err?.code || 'AI_ERROR')
+    throw fail(
+      503,
+      locale === 'en'
+        ? 'AI assistant is temporarily unavailable. Please try again shortly or write your reply manually.'
+        : 'El asistente de IA no está disponible en este momento. Intenta en unos minutos o redacta tu respuesta manualmente.'
+    )
+  }
 }))
 
 const hrTriageSchema = z.object({
@@ -769,19 +908,29 @@ router.post('/hr/support/triage', ...hr, chatLimit, validate(hrTriageSchema), da
     ? `[${category}] ${subject}\n${description}`
     : `[${category}] ${subject}`
 
-  const answer = await complete({
-    task: TASKS.SUPPORT_L1_TRIAGE,
-    tenant: req.companyId,
-    maxTokens: 380,
-    locale,
-    system,
-    messages: [{ role: 'user', content: promptText }],
-  })
+  try {
+    const answer = await complete({
+      task: TASKS.SUPPORT_L1_TRIAGE,
+      tenant: req.companyId,
+      maxTokens: 380,
+      locale,
+      system,
+      messages: [{ role: 'user', content: promptText }],
+    })
 
-  return {
-    answer: String(answer || '').trim(),
-    canSelfResolve,
-    recommendedPriority,
+    return {
+      answer: String(answer || '').trim(),
+      canSelfResolve,
+      recommendedPriority,
+    }
+  } catch (err) {
+    console.error('[support:triage]', err?.status || err?.code || 'AI_ERROR')
+    throw fail(
+      503,
+      locale === 'en'
+        ? 'Instant guidance is temporarily unavailable. You can submit your ticket directly below.'
+        : 'La orientación inmediata no está disponible en este momento. Puedes enviar tu ticket directamente abajo.'
+    )
   }
 }))
 
