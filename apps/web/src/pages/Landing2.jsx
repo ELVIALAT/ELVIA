@@ -36,7 +36,8 @@ function sanitizeReferralCode(raw) {
 
 function resolveValorTabFromHash(hash) {
   const clean = String(hash || '').replace(/^#/, '')
-  if (clean === 'mentor-experto' || clean === 'comunidad') return 'humano'
+  if (clean === 'mentor-experto') return 'humano'
+  if (clean === 'comunidad') return 'comunidad'
   if (clean === 'para-quien') return 'instituciones'
   return null
 }
@@ -79,6 +80,7 @@ export default function Landing() {
     empresa: '',
     email: '',
     telefono: '',
+    contratarProximos3Meses: '',
     personas: '',
     cuando: '',
     niveles: [],
@@ -171,9 +173,14 @@ export default function Landing() {
       return
     }
     const isCompany = contactoForm.tipo === 'Compañía'
+    if (!quickBot && isCompany && !contactoForm.contratarProximos3Meses) {
+      setContactoError(t.contacto.errorIntentRequired)
+      return
+    }
     if (
       !quickBot &&
       isCompany &&
+      contactoForm.contratarProximos3Meses === 'si' &&
       (!contactoForm.personas ||
         !contactoForm.cuando ||
         !Array.isArray(contactoForm.niveles) ||
@@ -186,9 +193,14 @@ export default function Landing() {
     try {
       const detailLines = [`[${contactoForm.tipo} · Idioma: ${lang.toUpperCase()}]`]
       if (!quickBot && isCompany) {
-        detailLines.push(`Personas en reestructura/salidas: ${contactoForm.personas}`)
-        detailLines.push(`Cuándo: ${contactoForm.cuando}`)
-        detailLines.push(`Nivel jerárquico: ${contactoForm.niveles.join(', ')}`)
+        if (contactoForm.contratarProximos3Meses === 'no') {
+          detailLines.push('Intención: Solo información (sin contratación en próximos 3 meses)')
+        } else if (contactoForm.contratarProximos3Meses === 'si') {
+          detailLines.push('Intención: Interesado en contratar en próximos 3 meses')
+          detailLines.push(`Personas en reestructura/salidas: ${contactoForm.personas}`)
+          detailLines.push(`Cuándo: ${contactoForm.cuando}`)
+          detailLines.push(`Nivel jerárquico: ${contactoForm.niveles.join(', ')}`)
+        }
       }
       const cleanReferral = sanitizeReferralCode(contactoForm.codigoReferido || '')
       if (cleanReferral) {
@@ -212,6 +224,7 @@ export default function Landing() {
         empresa: '',
         email: '',
         telefono: '',
+        contratarProximos3Meses: '',
         personas: '',
         cuando: '',
         niveles: [],
