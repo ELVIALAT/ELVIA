@@ -13,6 +13,7 @@ import { useLocale } from '../../context/LocaleStore'
 import { entrevistaApi } from './api'
 import { api } from '../../services/api'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
+import { dispatchSessionActivity } from '../../hooks/useIdleSessionTimeout'
 import { getEntrevistadorMeta } from './constants'
 import { useMediaRecorder } from './useMediaRecorder'
 import { analizarEntregaRespuesta, resumirEntregaGlobal } from './speechMetrics'
@@ -194,6 +195,14 @@ export function useEntrevista() {
       window.speechSynthesis?.cancel()
     }
   }, [])
+
+  // Mantener viva la sesión mientras el simulador de entrevistas esté reproduciendo o grabando voz
+  useEffect(() => {
+    if (!escuchando && !hablando) return undefined
+    dispatchSessionActivity()
+    const heartbeatId = window.setInterval(dispatchSessionActivity, 15000)
+    return () => window.clearInterval(heartbeatId)
+  }, [escuchando, hablando])
 
   // Toggle mute (persistente en localStorage)
   const toggleMute = () => {

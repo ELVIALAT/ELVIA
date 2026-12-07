@@ -6,6 +6,14 @@ import { toast } from 'react-hot-toast'
 
 // Layout & Components
 import AdminLayout from '../components/admin/layout/AdminLayout'
+import SessionTimeoutModal from '../components/common/SessionTimeoutModal'
+import {
+  IDLE_TIMEOUT_MS,
+  clearSessionActivity,
+  isSessionIdleExpired,
+  markSessionActivity,
+  useIdleSessionTimeout,
+} from '../hooks/useIdleSessionTimeout'
 
 // Tabs (B2B Enterprise Control Center)
 import OverviewTab from '../components/admin/tabs/OverviewTab'
@@ -82,6 +90,7 @@ const AdminLogin = ({ onLogin }) => {
       }
     }
 
+    markSessionActivity('admin', data.user.id)
     onLogin({ ...data.user, ...adminUser })
     setLoading(false)
   }
@@ -100,6 +109,9 @@ const AdminLogin = ({ onLogin }) => {
       setError('Código 2FA inválido o expirado.')
       setLoading(false)
       return
+    }
+    if (mfaStep.userObj?.id) {
+      markSessionActivity('admin', mfaStep.userObj.id)
     }
     onLogin(mfaStep.userObj)
     setLoading(false)
@@ -257,6 +269,14 @@ function Dashboard({ adminUser, onLogout }) {
 
   const toggleTheme = () => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))
 
+  const { isWarning, secondsLeft, continueSession, logoutNow } = useIdleSessionTimeout({
+    enabled: Boolean(adminUser?.id),
+    scope: 'admin',
+    userId: adminUser?.id ?? null,
+    timeoutMs: IDLE_TIMEOUT_MS.admin,
+    onTimeout: (reason) => onLogout(reason),
+  })
+
   const handleTabChange = useCallback((nextTab) => {
     if (canAccessTab(role, nextTab)) {
       setTab(nextTab)
@@ -396,32 +416,41 @@ function Dashboard({ adminUser, onLogout }) {
   }
 
   return (
-    <AdminLayout
-      adminUser={adminUser}
-      db={db}
-      currentTab={activeTab}
-      onRefresh={handleManualRefresh}
-      loading={loading || tabRefreshing}
-      theme={theme}
-      toggleTheme={toggleTheme}
-      onTabChange={handleTabChange}
-      onLogout={onLogout}
-    >
-      <div className="flex-1 overflow-x-hidden">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 10, filter: 'blur(4px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
-            className="h-full"
-          >
-            {renderActiveTab()}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </AdminLayout>
+    <>
+      <AdminLayout
+        adminUser={adminUser}
+        db={db}
+        currentTab={activeTab}
+        onRefresh={handleManualRefresh}
+        loading={loading || tabRefreshing}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        onTabChange={handleTabChange}
+        onLogout={onLogout}
+      >
+        <div className="flex-1 overflow-x-hidden">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 10, filter: 'blur(4px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
+              transition={{ duration: 0.3, ease: 'easeOut' }}
+              className="h-full"
+            >
+              {renderActiveTab()}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </AdminLayout>
+      <SessionTimeoutModal
+        open={isWarning}
+        secondsLeft={secondsLeft}
+        onContinue={continueSession}
+        onLogout={logoutNow}
+        dark={theme === 'dark'}
+      />
+    </>
   )
 }
 
@@ -435,10 +464,18 @@ export default function Admin() {
     const check = async () => {
       const { data: { session } } = await db.auth.getSession()
       if (session?.user) {
+        if (isSessionIdleExpired('admin', session.user.id, IDLE_TIMEOUT_MS.admin)) {
+          clearSessionActivity('admin')
+          await db.auth.signOut()
+          toast('Tu sesión se cerró automáticamente por inactividad.', { duration: 6000 })
+          setChecking(false)
+          return
+        }
         const data = await ownInternalProfile(db, session.user.id)
         if (data) {
           setAdminUser({ ...session.user, ...data })
         } else {
+          clearSessionActivity('admin')
           await db.auth.signOut()
         }
       }
@@ -447,9 +484,13 @@ export default function Admin() {
     check()
   }, [])
 
-  const handleLogout = async () => {
+  const handleLogout = async (reason = 'manual') => {
+    clearSessionActivity('admin')
     await db.auth.signOut()
     setAdminUser(null)
+    if (typeof reason === 'string' && reason !== 'manual') {
+      toast('Tu sesión se cerró automáticamente por inactividad.', { duration: 6000 })
+    }
   }
 
   if (checking) {
