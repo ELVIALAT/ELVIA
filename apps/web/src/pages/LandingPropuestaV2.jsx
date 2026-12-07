@@ -16,24 +16,21 @@ import { EN as LANDING_EN } from '../features/landing/i18n/en'
 import BrandTransition from '../features/landing/components/BrandTransition'
 import SuiteHerramientasSection from '../features/landing/components/SuiteHerramientasSection'
 import ElviaBridgeCanvas from '../features/landing-v2/ElviaBridgeCanvas'
-import CommunityNetworkCanvas from '../features/landing-v2/CommunityNetworkCanvas'
+import MarketMetricsShowcase from '../features/landing-v2/MarketMetricsShowcase'
 import { V2_COPY } from '../features/landing-v2/copy'
 import {
   IconAutoconocimiento,
   IconBienestar,
   IconCompania,
-  IconEmprendimiento,
-  IconFinanzas,
+  IconMetricas,
   IconPrivacidad,
-  IconVacantes,
 } from '../components/icons/ElviaIcons'
 
-const PILLAR_ICONS = {
-  autoconocimiento: IconAutoconocimiento,
-  finanzas: IconFinanzas,
-  bienestar: IconBienestar,
-  ia: IconVacantes,
-  rutas: IconEmprendimiento,
+const TRACK_ICONS = {
+  anios: IconMetricas,
+  personas: IconAutoconocimiento,
+  meses: IconBienestar,
+  desde1: IconCompania,
 }
 
 function sanitizeReferralCode(raw) {
@@ -60,7 +57,7 @@ export default function LandingPropuestaV2() {
 
   const [lang, setLangState] = useState(getStoredLang)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [activePillarId, setActivePillarId] = useState('autoconocimiento')
+  const [activeTrackIndex, setActiveTrackIndex] = useState(0)
   const [showSecuritySpecs, setShowSecuritySpecs] = useState(false)
 
   const setLang = useCallback((next) => {
@@ -244,19 +241,18 @@ export default function LandingPropuestaV2() {
     }
   }
 
-  const activePillar =
-    t.pillars.items.find((item) => item.id === activePillarId) || t.pillars.items[0]
-  const ActivePillarIcon = PILLAR_ICONS[activePillar.id] || IconAutoconocimiento
+  const activeTrackMetric =
+    t.trackRecord.metrics[activeTrackIndex] || t.trackRecord.metrics[0]
   const isUniversity = contactoForm.tipo === 'Universidad'
 
   const inputClass =
     'w-full min-h-[48px] rounded-xl bg-white border border-[#0E1726]/15 px-3.5 py-2.5 text-sm text-[#0E1726] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00A8AC]/30 focus:border-[#007A7D] transition-colors'
 
   const navItems = [
-    { id: 'v2-metodo', label: t.nav.metodo },
+    { id: 'v2-trayectoria', label: t.nav.trayectoria },
     { id: 'v2-ecosistema', label: t.nav.ecosistema },
-    { id: 'v2-diferenciales', label: t.nav.diferenciales },
     { id: 'v2-comunidad', label: t.nav.comunidad },
+    { id: 'v2-empresa', label: t.nav.empresa },
     { id: 'contacto-comercial', label: t.nav.contacto },
   ]
 
@@ -393,32 +389,70 @@ export default function LandingPropuestaV2() {
           </div>
         </section>
 
-        {/* Bloque 2: Trayectoria real con divisores editoriales finos (cero cajas repetidas) */}
-        <section id="v2-metodo" className="bg-[#F6F7F6] border-y border-[#0E1726]/[0.08] py-14 sm:py-20 scroll-mt-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            <h2 className="max-w-3xl text-2xl sm:text-[2.2rem] font-semibold text-[#0E1726] tracking-[-0.03em] leading-[1.15]">
-              {t.trackRecord.heading}
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#0E1726]/12">
-              {t.trackRecord.metrics.map((metric, idx) => (
-                <div
-                  key={idx}
-                  className="py-5 sm:py-2 sm:px-6 first:pt-0 first:sm:pl-0 last:pb-0 last:sm:pr-0 space-y-2"
-                >
-                  <p className="text-4xl sm:text-[2.85rem] font-semibold text-[#0E1726] tracking-[-0.035em] leading-none tabular-nums">
-                    {metric.value}
-                  </p>
-                  <p className="text-sm text-[#4A5B6D] leading-snug max-w-[26ch]">
-                    {metric.label}
-                  </p>
-                </div>
-              ))}
+        {/* Bloque 2: Bento interactivo de Trayectoria real (2x2 móvil, detalle dinámico al tocar) */}
+        <section id="v2-trayectoria" className="bg-[#F6F7F6] border-y border-[#0E1726]/[0.08] py-12 sm:py-16 scroll-mt-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <h2 className="max-w-3xl text-2xl sm:text-[2.15rem] font-semibold text-[#0E1726] tracking-[-0.03em] leading-[1.15]">
+                {t.trackRecord.heading}
+              </h2>
+              <p className="text-xs font-medium text-[#007A7D] shrink-0">
+                {t.trackRecord.hint}
+              </p>
             </div>
 
-            <p className="text-xs sm:text-sm text-[#64748B] max-w-[70ch] leading-relaxed pt-2 border-t border-[#0E1726]/[0.08]">
-              {t.trackRecord.footnote}
-            </p>
+            <div data-testid="track-record-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {t.trackRecord.metrics.map((metric, idx) => {
+                const selected = idx === activeTrackIndex
+                const Icon = TRACK_ICONS[metric.id] || IconMetricas
+                return (
+                  <button
+                    key={metric.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setActiveTrackIndex(idx)}
+                    className={`min-h-[48px] p-4 sm:p-5 rounded-2xl border text-left transition-colors flex flex-col justify-between gap-3 ${
+                      selected
+                        ? 'bg-[#FBF5F2] border-[#D96B43] shadow-sm'
+                        : 'bg-white border-[#0E1726]/10 hover:border-[#007A7D]/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Icon size={20} accent={selected ? '#D96B43' : '#00A8AC'} />
+                      <span
+                        aria-hidden="true"
+                        className={`w-2 h-2 rounded-full ${selected ? 'bg-[#D96B43]' : 'bg-[#0E1726]/15'}`}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-2xl sm:text-3xl font-semibold text-[#0E1726] tracking-[-0.03em] leading-none tabular-nums">
+                        {metric.value}
+                      </p>
+                      <p className="text-xs sm:text-sm font-medium text-[#4A5B6D] leading-snug">
+                        {metric.label}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="space-y-3">
+              {activeTrackMetric && (
+                <div
+                  data-testid="track-record-detail"
+                  className="border-l-[3px] border-l-[#D96B43] bg-white rounded-r-2xl px-4 py-3 text-xs sm:text-sm text-[#0E1726] leading-relaxed"
+                >
+                  <span className="font-semibold text-[#D96B43] mr-2 tabular-nums">
+                    {activeTrackMetric.value}
+                  </span>
+                  <span>{activeTrackMetric.detail}</span>
+                </div>
+              )}
+              <p className="text-xs text-[#64748B] max-w-[72ch] leading-relaxed">
+                {t.trackRecord.footnote}
+              </p>
+            </div>
           </div>
         </section>
 
@@ -427,92 +461,7 @@ export default function LandingPropuestaV2() {
           <SuiteHerramientasSection t={v2OrbitT} edition="editorial" />
         </div>
 
-        {/* Bloque 4: Contraste interactivo asimétrico ("Más allá de un CV con IA") */}
-        <section id="v2-diferenciales" className="bg-white py-14 sm:py-20 scroll-mt-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="max-w-3xl space-y-3">
-              <h2 className="text-2xl sm:text-[2.35rem] font-semibold text-[#0E1726] tracking-[-0.035em] leading-[1.12]">
-                {t.pillars.heading}
-              </h2>
-              <p className="text-sm sm:text-base text-[#4A5B6D] max-w-[60ch] leading-relaxed">
-                {t.pillars.lead}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-              <div
-                role="tablist"
-                aria-label={t.pillars.heading}
-                className="lg:col-span-5 divide-y divide-[#0E1726]/10 border-y border-[#0E1726]/10"
-              >
-                {t.pillars.items.map((item) => {
-                  const selected = item.id === activePillar.id
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => setActivePillarId(item.id)}
-                      className={`w-full min-h-[48px] py-4 px-3 text-left flex items-center justify-between gap-4 transition-colors ${
-                        selected
-                          ? 'bg-[#FBF5F2] border-l-[3px] border-l-[#D96B43]'
-                          : 'bg-white hover:bg-[#F6F7F6] border-l-[3px] border-l-transparent'
-                      }`}
-                    >
-                      <div className="flex items-baseline gap-3 min-w-0">
-                        <span className={`text-xs font-semibold tabular-nums ${selected ? 'text-[#D96B43]' : 'text-[#64748B]'}`}>
-                          {item.num}
-                        </span>
-                        <span className="text-sm sm:text-base font-semibold text-[#0E1726] truncate">
-                          {item.label}
-                        </span>
-                      </div>
-                      <span className={`text-xs font-medium shrink-0 ${selected ? 'text-[#007A7D]' : 'text-[#64748B]'}`}>
-                        {item.tag}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div
-                role="tabpanel"
-                aria-label={activePillar.label}
-                className="lg:col-span-7 rounded-3xl bg-[#F6F7F6] border border-[#0E1726]/[0.08] p-6 sm:p-10 space-y-6"
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <div className="w-11 h-11 rounded-2xl bg-white border border-[#0E1726]/10 flex items-center justify-center text-[#0E1726]">
-                    <ActivePillarIcon size={24} accent="#00A8AC" />
-                  </div>
-                  <span className="text-xs font-semibold text-[#D96B43] tabular-nums">
-                    {`${activePillar.num} / 05 · ${activePillar.tag}`}
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  <h3 className="text-xl sm:text-2xl font-semibold text-[#0E1726] tracking-[-0.025em] leading-snug">
-                    {activePillar.title}
-                  </h3>
-                  <p className="text-sm sm:text-base text-[#4A5B6D] leading-relaxed">
-                    {activePillar.desc}
-                  </p>
-                </div>
-
-                <ul className="space-y-3 pt-4 border-t border-[#0E1726]/[0.08]">
-                  {activePillar.points.map((pt, idx) => (
-                    <li key={idx} className="flex items-start gap-3 text-sm font-medium text-[#0E1726]">
-                      <Check size={16} weight="bold" className="text-[#007A7D] shrink-0 mt-1" />
-                      <span className="leading-relaxed">{pt}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Bloque 5: Comunidad y Red de Aliados (Headhunters + TA + Reclutamiento) */}
+        {/* Bloque 4: Comunidad humana cálida y Red de Aliados (Headhunters + TA + Reclutamiento) */}
         <section id="v2-comunidad" className="bg-[#0E1726] text-white py-14 sm:py-20 scroll-mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
@@ -524,9 +473,13 @@ export default function LandingPropuestaV2() {
                   {t.community.lead}
                 </p>
               </div>
-              <div className="lg:col-span-6">
-                <CommunityNetworkCanvas t={t.community.network} />
-              </div>
+              <figure className="lg:col-span-6 rounded-3xl overflow-hidden border border-white/10 bg-[#19283F]">
+                <img
+                  src="/media/mentor-editorial.jpg"
+                  alt={t.community.photoAlt}
+                  className="w-full aspect-[4/3] object-cover object-center block"
+                />
+              </figure>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-8 border-t border-white/12">
@@ -547,9 +500,9 @@ export default function LandingPropuestaV2() {
           </div>
         </section>
 
-        {/* Bloque 6: Marca empleadora, Indicador ELVIA y Confidencialidad */}
-        <section className="bg-[#FBF5F2] border-b border-[#0E1726]/[0.08] py-14 sm:py-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        {/* Bloque 5: Métricas de mercado dinámicas, Indicador ELVIA y Confidencialidad */}
+        <section id="v2-empresa" className="bg-[#FBF5F2] border-b border-[#0E1726]/[0.08] py-14 sm:py-20 scroll-mt-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
             <div className="max-w-3xl space-y-3">
               <h2 className="text-2xl sm:text-[2.25rem] font-semibold text-[#0E1726] tracking-[-0.03em] leading-[1.12]">
                 {t.company.heading}
@@ -559,21 +512,7 @@ export default function LandingPropuestaV2() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 pb-8 border-b border-[#0E1726]/10">
-              {t.company.kpis.map((kpi, idx) => (
-                <div key={idx} className="space-y-1.5">
-                  <p className="text-3xl sm:text-4xl font-semibold text-[#007A7D] tracking-[-0.03em] leading-none tabular-nums">
-                    {kpi.value}
-                  </p>
-                  <p className="text-sm font-semibold text-[#0E1726] leading-snug">
-                    {kpi.label}
-                  </p>
-                  <p className="text-xs text-[#64748B]">
-                    {kpi.source}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <MarketMetricsShowcase kpis={t.company.kpis} ariaLabel={t.company.heading} />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
               <div className="rounded-3xl bg-white border border-[#0E1726]/10 p-6 sm:p-8 space-y-4">
@@ -633,17 +572,17 @@ export default function LandingPropuestaV2() {
           </div>
         </section>
 
-        {/* Bloque 7: Implementación sencilla en 3 pasos */}
-        <section className="bg-[#F6F7F6] border-b border-[#0E1726]/[0.08] py-12 sm:py-16">
+        {/* Bloque 6: Implementación sencilla en 3 pasos */}
+        <section id="v2-implementacion" className="bg-[#F6F7F6] border-b border-[#0E1726]/[0.08] py-12 sm:py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <h2 className="text-xl sm:text-2xl font-semibold text-[#0E1726] tracking-[-0.025em]">
               {t.implementation.heading}
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#0E1726]/12">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {t.implementation.steps.map((step) => (
                 <div
                   key={step.num}
-                  className="py-4 md:py-0 md:px-6 first:pt-0 first:md:pl-0 last:pb-0 last:md:pr-0 space-y-1.5"
+                  className="rounded-2xl bg-white border border-[#0E1726]/10 p-5 sm:p-6 space-y-1.5"
                 >
                   <p className="text-xs font-semibold text-[#D96B43] tabular-nums">{step.num}</p>
                   <h3 className="text-base font-semibold text-[#0E1726]">{step.title}</h3>
@@ -737,11 +676,11 @@ export default function LandingPropuestaV2() {
                           />
                         </div>
                         <div>
-                          <label htmlFor="v2-empresa" className="block text-xs font-semibold text-[#0E1726] mb-1.5">
+                          <label htmlFor="v2-contacto-empresa" className="block text-xs font-semibold text-[#0E1726] mb-1.5">
                             {isUniversity ? t.contacto.universidadLabel : t.contacto.empresaLabel}
                           </label>
                           <input
-                            id="v2-empresa"
+                            id="v2-contacto-empresa"
                             type="text"
                             required
                             value={contactoForm.empresa}
