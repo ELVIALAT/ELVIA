@@ -20,6 +20,7 @@ import { useLandingLocale } from '../features/landing/useLandingLocale'
 import NavLanding from '../features/landing/components/NavLanding'
 import BannerOnboarding from '../features/landing/components/BannerOnboarding'
 import HeroSection from '../features/landing/components/HeroSection'
+import ExperienciaComprobadaSection from '../features/landing/components/ExperienciaComprobadaSection'
 import SuiteHerramientasSection from '../features/landing/components/SuiteHerramientasSection'
 import ValorConsolidadoSection from '../features/landing/components/ValorConsolidadoSection'
 import PlataformaPreviewSection from '../features/landing/components/PlataformaPreviewSection'
@@ -262,7 +263,10 @@ export default function Landing() {
         {/* Bloque 1: Hero monumental centrado sobre azul marino */}
         <HeroSection t={t} edition={edition} focus={focus} />
 
-        {/* Bloque 2: Rueda Orbital Interactiva de Doble Geometría (Núcleo + 10 capacidades) */}
+        {/* Experiencia comprobada y alcance Hispanoamérica / multilingüe */}
+        <ExperienciaComprobadaSection t={t} edition={edition} />
+
+        {/* Bloque 2: Rueda Orbital Interactiva de Doble Geometría (Persona + 10 capacidades) */}
         <SuiteHerramientasSection t={t} edition={edition} />
 
         {/* Bloque 3: Valor Consolidado en 3 pestañas (Método · Humano/Comunidad · Instituciones) */}

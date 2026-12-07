@@ -59,6 +59,21 @@ export default function HeroSection({ t, edition = 'editorial', focus = 'hr_corp
               </div>
             ))}
           </div>
+
+          {/* Franja sobria de alcance regional, multilingüe y flexibilidad */}
+          {Array.isArray(t.hero.reachBadges) && t.hero.reachBadges.length > 0 && (
+            <div
+              data-testid="hero-reach-strip"
+              className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-2 text-[13px] text-white/80"
+            >
+              {t.hero.reachBadges.map((badge, idx) => (
+                <span key={idx} className="inline-flex items-center gap-2">
+                  <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#5EEAD4]" />
+                  <span>{badge}</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

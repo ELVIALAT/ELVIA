@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle, Minus } from '@phosphor-icon
 import {
   IconCompania,
   IconComunidad,
+  IconMetricas,
 } from '../../../components/icons/ElviaIcons'
 
 export default function ValorConsolidadoSection({
@@ -15,6 +16,7 @@ export default function ValorConsolidadoSection({
   onTabChange,
 }) {
   const [internalTab, setInternalTab] = useState('metodo')
+  const [activeKpiIndex, setActiveKpiIndex] = useState(0)
   const activeTab = controlledTab || internalTab
   const setTab = (next, { scrollToSection = false } = {}) => {
     if (onTabChange) onTabChange(next)
@@ -141,30 +143,117 @@ export default function ValorConsolidadoSection({
                 </p>
               </div>
 
-              {/* 4 Indicadores verificables de mercado */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {v.instituciones.kpis.map((kpi, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-2xl bg-white border border-[#0B1F36]/10 p-5 flex flex-col justify-between gap-3 shadow-[0_14px_34px_-26px_rgba(11,31,54,0.12)]"
-                  >
-                    <div className="space-y-2">
-                      <p className="text-3xl sm:text-[2.15rem] font-semibold text-[#007A7D] tracking-[-0.03em] leading-none tabular-nums">
-                        {kpi.value}
-                      </p>
-                      <p className="text-sm font-semibold text-[#0B1F36] leading-snug">
-                        {kpi.label}
-                      </p>
-                      <p className="text-xs text-[#4A5B6D] leading-relaxed">
-                        {kpi.detail}
+              {/* 4 Indicadores verificables de mercado interactivos + detalle dinámico */}
+              <div className="space-y-4">
+                {v.instituciones.kpiHint && (
+                  <p className="text-center text-xs font-medium text-[#007A7D]">
+                    {v.instituciones.kpiHint}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {v.instituciones.kpis.map((kpi, idx) => {
+                    const selected = idx === activeKpiIndex
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setActiveKpiIndex(idx)}
+                        className={`min-h-[48px] rounded-2xl p-4 sm:p-5 border text-left transition-colors flex flex-col justify-between gap-2.5 ${
+                          selected
+                            ? 'bg-[#0B1F36] text-white border-[#0B1F36] shadow-xs'
+                            : 'bg-white text-[#0B1F36] border-[#0B1F36]/12 hover:border-[#007A7D]/45'
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className={`text-2xl sm:text-3xl font-semibold tracking-[-0.03em] leading-none tabular-nums ${selected ? 'text-[#5EEAD4]' : 'text-[#007A7D]'}`}>
+                              {kpi.value}
+                            </p>
+                            <span
+                              aria-hidden="true"
+                              className={`w-2 h-2 rounded-full shrink-0 ${selected ? 'bg-[#00B4B8]' : 'bg-[#0B1F36]/15'}`}
+                            />
+                          </div>
+                          <p className={`text-xs sm:text-sm font-semibold leading-snug ${selected ? 'text-white' : 'text-[#0B1F36]'}`}>
+                            {kpi.label}
+                          </p>
+                        </div>
+                        <p className={`text-[11px] font-medium pt-2 border-t ${selected ? 'text-white/75 border-white/12' : 'text-[#64748B] border-[#0B1F36]/[0.07]'}`}>
+                          {kpi.source}
+                        </p>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {v.instituciones.kpis[activeKpiIndex] && (() => {
+                  const activeKpi = v.instituciones.kpis[activeKpiIndex]
+                  return (
+                    <div
+                      data-testid="brand-kpi-detail"
+                      className="rounded-2xl bg-white border border-[#0B1F36]/10 p-5 sm:p-6 shadow-[0_14px_34px_-26px_rgba(11,31,54,0.12)] space-y-3.5"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <h4 className="text-base sm:text-lg font-semibold text-[#0B1F36] leading-snug">
+                          {`${activeKpi.value} · ${activeKpi.label}`}
+                        </h4>
+                        <span className="text-xs font-medium text-[#64748B] shrink-0">
+                          {activeKpi.source}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="h-2.5 w-full rounded-full bg-[#F4F8FB] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#00B4B8] transition-[width] duration-500"
+                            style={{ width: `${activeKpi.barPercent || 60}%` }}
+                          />
+                        </div>
+                        {activeKpi.barCaption && (
+                          <p className="text-xs font-medium text-[#007A7D]">
+                            {activeKpi.barCaption}
+                          </p>
+                        )}
+                      </div>
+
+                      <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
+                        {activeKpi.detail}
                       </p>
                     </div>
-                    <p className="text-[11px] font-medium text-[#64748B] pt-2 border-t border-[#0B1F36]/[0.07]">
-                      {kpi.source}
-                    </p>
-                  </div>
-                ))}
+                  )
+                })()}
               </div>
+
+              {/* Bloque destacado Indicador ELVIA anónimo */}
+              {v.instituciones.indicadorElvia && (
+                <div
+                  data-testid="brand-indicador-elvia"
+                  className="rounded-2xl bg-[#F4F8FB] border border-[#007A7D]/20 p-5 sm:p-7 space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
+                      <IconMetricas size={18} accent="#00B4B8" className="text-[#0B1F36] shrink-0" />
+                      <span>{v.instituciones.indicadorElvia.badge}</span>
+                    </div>
+                  </div>
+                  <h4 className="text-lg sm:text-xl font-semibold text-[#0B1F36] tracking-[-0.02em] leading-snug">
+                    {v.instituciones.indicadorElvia.title}
+                  </h4>
+                  <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
+                    {v.instituciones.indicadorElvia.desc}
+                  </p>
+                  <ul className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+                    {v.instituciones.indicadorElvia.points.map((pt, i) => (
+                      <li key={i} className="flex items-start gap-2 text-xs sm:text-[13px] font-medium text-[#0B1F36]">
+                        <CheckCircle size={16} weight="regular" className="text-[#007A7D] shrink-0 mt-0.5" />
+                        <span className="leading-snug">{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Síntesis RSE y Pilar Social (S) ESG */}
               <div className="rounded-2xl bg-[#0B1F36] text-white p-6 sm:p-8">
