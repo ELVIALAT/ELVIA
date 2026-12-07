@@ -1,5 +1,5 @@
 // features/landing-v2/copy.js
-// Diccionario bilingüe aislado (ES / EN) para la propuesta visual /propuesta-v2 (Dirección A: Editorial Humana & Luminosa).
+// Diccionario bilingüe aislado (ES / EN) para /propuesta-v2 (Dirección A: Editorial Humana & Luminosa).
 // Mantiene paridad 1:1 de llaves, español neutro ("tú"), cero em-dashes, cero "ELVIA®" y cero "Optima".
 
 export const V2_COPY = {
@@ -8,10 +8,11 @@ export const V2_COPY = {
     seo: {
       title: 'ELVIA · Propuesta Editorial | Transición laboral autogestionada',
       description:
-        'Acompañamiento digital en transición laboral desde el autoconocimiento para gerencia media hacia abajo, desde 1 persona hasta toda tu compañía.',
+        'Transición laboral autogestionada desde el autoconocimiento. Nos adaptamos a tus requerimientos desde una persona.',
     },
     nav: {
       metodo: 'Método',
+      ecosistema: 'Ecosistema',
       diferenciales: 'Diferenciales',
       comunidad: 'Comunidad y Aliados',
       contacto: 'Contacto',
@@ -21,13 +22,41 @@ export const V2_COPY = {
       closeMenuLabel: 'Cerrar menú de navegación',
     },
     hero: {
-      headline: 'Transición laboral autogestionada desde el autoconocimiento, desde 1 persona hasta toda tu compañía.',
+      headline: 'Transición laboral autogestionada desde el autoconocimiento.',
       subtitle:
-        'Acompañamos de gerencia media hacia abajo en toda Hispanoamérica con finanzas de liquidación, bienestar emocional, IA 24/7 y conexión directa con headhunters y áreas de Talent Acquisition.',
-      primaryCta: 'Solicitar información',
-      secondaryCta: 'Explorar qué hace distinta a ELVIA',
-      photoAlt:
-        'Dos profesionales latinoamericanos revisando su proyecto de carrera con luz natural sobre escritorio de madera',
+        'Nos adaptamos a tus requerimientos desde una persona: acompañamos de gerencia media hacia abajo con bienestar, finanzas de liquidación, IA 24/7 y nuestra red de aliados en talento.',
+      bridge: {
+        origin: 'Presente',
+        destination: 'Futuro',
+        nextChapterPrefix: 'Camino activo:',
+        paths: ['Empleo', 'Consultoría', 'Rol fraccional', 'Emprendimiento'],
+        milestones: [
+          {
+            id: 'auto',
+            short: 'Autoconocimiento',
+            label: '01 · Autoconocimiento y claridad profesional',
+            detail: 'Propósito, competencias 360° y oferta de valor antes de salir al mercado.',
+          },
+          {
+            id: 'calma',
+            short: 'Bienestar y Finanzas',
+            label: '02 · Calma financiera y emocional',
+            detail: 'Calculadora de liquidación real, presupuesto y radar anti-desgaste.',
+          },
+          {
+            id: 'ia-aliados',
+            short: 'IA 24/7 y Aliados',
+            label: '03 · Ejecución IA y conexión directa',
+            detail: 'CV Harvard ATS, Simulador de Voz ES/EN, headhunters y áreas de TA.',
+          },
+          {
+            id: 'futuro',
+            short: 'Próximo capítulo',
+            label: '04 · Tu próximo paso con autonomía',
+            detail: 'Empleo dependiente, consultoría independiente, rol fraccional o negocio.',
+          },
+        ],
+      },
     },
     trackRecord: {
       heading: 'Metodología probada en campo, ahora escalada 24/7 para organizaciones.',
@@ -37,7 +66,7 @@ export const V2_COPY = {
         { value: '+X años', label: 'Acompañando procesos reales de transición laboral' },
         { value: '+X personas', label: 'Orientadas con método de autoconocimiento y carrera' },
         { value: 'X meses', label: 'Tiempo promedio observado de recolocación o nueva ruta' },
-        { value: 'Desde 1', label: 'Persona hasta despliegues completos en menos de 48 horas' },
+        { value: 'Desde 1', label: 'Nos adaptamos a tus requerimientos desde una persona, sin mínimos' },
       ],
     },
     pillars: {
@@ -114,7 +143,11 @@ export const V2_COPY = {
     community: {
       heading: 'No enviamos personas a buscar solas: activamos comunidad y aliados que contratan.',
       lead: 'Combinamos círculos activos entre pares con una red viva de headhunting, líderes de Talent Acquisition (TA) y empresas de reclutamiento en Hispanoamérica.',
-      photoAlt: 'Grupo de cuatro profesionales conversando en círculo de mentoría con luz natural',
+      network: {
+        ariaLabel: 'Ecosistema de Persona conectada con Círculos entre pares, Headhunters, Áreas de TA y Empresas de reclutamiento',
+        center: 'Persona',
+        nodes: ['Círculos entre pares', 'Headhunters', 'Áreas de TA', 'Empresas de reclutamiento'],
+      },
       pillars: [
         {
           num: '01',
@@ -160,9 +193,29 @@ export const V2_COPY = {
         'Modelos de IA privados sin entrenamiento externo con datos del usuario',
       ],
     },
+    implementation: {
+      heading: 'Implementación sencilla en tres pasos, desde una persona.',
+      steps: [
+        {
+          num: '01',
+          title: 'Nos adaptamos a tu necesidad',
+          desc: 'Defines si acompañas desde 1 persona o a un grupo completo, idioma y fechas.',
+        },
+        {
+          num: '02',
+          title: 'Activación en menos de 48 h',
+          desc: 'Dejamos listo tu espacio con tu logotipo y enlaces de acceso directo.',
+        },
+        {
+          num: '03',
+          title: 'Seguimiento 100% anónimo',
+          desc: 'RR. HH. visualiza adopción e Indicador ELVIA sin invadir la privacidad de nadie.',
+        },
+      ],
+    },
     contacto: {
       heading: 'Conversemos sobre tu equipo en menos de un minuto.',
-      lead: 'Desde 1 persona hasta toda tu organización. Si solo buscas conocer el modelo, te enviamos la información sin formularios largos.',
+      lead: 'Nos adaptamos a tus requerimientos desde una persona. Si solo buscas conocer el modelo, envíanos tus datos sin preguntas largas.',
       formTitle: 'Déjanos conocer tus necesidades',
       tipoLabel: 'Tipo de organización',
       tipos: [
@@ -211,7 +264,6 @@ export const V2_COPY = {
     footer: {
       note: 'Propuesta conceptual editorial (vista comparativa no indexada).',
       backCurrent: 'Comparar con landing actual',
-      biblioteca: 'Biblioteca',
       privacidad: 'Privacidad',
       cookies: 'Cookies',
       accesoEmpresas: 'Acceso Empresas',
@@ -222,10 +274,11 @@ export const V2_COPY = {
     seo: {
       title: 'ELVIA · Editorial Proposal | Self-Managed Career Transition',
       description:
-        'Self-managed digital outplacement rooted in self-discovery for middle management downward, from 1 person to your entire company.',
+        'Self-managed career transition rooted in self-discovery. We adapt to your needs starting from a single person.',
     },
     nav: {
       metodo: 'Method',
+      ecosistema: 'Ecosystem',
       diferenciales: 'Why ELVIA',
       comunidad: 'Community & Allies',
       contacto: 'Contact',
@@ -235,13 +288,41 @@ export const V2_COPY = {
       closeMenuLabel: 'Close navigation menu',
     },
     hero: {
-      headline: 'Self-managed career transition built on self-discovery, from 1 person to your entire company.',
+      headline: 'Self-managed career transition built on self-discovery.',
       subtitle:
-        'Built for middle management downward across Latin America and US Hispanic talent, combining severance finances, wellbeing, 24/7 AI, and direct links to headhunters and Talent Acquisition teams.',
-      primaryCta: 'Request information',
-      secondaryCta: 'See what sets ELVIA apart',
-      photoAlt:
-        'Two Latin American professionals reviewing career strategy notes in natural morning light at a warm oak desk',
+        'We adapt to your needs starting from a single person: built for middle management downward with wellbeing, severance finances, 24/7 AI, and our talent ally network.',
+      bridge: {
+        origin: 'Present',
+        destination: 'Future',
+        nextChapterPrefix: 'Active path:',
+        paths: ['Employment', 'Consulting', 'Fractional role', 'Entrepreneurship'],
+        milestones: [
+          {
+            id: 'auto',
+            short: 'Self-Discovery',
+            label: '01 · Self-discovery and career clarity',
+            detail: 'Purpose, 360° strengths, and value narrative before applying.',
+          },
+          {
+            id: 'calma',
+            short: 'Wellbeing & Finances',
+            label: '02 · Financial and emotional stability',
+            detail: 'Real severance calculator, monthly runway, and burnout check-in.',
+          },
+          {
+            id: 'ia-aliados',
+            short: '24/7 AI & Allies',
+            label: '03 · AI execution and direct connections',
+            detail: 'Harvard ATS resumes, bilingual Voice Simulator, headhunters, and TA teams.',
+          },
+          {
+            id: 'futuro',
+            short: 'Next Chapter',
+            label: '04 · Next step with real autonomy',
+            detail: 'Full-time role, independent consulting, fractional leadership, or venture.',
+          },
+        ],
+      },
     },
     trackRecord: {
       heading: 'Field-tested methodology, now scaled 24/7 for organizations.',
@@ -251,7 +332,7 @@ export const V2_COPY = {
         { value: '+X years', label: 'Guiding real career transitions across the region' },
         { value: '+X people', label: 'Coached with structured self-discovery and career design' },
         { value: 'X months', label: 'Observed average time to placement or new career path' },
-        { value: 'From 1', label: 'Single person to full company rollouts in under 48 hours' },
+        { value: 'From 1', label: 'Tailored to your needs starting from a single person, no minimum' },
       ],
     },
     pillars: {
@@ -328,7 +409,11 @@ export const V2_COPY = {
     community: {
       heading: 'Nobody searches alone: active peer circles and hiring allies.',
       lead: 'We connect structured peer cohorts with an active network of executive headhunters, corporate Talent Acquisition (TA) leaders, and recruiting partners.',
-      photoAlt: 'Four professionals seated together in a sunlit mentoring circle over coffee',
+      network: {
+        ariaLabel: 'Person ecosystem connected to Peer circles, Headhunters, TA Teams, and Recruiting firms',
+        center: 'Person',
+        nodes: ['Peer circles', 'Headhunters', 'TA Teams', 'Recruiting firms'],
+      },
       pillars: [
         {
           num: '01',
@@ -374,9 +459,29 @@ export const V2_COPY = {
         'Private AI execution with zero external model training on user data',
       ],
     },
+    implementation: {
+      heading: 'Simple implementation in three steps, starting from one person.',
+      steps: [
+        {
+          num: '01',
+          title: 'Tailored to your scope',
+          desc: 'Choose whether you support 1 person or an entire cohort, language, and dates.',
+        },
+        {
+          num: '02',
+          title: 'Live in under 48 hours',
+          desc: 'We configure your co-branded portal with your logo and direct access links.',
+        },
+        {
+          num: '03',
+          title: '100% anonymous tracking',
+          desc: 'HR sees adoption and ELVIA Indicator metrics without invading anyone’s privacy.',
+        },
+      ],
+    },
     contacto: {
       heading: 'Let’s discuss your team in under a minute.',
-      lead: 'From 1 person to your entire organization. If you only want overview info, skip the long questions and send right away.',
+      lead: 'We adapt to your needs starting from a single person. If you only want overview info, skip the long questions and send right away.',
       formTitle: 'Tell us about your needs',
       tipoLabel: 'Organization type',
       tipos: [
@@ -425,7 +530,6 @@ export const V2_COPY = {
     footer: {
       note: 'Editorial concept proposal (unindexed comparison preview).',
       backCurrent: 'Compare with current landing',
-      biblioteca: 'Library',
       privacidad: 'Privacy',
       cookies: 'Cookies',
       accesoEmpresas: 'Enterprise Portal',

@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowDown,
   ArrowRight,
   CaretDown,
   Check,
@@ -12,7 +11,12 @@ import {
   X,
 } from '@phosphor-icons/react'
 import { landingApi } from '../features/landing/api'
+import { ES as LANDING_ES } from '../features/landing/i18n/es'
+import { EN as LANDING_EN } from '../features/landing/i18n/en'
 import BrandTransition from '../features/landing/components/BrandTransition'
+import SuiteHerramientasSection from '../features/landing/components/SuiteHerramientasSection'
+import ElviaBridgeCanvas from '../features/landing-v2/ElviaBridgeCanvas'
+import CommunityNetworkCanvas from '../features/landing-v2/CommunityNetworkCanvas'
 import { V2_COPY } from '../features/landing-v2/copy'
 import {
   IconAutoconocimiento,
@@ -70,6 +74,23 @@ export default function LandingPropuestaV2() {
   }, [])
 
   const t = V2_COPY[lang] || V2_COPY.es
+
+  const v2OrbitT = useMemo(() => {
+    const base = lang === 'en' ? LANDING_EN : LANDING_ES
+    const centerLabel = lang === 'en' ? 'Person' : 'Persona'
+    return {
+      ...base,
+      orbit: {
+        ...base.orbit,
+        hubShortLabel: centerLabel,
+        hubMobileLabel: centerLabel,
+        center: {
+          ...base.orbit.center,
+          shortLabel: centerLabel,
+        },
+      },
+    }
+  }, [lang])
 
   const initialReferralCode = useMemo(() => {
     const rawSearch = location?.search || (typeof window !== 'undefined' ? window.location.search : '')
@@ -231,6 +252,14 @@ export default function LandingPropuestaV2() {
   const inputClass =
     'w-full min-h-[48px] rounded-xl bg-white border border-[#0E1726]/15 px-3.5 py-2.5 text-sm text-[#0E1726] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00A8AC]/30 focus:border-[#007A7D] transition-colors'
 
+  const navItems = [
+    { id: 'v2-metodo', label: t.nav.metodo },
+    { id: 'v2-ecosistema', label: t.nav.ecosistema },
+    { id: 'v2-diferenciales', label: t.nav.diferenciales },
+    { id: 'v2-comunidad', label: t.nav.comunidad },
+    { id: 'contacto-comercial', label: t.nav.contacto },
+  ]
+
   return (
     <div
       data-testid="landing-propuesta-v2"
@@ -258,17 +287,12 @@ export default function LandingPropuestaV2() {
           </Link>
 
           <nav className="hidden lg:flex items-center gap-1" aria-label="Principal">
-            {[
-              { id: 'v2-metodo', label: t.nav.metodo },
-              { id: 'v2-diferenciales', label: t.nav.diferenciales },
-              { id: 'v2-comunidad', label: t.nav.comunidad },
-              { id: 'contacto-comercial', label: t.nav.contacto },
-            ].map((item) => (
+            {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className="min-h-[48px] px-3.5 inline-flex items-center whitespace-nowrap text-sm font-medium text-[#4A5B6D] hover:text-[#0E1726] transition-colors"
+                className="min-h-[48px] px-3 inline-flex items-center whitespace-nowrap text-sm font-medium text-[#4A5B6D] hover:text-[#0E1726] transition-colors"
               >
                 {item.label}
               </button>
@@ -321,12 +345,7 @@ export default function LandingPropuestaV2() {
 
         {menuOpen && (
           <div className="lg:hidden border-t border-[#0E1726]/[0.08] bg-white px-4 pt-3 pb-5 space-y-1.5">
-            {[
-              { id: 'v2-metodo', label: t.nav.metodo },
-              { id: 'v2-diferenciales', label: t.nav.diferenciales },
-              { id: 'v2-comunidad', label: t.nav.comunidad },
-              { id: 'contacto-comercial', label: t.nav.contacto },
-            ].map((item) => (
+            {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -358,43 +377,19 @@ export default function LandingPropuestaV2() {
       </header>
 
       <main>
-        {/* Bloque 1: Hero editorial luminoso sin tarjetas repetidas ni barras de métricas */}
-        <section className="bg-white pt-10 pb-12 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-14">
-            <div className="max-w-4xl space-y-6">
-              <h1 className="text-[2.25rem] sm:text-5xl lg:text-[3.9rem] font-semibold text-[#0E1726] tracking-[-0.035em] leading-[1.06]">
+        {/* Bloque 1: Hero editorial continuo con animación propia Arco Puente ELVIA (cero botones extra ni fotos IA) */}
+        <section id="v2-hero" className="bg-white pt-10 pb-12 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
+            <div className="max-w-4xl space-y-4 sm:space-y-5">
+              <h1 className="text-[2.2rem] sm:text-5xl lg:text-[3.85rem] font-semibold text-[#0E1726] tracking-[-0.035em] leading-[1.06]">
                 {t.hero.headline}
               </h1>
-              <p className="max-w-[60ch] text-base sm:text-lg text-[#4A5B6D] leading-relaxed">
+              <p className="max-w-[62ch] text-base sm:text-lg text-[#4A5B6D] leading-relaxed">
                 {t.hero.subtitle}
               </p>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('contacto-comercial')}
-                  className="w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-[#0E1726] text-white hover:bg-[#19283F] transition-colors text-sm font-semibold inline-flex items-center justify-center gap-2"
-                >
-                  <span>{t.hero.primaryCta}</span>
-                  <ArrowRight size={16} weight="bold" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('v2-diferenciales')}
-                  className="w-full sm:w-auto min-h-[48px] px-5 rounded-full text-sm font-semibold text-[#0E1726] hover:bg-[#F6F7F6] transition-colors inline-flex items-center justify-center gap-2"
-                >
-                  <span>{t.hero.secondaryCta}</span>
-                  <ArrowDown size={15} weight="bold" className="text-[#D96B43]" />
-                </button>
-              </div>
             </div>
 
-            <figure className="rounded-3xl overflow-hidden border border-[#0E1726]/10 bg-[#F6F7F6]">
-              <img
-                src="/media/hero-editorial.jpg"
-                alt={t.hero.photoAlt}
-                className="w-full aspect-[16/9] max-h-[540px] object-cover object-center block"
-              />
-            </figure>
+            <ElviaBridgeCanvas t={t.hero.bridge} />
           </div>
         </section>
 
@@ -427,7 +422,12 @@ export default function LandingPropuestaV2() {
           </div>
         </section>
 
-        {/* Bloque 3: Contraste interactivo asimétrico ("Más allá de un CV con IA") */}
+        {/* Bloque 3: Rueda Orbital de Ecosistema centrada en "Persona" */}
+        <div id="v2-ecosistema" className="scroll-mt-20">
+          <SuiteHerramientasSection t={v2OrbitT} edition="editorial" />
+        </div>
+
+        {/* Bloque 4: Contraste interactivo asimétrico ("Más allá de un CV con IA") */}
         <section id="v2-diferenciales" className="bg-white py-14 sm:py-20 scroll-mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="max-w-3xl space-y-3">
@@ -512,7 +512,7 @@ export default function LandingPropuestaV2() {
           </div>
         </section>
 
-        {/* Bloque 4: Comunidad y Red de Aliados (Headhunters + TA + Reclutamiento) */}
+        {/* Bloque 5: Comunidad y Red de Aliados (Headhunters + TA + Reclutamiento) */}
         <section id="v2-comunidad" className="bg-[#0E1726] text-white py-14 sm:py-20 scroll-mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
@@ -524,13 +524,9 @@ export default function LandingPropuestaV2() {
                   {t.community.lead}
                 </p>
               </div>
-              <figure className="lg:col-span-6 rounded-3xl overflow-hidden border border-white/10 bg-[#19283F]">
-                <img
-                  src="/media/mentor-editorial.jpg"
-                  alt={t.community.photoAlt}
-                  className="w-full aspect-[4/3] object-cover object-center block"
-                />
-              </figure>
+              <div className="lg:col-span-6">
+                <CommunityNetworkCanvas t={t.community.network} />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-8 border-t border-white/12">
@@ -551,7 +547,7 @@ export default function LandingPropuestaV2() {
           </div>
         </section>
 
-        {/* Bloque 5: Marca empleadora, Indicador ELVIA y Confidencialidad */}
+        {/* Bloque 6: Marca empleadora, Indicador ELVIA y Confidencialidad */}
         <section className="bg-[#FBF5F2] border-b border-[#0E1726]/[0.08] py-14 sm:py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             <div className="max-w-3xl space-y-3">
@@ -637,7 +633,28 @@ export default function LandingPropuestaV2() {
           </div>
         </section>
 
-        {/* Bloque 6: Formulario progresivo de 3 meses + Video Flow 1080p */}
+        {/* Bloque 7: Implementación sencilla en 3 pasos */}
+        <section className="bg-[#F6F7F6] border-b border-[#0E1726]/[0.08] py-12 sm:py-16">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <h2 className="text-xl sm:text-2xl font-semibold text-[#0E1726] tracking-[-0.025em]">
+              {t.implementation.heading}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#0E1726]/12">
+              {t.implementation.steps.map((step) => (
+                <div
+                  key={step.num}
+                  className="py-4 md:py-0 md:px-6 first:pt-0 first:md:pl-0 last:pb-0 last:md:pr-0 space-y-1.5"
+                >
+                  <p className="text-xs font-semibold text-[#D96B43] tabular-nums">{step.num}</p>
+                  <h3 className="text-base font-semibold text-[#0E1726]">{step.title}</h3>
+                  <p className="text-sm text-[#4A5B6D] leading-relaxed">{step.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Bloque 8: Formulario progresivo de 3 meses + Video Flow 1080p */}
         <section id="contacto-comercial" className="bg-white py-14 sm:py-20 scroll-mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="max-w-3xl space-y-3">

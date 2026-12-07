@@ -44,7 +44,7 @@ describe('LandingPropuestaV2 (/propuesta-v2)', () => {
     expect(rawJson).not.toMatch(/\bOptima\b/i)
   })
 
-  test('renderiza propuesta editorial completa con X placeholders, Red de Headhunters/TA, Indicador ELVIA, meta noindex y traducción EN', () => {
+  test('renderiza Hero sin botones extra + Arco Puente animado, Rueda centrada en Persona, Red de Aliados e Implementación sencilla', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container, unmount } = render(
       <MemoryRouter initialEntries={['/propuesta-v2']}>
@@ -53,15 +53,27 @@ describe('LandingPropuestaV2 (/propuesta-v2)', () => {
     )
 
     expect(shouldShowCandidateChat('/propuesta-v2')).toBe(false)
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow')
 
-    const robotsMeta = document.querySelector('meta[name="robots"]')
-    expect(robotsMeta?.getAttribute('content')).toBe('noindex, nofollow')
+    // Hero sin los 2 botones extra y sin foto IA flotante; con animación Arco Puente y copy "desde una persona"
+    const heroSec = container.querySelector('#v2-hero')
+    expect(heroSec.querySelector('img')).toBeNull()
+    expect(within(heroSec).queryByRole('button', { name: /Solicitar información/i })).toBeNull()
+    expect(within(heroSec).getByText(/Nos adaptamos a tus requerimientos desde una persona/i)).toBeTruthy()
+    const bridge = within(heroSec).getByTestId('elvia-bridge-canvas')
+    expect(bridge).toBeTruthy()
+    fireEvent.click(within(bridge).getByRole('button', { name: /02.*Bienestar y Finanzas/i }))
+    expect(within(bridge).getByText(/Calculadora de liquidación real/i)).toBeTruthy()
 
-    // Enfoque en gerencia media hacia abajo, desde 1 persona y placeholders X
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/desde 1 persona hasta toda tu compañía/i)
+    // Trayectoria con placeholders X
     expect(screen.getByText('+X años')).toBeTruthy()
     expect(screen.getByText('+X personas')).toBeTruthy()
     expect(screen.getByText('X meses')).toBeTruthy()
+
+    // Rueda Orbital con "Persona" en el centro (no "Núcleo")
+    const orbitSec = container.querySelector('#v2-ecosistema')
+    expect(within(orbitSec).getByRole('button', { name: 'Persona' })).toBeTruthy()
+    expect(within(orbitSec).queryByRole('button', { name: 'Núcleo' })).toBeNull()
 
     // Diferenciales interactivos (5 pilares)
     const diffSection = container.querySelector('#v2-diferenciales')
@@ -70,16 +82,19 @@ describe('LandingPropuestaV2 (/propuesta-v2)', () => {
     expect(finTab.getAttribute('aria-selected')).toBe('true')
     expect(within(diffSection).getByText(/Calculadora de liquidación/i)).toBeTruthy()
 
-    // Comunidad y Red de Aliados en Headhunting + TA + Reclutamiento
+    // Comunidad y Red de Aliados con diagrama vectorial centrado en Persona (cero foto IA)
     const comSection = container.querySelector('#v2-comunidad')
-    expect(within(comSection).getByText(/Headhunters y áreas de Talent Acquisition \(TA\)/i)).toBeTruthy()
+    expect(comSection.querySelector('img')).toBeNull()
+    const netCanvas = within(comSection).getByTestId('community-network-canvas')
+    expect(netCanvas.textContent).toContain('Persona')
+    expect(netCanvas.textContent).toContain('Headhunters')
+    expect(netCanvas.textContent).toContain('Áreas de TA')
     expect(within(comSection).getAllByText(/Empresas de reclutamiento/i).length).toBeGreaterThan(0)
 
-    // Indicador ELVIA anónimo visible + ficha de seguridad desplegable
+    // Indicador ELVIA anónimo + Implementación sencilla en 3 pasos
     expect(screen.getByText(/Indicador ELVIA: inteligencia anónima/i)).toBeTruthy()
-    const secToggle = screen.getByRole('button', { name: /Ver detalles técnicos de seguridad/i })
-    fireEvent.click(secToggle)
-    expect(screen.getByText(/PostgreSQL RLS/i)).toBeTruthy()
+    expect(screen.getByText(/Implementación sencilla en tres pasos, desde una persona/i)).toBeTruthy()
+    expect(screen.getByText(/Activación en menos de 48 h/i)).toBeTruthy()
 
     // Invariantes Mobile-First y Craft Editorial
     expect(container.innerHTML).not.toContain('transition-all')
@@ -92,9 +107,10 @@ describe('LandingPropuestaV2 (/propuesta-v2)', () => {
       expect(ctrl.className).toContain('min-h-[48px]')
     }
 
-    // Cambio a inglés
+    // Cambio a inglés traduce Rueda ("Person"), Hero ("starting from a single person") y placeholders
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/from 1 person to your entire company/i)
+    expect(within(heroSec).getByText(/starting from a single person/i)).toBeTruthy()
+    expect(within(orbitSec).getByRole('button', { name: 'Person' })).toBeTruthy()
     expect(screen.getByText('+X years')).toBeTruthy()
 
     unmount()
@@ -109,7 +125,6 @@ describe('LandingPropuestaV2 (/propuesta-v2)', () => {
       </MemoryRouter>
     )
 
-    // Menú móvil abre y cierra al tocar el backdrop
     fireEvent.click(screen.getByRole('button', { name: /Abrir menú de navegación/i }))
     const backdrop = screen.getByTestId('v2-mobile-nav-backdrop')
     fireEvent.click(backdrop)
@@ -124,7 +139,6 @@ describe('LandingPropuestaV2 (/propuesta-v2)', () => {
     fireEvent.change(within(contactSec).getByLabelText(/Correo corporativo/i), { target: { value: 'elena@alfa.mx' } })
     fireEvent.change(within(contactSec).getByLabelText(/Teléfono o WhatsApp/i), { target: { value: '+52 55 1111 2222' } })
 
-    // "No, solo información" envía directo sin pedir tamaño ni plazo
     fireEvent.click(within(contactSec).getByRole('button', { name: /No, solo información/i }))
     fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar solicitud/i }))
 
@@ -137,7 +151,6 @@ describe('LandingPropuestaV2 (/propuesta-v2)', () => {
     })
     expect(landingApi.sendContactoComercial.mock.calls[0][0].mensaje).toContain('Intención: Solo información')
 
-    // Elegir "Sí" abre y exige Personas, Cuándo y Nivel jerárquico
     fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar otra consulta/i }))
     fireEvent.click(within(contactSec).getByRole('button', { name: /^Sí$/i }))
     expect(within(contactSec).getByRole('button', { name: '1-10' })).toBeTruthy()
