@@ -62,11 +62,14 @@ export default function Landing() {
   const focus = previewOverrides.focus || dbExperience.landing_focus || 'hr_corporate'
 
   const [contactoForm, setContactoForm] = useState({
-    tipo: 'Empresa (B2B RRHH)',
+    tipo: 'Compañía',
     nombre: '',
     empresa: '',
     email: '',
     telefono: '',
+    personas: '',
+    cuando: '',
+    niveles: [],
     mensaje: '',
   })
   const [contactoEnviando, setContactoEnviando] = useState(false)
@@ -131,27 +134,60 @@ export default function Landing() {
     }
   }, [])
 
-  const enviarContactoComercial = async (e) => {
+  const enviarContactoComercial = async (e, { quickBot = false } = {}) => {
     e.preventDefault()
     setContactoError('')
-    if (!contactoForm.nombre.trim() || !contactoForm.email.trim() || !contactoForm.empresa.trim()) {
+    if (
+      !contactoForm.nombre.trim() ||
+      !contactoForm.email.trim() ||
+      !contactoForm.empresa.trim() ||
+      !contactoForm.telefono.trim()
+    ) {
       setContactoError(t.contacto.errorRequired)
+      return
+    }
+    const isCompany = contactoForm.tipo === 'Compañía'
+    if (
+      !quickBot &&
+      isCompany &&
+      (!contactoForm.personas ||
+        !contactoForm.cuando ||
+        !Array.isArray(contactoForm.niveles) ||
+        contactoForm.niveles.length === 0)
+    ) {
+      setContactoError(t.contacto.errorCompanyQualifying)
       return
     }
     setContactoEnviando(true)
     try {
-      const mensajeConContexto = `[${contactoForm.tipo} · Idioma: ${lang.toUpperCase()}]${
-        contactoForm.mensaje.trim() ? `\n${contactoForm.mensaje.trim()}` : ''
-      }`
+      const detailLines = [`[${contactoForm.tipo} · Idioma: ${lang.toUpperCase()}]`]
+      if (!quickBot && isCompany) {
+        detailLines.push(`Personas en reestructura/salidas: ${contactoForm.personas}`)
+        detailLines.push(`Cuándo: ${contactoForm.cuando}`)
+        detailLines.push(`Nivel jerárquico: ${contactoForm.niveles.join(', ')}`)
+      }
+      if (contactoForm.mensaje.trim()) {
+        detailLines.push(contactoForm.mensaje.trim())
+      }
       await landingApi.sendContactoComercial({
         nombre: contactoForm.nombre.trim(),
         empresa: contactoForm.empresa.trim(),
         email: contactoForm.email.trim(),
         telefono: contactoForm.telefono.trim(),
-        mensaje: mensajeConContexto,
+        mensaje: detailLines.join('\n'),
       })
       setContactoEnviado(true)
-      setContactoForm((prev) => ({ ...prev, nombre: '', empresa: '', email: '', telefono: '', mensaje: '' }))
+      setContactoForm((prev) => ({
+        ...prev,
+        nombre: '',
+        empresa: '',
+        email: '',
+        telefono: '',
+        personas: '',
+        cuando: '',
+        niveles: [],
+        mensaje: '',
+      }))
     } catch {
       setContactoError(t.contacto.errorSend)
     } finally {

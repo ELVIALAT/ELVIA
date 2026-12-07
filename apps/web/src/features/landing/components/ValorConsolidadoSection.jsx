@@ -7,7 +7,6 @@ import { Check, CheckCircle, Minus } from '@phosphor-icons/react'
 import {
   IconCompania,
   IconComunidad,
-  IconUniversidad,
 } from '../../../components/icons/ElviaIcons'
 
 export default function ValorConsolidadoSection({
@@ -119,25 +118,29 @@ export default function ValorConsolidadoSection({
           )}
 
           {activeTab === 'humano' && (
-            <div className="max-w-6xl mx-auto rounded-2xl bg-white border border-[#0B1F36]/10 p-5 sm:p-8">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
-                {/* Retrato editorial limpio (cero etiquetas superpuestas ni degradados oscuros) */}
-                <div className="lg:col-span-5 space-y-3">
-                  <figure className="rounded-2xl overflow-hidden border border-[#0B1F36]/10 bg-[#FAF9F6]">
-                    <img
-                      src="/media/mentor-editorial.jpg"
-                      alt={v.humano.imageAlt}
-                      className="w-full aspect-[4/3] object-cover object-center block"
-                    />
-                  </figure>
-                  <p className="text-xs text-[#64748B] leading-relaxed">
-                    {v.humano.imageCaption}
-                  </p>
-                </div>
+            <div className="max-w-6xl mx-auto space-y-5 sm:space-y-6">
+              {/* Tarjeta 1: Mentoría 1 a 1 */}
+              <div className="rounded-2xl bg-white border border-[#0B1F36]/10 p-5 sm:p-8 shadow-[0_14px_34px_-26px_rgba(11,31,54,0.10)]">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+                  {/* Retrato editorial limpio (cero etiquetas superpuestas ni degradados oscuros) */}
+                  <div className="lg:col-span-5 space-y-3">
+                    <figure className="rounded-2xl overflow-hidden border border-[#0B1F36]/10 bg-[#FAF9F6]">
+                      <img
+                        src="/media/mentor-editorial.jpg"
+                        alt={v.humano.imageAlt}
+                        className="w-full aspect-[4/3] object-cover object-center block"
+                      />
+                    </figure>
+                    <p className="text-xs text-[#64748B] leading-relaxed">
+                      {v.humano.imageCaption}
+                    </p>
+                  </div>
 
-                {/* Mentores 1 a 1 + Creamos Comunidad */}
-                <div className="lg:col-span-7 space-y-5">
-                  <div className="space-y-2.5">
+                  {/* Mentores 1 a 1 */}
+                  <div className="lg:col-span-7 space-y-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
+                      {v.humano.mentorEyebrow}
+                    </p>
                     <h3 className="text-xl sm:text-2xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-snug">
                       {v.humano.mentorTitle}
                     </h3>
@@ -156,78 +159,126 @@ export default function ValorConsolidadoSection({
                       ))}
                     </ul>
                   </div>
+                </div>
+              </div>
 
-                  {/* Bloque integrado Creamos Comunidad */}
-                  <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/[0.08] p-4 space-y-1.5">
-                    <h4 className="inline-flex items-center gap-2 text-base font-semibold text-[#0B1F36]">
-                      <IconComunidad size={20} className="text-[#0B1F36]" />
+              {/* Tarjeta 2 protagónica: Creamos Comunidad y Red de Talento */}
+              <div className="rounded-2xl bg-[#F4F8FB] border border-[#007A7D]/20 p-5 sm:p-8 shadow-[0_14px_34px_-26px_rgba(11,31,54,0.10)]">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                  <div className="space-y-2 max-w-3xl">
+                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
+                      <IconComunidad size={22} className="text-[#0B1F36] shrink-0" />
                       <span>{v.humano.comunidadEyebrow}</span>
-                    </h4>
-                    <p className="text-sm font-medium text-[#0B1F36]">
+                    </div>
+                    <h4 className="text-lg sm:text-2xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-snug">
                       {v.humano.comunidadTitle}
-                    </p>
+                    </h4>
                     <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
                       {v.humano.comunidadDesc}
                     </p>
                   </div>
+                  <span className="self-start md:self-auto inline-flex items-center rounded-full bg-white border border-[#0B1F36]/12 px-3.5 py-1.5 text-xs font-semibold text-[#0B1F36] shrink-0">
+                    {v.humano.comunidadBadge}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+                  {v.humano.comunidadHighlights.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl bg-white border border-[#0B1F36]/10 p-4 sm:p-5 space-y-2"
+                    >
+                      <div className="flex items-start gap-2">
+                        <CheckCircle size={17} weight="regular" className="text-[#007A7D] shrink-0 mt-0.5" />
+                        <h5 className="text-sm font-semibold text-[#0B1F36] leading-snug">
+                          {item.title}
+                        </h5>
+                      </div>
+                      <p className="text-xs text-[#4A5B6D] leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           )}
 
           {activeTab === 'instituciones' && (
-            <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-7">
-              {v.instituciones.cards.map((card, idx) => {
-                const Icon = idx === 0 ? IconCompania : IconUniversidad
-                const isNavyAnchor = isExecutive && idx === 0
+            <div className="max-w-6xl mx-auto space-y-6">
+              {/* Encabezado ejecutivo de Marca empleadora */}
+              <div className="max-w-3xl mx-auto text-center space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
+                  {v.instituciones.eyebrow}
+                </p>
+                <h3 className="text-xl sm:text-2xl font-semibold text-[#0B1F36] tracking-[-0.025em] leading-snug">
+                  {v.instituciones.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#4A5B6D] leading-relaxed">
+                  {v.instituciones.subtitle}
+                </p>
+              </div>
 
-                return (
+              {/* 4 Indicadores verificables de mercado */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {v.instituciones.kpis.map((kpi, idx) => (
                   <div
                     key={idx}
-                    className={`rounded-2xl p-6 sm:p-7 flex flex-col justify-between border ${
-                      isNavyAnchor
-                        ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
-                        : 'bg-white text-[#0B1F36] border-[#0B1F36]/10'
-                    }`}
+                    className="rounded-2xl bg-white border border-[#0B1F36]/10 p-5 flex flex-col justify-between gap-3 shadow-[0_14px_34px_-26px_rgba(11,31,54,0.12)]"
                   >
-                    <div className="space-y-3.5">
-                      <div className="inline-flex items-center gap-2 text-xs font-semibold">
-                        <Icon
-                          size={18}
-                          accent={isNavyAnchor ? '#5EEAD4' : '#00B4B8'}
-                          className={isNavyAnchor ? 'text-white' : 'text-[#0B1F36]'}
-                        />
-                        <span className={isNavyAnchor ? 'text-[#00B4B8]' : 'text-[#007A7D]'}>
-                          {card.badge}
-                        </span>
-                      </div>
-
-                      <h3 className={`text-xl font-semibold tracking-[-0.025em] leading-snug ${isNavyAnchor ? 'text-white' : 'text-[#0B1F36]'}`}>
-                        {card.title}
-                      </h3>
-                      <p className={`text-xs sm:text-sm leading-relaxed ${isNavyAnchor ? 'text-white/80' : 'text-[#4A5B6D]'}`}>
-                        {card.desc}
+                    <div className="space-y-2">
+                      <p className="text-3xl sm:text-[2.15rem] font-semibold text-[#007A7D] tracking-[-0.03em] leading-none tabular-nums">
+                        {kpi.value}
                       </p>
-
-                      <ul className="space-y-2 pt-1">
-                        {card.bullets.map((b, bi) => (
-                          <li
-                            key={bi}
-                            className={`flex items-start gap-2.5 text-xs sm:text-sm ${isNavyAnchor ? 'text-white/90' : 'text-[#0B1F36]'}`}
-                          >
-                            <CheckCircle
-                              size={16}
-                              weight="regular"
-                              className={isNavyAnchor ? 'text-[#00B4B8] shrink-0 mt-0.5' : 'text-[#007A7D] shrink-0 mt-0.5'}
-                            />
-                            <span className="leading-relaxed">{b}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      <p className="text-sm font-semibold text-[#0B1F36] leading-snug">
+                        {kpi.label}
+                      </p>
+                      <p className="text-xs text-[#4A5B6D] leading-relaxed">
+                        {kpi.detail}
+                      </p>
                     </div>
+                    <p className="text-[11px] font-medium text-[#64748B] pt-2 border-t border-[#0B1F36]/[0.07]">
+                      {kpi.source}
+                    </p>
                   </div>
-                )
-              })}
+                ))}
+              </div>
+
+              {/* Síntesis RSE y Pilar Social (S) ESG */}
+              <div className="rounded-2xl bg-[#0B1F36] text-white p-6 sm:p-8">
+                <div className="max-w-3xl space-y-2">
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#5EEAD4]">
+                    <IconCompania
+                      size={18}
+                      accent="#5EEAD4"
+                      className="text-white shrink-0"
+                    />
+                    <span>{v.instituciones.esgBadge}</span>
+                  </div>
+                  <h4 className="text-lg sm:text-xl font-semibold text-white tracking-[-0.02em] leading-snug">
+                    {v.instituciones.esgTitle}
+                  </h4>
+                  <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+                    {v.instituciones.esgDesc}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5 pt-5 border-t border-white/10">
+                  {v.instituciones.esgPillars.map((pillar, idx) => (
+                    <div key={idx} className="flex items-start gap-2.5">
+                      <CheckCircle size={17} weight="regular" className="text-[#00B4B8] shrink-0 mt-0.5" />
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold text-white leading-snug">
+                          {pillar.title}
+                        </p>
+                        <p className="text-xs text-white/80 leading-relaxed">
+                          {pillar.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </div>

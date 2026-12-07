@@ -79,7 +79,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(EN.orbit.nodes).toHaveLength(10)
   })
 
-  test('renderiza frases esenciales en primer render (Autoconocimiento, Generador Inteligente de CVs, Creamos Comunidad, valor Persona vs Compañía y tagline oficial) y cambia a EN', () => {
+  test('renderiza frases esenciales en primer render (Autoconocimiento, Generador Inteligente de CVs, tabs de Marca empleadora y Acompañamiento con Mentores, valor Persona vs Compañía y tagline oficial) y cambia a EN', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     render(
       <MemoryRouter>
@@ -90,7 +90,8 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(screen.getAllByText(/Autoconocimiento Estratégico/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Generador Inteligente de CVs/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/LinkedIn® Pro/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/Creamos Comunidad/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Marca empleadora/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Acompañamiento con Mentores/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Acceso Usuarios/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Acceso Empresas/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Para la persona/i).length).toBeGreaterThan(0)
@@ -119,7 +120,8 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(screen.getByText(/Support every career transition with dignity, structure, and human care/i)).toBeTruthy()
     expect(screen.getAllByText(/Strategic Self-Discovery/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Smart CV Generator & Job Match/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/Building Community/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Employer brand/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Mentor Guidance/i).length).toBeGreaterThan(0)
   })
 
   test('sección PlataformaPreview se ubica después de Acompañamiento 24/7 y alterna entre [Vista Participante | Portal RR. HH.] con indicador claro en ES y EN', () => {
@@ -210,38 +212,61 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(within(stage).getByText('88 / 100')).toBeTruthy()
   })
 
-  test('sección consolidada de 3 pestañas tiene contraste en tabs inactivos, etiquetas móviles en Por qué ELVIA y cero botones CTA distractores', () => {
+  test('sección consolidada de 3 pestañas respeta orden [Por qué ELVIA -> Marca empleadora -> Acompañamiento con Mentores], KPIs verificables y Creamos Comunidad con red de talento', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
-    render(
+    const { container } = render(
       <MemoryRouter>
         <Landing />
       </MemoryRouter>,
     )
 
-    const whyTab = screen.getByRole('tab', { name: /Por qué ELVIA/i })
-    const mentorsTab = screen.getByRole('tab', { name: /Mentores 1 a 1 y Creamos Comunidad/i })
-    const companiesTab = screen.getByRole('tab', { name: /Empresas y Universidades/i })
+    const valorSection = container.querySelector('#valor-elvia')
+    const tablist = within(valorSection).getByRole('tablist')
+    const tabs = within(tablist).getAllByRole('tab')
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Por qué ELVIA',
+      'Marca empleadora',
+      'Acompañamiento con Mentores',
+    ])
 
+    const [whyTab, brandTab, mentorsTab] = tabs
     expect(whyTab.getAttribute('aria-selected')).toBe('true')
+    expect(brandTab.className).toContain('border-[#0B1F36]/15')
     expect(mentorsTab.className).toContain('border-[#0B1F36]/15')
-    expect(companiesTab.className).toContain('border-[#0B1F36]/15')
 
     // Etiquetas móviles y desktop presentes para Agencia tradicional vs Estándar ELVIA
     expect(screen.getAllByText('Agencia tradicional').length).toBeGreaterThan(1)
     expect(screen.getAllByText('Estándar ELVIA').length).toBeGreaterThan(1)
 
-    // Clic en "Mentor experto" en la navegación superior activa la pestaña humana con disclaimer explícito y sin botón Cotizar
+    // Clic en "Marca empleadora" en la navegación superior activa la 2.ª pestaña con KPIs verificables y RSE/ESG
+    fireEvent.click(screen.getByRole('button', { name: 'Marca empleadora' }))
+    expect(brandTab.getAttribute('aria-selected')).toBe('true')
+    expect(within(valorSection).getByText('+10%')).toBeTruthy()
+    expect(within(valorSection).getByText('-50%')).toBeTruthy()
+    expect(within(valorSection).getByText('2.67×')).toBeTruthy()
+    expect(within(valorSection).getByText('83%')).toBeTruthy()
+    expect(within(valorSection).getAllByText(/Harvard Business Review/i).length).toBeGreaterThan(0)
+    expect(within(valorSection).getAllByText(/LinkedIn Talent Solutions/i).length).toBeGreaterThan(0)
+    expect(within(valorSection).getAllByText(/Psychological Bulletin/i).length).toBeGreaterThan(0)
+    expect(within(valorSection).getAllByText(/Glassdoor/i).length).toBeGreaterThan(0)
+    expect(within(valorSection).getAllByText(/Pilar Social \(S\) ESG/i).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /Conversar con equipo corporativo/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Solicitar piloto universitario/i })).toBeNull()
+
+    // Clic en "Mentor experto" en la navegación superior activa la 3.ª pestaña con Mentores 1:1 y bloque protagónico Creamos Comunidad
     fireEvent.click(screen.getByRole('button', { name: 'Mentor experto' }))
     expect(mentorsTab.getAttribute('aria-selected')).toBe('true')
     expect(screen.getByAltText(/Sesión privada de mentoría ejecutiva/i)).toBeTruthy()
     expect(screen.getByText(/costo adicional según el plan seleccionado/i)).toBeTruthy()
+    expect(within(valorSection).getAllByText(/Creamos Comunidad/i).length).toBeGreaterThan(0)
+    expect(within(valorSection).getAllByText(/headhunters, compañías en búsqueda activa/i).length).toBeGreaterThan(0)
+    expect(within(valorSection).getAllByText(/Participación 100% voluntaria \(opt-in\)/i).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /Cotizar programa con Mentores Expertos/i })).toBeNull()
 
-    // Clic en "Compañías" en la navegación superior activa la pestaña institucional sin botones distractores
-    fireEvent.click(screen.getByRole('button', { name: 'Compañías' }))
-    expect(companiesTab.getAttribute('aria-selected')).toBe('true')
-    expect(screen.queryByRole('button', { name: /Conversar con equipo corporativo/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Solicitar piloto universitario/i })).toBeNull()
+    // Cambiar a inglés traduce la 3.ª pestaña activa con Building Community + headhunters
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(within(valorSection).getAllByText(/Building Community/i).length).toBeGreaterThan(0)
+    expect(within(valorSection).getAllByText(/headhunters/i).length).toBeGreaterThan(0)
   })
 
   test('SeguridadSection homologa "compañía" y ContactoComercial omite "25 min" y correo directo', () => {
@@ -335,8 +360,9 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(container.querySelector('.bg-black\\/50')).toBeNull()
 
     fireEvent.change(within(botContainer).getByLabelText(/Nombre completo/i), { target: { value: 'Carlos Ruiz' } })
-    fireEvent.change(within(botContainer).getByLabelText(/Compañía o universidad/i), { target: { value: 'Grupo Norte' } })
+    fireEvent.change(within(botContainer).getByLabelText(/Compañía \*/i), { target: { value: 'Grupo Norte' } })
     fireEvent.change(within(botContainer).getByLabelText(/Correo corporativo/i), { target: { value: 'carlos@gruponorte.com' } })
+    fireEvent.change(within(botContainer).getByLabelText(/Teléfono o WhatsApp/i), { target: { value: '+52 55 1234 5678' } })
     fireEvent.click(within(botContainer).getByRole('button', { name: /Enviar solicitud/i }))
 
     await waitFor(() => {
@@ -345,6 +371,53 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
 
     fireEvent.click(within(botContainer).getByRole('button', { name: /Cerrar asistente de contacto ELVIA/i }))
     expect(within(botContainer).queryByText(/Asistente ELVIA/i)).toBeNull()
+  })
+
+  test('ContactoComercial ("Déjanos conocer tus necesidades") valida calificación obligatoria en Compañía y ofrece aviso consultivo para Universidad', async () => {
+    localStorage.setItem('elvia_landing_lang', 'es')
+    const { container } = render(
+      <MemoryRouter>
+        <Landing />
+      </MemoryRouter>,
+    )
+
+    const contactSec = container.querySelector('#contacto-comercial')
+    expect(contactSec).toBeTruthy()
+    expect(within(contactSec).getByText(/Déjanos conocer tus necesidades/i)).toBeTruthy()
+    expect(within(contactSec).getByRole('button', { name: 'Compañía' })).toBeTruthy()
+    expect(within(contactSec).queryByRole('button', { name: /Compañía \(RR\. HH\.\)/i })).toBeNull()
+
+    fireEvent.change(within(contactSec).getByLabelText(/Nombre completo/i), { target: { value: 'Ana Morales' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Compañía \*/i), { target: { value: 'Industrias Sur' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Correo corporativo/i), { target: { value: 'ana@industriassur.com' } })
+    fireEvent.change(within(contactSec).getByLabelText(/Teléfono o WhatsApp/i), { target: { value: '+52 55 9876 5432' } })
+
+    // Falta seleccionar Personas, Cuándo y Nivel jerárquico
+    fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar solicitud/i }))
+    expect(within(contactSec).getByText(/Por favor selecciona el número de personas/i)).toBeTruthy()
+    expect(landingApi.sendContactoComercial).not.toHaveBeenCalled()
+
+    // Completa calificación obligatoria (con selección múltiple en Nivel jerárquico) sin llenar campo abierto opcional
+    fireEvent.click(within(contactSec).getByRole('button', { name: '11-40' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: 'Inmediato' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: 'Dirección' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: 'Gerencia' }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar solicitud/i }))
+
+    await waitFor(() => {
+      expect(landingApi.sendContactoComercial).toHaveBeenCalledTimes(1)
+    })
+    const payload = landingApi.sendContactoComercial.mock.calls[0][0]
+    expect(payload.telefono).toBe('+52 55 9876 5432')
+    expect(payload.mensaje).toContain('Personas en reestructura/salidas: 11-40')
+    expect(payload.mensaje).toContain('Cuándo: Inmediato')
+    expect(payload.mensaje).toContain('Nivel jerárquico: Dirección, Gerencia')
+
+    // Cambiar a Universidad muestra mensaje específico de pregrado/posgrado y oculta campos de reestructura
+    fireEvent.click(within(contactSec).getByRole('button', { name: /Enviar otra consulta/i }))
+    fireEvent.click(within(contactSec).getByRole('button', { name: 'Universidad' }))
+    expect(within(contactSec).getByText(/pregrado, posgrado y programas de egresados/i)).toBeTruthy()
+    expect(within(contactSec).queryByRole('button', { name: '11-40' })).toBeNull()
   })
 
   test('query params ?preview_edition=executive&preview_focus=exec_transition activan edición ejecutiva y foco directivo en ES y EN', async () => {

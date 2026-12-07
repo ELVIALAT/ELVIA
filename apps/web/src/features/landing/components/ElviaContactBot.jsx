@@ -77,7 +77,7 @@ export default function ElviaContactBot({
                 </button>
               </div>
             ) : (
-              <form onSubmit={enviarContactoComercial} className="space-y-2.5">
+              <form onSubmit={(e) => enviarContactoComercial(e, { quickBot: true })} className="space-y-2.5">
                 <div>
                   <label htmlFor="bot-nombre" className="block text-xs font-semibold text-[#0B1F36] mb-1">
                     {c.nombreLabel}
@@ -119,6 +119,21 @@ export default function ElviaContactBot({
                     value={contactoForm.email}
                     onChange={(e) => setContactoForm((f) => ({ ...f, email: e.target.value }))}
                     placeholder={c.emailPlaceholder}
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="bot-telefono" className="block text-xs font-semibold text-[#0B1F36] mb-1">
+                    {c.telefonoLabel}
+                  </label>
+                  <input
+                    id="bot-telefono"
+                    type="tel"
+                    required
+                    value={contactoForm.telefono}
+                    onChange={(e) => setContactoForm((f) => ({ ...f, telefono: e.target.value }))}
+                    placeholder={c.telefonoPlaceholder}
                     className={inputClass}
                   />
                 </div>
