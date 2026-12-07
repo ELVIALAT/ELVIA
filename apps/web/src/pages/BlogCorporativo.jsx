@@ -106,12 +106,6 @@ export default function BlogCorporativo() {
               {t.backToHome}
             </Link>
             <Link
-              to="/propuesta-v2"
-              className="min-h-[48px] px-3 inline-flex items-center text-sm font-medium text-white/80 hover:text-white transition-colors"
-            >
-              {t.backToLanding2}
-            </Link>
-            <Link
               to="/blog"
               className="min-h-[48px] px-3 inline-flex items-center text-sm font-semibold text-[#5EEAD4] transition-colors"
             >
@@ -169,13 +163,6 @@ export default function BlogCorporativo() {
               className="flex items-center w-full min-h-[48px] px-3.5 rounded-xl text-sm font-medium text-white hover:bg-white/10"
             >
               {t.backToHome}
-            </Link>
-            <Link
-              to="/propuesta-v2"
-              onClick={() => setMenuOpen(false)}
-              className="flex items-center w-full min-h-[48px] px-3.5 rounded-xl text-sm font-medium text-white hover:bg-white/10"
-            >
-              {t.backToLanding2}
             </Link>
             <Link
               to="/blog"
@@ -409,7 +396,6 @@ export default function BlogCorporativo() {
           <span>© {new Date().getFullYear()} ELVIA · CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES.</span>
           <div className="flex flex-wrap items-center gap-4">
             <Link to="/" className="hover:text-[#0B1F36]">{t.backToHome}</Link>
-            <Link to="/propuesta-v2" className="hover:text-[#0B1F36]">{t.backToLanding2}</Link>
             <Link to="/privacidad" className="hover:text-[#0B1F36]">{lang === 'en' ? 'Privacy' : 'Privacidad'}</Link>
           </div>
         </div>

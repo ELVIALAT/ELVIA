@@ -49,7 +49,7 @@ export const EN = {
       },
       {
         who: 'For your company',
-        desc: 'Employer brand protection, corporate social responsibility, ELVIA Indicator, and 100% anonymized management indicators.',
+        desc: 'Employer brand protection, corporate social responsibility (CSR), ESG Social Pillar (S), and 100% anonymized ELVIA Indicator.',
       },
     ],
     reachBadges: [
@@ -140,9 +140,9 @@ export const EN = {
   },
   experiencia: {
     eyebrow: 'Proven experience · Latin America',
-    title: 'Field-tested methodology, now available 24/7.',
+    title: 'Field-tested experience',
     hint: 'Tap each indicator to view details',
-    footnote: 'Indicators built through our founders’ direct practice, now delivered on a multilingual (ES / EN) platform across Latin America and the US Hispanic market.',
+    footnote: 'Indicators from our direct practice in Spanish and English across Latin America and the US.',
     metrics: [
       {
         id: 'anios',
@@ -169,6 +169,103 @@ export const EN = {
         detail: 'Tailored to your needs starting from a single person or full cohorts across the entire region.',
       },
     ],
+  },
+  diffPreview: {
+    eyebrow: 'Visible differentiators · Web & mobile 24/7',
+    title: 'What sets ELVIA apart in three views',
+    subtitle: 'Tap any tab to explore personal clarity, four career search paths, and the Corporate HR Portal.',
+    windowBadge: 'ELVIA product view',
+    switchHint: 'Choose a view:',
+    tabsLabel: 'ELVIA differential views',
+    tabs: [
+      { id: 'persona', label: 'Person · Calm & Clarity' },
+      { id: 'caminos', label: 'Different career search paths' },
+      { id: 'hr', label: 'HR Portal + ELVIA Indicator' },
+    ],
+    personaTab: {
+      selfTitle: 'Self-Discovery',
+      selfPct: '86%',
+      selfItems: ['Purpose & story', '360° strengths', 'Value proposition', 'Weekly schedule'],
+      financeTitle: 'Personal Finance',
+      financeSubtitle: 'Financial clarity before negotiating or making major decisions.',
+      financeItems: [
+        'Clear breakdown of your last salary and total compensation',
+        'Realistic assessment of current personal finances',
+        'Practical control of short-term transition expenses',
+      ],
+      wellbeingTitle: 'Wellbeing',
+      wellbeingHeadline: 'Practical tools to steady your transition',
+      wellbeingItems: [
+        'Ongoing mood check-ins and tracking',
+        'Self-guided daily actions',
+        'Practical exercises to navigate the transition',
+      ],
+    },
+    caminosTab: {
+      routesTitle: 'Each person chooses their path backed by ELVIA tools',
+      routesHint: 'Tap each path',
+      routes: [
+        {
+          id: 'empleo',
+          label: 'Employment',
+          desc: 'Guided support using our full toolkit to position candidates strongly and earn qualified interviews.',
+          highlights: [
+            'Harvard-standard ATS resume with per-role compatibility check',
+            'LinkedIn® Pro, Interview Simulator, and visual application Pipeline',
+          ],
+        },
+        {
+          id: 'consultoria',
+          label: 'Consulting',
+          desc: 'ELVIA AI analyzes your background to surface realistic independent consulting action fields.',
+          highlights: [
+            'Identification of high-value advisory areas from real experience',
+            'Clear structure for independent consulting service offers',
+          ],
+        },
+        {
+          id: 'fraccional',
+          label: 'Fractional role',
+          desc: 'We craft each leader’s executive value proposition to drive outcomes across multiple companies.',
+          highlights: [
+            'Adaptable executive positioning for part-time or project leadership',
+            'Impact-focused narrative built around measurable achievements',
+          ],
+        },
+        {
+          id: 'franquicias',
+          label: 'Franchises',
+          desc: 'Curated franchise directory across Latin America and the US matched to profile and budget.',
+          highlights: [
+            'Structured exploration across countries in local currency',
+            'Practical alignment with current financial capacity',
+          ],
+        },
+      ],
+    },
+    hrTab: {
+      portalBadge: 'Corporate HR Portal',
+      modulesIntro: 'Live modules to manage your program without invading anyone’s privacy:',
+      modules: [
+        'Overview',
+        'Licenses & activation',
+        'Usage & adoption',
+        'Satisfaction',
+        'Employability',
+        'Support',
+        'Report',
+      ],
+      privacySummary: 'Zero HR access to private CVs, target vacancies, or personal conversations.',
+      indicadorBadge: 'ELVIA Indicator · Optional pulse',
+      indicadorTitle: 'Candid company perception, kept strictly anonymous',
+      indicadorBody:
+        'An optional in-platform survey to understand how transitioning employees perceive your company. It is 100% anonymous, complements rather than competes with traditional exit interviews, and gives HR valuable insight for internal management.',
+      indicadorPoints: [
+        'Completely voluntary and confidential participation',
+        'Complements your standard exit interview with honest climate signals',
+        'Practical input for internal leadership, culture, and employer brand teams',
+      ],
+    },
   },
   platformPreview: {
     eyebrow: 'Real experience · Web & mobile 24/7',
@@ -335,8 +432,8 @@ export const EN = {
   },
   valor: {
     eyebrow: 'Methodology, human judgment & company governance',
-    titleLead: '24/7 guidance powered by ELVIA technology,',
-    titleAccent: 'always with human judgment when it matters most.',
+    titleLead: 'ELVIA technology available 24/7',
+    titleAccent: 'with human judgment.',
     tabsLabel: 'Dimensions of the ELVIA model',
     tabsHint: 'Explore all 4 pillars',
     prevTab: 'Previous',
@@ -451,13 +548,13 @@ export const EN = {
         },
       ],
       indicadorElvia: {
-        badge: 'ELVIA Indicator · Anonymous insight',
-        title: 'ELVIA Indicator: anonymous exit-climate pulse for your organization',
-        desc: 'Voluntary in-platform survey protected by aggregated anonymity (k>=5) and zero personal exposure. Delivers actionable insights on culture, leadership, and exit drivers for HR and leadership committees.',
+        badge: 'ELVIA Indicator · Optional pulse',
+        title: 'ELVIA Indicator: honest anonymous perception for internal HR management',
+        desc: 'An optional survey inside the platform so transitioning employees can share what they think about the company anonymously. It complements your traditional exit interview with valuable input for internal management.',
         points: [
-          'Zero link to individual identity, name, or private responses',
-          'Available across Latin America on our multilingual (ES / EN) platform',
-          'Structured evidence for sustainability and Social Pillar (S) ESG reporting',
+          'Optional and 100% anonymous without exposing personal identity',
+          'Complements rather than competes with traditional exit interviews',
+          'Valuable insight for internal leadership, culture, and sustainability reports',
         ],
       },
       esgBadge: 'Corporate Social Responsibility & ESG',
@@ -599,6 +696,7 @@ export const EN = {
   },
   footer: {
     tagline: 'CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT.',
+    blog: 'Corporate Blog',
     privacidad: 'Privacy Policy',
     cookies: 'Cookie Policy',
     accesoUsuarios: 'User Login',

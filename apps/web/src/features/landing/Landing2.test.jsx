@@ -104,9 +104,10 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(within(screen.getByTestId('landing-experiencia-grid')).getByRole('button', { name: /4 a 6 meses/i })).toBeTruthy()
     fireEvent.click(within(screen.getByTestId('landing-experiencia-grid')).getByRole('button', { name: /Desde 1 persona/i }))
     expect(screen.getByTestId('landing-experiencia-detail').textContent).toContain('Nos adaptamos a tus requerimientos desde una persona')
+    expect(screen.getAllByText(/Pilar Social \(S\) ESG/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/marca empleadora/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/responsabilidad social empresarial/i).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/indicadores de gestión/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Indicador ELVIA/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/CONECTA/i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/TU PRESENTE CON EL FUTURO QUE QUIERES\./i).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/ELVIA IA/i).length).toBeGreaterThan(0)
@@ -135,7 +136,7 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(screen.getAllByText(/Mentor Guidance/i).length).toBeGreaterThan(0)
   })
 
-  test('sección PlataformaPreview se ubica después de Acompañamiento 24/7 y alterna entre [Vista Participante | Portal RR. HH.] con indicador claro en ES y EN', () => {
+  test('sección PlataformaDiferencialesPreview sigue a Rueda Orbital y alterna entre 3 vistas fieles al producto en ES y EN', () => {
     localStorage.setItem('elvia_landing_lang', 'es')
     const { container } = render(
       <MemoryRouter initialEntries={['/']}>
@@ -148,39 +149,48 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(root.getAttribute('data-landing-focus')).toBe('hr_corporate')
 
     const sections = Array.from(container.querySelectorAll('main > section'))
-    const valorIdx = sections.findIndex((s) => s.id === 'valor-elvia')
+    const solucionIdx = sections.findIndex((s) => s.id === 'solucion')
     const previewIdx = sections.findIndex((s) => s.id === 'plataforma-preview')
+    const valorIdx = sections.findIndex((s) => s.id === 'valor-elvia')
     const secIdx = sections.findIndex((s) => s.id === 'seguridad')
-    expect(valorIdx).toBeGreaterThan(-1)
-    expect(previewIdx).toBe(valorIdx + 1)
-    expect(secIdx).toBe(previewIdx + 1)
+    const expIdx = sections.findIndex((s) => s.id === 'experiencia-elvia')
+    expect(solucionIdx).toBeGreaterThan(-1)
+    expect(previewIdx).toBe(solucionIdx + 1)
+    expect(valorIdx).toBe(previewIdx + 1)
+    expect(secIdx).toBe(valorIdx + 1)
+    expect(expIdx).toBe(secIdx + 1)
 
     const previewSec = sections[previewIdx]
-    expect(within(previewSec).getByText(/Visualiza lo que ve cada persona/i)).toBeTruthy()
-    expect(within(previewSec).getByText(/Haz clic en cada pestaña para cambiar de vista/i)).toBeTruthy()
-    expect(within(previewSec).getByText(/Ver ejemplo/i)).toBeTruthy()
+    expect(within(previewSec).getByText(/Lo que distingue a ELVIA en tres vistas/i)).toBeTruthy()
+    expect(within(previewSec).getByText(/Finanzas Personales/i)).toBeTruthy()
+    expect(within(previewSec).getByText(/Entendimiento claro de tu último salario/i)).toBeTruthy()
+    expect(within(previewSec).getByText(/Seguimiento a tu estado anímico/i)).toBeTruthy()
+    expect(within(previewSec).queryByText(/9\.5 meses/i)).toBeNull()
 
-    // Vista Participante real activa por defecto (Dashboard + Sidebar real)
-    expect(screen.getByRole('tab', { name: /Vista Participante/i }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByText('Status Autoconocimiento')).toBeTruthy()
-    expect(screen.getAllByText('86%').length).toBeGreaterThan(0)
-    expect(screen.getByText('94%')).toBeTruthy()
-    expect(screen.getByText(/Compatibilidad con vacante/i)).toBeTruthy()
-    expect(screen.getByText('Guardadas')).toBeTruthy()
+    // Pestaña 2: Diferentes caminos de búsqueda (Empleo, Consultoría, Rol fraccional, Franquicias)
+    fireEvent.click(within(previewSec).getByRole('tab', { name: /Diferentes caminos de búsqueda/i }))
+    fireEvent.click(within(previewSec).getByRole('button', { name: 'Consultoría' }))
+    expect(within(previewSec).getByTestId('landing-route-detail').textContent).toMatch(/ELVIA IA analiza tu trayectoria/i)
+    fireEvent.click(within(previewSec).getByRole('button', { name: 'Franquicias' }))
+    expect(within(previewSec).getByTestId('landing-route-detail').textContent).toMatch(/catálogo curado de franquicias/i)
 
-    // Alternar a Portal RR. HH. real (CompanyAdmin)
-    fireEvent.click(screen.getByRole('tab', { name: /Portal RR\. HH\./i }))
-    expect(screen.getByText('Seguimiento del programa')).toBeTruthy()
-    expect(screen.getByText('38/40')).toBeTruthy()
-    expect(screen.getByText(/Cero acceso a CVs ni conversaciones privadas/i)).toBeTruthy()
+    // Pestaña 3: Portal RR. HH. (7 módulos reales) + Indicador ELVIA sin jerga
+    fireEvent.click(within(previewSec).getByRole('tab', { name: /Portal RR\. HH\. \+ Indicador ELVIA/i }))
+    for (const modName of ['Resumen', 'Licencias y activaciones', 'Uso y adopción', 'Satisfacción', 'Empleabilidad', 'Soporte', 'Informe']) {
+      expect(within(previewSec).getByText(modName)).toBeTruthy()
+    }
+    expect(within(previewSec).getByText(/no compite con una encuesta de salida tradicional/i)).toBeTruthy()
+    expect(within(previewSec).queryByText(/k>=5/i)).toBeNull()
 
-    // Cambio a EN mantiene el modo activo y traduce a inglés
+    // Footer incluye enlace resaltado al Blog Corporativo (/blog)
+    const footer = container.querySelector('footer')
+    expect(within(footer).getByRole('link', { name: /Blog Corporativo/i }).getAttribute('href')).toBe('/blog')
+
+    // Cambio a EN mantiene las vistas traducidas
     fireEvent.click(screen.getByRole('button', { name: 'EN' }))
-    expect(within(previewSec).getByText(/View demo/i)).toBeTruthy()
-    expect(screen.getByText(/Zero access to private CVs or conversations/i)).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('tab', { name: /Participant View/i }))
-    expect(screen.getByText(/Vacancy compatibility/i)).toBeTruthy()
+    expect(within(previewSec).getByText(/What sets ELVIA apart in three views/i)).toBeTruthy()
+    expect(within(previewSec).getByText(/Overview/i)).toBeTruthy()
+    expect(within(footer).getByRole('link', { name: /Corporate Blog/i })).toBeTruthy()
   })
 
   test('Rueda Orbital centrada en qué recibe la persona incluye Biblioteca y Emprendimiento + disclaimer en Mentores 1:1', () => {
@@ -305,22 +315,22 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(screen.getAllByText('Agencia tradicional').length).toBeGreaterThan(1)
     expect(screen.getAllByText('Estándar ELVIA').length).toBeGreaterThan(1)
 
-    // Botón inferior "Siguiente: Marca empleadora" avanza a la 2.ª pestaña
+    // Botón inferior "Siguiente: Marca empleadora" avanza a la 2.ª pestaña (sin fuentes externas, ESG prominente)
     fireEvent.click(within(valorSection).getByRole('button', { name: /Siguiente: Marca empleadora/i }))
     expect(brandTab.getAttribute('aria-selected')).toBe('true')
     expect(within(valorSection).getByText('+10%')).toBeTruthy()
     expect(within(valorSection).getByText('-50%')).toBeTruthy()
     expect(within(valorSection).getByText('2.67×')).toBeTruthy()
-    const glassdoorKpiBtn = within(valorSection).getByRole('button', { name: /83%/i })
+    const reviewsKpiBtn = within(valorSection).getByRole('button', { name: /83%/i })
     expect(within(valorSection).getByText('83%')).toBeTruthy()
-    fireEvent.click(glassdoorKpiBtn)
-    expect(within(valorSection).getByTestId('brand-kpi-detail').textContent).toContain('Glassdoor')
+    fireEvent.click(reviewsKpiBtn)
+    expect(within(valorSection).getByTestId('brand-kpi-detail').textContent).toMatch(/83%/)
+    expect(within(valorSection).queryByText(/Harvard Business Review/i)).toBeNull()
+    expect(within(valorSection).queryByText(/LinkedIn Talent Solutions/i)).toBeNull()
+    expect(within(valorSection).queryByText(/Glassdoor/i)).toBeNull()
     expect(within(valorSection).getByTestId('brand-indicador-elvia').textContent).toMatch(/Indicador ELVIA/i)
-    expect(within(valorSection).getAllByText(/Harvard Business Review/i).length).toBeGreaterThan(0)
-    expect(within(valorSection).getAllByText(/LinkedIn Talent Solutions/i).length).toBeGreaterThan(0)
-    expect(within(valorSection).getAllByText(/Psychological Bulletin/i).length).toBeGreaterThan(0)
-    expect(within(valorSection).getAllByText(/Glassdoor/i).length).toBeGreaterThan(0)
-    expect(within(valorSection).getAllByText(/Pilar Social \(S\) ESG/i).length).toBeGreaterThan(0)
+    expect(within(valorSection).getByTestId('esg-pillars-grid').textContent).toMatch(/Pilar Social \(S\) ESG/i)
+    expect(valorSection.textContent).toMatch(/Tecnología ELVIA disponible 24\/7 con criterio humano\./i)
     expect(screen.queryByRole('button', { name: /Conversar con equipo corporativo/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Solicitar piloto universitario/i })).toBeNull()
 
@@ -389,10 +399,12 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
 
     const sections = Array.from(container.querySelectorAll('main > section'))
     const secIdx = sections.findIndex((s) => s.id === 'seguridad')
+    const expIdx = sections.findIndex((s) => s.id === 'experiencia-elvia')
     const activaIdx = sections.findIndex((s) => s.id === 'activa-portal')
     const contactSecIdx = sections.findIndex((s) => s.id === 'contacto-comercial')
     expect(secIdx).toBeGreaterThan(-1)
-    expect(activaIdx).toBe(secIdx + 1)
+    expect(expIdx).toBe(secIdx + 1)
+    expect(activaIdx).toBe(expIdx + 1)
     expect(contactSecIdx).toBe(activaIdx + 1)
 
     const activaSec = sections[activaIdx]

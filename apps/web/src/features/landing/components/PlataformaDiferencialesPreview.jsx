@@ -1,8 +1,8 @@
-// features/landing-v2/PlataformaDiferencialesPreview.jsx
-// Recorrido visual de 3 pestañas fieles al producto real desarrollado en ELVIA:
-// 1) Persona · Calma y Claridad (Autoconocimiento + Finanzas Personales reales + Bienestar real)
-// 2) Diferentes caminos de búsqueda (Empleo, Consultoría, Rol fraccional, Franquicias)
-// 3) Portal RR. HH. + Indicador ELVIA (7 módulos actuales + explicación en lenguaje humano sin jerga)
+// features/landing/components/PlataformaDiferencialesPreview.jsx
+// Bloque 4 consolidado (id="plataforma-preview"): Recorrido visual de 3 pestañas fieles al producto real ELVIA:
+// 1) Persona · Calma y Claridad (Autoconocimiento + Finanzas Personales + Bienestar)
+// 2) Diferentes caminos de búsqueda (Empleo, Consultoría con ELVIA IA, Rol fraccional, Franquicias)
+// 3) Portal RR. HH. + Indicador ELVIA (7 módulos actuales + encuesta opcional anónima en lenguaje claro)
 import { useState } from 'react'
 import { CheckCircle, CursorClick } from '@phosphor-icons/react'
 import {
@@ -15,7 +15,7 @@ import {
   IconMetricas,
   IconPrivacidad,
   IconVacantes,
-} from '../../components/icons/ElviaIcons'
+} from '../../../components/icons/ElviaIcons'
 
 const PATH_ICONS = {
   empleo: IconVacantes,
@@ -36,8 +36,8 @@ export default function PlataformaDiferencialesPreview({ t }) {
 
   return (
     <section
-      id="v2-plataforma-preview"
-      data-testid="v2-diff-preview"
+      id="plataforma-preview"
+      data-testid="landing-diff-preview"
       className="bg-[#FAF9F6] py-12 sm:py-16 border-t border-[#0B1F36]/[0.08] scroll-mt-20"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -113,7 +113,6 @@ export default function PlataformaDiferencialesPreview({ t }) {
           <div role="tabpanel" className="p-4 sm:p-6 bg-[#FAF9F6]">
             {activeTab === 'persona' && t.personaTab && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
-                {/* 1. Autoconocimiento */}
                 <div className="rounded-2xl bg-white border border-[#0B1F36]/10 p-4 sm:p-5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="inline-flex items-center gap-2">
@@ -139,7 +138,6 @@ export default function PlataformaDiferencialesPreview({ t }) {
                   </ul>
                 </div>
 
-                {/* 2. Finanzas Personales */}
                 <div className="rounded-2xl bg-white border border-[#0B1F36]/10 p-4 sm:p-5 space-y-3">
                   <div className="inline-flex items-center gap-2">
                     <IconFinanzas size={18} accent="#00B4B8" />
@@ -160,7 +158,6 @@ export default function PlataformaDiferencialesPreview({ t }) {
                   </ul>
                 </div>
 
-                {/* 3. Bienestar */}
                 <div className="rounded-2xl bg-[#0B1F36] text-white p-4 sm:p-5 space-y-3">
                   <div className="inline-flex items-center gap-2">
                     <IconBienestar size={18} accent="#5EEAD4" />
@@ -217,7 +214,7 @@ export default function PlataformaDiferencialesPreview({ t }) {
 
                 {currentRoute && (
                   <div
-                    data-testid="v2-route-detail"
+                    data-testid="landing-route-detail"
                     className="rounded-2xl bg-white border border-[#0B1F36]/10 p-5 sm:p-6 space-y-3"
                   >
                     <div className="flex items-center gap-2.5">
@@ -246,7 +243,6 @@ export default function PlataformaDiferencialesPreview({ t }) {
 
             {activeTab === 'hr' && t.hrTab && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                {/* Izquierda: Módulos reales actuales del Portal RR. HH. */}
                 <div className="lg:col-span-5 rounded-2xl bg-[#0B1F36] text-white p-4 sm:p-5 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="inline-flex items-center gap-2">
@@ -283,7 +279,6 @@ export default function PlataformaDiferencialesPreview({ t }) {
                   </p>
                 </div>
 
-                {/* Derecha: Indicador ELVIA explicado en lenguaje humano claro */}
                 <div className="lg:col-span-7 rounded-2xl bg-white border border-[#0B1F36]/10 p-5 sm:p-6 space-y-4 flex flex-col justify-between">
                   <div className="space-y-3">
                     <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#007A7D]">

@@ -23,7 +23,7 @@ import HeroSection from '../features/landing/components/HeroSection'
 import ExperienciaComprobadaSection from '../features/landing/components/ExperienciaComprobadaSection'
 import SuiteHerramientasSection from '../features/landing/components/SuiteHerramientasSection'
 import ValorConsolidadoSection from '../features/landing/components/ValorConsolidadoSection'
-import PlataformaPreviewSection from '../features/landing/components/PlataformaPreviewSection'
+import PlataformaDiferencialesPreview from '../features/landing/components/PlataformaDiferencialesPreview'
 import SeguridadSection from '../features/landing/components/SeguridadSection'
 import ContactoComercial from '../features/landing/components/ContactoComercial'
 import ElviaContactBot from '../features/landing/components/ElviaContactBot'
@@ -260,30 +260,32 @@ export default function Landing() {
       {onboardingIncompleto && <BannerOnboarding navigate={navigate} />}
 
       <main>
-        {/* Bloque 1: Hero monumental centrado sobre azul marino */}
-        <HeroSection t={t} edition={edition} focus={focus} />
+        {/* 1. Hero institucional sobre azul marino con cajas destacadas (Persona / Compañía + ESG) */}
+        <HeroSection t={t} edition={edition} focus={focus} elevateValueBoxes />
 
-        {/* Experiencia comprobada y alcance Hispanoamérica / multilingüe */}
-        <ExperienciaComprobadaSection t={t} edition={edition} />
-
-        {/* Bloque 2: Rueda Orbital Interactiva de Doble Geometría (Persona + 10 capacidades) */}
+        {/* 2. Rueda Orbital Interactiva centrada en Persona */}
         <SuiteHerramientasSection t={t} edition={edition} />
 
-        {/* Bloque 3: Valor Consolidado en 3 pestañas (Método · Humano/Comunidad · Instituciones) */}
+        {/* 3. Tres vistas diferenciales: Persona (Finanzas/Bienestar reales), Diferentes caminos de búsqueda y Portal RR. HH. + Indicador ELVIA */}
+        <PlataformaDiferencialesPreview t={t.diffPreview} />
+
+        {/* 4. Valor Consolidado (Marca empleadora sin fuentes externas + ESG prominente + Indicador ELVIA) */}
         <ValorConsolidadoSection
           t={t}
           edition={edition}
           activeTab={valorTab}
           onTabChange={setValorTab}
+          showKpiSources={false}
+          prominentEsg
         />
 
-        {/* Bloque 4: Recorrido Interactivo de Plataforma Real (Participante | Portal RR. HH.) */}
-        <PlataformaPreviewSection t={t} edition={edition} />
-
-        {/* Bloque 5: Confidencialidad en Lenguaje Humano + Ficha Técnica Desplegable */}
+        {/* 5. Confidencialidad en Lenguaje Humano + Ficha Técnica Desplegable */}
         <SeguridadSection t={t} edition={edition} />
 
-        {/* Bloque 6: Activa el portal (3 pasos) + Formulario en blanco puro con Video Flow 1080p al costado */}
+        {/* 6. Experiencia comprobada en campo compacta al cierre informativo antes del contacto */}
+        <ExperienciaComprobadaSection t={t} edition={edition} compact />
+
+        {/* 7. Activa el portal (3 pasos) + Formulario progresivo con Video Flow 1080p al costado */}
         <ContactoComercial
           lang={lang}
           t={t}

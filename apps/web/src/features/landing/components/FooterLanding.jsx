@@ -35,8 +35,14 @@ export default function FooterLanding({ t }) {
         <div className="flex flex-col items-center md:items-end gap-2">
           <nav
             aria-label="Legal"
-            className="flex flex-wrap items-center justify-center md:justify-end gap-x-6 gap-y-1 text-xs font-medium text-[#4A5B6D]"
+            className="flex flex-wrap items-center justify-center md:justify-end gap-x-5 gap-y-2 text-xs font-medium text-[#4A5B6D]"
           >
+            <Link
+              to="/blog"
+              className="min-h-[48px] px-3.5 inline-flex items-center rounded-full bg-[#EBF8F8] border border-[#00B4B8]/35 font-semibold text-[#0B1F36] hover:text-[#007A7D] transition-colors"
+            >
+              {f.blog || 'Blog Corporativo'}
+            </Link>
             <Link to="/privacidad" className="min-h-[48px] inline-flex items-center hover:text-[#0B1F36] transition-colors">
               {f.privacidad}
             </Link>
