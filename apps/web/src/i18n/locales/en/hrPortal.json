@@ -185,7 +185,18 @@
     "sendReply": "Send reply",
     "sendingReply": "Sending…",
     "authorHr": "HR Team",
-    "authorElvia": "ELVIA Support Team"
+    "authorElvia": "ELVIA Support Team",
+    "tabs": {
+      "all": "All",
+      "open": "Open",
+      "replied": "Replied",
+      "closed": "Closed"
+    },
+    "newStaffReplyBadge": "New reply from ELVIA",
+    "unreadBanner": "You have {{count}} inquiry(ies) with a new reply from the ELVIA team.",
+    "threadCount_one": "1 message in thread",
+    "threadCount_other": "{{count}} messages in thread",
+    "emptyTab": "No inquiries in this view."
   },
   "feedback": {
     "title": "Monthly program survey",

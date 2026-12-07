@@ -650,7 +650,7 @@ export function ProgramAssistant({ token, onOpenSupport }) {
   )
 }
 
-function HrTicketThread({ token, ticketId, dateLocale, onReplySent }) {
+function HrTicketThread({ token, ticketId, dateLocale, onReplySent, onThreadOpened }) {
   const { t } = useTranslation('hrPortal')
   const [expanded, setExpanded] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -662,6 +662,9 @@ function HrTicketThread({ token, ticketId, dateLocale, onReplySent }) {
   async function toggleThread() {
     const next = !expanded
     setExpanded(next)
+    if (next) {
+      onThreadOpened?.(ticketId)
+    }
     if (next && messages === null && !loading) {
       setLoading(true)
       setThreadError('')
@@ -773,14 +776,36 @@ function HrTicketThread({ token, ticketId, dateLocale, onReplySent }) {
   )
 }
 
-function Tickets({ token, scope, externalRevision = 0 }) {
+export function Tickets({ token, scope, externalRevision = 0 }) {
   const { t } = useTranslation('hrPortal')
   const { locale } = useLocale()
   const dateLocale = locale === 'en' ? 'en-US' : 'es-MX'
   const [revision, refresh] = useState(0)
   const [offset, setOffset] = useState(0)
+  const [activeTab, setActiveTab] = useState('all')
+  const [seenRevision, setSeenRevision] = useState(0)
   const [error, setError] = useState('')
   const { data, error: loadError } = useLoad(token, scope + '/tickets?offset=' + offset, `${revision}:${externalRevision}`)
+
+  const isTicketUnread = (ticketItem) => {
+    if (!ticketItem?.has_unread_from_staff) return false
+    const marker = ticketItem.last_message_at || '1'
+    try {
+      return localStorage.getItem(`elvia_hr_ticket_seen_${ticketItem.id}`) !== marker
+    } catch {
+      return true
+    }
+  }
+
+  const markTicketSeen = (ticketItem) => {
+    const marker = ticketItem.last_message_at || '1'
+    try {
+      localStorage.setItem(`elvia_hr_ticket_seen_${ticketItem.id}`, marker)
+    } catch {
+      // Silenciar almacenamiento restringido
+    }
+    setSeenRevision((v) => v + 1)
+  }
 
   async function update(id, status) {
     try {
@@ -791,16 +816,99 @@ function Tickets({ token, scope, externalRevision = 0 }) {
     }
   }
 
+  const allTickets = Array.isArray(data) ? data : []
+  const isRepliedTicket = (item) =>
+    item.status === 'working' || (item.status !== 'resolved' && Number(item.message_count || 0) > 0)
+  const openTickets = allTickets.filter((item) => item.status === 'open' && Number(item.message_count || 0) === 0)
+  const repliedTickets = allTickets.filter(isRepliedTicket)
+  const closedTickets = allTickets.filter((item) => item.status === 'resolved')
+  const visibleTickets =
+    activeTab === 'open'
+      ? openTickets
+      : activeTab === 'replied'
+        ? repliedTickets
+        : activeTab === 'closed'
+          ? closedTickets
+          : allTickets
+
+  void seenRevision
+  const unreadStaffCount = allTickets.filter(isTicketUnread).length
+  const tabItems = [
+    { id: 'all', label: t('support.tabs.all'), count: allTickets.length },
+    { id: 'open', label: t('support.tabs.open'), count: openTickets.length },
+    { id: 'replied', label: t('support.tabs.replied'), count: repliedTickets.length },
+    { id: 'closed', label: t('support.tabs.closed'), count: closedTickets.length },
+  ]
+
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-bold">{t('support.title')}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-bold">{t('support.title')}</h2>
+      </div>
       {scope === 'hr' && <SupportBox token={token} onChange={() => refresh((v) => v + 1)} />}
-      <p role="status">{error || loadError || (!data ? t('support.loading') : !data.length ? t('support.empty') : '')}</p>
-      {data?.map((ticketItem) => {
+
+      {unreadStaffCount > 0 && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950"
+        >
+          <span>{t('support.unreadBanner', { count: unreadStaffCount })}</span>
+        </div>
+      )}
+
+      {data && allTickets.length > 0 && (
+        <div role="tablist" aria-label={t('support.title')} className="flex flex-wrap gap-2">
+          {tabItems.map((tabItem) => {
+            const selected = activeTab === tabItem.id
+            return (
+              <button
+                key={tabItem.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveTab(tabItem.id)}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                  selected
+                    ? 'border-teal-800 bg-teal-800 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <span>{tabItem.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
+                    selected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {tabItem.count}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      <p role="status">
+        {error ||
+          loadError ||
+          (!data
+            ? t('support.loading')
+            : !allTickets.length
+              ? t('support.empty')
+              : !visibleTickets.length
+                ? t('support.emptyTab')
+                : '')}
+      </p>
+
+      {visibleTickets.map((ticketItem) => {
         const categoryKey = ticketItem.category || 'general'
         const priorityKey = ticketItem.priority || 'normal'
+        const msgCount = Number(ticketItem.message_count || 0)
+        const unread = isTicketUnread(ticketItem)
         return (
-          <article key={ticketItem.id} className={card}>
+          <article
+            key={ticketItem.id}
+            className={`${card} ${unread ? 'border-amber-400 bg-amber-50/30' : ''}`}
+          >
             <div className="flex flex-wrap items-center gap-2">
               <b>{t('support.ticketFolio', { folio: ticketItem.id.slice(0, 8) })}</b>
               <span>· {t(`support.ticketStatus.${ticketItem.status}`, { defaultValue: ticketItem.status })}</span>
@@ -814,6 +922,17 @@ function Tickets({ token, scope, externalRevision = 0 }) {
               >
                 {t(`support.priorities.${priorityKey}`, { defaultValue: priorityKey })}
               </span>
+              {unread && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-950">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+                  {t('support.newStaffReplyBadge')}
+                </span>
+              )}
+              {msgCount > 0 && (
+                <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800">
+                  {t('support.threadCount', { count: msgCount })}
+                </span>
+              )}
             </div>
             <p className="mt-2 font-medium text-slate-900">{ticketItem.subject}</p>
             {ticketItem.description && (
@@ -829,6 +948,7 @@ function Tickets({ token, scope, externalRevision = 0 }) {
                 token={token}
                 ticketId={ticketItem.id}
                 dateLocale={dateLocale}
+                onThreadOpened={() => markTicketSeen(ticketItem)}
                 onReplySent={() => refresh((v) => v + 1)}
               />
             )}
