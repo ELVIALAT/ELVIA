@@ -19,6 +19,7 @@
 import { lazy } from 'react'
 
 const Landing2 = lazy(() => import('../pages/Landing2'))
+const LandingPropuestaV2 = lazy(() => import('../pages/LandingPropuestaV2'))
 const LandingMuyPronto = lazy(() => import('../pages/LandingMuyPronto'))
 const CVOptimizer = lazy(() => import('../pages/CVOptimizer'))
 const CVDesdeCero = lazy(() => import('../pages/CVDesdeCero'))
@@ -64,6 +65,9 @@ export const ROUTES = [
 
   // Raíz: Landing2 en modo comercial (B2B + login para invitados).
   { path: '/', Component: Landing2, props: { modoComercial: true }, guard: 'public', layout: 'full' },
+
+  // Propuesta visual aislada v2 (comparación directa sin modificar '/').
+  { path: '/propuesta-v2', Component: LandingPropuestaV2, layout: 'full' },
 
   // Rutas legacy deshabilitadas → redirigen a la raíz.
   { path: '/waitlist', redirectTo: '/', layout: 'full' },
