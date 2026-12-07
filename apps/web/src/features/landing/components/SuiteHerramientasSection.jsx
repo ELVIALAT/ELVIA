@@ -4,7 +4,7 @@
 // - Escritorio (lg+): rueda de precisión 540×540px con iconos + etiquetas cortas sin traslapes.
 // - Móvil/Tablet (<lg): dial radial nativo para pulgar 308×308px (solo iconos de 48×48px, 0 desborde en 360px)
 //   + Tarjeta de Escenario Vivo con micro-interfaces diferenciadas por capacidad.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, CursorClick, Pause, Play } from '@phosphor-icons/react'
 import {
   IconAutoconocimiento,
@@ -247,12 +247,22 @@ function StageMicroPreview({ node }) {
 export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
   const orbit = t.orbit
   const allOrderedNodes = [orbit.center, ...orbit.nodes]
+  const orderedIds = useMemo(
+    () => [orbit.center.id, ...orbit.nodes.map((n) => n.id)],
+    [orbit],
+  )
   const sectionRef = useRef(null)
+  const hasEnteredRef = useRef(false)
+  const userPausedRef = useRef(false)
 
   const [activeId, setActiveId] = useState(orbit.center.id)
-  const [inView, setInView] = useState(true)
+  const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined')
   const [userPaused, setUserPaused] = useState(false)
   const [hoverPaused, setHoverPaused] = useState(false)
+
+  useEffect(() => {
+    userPausedRef.current = userPaused
+  }, [userPaused])
 
   useEffect(() => {
     const el = sectionRef.current
@@ -260,29 +270,36 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0]
-        if (entry) setInView(entry.isIntersecting)
+        if (!entry) return
+        setInView(entry.isIntersecting)
+        if (entry.isIntersecting && !hasEnteredRef.current) {
+          hasEnteredRef.current = true
+          if (!userPausedRef.current) {
+            setActiveId(orbit.center.id)
+          }
+        }
       },
       { threshold: 0.2 },
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [orbit.center.id])
 
   useEffect(() => {
     const prefersReduced = typeof window !== 'undefined'
       && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
-    if (prefersReduced || !inView || userPaused || hoverPaused || allOrderedNodes.length <= 1) {
+    if (prefersReduced || !inView || userPaused || hoverPaused || orderedIds.length <= 1) {
       return undefined
     }
     const timerId = window.setInterval(() => {
       setActiveId((prev) => {
-        const idx = allOrderedNodes.findIndex((n) => n.id === prev)
-        const nextIdx = idx < 0 ? 0 : (idx + 1) % allOrderedNodes.length
-        return allOrderedNodes[nextIdx].id
+        const idx = orderedIds.indexOf(prev)
+        const nextIdx = idx < 0 ? 0 : (idx + 1) % orderedIds.length
+        return orderedIds[nextIdx]
       })
-    }, 5000)
+    }, 3000)
     return () => window.clearInterval(timerId)
-  }, [inView, userPaused, hoverPaused, allOrderedNodes.length])
+  }, [inView, userPaused, hoverPaused, orderedIds])
 
   const activeIndex = Math.max(
     0,
@@ -331,11 +348,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
           </p>
         </div>
 
-        <div
-          onMouseEnter={() => setHoverPaused(true)}
-          onMouseLeave={() => setHoverPaused(false)}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center"
-        >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Columna izquierda: Rueda Orbital de Doble Geometría (Desktop 540×540 / Mobile 308×308) */}
           <div className="lg:col-span-7">
             <div className="flex justify-center mb-4 sm:mb-5">
@@ -412,6 +425,8 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                 type="button"
                 data-orbit-node={orbit.center.id}
                 aria-pressed={isCenterSelected}
+                onMouseEnter={() => setHoverPaused(true)}
+                onMouseLeave={() => setHoverPaused(false)}
                 onClick={() => selectNode(orbit.center.id)}
                 className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[136px] h-[136px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1.5 px-3 text-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out shadow-[0_16px_36px_-14px_rgba(11,31,54,0.38)] cursor-pointer ${
                   isCenterSelected
@@ -439,6 +454,8 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                     type="button"
                     data-orbit-node={node.id}
                     aria-pressed={selected}
+                    onMouseEnter={() => setHoverPaused(true)}
+                    onMouseLeave={() => setHoverPaused(false)}
                     onClick={() => selectNode(node.id)}
                     style={{ left: `${leftPct}%`, top: `${topPct}%` }}
                     className={`absolute -translate-x-1/2 -translate-y-1/2 w-[108px] min-h-[48px] px-2 py-1.5 rounded-xl border text-center flex flex-col items-center justify-center gap-1 transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out cursor-pointer ${
