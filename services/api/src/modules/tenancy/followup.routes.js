@@ -964,4 +964,5 @@ router.post('/hr/assistant',...hr,chatLimit,validate(assistantSchema),dailyCap,r
   return {reply}
 }))
 router.use(require('./placements.routes'))
+router.use(require('./exitPulse.routes'))
 module.exports=router

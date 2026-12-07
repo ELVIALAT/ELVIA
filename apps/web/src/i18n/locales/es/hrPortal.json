@@ -17,6 +17,7 @@
     "licencias": "Licencias y activaciones",
     "adopcion": "Uso y adopción",
     "satisfaccion": "Satisfacción",
+    "indicador": "Indicador ELVIA",
     "empleabilidad": "Empleabilidad",
     "soporte": "Soporte",
     "informe": "Informe de implementación"
@@ -407,5 +408,43 @@
         "bullet4Desc": "Exporta PDFs y CSVs listos para informes oficiales."
       }
     }
+  },
+  "indicadorElvia": {
+    "loading": "Cargando Indicador ELVIA...",
+    "eyebrow": "INTELIGENCIA ORGANIZACIONAL ANÓNIMA",
+    "title": "Indicador ELVIA · Pulso Post-Salida",
+    "privacyBadge": "Basado en {{count}} respuestas 100% anónimas · Cero vínculo con participantes individuales",
+    "analyzeCta": "Generar / Actualizar análisis IA",
+    "analyzingCta": "Analizando patrones...",
+    "upToDateCta": "Análisis IA al día",
+    "exportPdf": "Exportar PDF",
+    "errors": {
+      "load": "No se pudo cargar el Indicador ELVIA.",
+      "analyze": "No se pudo generar el análisis IA en este momento."
+    },
+    "locked": {
+      "eyebrow": "Privacidad k-anonymity activa",
+      "title": "Indicador ELVIA en recolección",
+      "desc": "Para garantizar el anonimato absoluto de tus colaboradores, los puntajes y la síntesis IA se habilitan al alcanzar al menos {{min}} respuestas. Llevas {{count}} registradas.",
+      "progressLabel": "Progreso mínimo para desbloquear"
+    },
+    "kpis": {
+      "globalScore": "Indicador ELVIA",
+      "enps": "eNPS de Salida",
+      "sample": "Respuestas Anónimas"
+    },
+    "dimensionsTitle": "Evaluación promedio por dimensión (1 a 5)",
+    "dimensions": {
+      "exitTreatment": "Trato y claridad en el proceso de salida",
+      "leadership": "Liderazgo directo y gestión",
+      "culture": "Cultura y clima laboral",
+      "growth": "Desarrollo y reconocimiento"
+    },
+    "aiTitle": "Síntesis ejecutiva por IA (patrones colectivos sin citas textuales)",
+    "snapshotNote": "Corte a {{count}} respuestas",
+    "praiseTitle": "Puntos de aplauso",
+    "criticalTitle": "Puntos críticos y mejora",
+    "actionsTitle": "Acciones recomendadas para RR. HH.",
+    "noInsightsYet": "Aún no se genera la síntesis ejecutiva de esta cohorte. Pulsa 'Generar / Actualizar análisis IA' para obtener los puntos clave."
   }
 }

@@ -11,6 +11,8 @@
 const RATES = {
   'claude-sonnet-4-6':         { input: 3.00,  output: 15.00, cacheRead: 0.30,   cacheWrite: 3.75 },
   'claude-haiku-4-5-20251001': { input: 1.00,  output: 5.00,  cacheRead: 0.10,   cacheWrite: 1.25 },
+  'gemini-2.5-flash-lite':     { input: 0.10,  output: 0.40,  cacheRead: 0.01,   cacheWrite: 0 },
+  'gemini-2.5-flash':          { input: 0.30,  output: 2.50,  cacheRead: 0.03,   cacheWrite: 0 },
   'deepseek-v4-flash':         { input: 0.14,  output: 0.28,  cacheRead: 0.0028, cacheWrite: 0 },
   'chirp-3-hd':                { input: 30.00, output: 0,     cacheRead: 0,      cacheWrite: 0, unit: 'chars' },
   'tts-1':                     { input: 15.00, output: 0,     cacheRead: 0,      cacheWrite: 0, unit: 'chars' },

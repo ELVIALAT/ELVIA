@@ -13,6 +13,14 @@ const requireStaffPermission = require('../../middleware/requireStaffPermission'
 const { hasStaffPermission } = require('../identity/staffPermissions')
 const { supabaseAdmin } = require('../../lib/supabase')
 const { estimateCost } = require('../../platform/ai/cost/rates')
+const { ELIGIBLE_VOLUME_TASKS } = require('../../platform/ai/policy')
+const {
+  DEFAULT_ROUTING_CONFIG,
+  loadRoutingSnapshot,
+  invalidateRoutingCache,
+} = require('../../platform/ai/routingConfig')
+const claudeProvider = require('../../platform/ai/providers/claude')
+const geminiProvider = require('../../platform/ai/providers/gemini')
 const {
   maskEmail,
   computeExtendedTotals,
@@ -720,5 +728,149 @@ router.post(
 )
 
 router.evaluateAiBudgetsAndNotify = evaluateAiBudgetsAndNotify
+
+const routingUpdateSchema = z.object({
+  mode: z.enum(['claude_only', 'hybrid_finops', 'auto_budget']),
+  volume_model: z.enum(['claude-haiku-4-5-20251001', 'gemini-2.5-flash-lite', 'gemini-2.5-flash']),
+  auto_downgrade_enabled: z.boolean(),
+  auto_downgrade_threshold_pct: z.number().int().min(50).max(100),
+  auto_downgrade_target_model: z.enum(['gemini-2.5-flash-lite', 'gemini-2.5-flash']),
+}).strict()
+
+const companyLockSchema = z.object({
+  ai_provider_lock: z.enum(['claude']).nullable(),
+}).strict()
+
+router.get(
+  '/ai-cost/routing',
+  auth,
+  requireStaffPermission('ai_cost:view'),
+  async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    if (!supabaseAdmin) {
+      return res.status(503).json({ error: 'Supabase service role no configurado' })
+    }
+    try {
+      const [snapshot, compRes] = await Promise.all([
+        loadRoutingSnapshot(supabaseAdmin),
+        supabaseAdmin
+          .from('companies')
+          .select('id,name,slug,ai_provider_lock')
+          .eq('is_active', true)
+          .order('name', { ascending: true })
+          .range(0, 499),
+      ])
+      return res.json({
+        config: snapshot.config || DEFAULT_ROUTING_CONFIG,
+        providers: {
+          claudeReady: claudeProvider.isReady(),
+          geminiReady: geminiProvider.isReady(),
+        },
+        globalBudgetPct: snapshot.globalBudgetPct,
+        eligibleTasks: Array.from(ELIGIBLE_VOLUME_TASKS),
+        companies: compRes?.data || [],
+      })
+    } catch (err) {
+      console.error('[admin.aiCost] GET /ai-cost/routing error:', err?.code || err?.name || 'Error')
+      return res.status(500).json({ error: 'No se pudo consultar la configuración del router IA' })
+    }
+  }
+)
+
+router.put(
+  '/ai-cost/routing',
+  auth,
+  requireStaffPermission('ai_cost:manage'),
+  validate(routingUpdateSchema),
+  async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    if (!supabaseAdmin) {
+      return res.status(503).json({ error: 'Supabase service role no configurado' })
+    }
+    try {
+      const payload = {
+        id: 1,
+        ...req.body,
+        updated_by: req.user?.id || null,
+      }
+      const { data, error } = await supabaseAdmin
+        .from('ai_routing_config')
+        .upsert(payload, { onConflict: 'id' })
+        .select('id,mode,volume_model,auto_downgrade_enabled,auto_downgrade_threshold_pct,auto_downgrade_target_model,updated_at')
+        .single()
+
+      if (error) {
+        console.error('[admin.aiCost] PUT /ai-cost/routing error:', error.code || 'DB_ERR')
+        return res.status(500).json({ error: 'No se pudo guardar la regla del router IA' })
+      }
+
+      invalidateRoutingCache()
+      await recordAuditEvent(
+        {
+          category: 'finance',
+          action: 'ai.routing_updated',
+          severity: 'info',
+          targetType: 'ai_routing_config',
+          targetId: '1',
+          metadata: req.body,
+          req,
+          statusCode: 200,
+        },
+        { db: supabaseAdmin }
+      )
+      return res.json({ config: data })
+    } catch (err) {
+      console.error('[admin.aiCost] PUT /ai-cost/routing exception:', err?.code || err?.name || 'Error')
+      return res.status(500).json({ error: 'No se pudo actualizar la regla del router IA' })
+    }
+  }
+)
+
+router.patch(
+  '/ai-cost/routing/company-lock/:companyId',
+  auth,
+  requireStaffPermission('ai_cost:manage'),
+  validate(companyLockSchema),
+  async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    if (!supabaseAdmin) {
+      return res.status(503).json({ error: 'Supabase service role no configurado' })
+    }
+    const { companyId } = req.params
+    if (!z.string().uuid().safeParse(companyId).success) {
+      return res.status(400).json({ error: 'Identificador de compañía inválido' })
+    }
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('companies')
+        .update({ ai_provider_lock: req.body.ai_provider_lock })
+        .eq('id', companyId)
+        .select('id,name,ai_provider_lock')
+        .maybeSingle()
+      if (error || !data) {
+        return res.status(error ? 500 : 404).json({ error: 'No se pudo actualizar el candado del cliente' })
+      }
+      invalidateRoutingCache()
+      await recordAuditEvent(
+        {
+          category: 'finance',
+          action: 'ai.company_lock_updated',
+          severity: 'info',
+          companyId,
+          targetType: 'company',
+          targetId: companyId,
+          metadata: { ai_provider_lock: req.body.ai_provider_lock },
+          req,
+          statusCode: 200,
+        },
+        { db: supabaseAdmin }
+      )
+      return res.json({ company: data })
+    } catch (err) {
+      console.error('[admin.aiCost] PATCH company-lock error:', err?.code || err?.name || 'Error')
+      return res.status(500).json({ error: 'No se pudo actualizar el candado del cliente' })
+    }
+  }
+)
 
 module.exports = router

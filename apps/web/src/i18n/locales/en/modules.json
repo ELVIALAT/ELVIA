@@ -1488,5 +1488,56 @@
       "continueBtn": "View my Certificate",
       "activatedToast": "ELVIA 90Days benefit reserved! Customer Success will send your Alumni discount."
     }
+  },
+  "exitPulse": {
+    "loading": "Loading anonymous survey...",
+    "submittedToast": "Thank you! Your anonymous input has been recorded.",
+    "defaultCompany": "your previous company",
+    "backDashboard": "Back to Dashboard",
+    "errors": {
+      "load": "Could not verify survey status.",
+      "submit": "Could not submit your response. Please try again."
+    },
+    "hero": {
+      "eyebrow": "100% ANONYMOUS PULSE · ELVIA INDICATOR",
+      "title": "Your perspective helps shape better transitions ahead",
+      "subtitle": "Take under 2 minutes to share candid feedback on your prior company. Your identity is never linked to your answers and HR only sees aggregated themes once at least 5 responses arrive."
+    },
+    "notEligible": {
+      "title": "Available for corporate cohorts",
+      "desc": "This anonymous pulse is enabled automatically for participants sponsored through an active corporate program."
+    },
+    "completed": {
+      "title": "Thank you for sharing your perspective!",
+      "desc": "Your anonymous feedback is now included in the aggregated ELVIA Indicator. No personal identity was stored alongside your ratings."
+    },
+    "dimensions": {
+      "exit_treatment_score": "1. Fairness, clarity, and dignity during your offboarding",
+      "leadership_score": "2. Direct leadership and management support",
+      "culture_score": "3. Internal culture and work environment",
+      "growth_score": "4. Career development and recognition at the company"
+    },
+    "form": {
+      "validationError": "Please rate all 4 dimensions (1–5) and your recommendation score (0–10).",
+      "anonymityTitle": "Strict privacy (minimum 5-person threshold)",
+      "anonymityDesc": "{{company}} never sees individual answers or your name; our AI only summarizes collective recurring themes.",
+      "enpsQuestion": "From 0 to 10, how likely are you to recommend {{company}} as a place to work?",
+      "enpsAria": "Likelihood to recommend your prior employer from 0 to 10",
+      "praiseLabel": "Praise highlights: what did you appreciate most about your prior company or exit care? (optional)",
+      "praisePlaceholder": "e.g., Clear communication, supportive teammates, ELVIA transition benefit...",
+      "criticalLabel": "Critical feedback: what anonymous advice would you share with HR or Leadership? (optional)",
+      "criticalPlaceholder": "e.g., Stronger manager training, earlier transparency during changes...",
+      "noNamesStored": "Zero names or emails stored alongside your answers",
+      "submitting": "Submitting anonymously...",
+      "submit": "Submit anonymous pulse"
+    },
+    "prompt": {
+      "aria": "Invitation to complete the anonymous ELVIA Indicator",
+      "eyebrow": "100% Anonymous · Under 2 minutes",
+      "title": "How was your experience at {{company}}?",
+      "subtitle": "Share completely anonymous feedback on what your prior employer did well and what they should improve.",
+      "later": "Remind me later",
+      "cta": "Share ELVIA Indicator →"
+    }
   }
 }

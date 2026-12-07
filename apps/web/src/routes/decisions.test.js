@@ -152,12 +152,12 @@ describe('evaluateBienvenida', () => {
 // eran arrays hardcodeados en App.jsx. Si alguien agrega/quita una ruta y rompe un set,
 // esto lo caza.
 describe('conjuntos derivados del registry', () => {
-  test('APP_PATHS = las 22 rutas de app (incluye /emprendimiento, /finanzas y /mi-nuevo-empleo)', () => {
+  test('APP_PATHS = las 23 rutas de app (incluye /emprendimiento, /finanzas, /mi-nuevo-empleo y /pulso-empresa)', () => {
     expect([...APP_PATHS].sort()).toEqual([
       '/ayuda', '/biblioteca', '/bienestar', '/cv-desde-cero', '/cv-optimizer', '/cv-vs-job',
       '/dashboard', '/emprendimiento', '/entrevista', '/expertos', '/finanzas', '/infografias', '/jobs', '/linkedin-pro',
       '/mi-nuevo-empleo', '/mis-cvs', '/mis-metricas', '/mis-vacantes', '/onboarding', '/perfil', '/pipeline',
-      '/proyecto-laboral',
+      '/proyecto-laboral', '/pulso-empresa',
     ])
   })
   test('GATED_PATHS = las 11 herramientas gateadas del original (RUTAS_GATED)', () => {

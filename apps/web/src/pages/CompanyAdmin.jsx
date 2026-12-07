@@ -22,6 +22,7 @@ import { useLocale } from '../context/LocaleStore'
 import { useContractQuery } from '../features/contracts/useContractQuery'
 import { programRequest } from '../features/contracts/programApi'
 import { programSections, ProgramAssistant, Report } from '../features/contracts/ProgramTools'
+import IndicadorElviaPanel from '../features/contracts/IndicadorElviaPanel'
 import LanguageSwitch from '../components/common/LanguageSwitch'
 import '../i18n'
 
@@ -443,7 +444,7 @@ export default function CompanyAdmin() {
             <p>{error.message}</p>
             {error.code === 'MFA_REQUIRED' && <Link className="underline" to={login}>{t('states.completeVerification')}</Link>}
           </div>
-        ) : data && section === 'licencias' ? <Licenses token={session?.access_token} revision={revision} /> : data && section !== 'resumen' ? <Report section={section} token={session?.access_token} companyName={tenant?.name || 'ELVIA'} externalRevision={revision} /> : data ? (
+        ) : data && section === 'licencias' ? <Licenses token={session?.access_token} revision={revision} /> : data && section === 'indicador' ? <IndicadorElviaPanel token={session?.access_token} companyName={tenant?.name || 'ELVIA'} revision={revision} /> : data && section !== 'resumen' ? <Report section={section} token={session?.access_token} companyName={tenant?.name || 'ELVIA'} externalRevision={revision} /> : data ? (
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-xl font-semibold text-slate-900">{t('sections.resumen')}</h2>

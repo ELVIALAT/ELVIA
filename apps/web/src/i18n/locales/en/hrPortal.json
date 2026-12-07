@@ -17,6 +17,7 @@
     "licencias": "Licenses & Activations",
     "adopcion": "Usage & Adoption",
     "satisfaccion": "Satisfaction",
+    "indicador": "ELVIA Indicator",
     "empleabilidad": "Employability",
     "soporte": "Support",
     "informe": "Implementation Report"
@@ -407,5 +408,43 @@
         "bullet4Desc": "Export PDFs and CSVs ready for official reporting."
       }
     }
+  },
+  "indicadorElvia": {
+    "loading": "Loading ELVIA Indicator...",
+    "eyebrow": "ANONYMOUS ORGANIZATIONAL INTELLIGENCE",
+    "title": "ELVIA Indicator · Post-Exit Pulse",
+    "privacyBadge": "Based on {{count}} 100% anonymous responses · Zero link to individual participants",
+    "analyzeCta": "Generate / Refresh AI Insights",
+    "analyzingCta": "Synthesizing themes...",
+    "upToDateCta": "AI Insights up to date",
+    "exportPdf": "Export PDF",
+    "errors": {
+      "load": "Could not load the ELVIA Indicator.",
+      "analyze": "Could not generate AI insights right now."
+    },
+    "locked": {
+      "eyebrow": "k-anonymity privacy safeguard",
+      "title": "Collecting anonymous responses",
+      "desc": "To protect participant anonymity, scores and AI insights unlock once at least {{min}} responses are collected. Current responses: {{count}}.",
+      "progressLabel": "Threshold progress to unlock"
+    },
+    "kpis": {
+      "globalScore": "ELVIA Indicator",
+      "enps": "Exit eNPS",
+      "sample": "Anonymous Responses"
+    },
+    "dimensionsTitle": "Average rating by dimension (1 to 5)",
+    "dimensions": {
+      "exitTreatment": "Fairness & clarity during transition",
+      "leadership": "Direct leadership & management",
+      "culture": "Workplace culture & environment",
+      "growth": "Career growth & recognition"
+    },
+    "aiTitle": "Executive AI Synthesis (collective themes, zero verbatim quotes)",
+    "snapshotNote": "Snapshot across {{count}} responses",
+    "praiseTitle": "Praise highlights",
+    "criticalTitle": "Critical improvement areas",
+    "actionsTitle": "Recommended HR actions",
+    "noInsightsYet": "No AI synthesis has been generated yet for this cohort. Click 'Generate / Refresh AI Insights' above."
   }
 }
