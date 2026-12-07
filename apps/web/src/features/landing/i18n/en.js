@@ -150,6 +150,10 @@ export const EN = {
     hubMobileLabel: 'Core',
     prevLabel: 'Previous',
     nextLabel: 'Next',
+    interactionHintDesktop: 'Click any tool to explore how it works',
+    interactionHintMobile: 'Tap any icon to explore how it works',
+    pauseTourLabel: 'Pause tour',
+    resumeTourLabel: 'Resume tour',
     center: {
       id: 'autoconocimiento',
       shortLabel: 'Self-Discovery',

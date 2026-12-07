@@ -4,8 +4,8 @@
 // - Escritorio (lg+): rueda de precisión 540×540px con iconos + etiquetas cortas sin traslapes.
 // - Móvil/Tablet (<lg): dial radial nativo para pulgar 308×308px (solo iconos de 48×48px, 0 desborde en 360px)
 //   + Tarjeta de Escenario Vivo con micro-interfaces diferenciadas por capacidad.
-import { useState } from 'react'
-import { ArrowLeft, ArrowRight } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, CursorClick, Pause, Play } from '@phosphor-icons/react'
 import {
   IconAutoconocimiento,
   IconBiblioteca,
@@ -247,8 +247,42 @@ function StageMicroPreview({ node }) {
 export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
   const orbit = t.orbit
   const allOrderedNodes = [orbit.center, ...orbit.nodes]
+  const sectionRef = useRef(null)
 
   const [activeId, setActiveId] = useState(orbit.center.id)
+  const [inView, setInView] = useState(true)
+  const [userPaused, setUserPaused] = useState(false)
+  const [hoverPaused, setHoverPaused] = useState(false)
+
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (entry) setInView(entry.isIntersecting)
+      },
+      { threshold: 0.2 },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const prefersReduced = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    if (prefersReduced || !inView || userPaused || hoverPaused || allOrderedNodes.length <= 1) {
+      return undefined
+    }
+    const timerId = window.setInterval(() => {
+      setActiveId((prev) => {
+        const idx = allOrderedNodes.findIndex((n) => n.id === prev)
+        const nextIdx = idx < 0 ? 0 : (idx + 1) % allOrderedNodes.length
+        return allOrderedNodes[nextIdx].id
+      })
+    }, 5000)
+    return () => window.clearInterval(timerId)
+  }, [inView, userPaused, hoverPaused, allOrderedNodes.length])
 
   const activeIndex = Math.max(
     0,
@@ -257,12 +291,19 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
   const activeNode = allOrderedNodes[activeIndex] || orbit.center
   const ActiveIcon = NODE_ICONS[activeNode.id] || IconAutoconocimiento
 
+  const selectNode = (id) => {
+    setUserPaused(true)
+    setActiveId(id)
+  }
+
   const stepPrev = () => {
+    setUserPaused(true)
     const prevIdx = (activeIndex - 1 + allOrderedNodes.length) % allOrderedNodes.length
     setActiveId(allOrderedNodes[prevIdx].id)
   }
 
   const stepNext = () => {
+    setUserPaused(true)
     const nextIdx = (activeIndex + 1) % allOrderedNodes.length
     setActiveId(allOrderedNodes[nextIdx].id)
   }
@@ -276,6 +317,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
 
   return (
     <section
+      ref={sectionRef}
       id="solucion"
       className={`${sectionBg} py-12 sm:py-16 lg:py-20 border-y border-[#0B1F36]/[0.08] scroll-mt-20`}
     >
@@ -289,9 +331,33 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+        <div
+          onMouseEnter={() => setHoverPaused(true)}
+          onMouseLeave={() => setHoverPaused(false)}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center"
+        >
           {/* Columna izquierda: Rueda Orbital de Doble Geometría (Desktop 540×540 / Mobile 308×308) */}
           <div className="lg:col-span-7">
+            <div className="flex justify-center mb-4 sm:mb-5">
+              <div
+                data-testid="orbital-interaction-hint"
+                className="inline-flex items-center gap-2 rounded-full bg-white border border-[#0B1F36]/14 pl-4 pr-1 min-h-[48px] text-xs font-medium text-[#0B1F36] shadow-xs"
+              >
+                <CursorClick size={16} weight="duotone" className="text-[#007A7D] shrink-0" aria-hidden="true" />
+                <span className="hidden lg:inline">{orbit.interactionHintDesktop}</span>
+                <span className="lg:hidden">{orbit.interactionHintMobile}</span>
+                <span className="h-4 w-px bg-[#0B1F36]/15 ml-0.5" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => setUserPaused((p) => !p)}
+                  aria-label={userPaused ? orbit.resumeTourLabel : orbit.pauseTourLabel}
+                  title={userPaused ? orbit.resumeTourLabel : orbit.pauseTourLabel}
+                  className="inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-full text-[#007A7D] hover:text-[#0B1F36] hover:bg-[#F4F8FB] transition-colors cursor-pointer shrink-0"
+                >
+                  {userPaused ? <Play size={14} weight="fill" /> : <Pause size={14} weight="fill" />}
+                </button>
+              </div>
+            </div>
             {/* 1. GEOMETRÍA DE ESCRITORIO (lg+: 540px × 540px, r = 205px, 10 satélites + núcleo) */}
             <div
               data-orbital-wheel="desktop"
@@ -346,11 +412,11 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                 type="button"
                 data-orbit-node={orbit.center.id}
                 aria-pressed={isCenterSelected}
-                onClick={() => setActiveId(orbit.center.id)}
-                className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[136px] h-[136px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1.5 px-3 text-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out shadow-[0_16px_36px_-14px_rgba(11,31,54,0.38)] ${
+                onClick={() => selectNode(orbit.center.id)}
+                className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[136px] h-[136px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1.5 px-3 text-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out shadow-[0_16px_36px_-14px_rgba(11,31,54,0.38)] cursor-pointer ${
                   isCenterSelected
                     ? 'ring-2 ring-[#00B4B8] ring-offset-4 ring-offset-white'
-                    : 'hover:bg-[#132C4A]'
+                    : 'hover:bg-[#132C4A] hover:scale-[1.03] hover:ring-2 hover:ring-[#00B4B8]/45'
                 }`}
               >
                 <IconAutoconocimiento size={24} accent="#5EEAD4" className="text-white" />
@@ -373,12 +439,12 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                     type="button"
                     data-orbit-node={node.id}
                     aria-pressed={selected}
-                    onClick={() => setActiveId(node.id)}
+                    onClick={() => selectNode(node.id)}
                     style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-[108px] min-h-[48px] px-2 py-1.5 rounded-xl border text-center flex flex-col items-center justify-center gap-1 transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-[108px] min-h-[48px] px-2 py-1.5 rounded-xl border text-center flex flex-col items-center justify-center gap-1 transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out cursor-pointer ${
                       selected
                         ? 'bg-[#0B1F36] text-white border-[#0B1F36] ring-2 ring-[#00B4B8]/55 shadow-sm'
-                        : 'bg-white text-[#0B1F36] border-[#0B1F36]/12 hover:border-[#007A7D]/45 hover:bg-[#FAF9F6]'
+                        : 'bg-white text-[#0B1F36] border-[#0B1F36]/15 shadow-[0_4px_14px_-6px_rgba(11,31,54,0.16)] hover:-translate-y-0.5 hover:border-[#00B4B8] hover:shadow-[0_10px_24px_-10px_rgba(0,180,184,0.38)] hover:bg-[#FAF9F6]'
                     }`}
                   >
                     <Icon
@@ -430,8 +496,8 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                 type="button"
                 data-orbit-mobile-node={orbit.center.id}
                 aria-pressed={isCenterSelected}
-                onClick={() => setActiveId(orbit.center.id)}
-                className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[96px] h-[96px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1 px-2 text-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out shadow-sm ${
+                onClick={() => selectNode(orbit.center.id)}
+                className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[96px] h-[96px] min-h-[48px] rounded-full bg-[#0B1F36] text-white flex flex-col items-center justify-center gap-1 px-2 text-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out shadow-sm cursor-pointer ${
                   isCenterSelected ? 'ring-2 ring-[#00B4B8] ring-offset-2 ring-offset-white' : ''
                 }`}
               >
@@ -457,12 +523,12 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                     data-orbit-mobile-node={node.id}
                     aria-label={node.title}
                     aria-pressed={selected}
-                    onClick={() => setActiveId(node.id)}
+                    onClick={() => selectNode(node.id)}
                     style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-[48px] h-[48px] min-h-[48px] min-w-[48px] rounded-full border flex items-center justify-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-[48px] h-[48px] min-h-[48px] min-w-[48px] rounded-full border flex items-center justify-center transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-out cursor-pointer ${
                       selected
                         ? 'bg-[#0B1F36] text-white border-[#0B1F36] ring-2 ring-[#00B4B8]/60 shadow-2xs'
-                        : 'bg-white text-[#0B1F36] border-[#0B1F36]/14 hover:border-[#007A7D]'
+                        : 'bg-white text-[#0B1F36] border-[#0B1F36]/15 shadow-xs hover:border-[#00B4B8]'
                     }`}
                   >
                     <Icon size={20} accent={selected ? '#5EEAD4' : '#00B4B8'} />
@@ -505,7 +571,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                 <button
                   type="button"
                   onClick={stepPrev}
-                  className={`min-h-[48px] min-w-[48px] px-4 ${btnRadius} border border-[#0B1F36]/15 bg-white text-xs font-semibold text-[#0B1F36] hover:bg-[#FAF9F6] transition-colors inline-flex items-center justify-center gap-2`}
+                  className={`min-h-[48px] min-w-[48px] px-4 ${btnRadius} border border-[#0B1F36]/15 bg-white text-xs font-semibold text-[#0B1F36] hover:bg-[#FAF9F6] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer`}
                 >
                   <ArrowLeft size={15} weight="regular" />
                   <span>{orbit.prevLabel}</span>
@@ -514,7 +580,7 @@ export default function SuiteHerramientasSection({ t, edition = 'editorial' }) {
                 <button
                   type="button"
                   onClick={stepNext}
-                  className={`min-h-[48px] min-w-[48px] px-4 ${btnRadius} bg-[#0B1F36] text-xs font-semibold text-white hover:bg-[#132C4A] transition-colors inline-flex items-center justify-center gap-2`}
+                  className={`min-h-[48px] min-w-[48px] px-4 ${btnRadius} bg-[#0B1F36] text-xs font-semibold text-white hover:bg-[#132C4A] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer`}
                 >
                   <span>{orbit.nextLabel}</span>
                   <ArrowRight size={15} weight="regular" />

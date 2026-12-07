@@ -190,13 +190,19 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     expect(mobileWheel.querySelectorAll('[data-orbit-mobile-node]')).toHaveLength(11)
     expect(within(desktopWheel).queryByRole('button', { name: /Portal RR\. HH\./i })).toBeNull()
 
+    // Aviso explícito de clic + control de pausa/reanudar del auto-recorrido
+    const hint = screen.getByTestId('orbital-interaction-hint')
+    expect(hint.textContent).toMatch(/Haz clic en cada herramienta para explorar cómo funciona/i)
+    expect(within(hint).getByRole('button', { name: /Pausar recorrido/i })).toBeTruthy()
+
     const stage = screen.getByTestId('orbital-live-stage')
     expect(within(stage).getByText(/Autoconocimiento Estratégico/i)).toBeTruthy()
 
-    // Seleccionar satélite Biblioteca (Microlearning)
+    // Seleccionar satélite Biblioteca (Microlearning) pausa el recorrido y actualiza la tarjeta
     fireEvent.click(within(desktopWheel).getByRole('button', { name: /Biblioteca/i }))
     expect(within(stage).getByText(/Biblioteca y Microlearning de Carrera/i)).toBeTruthy()
     expect(within(stage).getByText(/Microlearning en temas de interés/i)).toBeTruthy()
+    expect(within(hint).getByRole('button', { name: /Reanudar recorrido/i })).toBeTruthy()
 
     // Seleccionar satélite Emprendimiento
     fireEvent.click(within(desktopWheel).getByRole('button', { name: /Emprendimiento/i }))
@@ -210,6 +216,11 @@ describe('Landing Consolidada de 5 Bloques Dinámicos y Legal Bilingüe (ES ↔ 
     fireEvent.click(within(mobileWheel).getByRole('button', { name: /LinkedIn® Pro e Infografía Ejecutiva/i }))
     expect(within(stage).getByText(/LinkedIn® Pro e Infografía Ejecutiva/i)).toBeTruthy()
     expect(within(stage).getByText('88 / 100')).toBeTruthy()
+
+    // Cambio a inglés traduce el aviso y el botón de recorrido
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }))
+    expect(screen.getByTestId('orbital-interaction-hint').textContent).toMatch(/Click any tool to explore how it works/i)
+    expect(within(screen.getByTestId('orbital-interaction-hint')).getByRole('button', { name: /Resume tour/i })).toBeTruthy()
   })
 
   test('sección consolidada de 3 pestañas respeta orden [Por qué ELVIA -> Marca empleadora -> Acompañamiento con Mentores], KPIs verificables y Creamos Comunidad con red de talento', () => {
