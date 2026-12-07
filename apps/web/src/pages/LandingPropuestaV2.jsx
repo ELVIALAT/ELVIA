@@ -1,37 +1,21 @@
 // pages/LandingPropuestaV2.jsx
-// Propuesta comparativa aislada en /propuesta-v2 (Dirección A: Editorial Humana & Luminosa).
-// No modifica la landing actual (/) y configura <meta name="robots" content="noindex, nofollow">.
+// Landing 2 (/propuesta-v2): Evolución con poda quirúrgica de texto sobre la identidad visual oficial ELVIA
+// (#0B1F36 / #FAF9F6 / #007A7D / #00B4B8), manteniendo '/' intacto para comparación directa y noindex.
+// Incluye el recorrido de 3 diferenciales visibles (PlataformaDiferencialesPreview) y acceso al Blog Corporativo (/blog).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import {
-  ArrowRight,
-  CaretDown,
-  Check,
-  List,
-  X,
-} from '@phosphor-icons/react'
+import { ArrowRight, BookOpen, List, X } from '@phosphor-icons/react'
 import { landingApi } from '../features/landing/api'
-import { ES as LANDING_ES } from '../features/landing/i18n/es'
-import { EN as LANDING_EN } from '../features/landing/i18n/en'
-import BrandTransition from '../features/landing/components/BrandTransition'
+import HeroSection from '../features/landing/components/HeroSection'
+import ExperienciaComprobadaSection from '../features/landing/components/ExperienciaComprobadaSection'
 import SuiteHerramientasSection from '../features/landing/components/SuiteHerramientasSection'
-import ElviaBridgeCanvas from '../features/landing-v2/ElviaBridgeCanvas'
-import MarketMetricsShowcase from '../features/landing-v2/MarketMetricsShowcase'
-import { V2_COPY } from '../features/landing-v2/copy'
-import {
-  IconAutoconocimiento,
-  IconBienestar,
-  IconCompania,
-  IconMetricas,
-  IconPrivacidad,
-} from '../components/icons/ElviaIcons'
-
-const TRACK_ICONS = {
-  anios: IconMetricas,
-  personas: IconAutoconocimiento,
-  meses: IconBienestar,
-  desde1: IconCompania,
-}
+import ValorConsolidadoSection from '../features/landing/components/ValorConsolidadoSection'
+import SeguridadSection from '../features/landing/components/SeguridadSection'
+import ContactoComercial from '../features/landing/components/ContactoComercial'
+import PlataformaDiferencialesPreview from '../features/landing-v2/PlataformaDiferencialesPreview'
+import { V2_COPY, buildLanding2PrunedT } from '../features/landing-v2/copy'
+import { BLOG_ARTICLES } from '../features/blog/articles'
+import { IconCompania } from '../components/icons/ElviaIcons'
 
 function sanitizeReferralCode(raw) {
   if (typeof raw !== 'string') return ''
@@ -57,8 +41,7 @@ export default function LandingPropuestaV2() {
 
   const [lang, setLangState] = useState(getStoredLang)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [activeTrackIndex, setActiveTrackIndex] = useState(0)
-  const [showSecuritySpecs, setShowSecuritySpecs] = useState(false)
+  const [valorTab, setValorTab] = useState('metodo')
 
   const setLang = useCallback((next) => {
     const clean = next === 'en' ? 'en' : 'es'
@@ -70,24 +53,8 @@ export default function LandingPropuestaV2() {
     }
   }, [])
 
-  const t = V2_COPY[lang] || V2_COPY.es
-
-  const v2OrbitT = useMemo(() => {
-    const base = lang === 'en' ? LANDING_EN : LANDING_ES
-    const centerLabel = lang === 'en' ? 'Person' : 'Persona'
-    return {
-      ...base,
-      orbit: {
-        ...base.orbit,
-        hubShortLabel: centerLabel,
-        hubMobileLabel: centerLabel,
-        center: {
-          ...base.orbit.center,
-          shortLabel: centerLabel,
-        },
-      },
-    }
-  }, [lang])
+  const v2 = V2_COPY[lang] || V2_COPY.es
+  const prunedT = useMemo(() => buildLanding2PrunedT(lang), [lang])
 
   const initialReferralCode = useMemo(() => {
     const rawSearch = location?.search || (typeof window !== 'undefined' ? window.location.search : '')
@@ -113,10 +80,10 @@ export default function LandingPropuestaV2() {
   const [contactoError, setContactoError] = useState('')
 
   useEffect(() => {
-    document.title = t.seo.title
+    document.title = v2.seo.title
     const metaDesc = document.querySelector('meta[name="description"]')
-    if (metaDesc) metaDesc.setAttribute('content', t.seo.description)
-  }, [t.seo.title, t.seo.description])
+    if (metaDesc) metaDesc.setAttribute('content', v2.seo.description)
+  }, [v2.seo.title, v2.seo.description])
 
   useEffect(() => {
     let robotsMeta = document.querySelector('meta[name="robots"]')
@@ -148,26 +115,25 @@ export default function LandingPropuestaV2() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [menuOpen])
 
-  const scrollToSection = useCallback((id) => {
-    setMenuOpen(false)
-    document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
-  }, [])
-
-  const toggleNivel = (opt) => {
-    setContactoForm((prev) => {
-      const list = Array.isArray(prev.niveles) ? prev.niveles : []
-      const exists = list.includes(opt)
-      return {
-        ...prev,
-        niveles: exists ? list.filter((item) => item !== opt) : [...list, opt],
+  const handleNavAction = useCallback(
+    (item) => {
+      setMenuOpen(false)
+      if (item.to) {
+        navigate(item.to)
+        return
       }
-    })
-  }
+      if (item.valorTab) {
+        setValorTab(item.valorTab)
+      }
+      document.getElementById(item.id)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    },
+    [navigate]
+  )
 
   const enviarContactoComercial = async (e) => {
     e.preventDefault()
     setContactoError('')
-    const c = t.contacto
+    const c = prunedT.contacto
     if (
       !contactoForm.nombre.trim() ||
       !contactoForm.empresa.trim() ||
@@ -196,7 +162,7 @@ export default function LandingPropuestaV2() {
 
     setContactoEnviando(true)
     try {
-      const detailLines = [`[Propuesta v2 · ${contactoForm.tipo} · Idioma: ${lang.toUpperCase()}]`]
+      const detailLines = [`[Landing 2 · ${contactoForm.tipo} · Idioma: ${lang.toUpperCase()}]`]
       if (isCompany) {
         if (contactoForm.contratarProximos3Meses === 'no') {
           detailLines.push('Intención: Solo información (sin contratación en próximos 3 meses)')
@@ -241,42 +207,37 @@ export default function LandingPropuestaV2() {
     }
   }
 
-  const activeTrackMetric =
-    t.trackRecord.metrics[activeTrackIndex] || t.trackRecord.metrics[0]
-  const isUniversity = contactoForm.tipo === 'Universidad'
-
-  const inputClass =
-    'w-full min-h-[48px] rounded-xl bg-white border border-[#0E1726]/15 px-3.5 py-2.5 text-sm text-[#0E1726] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00A8AC]/30 focus:border-[#007A7D] transition-colors'
-
   const navItems = [
-    { id: 'v2-trayectoria', label: t.nav.trayectoria },
-    { id: 'v2-ecosistema', label: t.nav.ecosistema },
-    { id: 'v2-comunidad', label: t.nav.comunidad },
-    { id: 'v2-empresa', label: t.nav.empresa },
-    { id: 'contacto-comercial', label: t.nav.contacto },
+    { id: 'solucion', label: v2.nav.solucion },
+    { id: 'v2-plataforma-preview', label: v2.nav.plataforma },
+    { id: 'valor-elvia', label: v2.nav.marca, valorTab: 'instituciones' },
+    { id: 'valor-elvia', label: v2.nav.comunidad, valorTab: 'comunidad' },
+    { to: '/blog', label: v2.nav.blog },
+    { id: 'seguridad', label: v2.nav.seguridad },
   ]
 
   return (
     <div
       data-testid="landing-propuesta-v2"
-      className="min-h-screen bg-white text-[#0E1726] font-sans antialiased selection:bg-[#FBF5F2] selection:text-[#0E1726] overflow-x-clip"
+      data-landing-edition="editorial"
+      data-landing-focus="hr_corporate"
+      className="min-h-screen bg-[#FAF9F6] text-[#0B1F36] font-sans antialiased selection:bg-[#EBF8F8] selection:text-[#0B1F36] relative overflow-x-clip"
     >
-      {/* Backdrop móvil al tocar fuera del menú */}
       {menuOpen && (
         <div
           data-testid="v2-mobile-nav-backdrop"
           aria-hidden="true"
           onClick={() => setMenuOpen(false)}
-          className="fixed inset-0 z-40 bg-[#0E1726]/35 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-40 bg-[#0B1F36]/45 backdrop-blur-[2px] lg:hidden"
         />
       )}
 
-      {/* Header editorial limpio en blanco galería */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#0E1726]/[0.08] pt-[env(safe-area-inset-top)]">
+      {/* Header oficial ELVIA sobre azul marino */}
+      <header className="sticky top-0 z-50 bg-[#0B1F36] border-b border-transparent pt-[env(safe-area-inset-top)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center py-1 shrink-0" aria-label="ELVIA">
+          <Link to="/propuesta-v2" className="flex items-center py-1 shrink-0" aria-label="ELVIA">
             <img
-              src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
+              src="/LOGOS/ELVIA_logo_dark_bg.svg"
               alt="ELVIA"
               className="h-7 sm:h-8 w-auto object-contain"
             />
@@ -285,10 +246,10 @@ export default function LandingPropuestaV2() {
           <nav className="hidden lg:flex items-center gap-1" aria-label="Principal">
             {navItems.map((item) => (
               <button
-                key={item.id}
+                key={item.label}
                 type="button"
-                onClick={() => scrollToSection(item.id)}
-                className="min-h-[48px] px-3 inline-flex items-center whitespace-nowrap text-sm font-medium text-[#4A5B6D] hover:text-[#0E1726] transition-colors"
+                onClick={() => handleNavAction(item)}
+                className="min-h-[48px] px-2.5 inline-flex items-center whitespace-nowrap text-xs xl:text-sm font-medium text-white/80 hover:text-white transition-colors"
               >
                 {item.label}
               </button>
@@ -297,7 +258,7 @@ export default function LandingPropuestaV2() {
 
           <div className="flex items-center gap-2 sm:gap-2.5">
             <div
-              className="inline-flex items-center rounded-full p-0.5 bg-[#F6F7F6] border border-[#0E1726]/10"
+              className="inline-flex items-center rounded-full p-0.5 bg-white/10 border border-white/15"
               role="group"
               aria-label="Language"
             >
@@ -309,8 +270,8 @@ export default function LandingPropuestaV2() {
                   aria-pressed={lang === code}
                   className={`min-h-[48px] min-w-[48px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
                     lang === code
-                      ? 'bg-[#0E1726] text-white'
-                      : 'text-[#4A5B6D] hover:text-[#0E1726]'
+                      ? 'bg-white text-[#0B1F36]'
+                      : 'text-white/80 hover:text-white'
                   }`}
                 >
                   {code.toUpperCase()}
@@ -321,18 +282,18 @@ export default function LandingPropuestaV2() {
             <button
               type="button"
               onClick={() => navigate('/acceso-empresas')}
-              className="hidden md:inline-flex items-center gap-2 min-h-[48px] px-5 rounded-full text-xs font-semibold bg-[#0E1726] text-white hover:bg-[#19283F] transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex items-center gap-2 min-h-[48px] px-4 rounded-full text-xs font-semibold bg-white text-[#0B1F36] hover:bg-[#F4F8FB] transition-colors whitespace-nowrap"
             >
-              <IconCompania size={15} accent="#00A8AC" />
-              <span>{t.nav.accesoEmpresas}</span>
+              <IconCompania size={15} accent="#007A7D" />
+              <span>{v2.nav.accesoEmpresas}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
-              aria-label={menuOpen ? t.nav.closeMenuLabel : t.nav.menuLabel}
+              aria-label={menuOpen ? v2.nav.closeMenuLabel : v2.nav.menuLabel}
               aria-expanded={menuOpen}
-              className="lg:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl text-[#0E1726] hover:bg-[#F6F7F6] transition-colors"
+              className="lg:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl text-white hover:bg-white/10 transition-colors"
             >
               {menuOpen ? <X size={22} /> : <List size={22} />}
             </button>
@@ -340,32 +301,38 @@ export default function LandingPropuestaV2() {
         </div>
 
         {menuOpen && (
-          <div className="lg:hidden border-t border-[#0E1726]/[0.08] bg-white px-4 pt-3 pb-5 space-y-1.5">
+          <div className="lg:hidden border-t border-white/10 bg-[#0B1F36] px-4 pt-3 pb-5 space-y-1.5">
             {navItems.map((item) => (
               <button
-                key={item.id}
+                key={item.label}
                 type="button"
-                onClick={() => scrollToSection(item.id)}
-                className="flex items-center w-full min-h-[48px] text-left px-3.5 rounded-xl text-sm font-medium text-[#0E1726] hover:bg-[#F6F7F6] transition-colors"
+                onClick={() => handleNavAction(item)}
+                className="flex items-center w-full min-h-[48px] text-left px-3.5 rounded-xl text-sm font-medium text-white hover:bg-white/10 transition-colors"
               >
                 {item.label}
               </button>
             ))}
-            <div className="pt-3 mt-2 border-t border-[#0E1726]/[0.08] flex flex-col gap-2.5">
+            <div className="pt-3 mt-2 border-t border-white/10 flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={() => { setMenuOpen(false); navigate('/acceso-empresas') }}
-                className="w-full min-h-[48px] px-4 rounded-full text-sm font-semibold bg-[#0E1726] text-white inline-flex items-center justify-center gap-2"
+                onClick={() => {
+                  setMenuOpen(false)
+                  navigate('/acceso-empresas')
+                }}
+                className="w-full min-h-[48px] px-4 rounded-full text-sm font-semibold bg-white text-[#0B1F36] inline-flex items-center justify-center gap-2"
               >
-                <IconCompania size={16} accent="#00A8AC" />
-                <span>{t.nav.accesoEmpresas}</span>
+                <IconCompania size={16} accent="#007A7D" />
+                <span>{v2.nav.accesoEmpresas}</span>
               </button>
               <button
                 type="button"
-                onClick={() => { setMenuOpen(false); navigate('/') }}
-                className="w-full min-h-[48px] px-4 rounded-full text-sm font-semibold border border-[#0E1726]/15 text-[#0E1726] bg-white"
+                onClick={() => {
+                  setMenuOpen(false)
+                  navigate('/')
+                }}
+                className="w-full min-h-[48px] px-4 rounded-full text-sm font-semibold border border-white/25 text-white bg-transparent"
               >
-                {t.nav.verActual}
+                {v2.nav.verActual}
               </button>
             </div>
           </div>
@@ -373,574 +340,115 @@ export default function LandingPropuestaV2() {
       </header>
 
       <main>
-        {/* Bloque 1: Hero editorial continuo con animación propia Arco Puente ELVIA (cero botones extra ni fotos IA) */}
-        <section id="v2-hero" className="bg-white pt-10 pb-12 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
-            <div className="max-w-4xl space-y-4 sm:space-y-5">
-              <h1 className="text-[2.2rem] sm:text-5xl lg:text-[3.85rem] font-semibold text-[#0E1726] tracking-[-0.035em] leading-[1.06]">
-                {t.hero.headline}
-              </h1>
-              <p className="max-w-[62ch] text-base sm:text-lg text-[#4A5B6D] leading-relaxed">
-                {t.hero.subtitle}
-              </p>
+        {/* 1. Hero podado + alcance Hispanoamérica y multilingüe */}
+        <HeroSection t={prunedT} edition="editorial" focus="hr_corporate" />
+
+        {/* 2. Experiencia comprobada (+X años, +X personas, X meses, Desde 1) */}
+        <ExperienciaComprobadaSection t={prunedT} edition="editorial" />
+
+        {/* 3. Rueda Orbital centrada en Persona */}
+        <SuiteHerramientasSection t={prunedT} edition="editorial" />
+
+        {/* 4. Tres vistas diferenciales: Persona (Calma/Finanzas), IA ES/EN + 4 Rutas, Portal RR. HH. + Indicador ELVIA */}
+        <PlataformaDiferencialesPreview t={v2.diffPreview} defaultSampleLang={lang} />
+
+        {/* 5. Valor consolidado en 4 pestañas podadas (Por qué ELVIA, Marca empleadora, Mentores 1:1, Creamos Comunidad) */}
+        <ValorConsolidadoSection
+          t={prunedT}
+          edition="editorial"
+          activeTab={valorTab}
+          onTabChange={setValorTab}
+        />
+
+        {/* 6. Confidencialidad humana + ficha técnica */}
+        <SeguridadSection t={prunedT} edition="editorial" />
+
+        {/* 7. Franja editorial hacia el Blog Corporativo B2B (/blog) */}
+        <section
+          id="v2-blog-preview"
+          data-testid="v2-blog-preview"
+          className="bg-[#F4F8FB] border-t border-[#0B1F36]/[0.08] py-12 sm:py-16"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-1.5 max-w-2xl">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#007A7D]">
+                  <BookOpen size={15} />
+                  <span>{v2.blogStrip.eyebrow}</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-semibold text-[#0B1F36] tracking-[-0.03em]">
+                  {v2.blogStrip.title}
+                </h2>
+                <p className="text-sm text-[#4A5B6D] leading-relaxed">
+                  {v2.blogStrip.subtitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/blog')}
+                className="min-h-[48px] px-5 rounded-full bg-[#0B1F36] text-white text-xs sm:text-sm font-semibold hover:bg-[#19283F] transition-colors inline-flex items-center justify-center gap-2 shrink-0"
+              >
+                <span>{v2.blogStrip.ctaAll}</span>
+                <ArrowRight size={15} weight="bold" />
+              </button>
             </div>
 
-            <ElviaBridgeCanvas t={t.hero.bridge} />
-          </div>
-        </section>
-
-        {/* Bloque 2: Bento interactivo de Trayectoria real (2x2 móvil, detalle dinámico al tocar) */}
-        <section id="v2-trayectoria" className="bg-[#F6F7F6] border-y border-[#0E1726]/[0.08] py-12 sm:py-16 scroll-mt-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-              <h2 className="max-w-3xl text-2xl sm:text-[2.15rem] font-semibold text-[#0E1726] tracking-[-0.03em] leading-[1.15]">
-                {t.trackRecord.heading}
-              </h2>
-              <p className="text-xs font-medium text-[#007A7D] shrink-0">
-                {t.trackRecord.hint}
-              </p>
-            </div>
-
-            <div data-testid="track-record-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {t.trackRecord.metrics.map((metric, idx) => {
-                const selected = idx === activeTrackIndex
-                const Icon = TRACK_ICONS[metric.id] || IconMetricas
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+              {BLOG_ARTICLES.slice(0, 3).map((article) => {
+                const loc = article[lang] || article.es
                 return (
                   <button
-                    key={metric.id}
+                    key={article.slug}
                     type="button"
-                    aria-pressed={selected}
-                    onClick={() => setActiveTrackIndex(idx)}
-                    className={`min-h-[48px] p-4 sm:p-5 rounded-2xl border text-left transition-colors flex flex-col justify-between gap-3 ${
-                      selected
-                        ? 'bg-[#FBF5F2] border-[#D96B43] shadow-sm'
-                        : 'bg-white border-[#0E1726]/10 hover:border-[#007A7D]/40'
-                    }`}
+                    onClick={() => navigate(`/blog/${article.slug}`)}
+                    className="min-h-[48px] rounded-2xl bg-white border border-[#0B1F36]/10 p-5 text-left hover:border-[#007A7D]/45 transition-colors flex flex-col justify-between gap-3 shadow-[0_12px_30px_-24px_rgba(11,31,54,0.12)]"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <Icon size={20} accent={selected ? '#D96B43' : '#00A8AC'} />
-                      <span
-                        aria-hidden="true"
-                        className={`w-2 h-2 rounded-full ${selected ? 'bg-[#D96B43]' : 'bg-[#0E1726]/15'}`}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-2xl sm:text-3xl font-semibold text-[#0E1726] tracking-[-0.03em] leading-none tabular-nums">
-                        {metric.value}
-                      </p>
-                      <p className="text-xs sm:text-sm font-medium text-[#4A5B6D] leading-snug">
-                        {metric.label}
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold text-[#007A7D]">{loc.categoryLabel}</p>
+                      <h3 className="text-base font-semibold text-[#0B1F36] leading-snug">
+                        {loc.title}
+                      </h3>
+                      <p className="text-xs text-[#4A5B6D] leading-relaxed line-clamp-2">
+                        {loc.excerpt}
                       </p>
                     </div>
+                    <span className="text-xs font-semibold text-[#0B1F36] inline-flex items-center gap-1.5">
+                      <span>{v2.blogStrip.readArticle}</span>
+                      <ArrowRight size={13} weight="bold" className="text-[#007A7D]" />
+                    </span>
                   </button>
                 )
               })}
             </div>
-
-            <div className="space-y-3">
-              {activeTrackMetric && (
-                <div
-                  data-testid="track-record-detail"
-                  className="border-l-[3px] border-l-[#D96B43] bg-white rounded-r-2xl px-4 py-3 text-xs sm:text-sm text-[#0E1726] leading-relaxed"
-                >
-                  <span className="font-semibold text-[#D96B43] mr-2 tabular-nums">
-                    {activeTrackMetric.value}
-                  </span>
-                  <span>{activeTrackMetric.detail}</span>
-                </div>
-              )}
-              <p className="text-xs text-[#64748B] max-w-[72ch] leading-relaxed">
-                {t.trackRecord.footnote}
-              </p>
-            </div>
           </div>
         </section>
 
-        {/* Bloque 3: Rueda Orbital de Ecosistema centrada en "Persona" */}
-        <div id="v2-ecosistema" className="scroll-mt-20">
-          <SuiteHerramientasSection t={v2OrbitT} edition="editorial" />
-        </div>
-
-        {/* Bloque 4: Comunidad humana cálida y Red de Aliados (Headhunters + TA + Reclutamiento) */}
-        <section id="v2-comunidad" className="bg-[#0E1726] text-white py-14 sm:py-20 scroll-mt-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              <div className="lg:col-span-6 space-y-5">
-                <h2 className="text-2xl sm:text-[2.4rem] font-semibold text-white tracking-[-0.03em] leading-[1.1]">
-                  {t.community.heading}
-                </h2>
-                <p className="text-sm sm:text-base text-white/80 max-w-[55ch] leading-relaxed">
-                  {t.community.lead}
-                </p>
-              </div>
-              <figure className="lg:col-span-6 rounded-3xl overflow-hidden border border-white/10 bg-[#19283F]">
-                <img
-                  src="/media/mentor-editorial.jpg"
-                  alt={t.community.photoAlt}
-                  className="w-full aspect-[4/3] object-cover object-center block"
-                />
-              </figure>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-8 border-t border-white/12">
-              {t.community.pillars.map((item) => (
-                <div key={item.num} className="space-y-2.5">
-                  <p className="text-xs font-semibold text-[#D96B43] tabular-nums">
-                    {item.num}
-                  </p>
-                  <h3 className="text-base sm:text-lg font-semibold text-white leading-snug">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-white/75 leading-relaxed">
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Bloque 5: Métricas de mercado dinámicas, Indicador ELVIA y Confidencialidad */}
-        <section id="v2-empresa" className="bg-[#FBF5F2] border-b border-[#0E1726]/[0.08] py-14 sm:py-20 scroll-mt-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
-            <div className="max-w-3xl space-y-3">
-              <h2 className="text-2xl sm:text-[2.25rem] font-semibold text-[#0E1726] tracking-[-0.03em] leading-[1.12]">
-                {t.company.heading}
-              </h2>
-              <p className="text-sm sm:text-base text-[#4A5B6D] max-w-[60ch] leading-relaxed">
-                {t.company.lead}
-              </p>
-            </div>
-
-            <MarketMetricsShowcase kpis={t.company.kpis} ariaLabel={t.company.heading} />
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
-              <div className="rounded-3xl bg-white border border-[#0E1726]/10 p-6 sm:p-8 space-y-4">
-                <h3 className="text-lg sm:text-xl font-semibold text-[#0E1726] leading-snug">
-                  {t.company.indicadorTitle}
-                </h3>
-                <p className="text-sm text-[#4A5B6D] leading-relaxed">
-                  {t.company.indicadorDesc}
-                </p>
-                <ul className="space-y-2 pt-2">
-                  {t.company.indicadorPoints.map((pt, i) => (
-                    <li key={i} className="flex items-start gap-2.5 text-sm font-medium text-[#0E1726]">
-                      <Check size={15} weight="bold" className="text-[#D96B43] shrink-0 mt-1" />
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="rounded-3xl bg-white border border-[#0E1726]/10 p-6 sm:p-8 space-y-4">
-                <div className="flex items-start gap-3">
-                  <IconPrivacidad size={24} accent="#00A8AC" className="text-[#0E1726] shrink-0 mt-0.5" />
-                  <h3 className="text-lg sm:text-xl font-semibold text-[#0E1726] leading-snug">
-                    {t.company.privacyTitle}
-                  </h3>
-                </div>
-                <p className="text-sm text-[#4A5B6D] leading-relaxed">
-                  {t.company.privacyDesc}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowSecuritySpecs((s) => !s)}
-                  aria-expanded={showSecuritySpecs}
-                  className="min-h-[48px] px-4 rounded-xl bg-[#F6F7F6] border border-[#0E1726]/12 text-xs sm:text-sm font-semibold text-[#0E1726] hover:border-[#007A7D]/40 transition-colors inline-flex items-center gap-2"
-                >
-                  <span>
-                    {showSecuritySpecs ? t.company.privacyToggleClose : t.company.privacyToggleOpen}
-                  </span>
-                  <CaretDown
-                    size={14}
-                    weight="bold"
-                    className={`transition-transform ${showSecuritySpecs ? 'rotate-180' : ''}`}
-                  />
-                </button>
-                {showSecuritySpecs && (
-                  <ul className="space-y-2 pt-2 border-t border-[#0E1726]/[0.08]">
-                    {t.company.privacySpecs.map((spec, i) => (
-                      <li key={i} className="flex items-start gap-2 text-xs sm:text-sm text-[#4A5B6D]">
-                        <Check size={14} weight="bold" className="text-[#007A7D] shrink-0 mt-1" />
-                        <span>{spec}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Bloque 6: Implementación sencilla en 3 pasos */}
-        <section id="v2-implementacion" className="bg-[#F6F7F6] border-b border-[#0E1726]/[0.08] py-12 sm:py-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            <h2 className="text-xl sm:text-2xl font-semibold text-[#0E1726] tracking-[-0.025em]">
-              {t.implementation.heading}
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {t.implementation.steps.map((step) => (
-                <div
-                  key={step.num}
-                  className="rounded-2xl bg-white border border-[#0E1726]/10 p-5 sm:p-6 space-y-1.5"
-                >
-                  <p className="text-xs font-semibold text-[#D96B43] tabular-nums">{step.num}</p>
-                  <h3 className="text-base font-semibold text-[#0E1726]">{step.title}</h3>
-                  <p className="text-sm text-[#4A5B6D] leading-relaxed">{step.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Bloque 8: Formulario progresivo de 3 meses + Video Flow 1080p */}
-        <section id="contacto-comercial" className="bg-white py-14 sm:py-20 scroll-mt-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="max-w-3xl space-y-3">
-              <h2 className="text-2xl sm:text-[2.25rem] font-semibold text-[#0E1726] tracking-[-0.03em] leading-[1.12]">
-                {t.contacto.heading}
-              </h2>
-              <p className="text-sm sm:text-base text-[#4A5B6D] max-w-[58ch] leading-relaxed">
-                {t.contacto.lead}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              <div className="lg:col-span-5 order-2 lg:order-1">
-                <div className="rounded-3xl bg-[#F6F7F6] border border-[#0E1726]/10 p-5 sm:p-7">
-                  <h3 className="text-lg font-semibold text-[#0E1726] mb-4">
-                    {t.contacto.formTitle}
-                  </h3>
-
-                  {contactoEnviado ? (
-                    <div className="py-6 text-center space-y-3">
-                      <p className="text-base font-semibold text-[#0E1726]">
-                        {t.contacto.successTitle}
-                      </p>
-                      <p className="text-sm text-[#4A5B6D]">
-                        {t.contacto.successDesc}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setContactoEnviado(false)}
-                        className="w-full min-h-[48px] px-5 rounded-full bg-white border border-[#0E1726]/15 text-sm font-semibold text-[#0E1726]"
-                      >
-                        {t.contacto.successAnother}
-                      </button>
-                    </div>
-                  ) : (
-                    <form onSubmit={enviarContactoComercial} className="space-y-4">
-                      <div>
-                        <p className="block text-xs font-semibold text-[#0E1726] mb-2">{t.contacto.tipoLabel}</p>
-                        <div className="grid grid-cols-2 gap-2">
-                          {t.contacto.tipos.map((tipo) => {
-                            const active = contactoForm.tipo === tipo.value
-                            return (
-                              <button
-                                key={tipo.value}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => setContactoForm((f) => ({ ...f, tipo: tipo.value }))}
-                                className={`min-h-[48px] px-3 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
-                                  active
-                                    ? 'bg-[#0E1726] text-white border-[#0E1726]'
-                                    : 'bg-white text-[#4A5B6D] border-[#0E1726]/15 hover:text-[#0E1726]'
-                                }`}
-                              >
-                                {tipo.label}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-
-                      {isUniversity && (
-                        <div className="rounded-xl bg-white border border-[#00A8AC]/35 px-4 py-3 text-xs sm:text-sm text-[#0E1726] leading-relaxed">
-                          {t.contacto.universityNotice}
-                        </div>
-                      )}
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                          <label htmlFor="v2-nombre" className="block text-xs font-semibold text-[#0E1726] mb-1.5">
-                            {t.contacto.nombreLabel}
-                          </label>
-                          <input
-                            id="v2-nombre"
-                            type="text"
-                            required
-                            value={contactoForm.nombre}
-                            onChange={(e) => setContactoForm((f) => ({ ...f, nombre: e.target.value }))}
-                            placeholder={t.contacto.nombrePlaceholder}
-                            className={inputClass}
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="v2-contacto-empresa" className="block text-xs font-semibold text-[#0E1726] mb-1.5">
-                            {isUniversity ? t.contacto.universidadLabel : t.contacto.empresaLabel}
-                          </label>
-                          <input
-                            id="v2-contacto-empresa"
-                            type="text"
-                            required
-                            value={contactoForm.empresa}
-                            onChange={(e) => setContactoForm((f) => ({ ...f, empresa: e.target.value }))}
-                            placeholder={isUniversity ? t.contacto.universidadPlaceholder : t.contacto.empresaPlaceholder}
-                            className={inputClass}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                          <label htmlFor="v2-email" className="block text-xs font-semibold text-[#0E1726] mb-1.5">
-                            {t.contacto.emailLabel}
-                          </label>
-                          <input
-                            id="v2-email"
-                            type="email"
-                            required
-                            value={contactoForm.email}
-                            onChange={(e) => setContactoForm((f) => ({ ...f, email: e.target.value }))}
-                            placeholder={t.contacto.emailPlaceholder}
-                            className={inputClass}
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="v2-telefono" className="block text-xs font-semibold text-[#0E1726] mb-1.5">
-                            {t.contacto.telefonoLabel}
-                          </label>
-                          <input
-                            id="v2-telefono"
-                            type="tel"
-                            required
-                            value={contactoForm.telefono}
-                            onChange={(e) => setContactoForm((f) => ({ ...f, telefono: e.target.value }))}
-                            placeholder={t.contacto.telefonoPlaceholder}
-                            className={inputClass}
-                          />
-                        </div>
-                      </div>
-
-                      {!isUniversity && (
-                        <div className="space-y-4">
-                          <div>
-                            <p className="block text-xs font-semibold text-[#0E1726] mb-2">{t.contacto.intentLabel}</p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              {[
-                                { value: 'si', label: t.contacto.intentYes },
-                                { value: 'no', label: t.contacto.intentNo },
-                              ].map((opt) => {
-                                const active = contactoForm.contratarProximos3Meses === opt.value
-                                return (
-                                  <button
-                                    key={opt.value}
-                                    type="button"
-                                    aria-pressed={active}
-                                    onClick={() =>
-                                      setContactoForm((f) => ({
-                                        ...f,
-                                        contratarProximos3Meses: opt.value,
-                                        ...(opt.value === 'no' ? { personas: '', cuando: '', niveles: [] } : {}),
-                                      }))
-                                    }
-                                    className={`min-h-[48px] px-3 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
-                                      active
-                                        ? 'bg-[#0E1726] text-white border-[#0E1726]'
-                                        : 'bg-white text-[#4A5B6D] border-[#0E1726]/15 hover:text-[#0E1726]'
-                                    }`}
-                                  >
-                                    {opt.label}
-                                  </button>
-                                )
-                              })}
-                            </div>
-                          </div>
-
-                          {contactoForm.contratarProximos3Meses === 'no' && (
-                            <div className="rounded-xl bg-white border border-[#00A8AC]/35 px-4 py-3 text-xs sm:text-sm text-[#0E1726]">
-                              {t.contacto.intentInfoNote}
-                            </div>
-                          )}
-
-                          {contactoForm.contratarProximos3Meses === 'si' && (
-                            <>
-                              <div>
-                                <p className="block text-xs font-semibold text-[#0E1726] mb-2">{t.contacto.personasLabel}</p>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                  {t.contacto.personasOptions.map((opt) => {
-                                    const active = contactoForm.personas === opt
-                                    return (
-                                      <button
-                                        key={opt}
-                                        type="button"
-                                        aria-pressed={active}
-                                        onClick={() => setContactoForm((f) => ({ ...f, personas: opt }))}
-                                        className={`min-h-[48px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
-                                          active
-                                            ? 'bg-[#0E1726] text-white border-[#0E1726]'
-                                            : 'bg-white text-[#4A5B6D] border-[#0E1726]/15'
-                                        }`}
-                                      >
-                                        {opt}
-                                      </button>
-                                    )
-                                  })}
-                                </div>
-                              </div>
-
-                              <div>
-                                <p className="block text-xs font-semibold text-[#0E1726] mb-2">{t.contacto.cuandoLabel}</p>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                  {t.contacto.cuandoOptions.map((opt) => {
-                                    const active = contactoForm.cuando === opt
-                                    return (
-                                      <button
-                                        key={opt}
-                                        type="button"
-                                        aria-pressed={active}
-                                        onClick={() => setContactoForm((f) => ({ ...f, cuando: opt }))}
-                                        className={`min-h-[48px] px-3 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
-                                          active
-                                            ? 'bg-[#0E1726] text-white border-[#0E1726]'
-                                            : 'bg-white text-[#4A5B6D] border-[#0E1726]/15'
-                                        }`}
-                                      >
-                                        {opt}
-                                      </button>
-                                    )
-                                  })}
-                                </div>
-                              </div>
-
-                              <div>
-                                <div className="flex items-center justify-between gap-2 mb-2">
-                                  <p className="text-xs font-semibold text-[#0E1726]">{t.contacto.nivelesLabel}</p>
-                                  <span className="text-xs font-medium text-[#007A7D]">{t.contacto.nivelesHint}</span>
-                                </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                  {t.contacto.nivelesOptions.map((opt) => {
-                                    const active = Array.isArray(contactoForm.niveles) && contactoForm.niveles.includes(opt)
-                                    return (
-                                      <button
-                                        key={opt}
-                                        type="button"
-                                        aria-pressed={active}
-                                        onClick={() => toggleNivel(opt)}
-                                        className={`min-h-[48px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
-                                          active
-                                            ? 'bg-[#0E1726] text-white border-[#0E1726]'
-                                            : 'bg-white text-[#4A5B6D] border-[#0E1726]/15'
-                                        }`}
-                                      >
-                                        {opt}
-                                      </button>
-                                    )
-                                  })}
-                                </div>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      )}
-
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <label htmlFor="v2-referral" className="block text-xs font-semibold text-[#0E1726]">
-                            {t.contacto.referralLabel}
-                          </label>
-                          {contactoForm.codigoReferido && (
-                            <span className="text-xs font-medium text-[#007A7D]">
-                              {t.contacto.referralAppliedBadge}
-                            </span>
-                          )}
-                        </div>
-                        <input
-                          id="v2-referral"
-                          type="text"
-                          maxLength={32}
-                          value={contactoForm.codigoReferido || ''}
-                          onChange={(e) =>
-                            setContactoForm((f) => ({ ...f, codigoReferido: e.target.value.toUpperCase() }))
-                          }
-                          placeholder={t.contacto.referralPlaceholder}
-                          className={inputClass}
-                        />
-                      </div>
-
-                      <div>
-                        <label htmlFor="v2-mensaje" className="block text-xs font-semibold text-[#0E1726] mb-1.5">
-                          {t.contacto.mensajeLabel}
-                        </label>
-                        <textarea
-                          id="v2-mensaje"
-                          rows={2}
-                          value={contactoForm.mensaje}
-                          onChange={(e) => setContactoForm((f) => ({ ...f, mensaje: e.target.value }))}
-                          placeholder={t.contacto.mensajePlaceholder}
-                          className="w-full rounded-xl bg-white border border-[#0E1726]/15 px-3.5 py-2.5 text-sm text-[#0E1726] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00A8AC]/30 focus:border-[#007A7D] transition-colors resize-none"
-                        />
-                      </div>
-
-                      {contactoError && (
-                        <p className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5">
-                          {contactoError}
-                        </p>
-                      )}
-
-                      <button
-                        type="submit"
-                        disabled={contactoEnviando}
-                        className="w-full min-h-[48px] px-6 rounded-full text-sm font-semibold bg-[#0E1726] text-white hover:bg-[#19283F] transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2"
-                      >
-                        <span>{contactoEnviando ? t.contacto.submitting : t.contacto.submit}</span>
-                        <ArrowRight size={16} weight="bold" />
-                      </button>
-                    </form>
-                  )}
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 order-1 lg:order-2 flex items-center justify-center">
-                <BrandTransition
-                  variant="inline"
-                  lang={lang}
-                  t={{
-                    brandTransition: {
-                      ariaLabel: 'Transición ELVIA: Eleva tu valor, conecta tu presente con el futuro que quieres',
-                      actOne: lang === 'en' ? 'ELEVATE YOUR VALUE' : 'ELEVA TU VALOR',
-                    },
-                    brandTagline: {
-                      accent: lang === 'en' ? 'CONNECT' : 'CONECTA',
-                      rest: lang === 'en'
-                        ? 'YOUR PRESENT WITH THE FUTURE YOU WANT.'
-                        : 'TU PRESENTE CON EL FUTURO QUE QUIERES.',
-                    },
-                  }}
-                  edition="editorial"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* 8. Arranque < 48 h + Formulario progresivo 3 meses + Video Flow 1080p */}
+        <ContactoComercial
+          lang={lang}
+          t={prunedT}
+          edition="editorial"
+          contactoForm={contactoForm}
+          setContactoForm={setContactoForm}
+          contactoEnviando={contactoEnviando}
+          contactoEnviado={contactoEnviado}
+          contactoError={contactoError}
+          enviarContactoComercial={enviarContactoComercial}
+          onResetEnviado={() => setContactoEnviado(false)}
+        />
       </main>
 
-      <footer className="bg-[#F6F7F6] border-t border-[#0E1726]/[0.08] py-8">
+      <footer className="border-t border-[#0B1F36]/[0.08] bg-white py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#64748B]">
-          <p>{t.footer.note}</p>
+          <span>© {new Date().getFullYear()} ELVIA · CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES.</span>
           <div className="flex flex-wrap items-center gap-4">
-            <Link to="/" className="font-semibold text-[#0E1726] hover:underline">
-              {t.footer.backCurrent}
+            <Link to="/" className="font-semibold text-[#007A7D] hover:text-[#0B1F36]">
+              {v2.footer.compareCurrent}
             </Link>
-            <Link to="/privacidad" className="hover:text-[#0E1726]">
-              {t.footer.privacidad}
-            </Link>
-            <Link to="/cookies" className="hover:text-[#0E1726]">
-              {t.footer.cookies}
-            </Link>
-            <Link to="/acceso-empresas" className="hover:text-[#0E1726]">
-              {t.footer.accesoEmpresas}
-            </Link>
+            <Link to="/blog" className="hover:text-[#0B1F36]">Blog</Link>
+            <Link to="/privacidad" className="hover:text-[#0B1F36]">{prunedT.footer.privacidad}</Link>
+            <Link to="/cookies" className="hover:text-[#0B1F36]">{prunedT.footer.cookies}</Link>
+            <Link to="/acceso-empresas" className="hover:text-[#0B1F36]">{prunedT.footer.accesoEmpresas}</Link>
           </div>
         </div>
       </footer>

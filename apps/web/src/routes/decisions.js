@@ -38,6 +38,7 @@ const NON_CHAT_PREFIXES = [
   '/cookies',
   '/muy-pronto',
   '/propuesta-v2',
+  '/blog',
 ]
 
 /**

@@ -20,6 +20,7 @@ import { lazy } from 'react'
 
 const Landing2 = lazy(() => import('../pages/Landing2'))
 const LandingPropuestaV2 = lazy(() => import('../pages/LandingPropuestaV2'))
+const BlogCorporativo = lazy(() => import('../pages/BlogCorporativo'))
 const LandingMuyPronto = lazy(() => import('../pages/LandingMuyPronto'))
 const CVOptimizer = lazy(() => import('../pages/CVOptimizer'))
 const CVDesdeCero = lazy(() => import('../pages/CVDesdeCero'))
@@ -68,6 +69,10 @@ export const ROUTES = [
 
   // Propuesta visual aislada v2 (comparación directa sin modificar '/').
   { path: '/propuesta-v2', Component: LandingPropuestaV2, layout: 'full' },
+
+  // Blog Corporativo B2B (RR. HH., Dirección y Marca Empleadora).
+  { path: '/blog', Component: BlogCorporativo, layout: 'full' },
+  { path: '/blog/:slug', Component: BlogCorporativo, layout: 'full' },
 
   // Rutas legacy deshabilitadas → redirigen a la raíz.
   { path: '/waitlist', redirectTo: '/', layout: 'full' },

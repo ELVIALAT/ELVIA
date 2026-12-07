@@ -1,495 +1,405 @@
 // features/landing-v2/copy.js
-// Diccionario bilingüe aislado (ES / EN) para /propuesta-v2 (Dirección A: Editorial Humana & Luminosa).
-// Mantiene paridad 1:1 de llaves, cero repeticiones entre secciones, español neutro ("tú"),
-// cero em-dashes, cero "ELVIA®" y cero "Optima".
+// Diccionario podado (ES / EN) para Landing 2 (/propuesta-v2).
+// Conserva el 100% de la propuesta de valor eliminando relleno verbal,
+// y añade la vista visual de 3 diferenciales (Persona, IA ES/EN + 4 Rutas, Portal RR. HH. + Indicador ELVIA)
+// más el bloque de acceso al Blog Corporativo B2B (/blog).
+import { ES as LANDING_ES } from '../landing/i18n/es'
+import { EN as LANDING_EN } from '../landing/i18n/en'
 
 export const V2_COPY = {
   es: {
     lang: 'es',
     seo: {
-      title: 'ELVIA · Propuesta Editorial | Transición laboral autogestionada',
+      title: 'ELVIA · Landing 2 | Transición laboral autogestionada y marca empleadora',
       description:
-        'Transición laboral autogestionada desde el autoconocimiento. Nos adaptamos a tus requerimientos desde una persona.',
+        'CONECTA TU PRESENTE CON EL FUTURO QUE QUIERES. Plataforma multilingüe (ES / EN) para Hispanoamérica y EE. UU., desde una persona, con Indicador ELVIA anónimo.',
     },
     nav: {
-      trayectoria: 'Trayectoria',
-      ecosistema: 'Ecosistema',
+      solucion: 'Qué recibe la persona',
+      plataforma: 'Plataforma',
+      marca: 'Marca empleadora',
       comunidad: 'Comunidad',
-      empresa: 'Empresa',
-      contacto: 'Contacto',
+      blog: 'Blog',
+      seguridad: 'Confidencialidad',
       accesoEmpresas: 'Acceso Empresas',
-      verActual: 'Ver versión actual',
+      verActual: 'Ver Landing 1',
       menuLabel: 'Abrir menú de navegación',
       closeMenuLabel: 'Cerrar menú de navegación',
     },
-    hero: {
-      headline: 'Transición laboral autogestionada desde el autoconocimiento.',
-      subtitle:
-        'Nos adaptamos a tus requerimientos desde una persona. Diseñada para gerencia media hacia abajo con herramientas prácticas 24/7.',
-      bridge: {
-        origin: 'Presente',
-        destination: 'Futuro',
-        ariaLabel: 'Arco puente ELVIA de Presente a Futuro',
-        caption: 'Cuatro caminos posibles según el momento de cada persona',
-        paths: [
+    diffPreview: {
+      eyebrow: 'Diferenciales visibles · Web y móvil 24/7',
+      title: 'Lo que distingue a ELVIA en tres vistas reales',
+      subtitle: 'Toca cada pestaña para recorrer la calma emocional, las 4 rutas bilingües y el Indicador ELVIA anónimo.',
+      windowBadge: 'Vista interactiva de producto',
+      switchHint: 'Selecciona una vista:',
+      tabsLabel: 'Vistas diferenciales de ELVIA',
+      tabs: [
+        { id: 'persona', label: 'Persona · Calma y Claridad' },
+        { id: 'ia', label: 'IA Bilingüe (ES / EN) y 4 Rutas' },
+        { id: 'hr', label: 'Portal RR. HH. + Indicador ELVIA' },
+      ],
+      personaTab: {
+        selfTitle: 'Autoconocimiento',
+        selfPct: '86%',
+        selfItems: ['Propósito y narrativa', 'Competencias 360°', 'Oferta de valor', 'Horario semanal'],
+        financeTitle: 'Finanzas de liquidación',
+        financeRunway: '9.5 meses',
+        financeCaption: 'Respaldo financiero proyectado',
+        financeNote: 'Presupuesto de transición y cruce con compensación total.',
+        wellbeingTitle: 'Radar de Bienestar',
+        wellbeingStatus: 'Equilibrado',
+        wellbeingHeadline: 'Ritmo sostenible sin agotamiento',
+        wellbeingAction: 'Micro-acción de hoy: prepara 2 historias STAR antes de tu entrevista y reserva pausa activa.',
+      },
+      iaTab: {
+        langSwitchLabel: 'Idioma de ejemplo IA',
+        sampleTitle: 'Ejecución bilingüe en español e inglés',
+        routesTitle: 'Cuatro caminos reales según el momento de cada persona',
+        routesHint: 'Toca cada ruta',
+        samples: {
+          es: {
+            cvTag: 'CV Harvard ATS',
+            cvRole: 'Gerencia de Operaciones · LATAM',
+            cvMatch: '94% compatibilidad con vacante',
+            voiceTag: 'Simulador de Voz',
+            voicePrompt: 'Entrevista bilingüe + feedback STAR',
+            voiceScore: 'Puntaje estructurado sobre logros reales',
+            linkedinTag: 'LinkedIn® Pro',
+            linkedinHeadline: 'Titular e infografía optimizados',
+            linkedinNote: 'Visible ante headhunters y áreas de TA',
+          },
+          en: {
+            cvTag: 'Harvard ATS Resume',
+            cvRole: 'Operations Manager · US & LATAM',
+            cvMatch: '94% target role compatibility',
+            voiceTag: 'Voice Simulator',
+            voicePrompt: 'Bilingual interview + STAR coaching',
+            voiceScore: 'Structured scoring tied to real wins',
+            linkedinTag: 'LinkedIn® Pro',
+            linkedinHeadline: 'Optimized headline & visual brief',
+            linkedinNote: 'Ready for headhunters & TA leaders',
+          },
+        },
+        routes: [
           {
             id: 'empleo',
             label: 'Empleo',
-            detail: 'Búsqueda enfocada con CV Harvard ATS, Simulador de Voz bilingüe y Pipeline visual.',
+            desc: 'Postulación estratégica con CV Harvard ATS, Radar de vacantes y Pipeline visual.',
           },
           {
             id: 'consultoria',
             label: 'Consultoría',
-            detail: 'Empaquetado de experiencia en servicios independientes y propuesta comercial clara.',
+            desc: 'Empaquetado de trayectoria en servicios independientes y propuesta comercial.',
           },
           {
             id: 'fraccional',
             label: 'Rol fraccional',
-            detail: 'Acompañamiento por objetivos a múltiples compañías aprovechando trayectoria media y senior.',
+            desc: 'Acompañamiento por objetivos a distintas organizaciones en la región.',
           },
           {
             id: 'emprendimiento',
             label: 'Emprendimiento',
-            detail: 'Evaluación de modelo de negocio y catálogo curado de franquicias en LATAM y EE. UU.',
+            desc: 'Validación de negocio propio y catálogo de franquicias LATAM y EE. UU.',
           },
         ],
       },
+      hrTab: {
+        portalBadge: 'Tablero Corporativo RR. HH.',
+        kpis: [
+          { value: '38/40', label: 'Activas' },
+          { value: '95%', label: 'Uso' },
+          { value: '0', label: 'CVs expuestos' },
+        ],
+        privacySummary: 'Indicadores agregados en tiempo real. Cero acceso a currículums, vacantes o sesiones privadas.',
+        indicadorBadge: 'Indicador ELVIA · Anonimato k>=5',
+        indicadorEsgTag: 'Listo para ESG Pilar Social (S)',
+        dimensions: [
+          { label: 'Liderazgo y trato en la salida', score: '4.4 / 5', pct: 88 },
+          { label: 'Claridad del proceso y comunicación', score: '4.2 / 5', pct: 84 },
+          { label: 'Cultura percibida por el equipo', score: '4.1 / 5', pct: 82 },
+          { label: 'Disposición a recomendar la empresa', score: '4.3 / 5', pct: 86 },
+        ],
+        indicadorNote: 'Pulso voluntario protegido por anonimato k>=5 para lectura de comité directivo y marca empleadora.',
+      },
     },
-    trackRecord: {
-      heading: 'Experiencia comprobada en campo, ahora disponible 24/7.',
-      hint: 'Toca cada indicador para ver su alcance',
-      footnote:
-        'Indicadores de la práctica directa de nuestros fundadores, hoy en plataforma bilingüe (ES / EN) para México, Colombia y la región.',
-      metrics: [
-        {
-          id: 'anios',
-          value: '+X años',
-          label: 'Experiencia directa en campo',
-          detail: 'Trayectoria real guiando procesos corporativos e individuales de transición laboral en Hispanoamérica.',
-        },
-        {
-          id: 'personas',
-          value: '+X personas',
-          label: 'Procesos acompañados',
-          detail: 'Profesionales orientados con método humano estructurado, claridad emocional y herramientas digitales.',
-        },
-        {
-          id: 'meses',
-          value: 'X meses',
-          label: 'Tiempo promedio de transición',
-          detail: 'Ritmo sostenido desde el diagnóstico inicial hasta el cierre de una nueva posición o proyecto.',
-        },
-        {
-          id: 'desde1',
-          value: 'Desde 1',
-          label: 'Sin mínimo de licencias',
-          detail: 'Escalabilidad flexible por persona o cohorte completa con acceso inmediato en línea.',
-        },
-      ],
-    },
-    community: {
-      heading: 'Comunidad activa y red de aliados que contratan.',
-      lead: 'Nadie atraviesa un cambio laboral en soledad: conectamos círculos entre pares con quienes hoy buscan talento en la región.',
-      photoAlt: 'Conversación profesional entre pares y mentores de carrera',
-      pillars: [
-        {
-          num: '01',
-          title: 'Círculos entre pares',
-          desc: 'Sesiones moderadas por nivel para sostener ritmo semanal, intercambiar referencias y resolver bloqueos reales.',
-        },
-        {
-          num: '02',
-          title: 'Headhunters y áreas de TA',
-          desc: 'Puente directo con líderes de Talent Acquisition y especialistas de búsqueda ejecutiva activos en Hispanoamérica.',
-        },
-        {
-          num: '03',
-          title: 'Empresas de reclutamiento (opt-in)',
-          desc: 'Quienes eligen participar voluntariamente amplían su alcance ante firmas aliadas sin exponer datos privados.',
-        },
-      ],
-    },
-    company: {
-      heading: 'Impacto medible en tu marca empleadora.',
-      lead: 'Cuidar cómo salen las personas protege tu reputación externa y el compromiso de quienes se quedan.',
-      kpis: [
-        {
-          id: 'salario',
-          value: '+10%',
-          shortLabel: 'Salario por reputación',
-          title: 'Sobrecosto salarial ante mala percepción empleadora',
-          detail: 'Las compañías con reputación dañada deben pagar al menos 10% más en salario para que un candidato acepte una oferta.',
-          source: 'Harvard Business Review · LinkedIn',
-          barPercent: 62,
-          barCaption: 'Impacto directo en costo de compensación por vacante',
-        },
-        {
-          id: 'costo',
-          value: '-50%',
-          shortLabel: 'Costo por contratación',
-          title: 'Ahorro en atracción cuando tu marca empleadora es sólida',
-          detail: 'Una reputación cuidada reduce hasta a la mitad el costo por contratación y disminuye la rotación voluntaria.',
-          source: 'LinkedIn Talent Solutions',
-          barPercent: 50,
-          barCaption: 'Reducción en gasto de reclutamiento',
-        },
-        {
-          id: 'colocacion',
-          value: '2.67x',
-          shortLabel: 'Velocidad de colocación',
-          title: 'Mayor probabilidad de reubicación con estructura',
-          detail: 'La transición estructurada con método supera ampliamente los resultados de una búsqueda improvisada en frío.',
-          source: 'Psychological Bulletin',
-          barPercent: 88,
-          barCaption: 'Efectividad frente a búsqueda sin acompañamiento',
-        },
-        {
-          id: 'resenas',
-          value: '83%',
-          shortLabel: 'Consulta de reseñas',
-          title: 'Candidatos que investigan cómo tratas a tu equipo',
-          detail: 'Más de cuatro de cada cinco candidatos revisan opiniones de excolaboradores antes de responder a una vacante.',
-          source: 'Glassdoor',
-          barPercent: 83,
-          barCaption: 'Candidatos que validan reseñas antes de postular',
-        },
-      ],
-      indicadorTitle: 'Indicador ELVIA: clima de salida anónimo',
-      indicadorDesc:
-        'Encuesta voluntaria dentro de la plataforma (protegida con anonimato agregado k>=5 y cero identidad individual) para nutrir comités y reportes ESG Pilar Social (S).',
-      indicadorPoints: [
-        'Lectura ejecutiva sobre liderazgo, cultura y motivos reales de salida',
-        'Cero exposición individual de opiniones ni de datos personales',
-      ],
-      privacyTitle: 'Confidencialidad verificable para TI y Legal',
-      privacyDesc:
-        'Espacio exclusivo por compañía, documentos 100% privados, purga automática a 180 días y cumplimiento regional (LFPDPPP · Ley 1581 · GDPR · LGPD).',
-      privacyToggleOpen: 'Ver detalles técnicos de seguridad',
-      privacyToggleClose: 'Ocultar detalles técnicos',
-      privacySpecs: [
-        'Aislamiento estricto por compañía en base de datos (PostgreSQL RLS)',
-        'Autenticación multifactor (2FA) y bitácora inmutable SOC 2',
-        'IA privada sin entrenamiento externo con datos de tus colaboradores',
-      ],
-    },
-    implementation: {
-      heading: 'Arranque sencillo en menos de 48 horas.',
-      steps: [
-        {
-          num: '01',
-          title: 'Diagnóstico breve',
-          desc: 'Acordamos alcance, idioma (ES / EN) y fecha de entrega de accesos.',
-        },
-        {
-          num: '02',
-          title: 'Espacio con tu marca',
-          desc: 'Configuramos tu portal corporativo con logotipo e invitaciones listas para usar.',
-        },
-        {
-          num: '03',
-          title: 'Seguimiento agregado',
-          desc: 'RR. HH. consulta adopción general e indicadores anónimos sin ver actividad privada.',
-        },
-      ],
-    },
-    contacto: {
-      heading: 'Conversemos sobre tu equipo.',
-      lead: 'Si solo quieres conocer el modelo, deja tus datos sin responder preguntas largas.',
-      formTitle: 'Déjanos conocer tus necesidades',
-      tipoLabel: 'Tipo de organización',
-      tipos: [
-        { value: 'Compañía', label: 'Compañía' },
-        { value: 'Universidad', label: 'Universidad' },
-      ],
-      universityNotice:
-        'Contamos con una solución adaptable para universidades y escuelas de negocio (pregrado, posgrado y egresados). Comparte tus datos y revisamos tu proyecto.',
-      nombreLabel: 'Nombre completo *',
-      nombrePlaceholder: 'Ej. Mariana Valdés',
-      empresaLabel: 'Compañía *',
-      empresaPlaceholder: 'Ej. Grupo Industrial Andino',
-      universidadLabel: 'Universidad o institución *',
-      universidadPlaceholder: 'Ej. Escuela de Negocios',
-      emailLabel: 'Correo corporativo *',
-      emailPlaceholder: 'nombre@compania.com',
-      telefonoLabel: 'Teléfono o WhatsApp *',
-      telefonoPlaceholder: '+52 55 0000 0000',
-      intentLabel: '¿Estás interesado en contratar en los próximos 3 meses? *',
-      intentYes: 'Sí',
-      intentNo: 'No, solo información',
-      intentInfoNote:
-        'Perfecto. Envíanos tus datos y te compartiremos la información ejecutiva de ELVIA sin compromiso.',
-      personasLabel: 'Personas en reestructura / salidas *',
-      personasOptions: ['1-10', '11-40', '41-100', '100+'],
-      cuandoLabel: '¿Cuándo? *',
-      cuandoOptions: ['Inmediato', '1 mes', 'Siguientes 3 meses'],
-      nivelesLabel: 'Nivel jerárquico *',
-      nivelesHint: 'Selección múltiple',
-      nivelesOptions: ['Dirección', 'Gerencia', 'Jefaturas', 'Otros'],
-      referralLabel: 'Código de referido (opcional)',
-      referralPlaceholder: 'Ej. AMB-SOFIA-9C2D',
-      referralAppliedBadge: 'Código aplicado desde invitación',
-      mensajeLabel: 'Comentarios adicionales (opcional)',
-      mensajePlaceholder: 'Cuéntanos sede, países o contexto de tu proyecto...',
-      submit: 'Enviar solicitud',
-      submitting: 'Enviando solicitud...',
-      errorRequired: 'Por favor completa nombre, organización, correo y teléfono.',
-      errorIntentRequired: 'Por favor indícanos si estás interesado en contratar en los próximos 3 meses.',
-      errorCompanyQualifying: 'Por favor selecciona número de personas, plazo y al menos un nivel jerárquico.',
-      errorSend: 'No pudimos registrar tu solicitud en este momento. Intenta nuevamente.',
-      successTitle: 'Solicitud recibida',
-      successDesc: 'Nuestro equipo te responderá en menos de 24 horas hábiles.',
-      successAnother: 'Enviar otra consulta',
+    blogStrip: {
+      eyebrow: 'Perspectiva para RR. HH. y Dirección',
+      title: 'Blog Corporativo ELVIA',
+      subtitle: 'Artículos prácticos sobre transición laboral, clima de salida y marca empleadora en Hispanoamérica.',
+      ctaAll: 'Ver todos los artículos',
+      readArticle: 'Leer artículo',
     },
     footer: {
-      note: 'Propuesta conceptual editorial (vista comparativa no indexada).',
-      backCurrent: 'Comparar con landing actual',
-      privacidad: 'Privacidad',
-      cookies: 'Cookies',
-      accesoEmpresas: 'Acceso Empresas',
+      compareCurrent: 'Comparar con Landing 1',
     },
   },
   en: {
     lang: 'en',
     seo: {
-      title: 'ELVIA · Editorial Proposal | Self-Managed Career Transition',
+      title: 'ELVIA · Landing 2 | Self-Managed Transition & Employer Brand',
       description:
-        'Self-managed career transition rooted in self-discovery. We adapt to your needs starting from a single person.',
+        'CONNECT YOUR PRESENT WITH THE FUTURE YOU WANT. Multilingual platform (ES / EN) across Latin America & US Hispanic markets, starting from one person, with anonymous ELVIA Indicator.',
     },
     nav: {
-      trayectoria: 'Track Record',
-      ecosistema: 'Ecosystem',
+      solucion: 'For participants',
+      plataforma: 'Platform',
+      marca: 'Employer brand',
       comunidad: 'Community',
-      empresa: 'Enterprise',
-      contacto: 'Contact',
+      blog: 'Blog',
+      seguridad: 'Confidentiality',
       accesoEmpresas: 'Enterprise Portal',
-      verActual: 'View current version',
+      verActual: 'View Landing 1',
       menuLabel: 'Open navigation menu',
       closeMenuLabel: 'Close navigation menu',
     },
-    hero: {
-      headline: 'Self-managed career transition built on self-discovery.',
-      subtitle:
-        'We adapt to your needs starting from a single person. Built for middle management downward with practical 24/7 tools.',
-      bridge: {
-        origin: 'Present',
-        destination: 'Future',
-        ariaLabel: 'ELVIA bridge arc from Present to Future',
-        caption: 'Four possible paths matched to each person’s next chapter',
-        paths: [
+    diffPreview: {
+      eyebrow: 'Visible differentiators · Web & mobile 24/7',
+      title: 'What sets ELVIA apart in three live views',
+      subtitle: 'Tap any tab to explore emotional clarity, four bilingual pathways, and the anonymous ELVIA Indicator.',
+      windowBadge: 'Interactive product preview',
+      switchHint: 'Choose a view:',
+      tabsLabel: 'ELVIA differential views',
+      tabs: [
+        { id: 'persona', label: 'Person · Calm & Clarity' },
+        { id: 'ia', label: 'Bilingual AI (ES / EN) & 4 Paths' },
+        { id: 'hr', label: 'HR Portal + ELVIA Indicator' },
+      ],
+      personaTab: {
+        selfTitle: 'Self-Discovery',
+        selfPct: '86%',
+        selfItems: ['Purpose & story', '360° strengths', 'Value proposition', 'Weekly cadence'],
+        financeTitle: 'Severance Finances',
+        financeRunway: '9.5 months',
+        financeCaption: 'Projected financial runway',
+        financeNote: 'Monthly transition budget paired with total compensation math.',
+        wellbeingTitle: 'Wellbeing Radar',
+        wellbeingStatus: 'Balanced',
+        wellbeingHeadline: 'Steady pace without burnout',
+        wellbeingAction: 'Today’s step: sharpen 2 STAR stories ahead of your interview and protect a recovery break.',
+      },
+      iaTab: {
+        langSwitchLabel: 'Sample AI language',
+        sampleTitle: 'Bilingual execution in Spanish and English',
+        routesTitle: 'Four real career outcomes matched to each person',
+        routesHint: 'Tap each path',
+        samples: {
+          es: {
+            cvTag: 'CV Harvard ATS',
+            cvRole: 'Gerencia de Operaciones · LATAM',
+            cvMatch: '94% compatibilidad con vacante',
+            voiceTag: 'Simulador de Voz',
+            voicePrompt: 'Entrevista bilingüe + feedback STAR',
+            voiceScore: 'Puntaje estructurado sobre logros reales',
+            linkedinTag: 'LinkedIn® Pro',
+            linkedinHeadline: 'Titular e infografía optimizados',
+            linkedinNote: 'Visible ante headhunters y áreas de TA',
+          },
+          en: {
+            cvTag: 'Harvard ATS Resume',
+            cvRole: 'Operations Manager · US & LATAM',
+            cvMatch: '94% target role compatibility',
+            voiceTag: 'Voice Simulator',
+            voicePrompt: 'Bilingual interview + STAR coaching',
+            voiceScore: 'Structured scoring tied to real wins',
+            linkedinTag: 'LinkedIn® Pro',
+            linkedinHeadline: 'Optimized headline & visual brief',
+            linkedinNote: 'Ready for headhunters & TA leaders',
+          },
+        },
+        routes: [
           {
             id: 'empleo',
             label: 'Employment',
-            detail: 'Focused search backed by Harvard ATS resumes, bilingual Voice Simulator, and visual Pipeline.',
+            desc: 'Focused applications powered by Harvard ATS resumes, Job Radar, and visual Pipeline.',
           },
           {
             id: 'consultoria',
             label: 'Consulting',
-            detail: 'Packaging real operational experience into clear independent consulting services.',
+            desc: 'Packaging track record into independent consulting retainers and clear proposals.',
           },
           {
             id: 'fraccional',
             label: 'Fractional role',
-            detail: 'Outcome-driven leadership supporting multiple organizations simultaneously.',
+            desc: 'Outcome-based leadership serving multiple organizations across the region.',
           },
           {
             id: 'emprendimiento',
             label: 'Entrepreneurship',
-            detail: 'Venture viability review alongside a curated LATAM & US franchise catalog.',
+            desc: 'New-venture validation plus a curated LATAM & US franchise catalog.',
           },
         ],
       },
+      hrTab: {
+        portalBadge: 'Corporate HR Portal',
+        kpis: [
+          { value: '38/40', label: 'Active' },
+          { value: '95%', label: 'Adoption' },
+          { value: '0', label: 'Exposed CVs' },
+        ],
+        privacySummary: 'Real-time aggregated insights. Zero access to private resumes, vacancies, or sessions.',
+        indicadorBadge: 'ELVIA Indicator · k>=5 anonymity',
+        indicadorEsgTag: 'Ready for ESG Social Pillar (S)',
+        dimensions: [
+          { label: 'Leadership & care during exit', score: '4.4 / 5', pct: 88 },
+          { label: 'Process clarity & communication', score: '4.2 / 5', pct: 84 },
+          { label: 'Culture felt by remaining teams', score: '4.1 / 5', pct: 82 },
+          { label: 'Willingness to recommend company', score: '4.3 / 5', pct: 86 },
+        ],
+        indicadorNote: 'Voluntary pulse protected by k>=5 anonymity for executive committees and employer brand care.',
+      },
     },
-    trackRecord: {
-      heading: 'Field-tested experience, now available 24/7.',
-      hint: 'Tap each indicator to view details',
-      footnote:
-        'Indicators built through our founders’ direct transition practice, now delivered via a bilingual (ES / EN) platform across Mexico, Colombia, and the region.',
-      metrics: [
-        {
-          id: 'anios',
-          value: '+X years',
-          label: 'Direct field experience',
-          detail: 'Proven track record guiding corporate and individual career transitions across Latin America.',
-        },
-        {
-          id: 'personas',
-          value: '+X people',
-          label: 'Transitions supported',
-          detail: 'Professionals guided through structured human coaching, emotional clarity, and digital tools.',
-        },
-        {
-          id: 'meses',
-          value: 'X months',
-          label: 'Average transition time',
-          detail: 'Consistent momentum from initial clarity to landing a new role or launching an independent path.',
-        },
-        {
-          id: 'desde1',
-          value: 'From 1',
-          label: 'No seat minimums',
-          detail: 'Flexible rollout tailored for one individual or full cohorts with immediate online access.',
-        },
-      ],
-    },
-    community: {
-      heading: 'Active community and hiring partners.',
-      lead: 'Nobody navigates transition alone: we pair structured peer circles with hiring leaders and recruiters across the region.',
-      photoAlt: 'Professionals conversing in a career peer mentoring session',
-      pillars: [
-        {
-          num: '01',
-          title: 'Moderated peer circles',
-          desc: 'Level-matched weekly circles to sustain rhythm, share warm leads, and overcome practical roadblocks.',
-        },
-        {
-          num: '02',
-          title: 'Headhunters & TA leaders',
-          desc: 'Direct bridge with corporate Talent Acquisition teams and active search specialists across Latin America.',
-        },
-        {
-          num: '03',
-          title: 'Recruiting firms (opt-in)',
-          desc: 'Participants who freely opt in gain visibility with vetted recruiting partners while keeping full privacy control.',
-        },
-      ],
-    },
-    company: {
-      heading: 'Measurable impact on your employer brand.',
-      lead: 'Caring for departing employees protects your external reputation and strengthens commitment among those who stay.',
-      kpis: [
-        {
-          id: 'salario',
-          value: '+10%',
-          shortLabel: 'Salary premium',
-          title: 'Compensation premium required under weak employer brand',
-          detail: 'Companies with damaged reputation must pay at least 10% higher salaries to convince candidates to accept an offer.',
-          source: 'Harvard Business Review · LinkedIn',
-          barPercent: 62,
-          barCaption: 'Direct impact on offer compensation cost',
-        },
-        {
-          id: 'costo',
-          value: '-50%',
-          shortLabel: 'Cost per hire',
-          title: 'Hiring savings driven by a trusted employer reputation',
-          detail: 'A strong employer brand lowers cost per hire by up to half while meaningfully curbing voluntary turnover.',
-          source: 'LinkedIn Talent Solutions',
-          barPercent: 50,
-          barCaption: 'Reduction in talent acquisition spend',
-        },
-        {
-          id: 'colocacion',
-          value: '2.67x',
-          shortLabel: 'Placement odds',
-          title: 'Higher placement odds with structured guidance',
-          detail: 'Guided transitions paired with clear methodology significantly outperform unstructured solo job searches.',
-          source: 'Psychological Bulletin',
-          barPercent: 88,
-          barCaption: 'Effectiveness compared with unguided searches',
-        },
-        {
-          id: 'resenas',
-          value: '83%',
-          shortLabel: 'Review checks',
-          title: 'Candidates who check how you treat departing staff',
-          detail: 'Over four out of five applicants read former-employee reviews before engaging with a recruiter or role.',
-          source: 'Glassdoor',
-          barPercent: 83,
-          barCaption: 'Applicants validating reviews prior to applying',
-        },
-      ],
-      indicadorTitle: 'ELVIA Indicator: anonymous exit climate',
-      indicadorDesc:
-        'Voluntary in-platform pulse (protected with k>=5 anonymity and zero personal identity) informing leadership teams and ESG Social Pillar (S) reporting.',
-      indicadorPoints: [
-        'Actionable executive readout on leadership, culture, and real exit drivers',
-        'Zero exposure of individual opinions or personal participant data',
-      ],
-      privacyTitle: 'Verifiable confidentiality for IT & Legal',
-      privacyDesc:
-        'Dedicated company workspace, 100% private documents, automatic 180-day purge, and regional compliance (LFPDPPP · Law 1581 · GDPR · LGPD).',
-      privacyToggleOpen: 'View technical security details',
-      privacyToggleClose: 'Hide technical details',
-      privacySpecs: [
-        'Strict per-company database isolation (PostgreSQL RLS)',
-        'Multifactor authentication (2FA) and immutable SOC 2 audit logs',
-        'Private AI execution with zero external model training on user data',
-      ],
-    },
-    implementation: {
-      heading: 'Simple launch in under 48 hours.',
-      steps: [
-        {
-          num: '01',
-          title: 'Brief scoping',
-          desc: 'Align on headcount scope, language (ES / EN), and access launch date.',
-        },
-        {
-          num: '02',
-          title: 'Branded workspace',
-          desc: 'We configure your corporate portal with your logo and ready-to-send invites.',
-        },
-        {
-          num: '03',
-          title: 'Aggregated insights',
-          desc: 'HR tracks adoption and anonymous exit climate without accessing private activity.',
-        },
-      ],
-    },
-    contacto: {
-      heading: 'Let’s discuss your team.',
-      lead: 'If you just want overview info, share your contact details without answering long questions.',
-      formTitle: 'Tell us about your needs',
-      tipoLabel: 'Organization type',
-      tipos: [
-        { value: 'Compañía', label: 'Company' },
-        { value: 'Universidad', label: 'University' },
-      ],
-      universityNotice:
-        'We offer a tailored platform for universities and business schools (undergraduate, graduate, and alumni programs). Share your details and let’s connect.',
-      nombreLabel: 'Full name *',
-      nombrePlaceholder: 'e.g. Elena Martinez',
-      empresaLabel: 'Company *',
-      empresaPlaceholder: 'e.g. Pacific Industrial Group',
-      universidadLabel: 'University or institution *',
-      universidadPlaceholder: 'e.g. Pacific Business School',
-      emailLabel: 'Work email *',
-      emailPlaceholder: 'name@company.com',
-      telefonoLabel: 'Phone or WhatsApp *',
-      telefonoPlaceholder: '+1 (555) 000-0000',
-      intentLabel: 'Are you planning to launch a program within the next 3 months? *',
-      intentYes: 'Yes',
-      intentNo: 'No, just information',
-      intentInfoNote:
-        'Great. Share your contact details and we will send ELVIA’s executive overview with no obligation.',
-      personasLabel: 'People in restructuring / exits *',
-      personasOptions: ['1-10', '11-40', '41-100', '100+'],
-      cuandoLabel: 'Timeline *',
-      cuandoOptions: ['Immediate', '1 month', 'Next 3 months'],
-      nivelesLabel: 'Seniority level *',
-      nivelesHint: 'Select all that apply',
-      nivelesOptions: ['Executive', 'Management', 'Team Leads', 'Other'],
-      referralLabel: 'Referral code (optional)',
-      referralPlaceholder: 'e.g. AMB-SOFIA-9C2D',
-      referralAppliedBadge: 'Code applied from invitation',
-      mensajeLabel: 'Additional notes (optional)',
-      mensajePlaceholder: 'Tell us countries, locations, or project context...',
-      submit: 'Send inquiry',
-      submitting: 'Sending inquiry...',
-      errorRequired: 'Please complete name, organization, email, and phone.',
-      errorIntentRequired: 'Please let us know whether you plan to launch within the next 3 months.',
-      errorCompanyQualifying: 'Please select headcount range, timeline, and at least one seniority level.',
-      errorSend: 'We could not submit your request right now. Please try again.',
-      successTitle: 'Inquiry received',
-      successDesc: 'Our corporate team will follow up within one business day.',
-      successAnother: 'Submit another inquiry',
+    blogStrip: {
+      eyebrow: 'Insights for HR & Leadership',
+      title: 'ELVIA Corporate Blog',
+      subtitle: 'Practical articles on workforce transition, anonymous exit climate, and employer brand across Latin America.',
+      ctaAll: 'Explore all articles',
+      readArticle: 'Read article',
     },
     footer: {
-      note: 'Editorial concept proposal (unindexed comparison preview).',
-      backCurrent: 'Compare with current landing',
-      privacidad: 'Privacy',
-      cookies: 'Cookies',
-      accesoEmpresas: 'Enterprise Portal',
+      compareCurrent: 'Compare with Landing 1',
     },
   },
+}
+
+/**
+ * Construye una copia con poda quirúrgica de texto del diccionario oficial de la landing
+ * para Landing 2 (/propuesta-v2), manteniendo intacto cada diferenciador de valor.
+ */
+export function buildLanding2PrunedT(lang = 'es') {
+  const isEn = lang === 'en'
+  const base = isEn ? LANDING_EN : LANDING_ES
+
+  if (isEn) {
+    return {
+      ...base,
+      hero: {
+        ...base.hero,
+        titleLead: 'Self-managed career transition,',
+        titleAccent: 'protecting your employer brand.',
+        subtitle:
+          'Tailored from a single person for middle management downward: clarity, severance finances, 24/7 AI, and measurable HR insights.',
+        focuses: {
+          ...base.hero.focuses,
+          hr_corporate: {
+            ...base.hero.focuses.hr_corporate,
+            titleLead: 'Self-managed career transition,',
+            titleAccent: 'protecting your employer brand.',
+            subtitle:
+              'Tailored from a single person for middle management downward: clarity, severance finances, 24/7 AI, and measurable HR insights.',
+          },
+        },
+        valuePillars: [
+          {
+            who: 'For every person',
+            desc: 'Self-discovery, wellbeing, severance planning, and bilingual job-search execution.',
+          },
+          {
+            who: 'For your company',
+            desc: 'Employer brand protection, ESG evidence, and anonymous ELVIA Indicator.',
+          },
+        ],
+      },
+      experiencia: {
+        ...base.experiencia,
+        title: 'Field-tested experience, now scaled 24/7.',
+        footnote:
+          'Founded on real transition practice; delivered today on a bilingual (ES / EN) platform across Latin America & the US.',
+      },
+      orbit: {
+        ...base.orbit,
+        titleLead: 'Everything each person gets',
+        titleAccent: 'centered on the Person',
+        subtitle: 'Self-discovery at the center paired with 10 practical tools.',
+      },
+      valor: {
+        ...base.valor,
+        titleLead: '24/7 platform precision,',
+        titleAccent: 'human judgment when it counts.',
+        instituciones: {
+          ...base.valor.instituciones,
+          subtitle: 'Clear business impact for remaining teams, hiring costs, and sustainability reports.',
+          esgDesc: 'Verifiable social stewardship across restructurings and leadership committees.',
+        },
+        humano: {
+          ...base.valor.humano,
+          mentorDesc: 'Optional 50-minute 1-on-1 strategy sessions for final interviews and offers (no legal/clinical advice).',
+          comunidadDesc: 'Moderated peer circles bridged to headhunters, TA leaders, and recruiting partners.',
+        },
+      },
+      seguridad: {
+        ...base.seguridad,
+        subtitle: 'Isolated workspace per company with zero HR access to private CVs or sessions.',
+      },
+      contacto: {
+        ...base.contacto,
+        subtitle: 'Share your details and review a live co-branded preview.',
+      },
+    }
+  }
+
+  return {
+    ...base,
+    hero: {
+      ...base.hero,
+      titleLead: 'Transición laboral autogestionada',
+      titleAccent: 'que protege tu marca empleadora.',
+      subtitle:
+        'Nos adaptamos desde una persona para gerencia media hacia abajo: autoconocimiento, bienestar, finanzas de salida, IA 24/7 e Indicador ELVIA.',
+      focuses: {
+        ...base.hero.focuses,
+        hr_corporate: {
+          ...base.hero.focuses.hr_corporate,
+          titleLead: 'Transición laboral autogestionada',
+          titleAccent: 'que protege tu marca empleadora.',
+          subtitle:
+            'Nos adaptamos desde una persona para gerencia media hacia abajo: autoconocimiento, bienestar, finanzas de salida, IA 24/7 e Indicador ELVIA.',
+        },
+      },
+      valuePillars: [
+        {
+          who: 'Para la persona',
+          desc: 'Autoconocimiento, bienestar, finanzas de salida y ejecución bilingüe.',
+        },
+        {
+          who: 'Para tu compañía',
+          desc: 'Marca empleadora, RSE/ESG e Indicador ELVIA 100% anonimizado.',
+        },
+      ],
+    },
+    experiencia: {
+      ...base.experiencia,
+      title: 'Experiencia comprobada en campo, ahora escalada 24/7.',
+      footnote:
+        'Indicadores de nuestra práctica directa; hoy en plataforma multilingüe (ES / EN) para Hispanoamérica y EE. UU.',
+    },
+    orbit: {
+      ...base.orbit,
+      titleLead: 'Qué recibe cada persona',
+      titleAccent: 'al centro de su transición',
+      subtitle: 'Autoconocimiento en el núcleo y 10 herramientas prácticas en un solo lugar.',
+    },
+    valor: {
+      ...base.valor,
+      titleLead: 'Tecnología disponible 24/7',
+      titleAccent: 'con criterio humano cuando importa.',
+      instituciones: {
+        ...base.valor.instituciones,
+        subtitle: 'Impacto claro en reputación, costos de contratación y reportes ESG.',
+        esgDesc: 'Evidencia tangible de cuidado responsable en movilidad laboral para tu comité directivo.',
+      },
+      humano: {
+        ...base.valor.humano,
+        mentorDesc: 'Sesiones opcionales de 50 minutos enfocadas en entrevistas decisivas y negociación de ofertas.',
+        comunidadDesc: 'Círculos entre pares conectados con headhunters, áreas de TA y empresas de reclutamiento.',
+      },
+    },
+    seguridad: {
+      ...base.seguridad,
+      subtitle: 'Espacio exclusivo por compañía sin acceso de RR. HH. a CVs ni conversaciones privadas.',
+    },
+    contacto: {
+      ...base.contacto,
+      subtitle: 'Déjanos tus datos y conoce tu espacio co-brandeado en ELVIA.',
+    },
+  }
 }
