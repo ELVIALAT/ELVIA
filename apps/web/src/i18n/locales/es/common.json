@@ -19,5 +19,14 @@
   "brand": {
     "operatedBy": "operado por",
     "confidentialSpace": "Espacio 100% confidencial"
+  },
+  "sessionTimeout": {
+    "title": "¿Sigues ahí?",
+    "subtitle": "Por tu seguridad y confidencialidad, tu sesión se cerrará por inactividad.",
+    "countdown": "Tu sesión se cerrará automáticamente en {{seconds}} segundos.",
+    "countdownSingular": "Tu sesión se cerrará automáticamente en 1 segundo.",
+    "continueButton": "Continuar en la sesión",
+    "logoutButton": "Cerrar sesión ahora",
+    "closedByInactivity": "Tu sesión se cerró automáticamente por inactividad."
   }
 }

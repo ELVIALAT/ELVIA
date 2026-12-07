@@ -1,14 +1,17 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { IconContext } from '@phosphor-icons/react'
 import Header from './components/common/Header'
 import Sidebar from './components/common/Sidebar'
 import CookieConsent from './components/common/CookieConsent'
+import SessionTimeoutModal from './components/common/SessionTimeoutModal'
 import AiChatBot from './components/chat/AiChatBot'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import { useAuth } from './context/AuthContext'
 import { useProfile } from './context/ProfileContext'
-import { Toaster } from 'react-hot-toast'
+import { useIdleSessionTimeout, resolveIdleTimeoutMs } from './hooks/useIdleSessionTimeout'
+import toast, { Toaster } from 'react-hot-toast'
 import { ROUTES } from './routes/registry'
 import {
   classifyLayout,
@@ -129,6 +132,55 @@ function FullLayout({ children }) {
   )
 }
 
+function SessionTimeoutGuard() {
+  const { user, logout, isRecovering } = useAuth()
+  const { isAdmin, isCompanyAdmin, perfilCargado } = useProfile()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { t } = useTranslation('common')
+
+  const lowerPath = location.pathname.toLowerCase()
+  const isRecoveryPath = lowerPath.startsWith('/reset-password')
+  const isActivacionPath = lowerPath.endsWith('/activar')
+  const isAdminPath = lowerPath.startsWith('/admin')
+
+  const enabled = Boolean(
+    user?.id &&
+    perfilCargado &&
+    !isRecovering &&
+    !isRecoveryPath &&
+    !isActivacionPath &&
+    !isAdminPath
+  )
+  const timeoutMs = resolveIdleTimeoutMs({ isAdmin, isCompanyAdmin })
+
+  const handleTimeout = async (reason) => {
+    const wasHr = isCompanyAdmin || lowerPath.startsWith('/empresa-admin')
+    await logout()
+    if (reason !== 'manual') {
+      toast(t('sessionTimeout.closedByInactivity'), { duration: 6000 })
+    }
+    navigate(wasHr ? '/acceso-empresas' : '/auth', { replace: true })
+  }
+
+  const { isWarning, secondsLeft, continueSession, logoutNow } = useIdleSessionTimeout({
+    enabled,
+    scope: 'app',
+    userId: user?.id ?? null,
+    timeoutMs,
+    onTimeout: handleTimeout,
+  })
+
+  return (
+    <SessionTimeoutModal
+      open={isWarning}
+      secondsLeft={secondsLeft}
+      onContinue={continueSession}
+      onLogout={logoutNow}
+    />
+  )
+}
+
 export default function App() {
   const { isRecovering } = useAuth()
   const location = useLocation()
@@ -188,6 +240,7 @@ export default function App() {
             }}
           />
           {isFullLayout ? <FullLayout>{routes}</FullLayout> : <AppLayout>{routes}</AppLayout>}
+          <SessionTimeoutGuard />
           <CookieConsent />
         </>
       </ErrorBoundary>

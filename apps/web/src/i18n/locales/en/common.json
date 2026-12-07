@@ -19,5 +19,14 @@
   "brand": {
     "operatedBy": "powered by",
     "confidentialSpace": "100% confidential space"
+  },
+  "sessionTimeout": {
+    "title": "Are you still there?",
+    "subtitle": "For your security and confidentiality, your session will sign out due to inactivity.",
+    "countdown": "Your session will automatically sign out in {{seconds}} seconds.",
+    "countdownSingular": "Your session will automatically sign out in 1 second.",
+    "continueButton": "Continue session",
+    "logoutButton": "Sign out now",
+    "closedByInactivity": "Your session was automatically signed out due to inactivity."
   }
 }
