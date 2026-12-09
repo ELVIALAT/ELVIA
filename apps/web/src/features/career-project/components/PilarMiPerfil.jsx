@@ -455,7 +455,7 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
             <h3 className="text-sm font-black text-slate-800">{t('profilePillar.datos.title', 'Datos Personales del Proyecto')}</h3>
             <HelpBadge id="proyecto.datos" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
               { k: 'nombre1',   label: t('profilePillar.datos.fields.nombre1', 'Primer nombre *'),     isReadOnly: Boolean(perfil?.nombre1),   placeholder: t('profilePillar.datos.required', 'Requerido') },
               { k: 'nombre2',   label: t('profilePillar.datos.fields.nombre2', 'Segundo nombre'),      isReadOnly: false,                      placeholder: t('profilePillar.datos.optional', 'Opcional') },
@@ -482,7 +482,7 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">{t('profilePillar.datos.country', 'País *')}</label>
               <select value={lp.pais} onChange={e=>{const p=e.target.value;setLP(f=>({...f,pais:p,indicativo1:indicativoPorPais(p),moneda:detectarMoneda(p),pais_prestaciones:(!f.pais_prestaciones||f.pais_prestaciones===f.pais)?p:f.pais_prestaciones}))}}
                 className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/40">
@@ -491,7 +491,7 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
               <input value={lp.ciudad||''} onChange={e=>setLP(f=>({...f,ciudad:e.target.value}))} placeholder={t('profilePillar.datos.cityPlaceholder', 'Tu ciudad')}
                 className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400/40"/></div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1 block">{t('profilePillar.datos.primaryPhone', 'Teléfono principal')}</label>
               <div className="flex gap-1.5">
                 <select value={lp.indicativo1} onChange={e=>setLP(f=>({...f,indicativo1:e.target.value}))}

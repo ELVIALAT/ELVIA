@@ -82,7 +82,11 @@ export default function WeeklyFocusCard({ embeddedInSchedule = false, refreshKey
       assessmentId: plan?.assessmentId || null,
       competencyId: slot.competencyId || null,
     }))
-    navigate('/entrevista')
+    const qp = new URLSearchParams()
+    if (slot.competencyId) qp.set('competency', slot.competencyId)
+    if (plan?.assessmentId) qp.set('assessment', plan.assessmentId)
+    const queryStr = qp.toString()
+    navigate(queryStr ? `/entrevista?${queryStr}` : '/entrevista')
   }
 
   const handleOpenMentor = (slot) => {

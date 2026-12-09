@@ -81,7 +81,7 @@ export default function Emprendimiento() {
       setLoadingOverview(false)
     })()
     return () => { active = false }
-  }, [])
+  }, [featuresDesbloqueadas])
 
   // Cargar directorio Fractional al entrar al tab
   useEffect(() => {

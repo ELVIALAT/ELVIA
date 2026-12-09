@@ -198,7 +198,13 @@ export default function Perfil() {
       indicativo1: form.indicativo1, indicativo2: form.indicativo2,
     })
     setSaving(false)
-    if (!error) { setGuardado(true); refreshPerfil(); setTimeout(() => setGuardado(false), 3000) }
+    if (error) {
+      toast.error(error.message || t('saveError', 'No pudimos guardar los cambios.'))
+      return
+    }
+    setGuardado(true)
+    refreshPerfil()
+    setTimeout(() => setGuardado(false), 3000)
   }
 
   if (authLoading) return null

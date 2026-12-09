@@ -72,16 +72,21 @@ function OnboardingGuard({ children }) {
 
   let allowCompetencyBridge = false
   const lowerPath = location.pathname.toLowerCase()
+  const searchParams = new URLSearchParams(location.search)
   if (lowerPath === '/entrevista') {
-    try {
-      const raw = sessionStorage.getItem('entrevista_prefill')
-      const parsed = raw ? JSON.parse(raw) : null
-      allowCompetencyBridge = Boolean(parsed?.competencyId || parsed?.assessmentId)
-    } catch {
-      allowCompetencyBridge = false
+    if (searchParams.get('competency') || searchParams.get('assessment')) {
+      allowCompetencyBridge = true
+    } else {
+      try {
+        const raw = sessionStorage.getItem('entrevista_prefill')
+        const parsed = raw ? JSON.parse(raw) : null
+        allowCompetencyBridge = Boolean(parsed?.competencyId || parsed?.assessmentId)
+      } catch {
+        allowCompetencyBridge = false
+      }
     }
   } else if (lowerPath === '/biblioteca') {
-    allowCompetencyBridge = String(new URLSearchParams(location.search).get('guide') || '').startsWith('guide-')
+    allowCompetencyBridge = String(searchParams.get('guide') || '').startsWith('guide-')
   }
 
   return applyDecision(evaluateOnboarding({
@@ -127,7 +132,7 @@ function AppLayout({ children }) {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex flex-col min-h-screen md:pl-64">
         <Header onMenuToggle={() => setSidebarOpen(o => !o)} />
-        <main className="flex-1 bg-surface">
+        <main className="flex-1 bg-surface pb-24 md:pb-8">
           {children}
         </main>
       </div>

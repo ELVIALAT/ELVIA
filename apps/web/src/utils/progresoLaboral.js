@@ -50,7 +50,7 @@ export function calcularProgreso(data, perfil) {
   // Semana: 10 pts (peso reducido, ejecución táctica)
   const bloques = (data&&data.semana&&data.semana.bloques) ? data.semana.bloques : {}
   const bN = Object.values(bloques).filter(Boolean).length
-  if (bN>=3) core+=10; else if (bN>=1) core+=5;
+  if (bN >= 1) core += 10;
 
   // Finanzas Personales (antes Gastos): 10 pts.
   // Se marca al 100% si el usuario guardó sus finanzas o eligió omitirlas (optOut),
@@ -93,8 +93,7 @@ export function calcularPorPilar(data, perfil) {
 
   const bloques = (data && data.semana && data.semana.bloques) ? data.semana.bloques : {}
   const bN = Object.values(bloques).filter(Boolean).length
-  let semanaPts = 0
-  if (bN >= 3) semanaPts = 20; else if (bN >= 1) semanaPts = 10;
+  const semanaPts = bN >= 1 ? 20 : 0
 
   const finDone2 = Boolean(data?.finanzas?.completado || data?.finanzas?.optOut)
   let recPts = 0

@@ -9,6 +9,7 @@ import { useProfile } from '../../context/ProfileContext'
 import { exitPulseApi } from './exitPulseApi'
 
 const SNOOZE_MS = 3 * 24 * 60 * 60 * 1000
+const SUPPRESSED_PATHS = ['/pulso-empresa', '/entrevista', '/cv-desde-cero', '/cv-vs-job', '/proyecto-laboral']
 
 export default function ExitPulseReminderModal() {
   const { t } = useTranslation('modules')
@@ -29,8 +30,9 @@ export default function ExitPulseReminderModal() {
       isAdmin ||
       isCompanyAdmin ||
       onboardingPendiente ||
-      location.pathname === '/pulso-empresa'
+      SUPPRESSED_PATHS.includes(location.pathname)
     ) {
+      setOpen(false)
       return undefined
     }
 

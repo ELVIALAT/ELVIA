@@ -378,6 +378,9 @@
     }
   },
   "offer": {
+    "errors": {
+      "aiFailed": "We could not generate the draft. Please try again."
+    },
     "cultureTitle": "What workplace culture defines you?",
     "cultureDesc": "Select or add the values and work dynamics that best fit your profile. They can be company type (multinational, startup) or work style (continuous feedback, flat hierarchy).",
     "culturePlaceholder": "Add your own cultural value...",

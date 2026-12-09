@@ -8,16 +8,6 @@ import {
   ArrowRight, MapPin, MusicNote, Coffee, Lightbulb, ShieldCheck
 } from '@phosphor-icons/react'
 
-// ── Ensure app font ──
-;[`https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap`].forEach(href => {
-  if (!document.querySelector(`link[href="${href}"]`)) {
-    Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: null })
-    const l = document.createElement('link')
-    l.rel = 'stylesheet'; l.href = href
-    document.head.appendChild(l)
-  }
-})
-
 const FONT = "'Elms Sans', sans-serif"
 
 // ── Subtle ambient canvas ──

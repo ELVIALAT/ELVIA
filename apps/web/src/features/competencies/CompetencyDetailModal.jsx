@@ -101,7 +101,11 @@ export default function CompetencyDetailModal({
       })
     )
     onClose?.()
-    navigate('/entrevista')
+    const qp = new URLSearchParams()
+    if (competency.id) qp.set('competency', competency.id)
+    if (assessmentId) qp.set('assessment', assessmentId)
+    const qs = qp.toString()
+    navigate(qs ? `/entrevista?${qs}` : '/entrevista')
   }
 
   const handleOpenGuide = () => {

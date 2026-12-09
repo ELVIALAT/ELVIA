@@ -33,7 +33,7 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
     { key:'hours',      label: t('dashboard.kpis.hoursPerWeek', 'Horas / sem'),   value: horas>0?horas+'h':'—',                              icon:CalendarCheck, color:'text-teal-500',  bg:'bg-teal-50'   },
     { key:'cv',         label: t('dashboard.kpis.initialCv', 'CV Inicial'),       value: cvGenerado ? t('dashboard.kpis.cvGenerated', '✓ Generado') : t('dashboard.kpis.cvPending', 'Pendiente'), icon:FileMagnifyingGlass, color:'text-amber-500', bg:'bg-amber-50'  },
     { key:'cost',       label: t('dashboard.kpis.monthlyCost', 'Costo mensual'),  value: costoTotal>0?'$'+costoTotal.toLocaleString():'—',   icon:Briefcase,     color:'text-blue-500',  bg:'bg-blue-50'   },
-    { key:'industries', label: t('dashboard.kpis.industries', 'Industrias'),      value: Array.isArray(auto.industrias)&&auto.industrias.length>0?auto.industrias[0]:'—', icon:Target, color:'text-violet-500', bg:'bg-violet-50', small:true },
+    { key:'industries', label: t('dashboard.kpis.industries', 'Industrias'),      value: data?.perfil?.industrias_deseadas?.[0] || (Array.isArray(auto.industrias)&&auto.industrias.length>0?auto.industrias[0]:null) || '—', icon:Target, color:'text-violet-500', bg:'bg-violet-50', small:true },
   ]
 
   return (
@@ -119,7 +119,7 @@ export default function DashboardResumen({ data, pct, onSelect, perfil, activePi
       {/* ── Pilares grid 3x2 ── */}
       <div className="px-6 py-5">
         <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-4">{t('dashboard.pillarsTitle', '6 Pilares del proyecto')}</p>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {PILARES.map(function(p) {
             const pp = porPilar[p.id] || 0
             const c  = COLORES[p.color]
