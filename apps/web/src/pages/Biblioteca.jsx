@@ -110,6 +110,18 @@ export default function Biblioteca() {
   }, [searchParams, setSearchParams, i18n?.language])
 
   useEffect(() => {
+    if (!articuloAbierto && !infografiaAbierta) return undefined
+    const handleKey = (e) => {
+      if (e.key === 'Escape') {
+        setArticuloAbierto(null)
+        setInfografiaAbierta(null)
+      }
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [articuloAbierto, infografiaAbierta])
+
+  useEffect(() => {
     if (!featuresDesbloqueadas) return
     let cancelled = false
     fetchPublishedMarketingContent().then((items) => {
@@ -217,8 +229,13 @@ export default function Biblioteca() {
 
       {/* Modal artículo */}
       {articuloAbierto && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-start justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl my-8">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setArticuloAbierto(null)}
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-start justify-center p-4 overflow-y-auto"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl my-8" onClick={e => e.stopPropagation()}>
             {/* Header modal */}
             <div className="flex items-start justify-between p-6 border-b border-gray-100">
               <div className="flex-1 pr-4">
@@ -231,8 +248,9 @@ export default function Biblioteca() {
                   <span>{articuloAbierto.fecha}</span>
                 </div>
               </div>
-              <button onClick={() => setArticuloAbierto(null)}
-                className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors shrink-0">
+              <button type="button" onClick={() => setArticuloAbierto(null)}
+                aria-label={t('library.close')}
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 hover:text-gray-700 transition-colors shrink-0 cursor-pointer">
                 <X size={18} />
               </button>
             </div>
@@ -361,7 +379,7 @@ export default function Biblioteca() {
                   <span className="flex items-center gap-1"><Clock size={12} />{t('library.readTimeCard', { minutes: articulo.tiempo_lectura })}</span>
                   <span>{articulo.fecha}</span>
                 </div>
-                <span className="text-xs font-semibold text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <span className="text-xs font-semibold text-primary flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                   {t('library.readCta')} <ArrowRight size={12} weight="bold" />
                 </span>
               </div>
@@ -428,7 +446,7 @@ export default function Biblioteca() {
                     <img src={inf.src} alt={inf.titulo} className="w-full object-cover h-48 object-top group-hover:scale-[1.02] transition-transform duration-300" />
                   )}
                   <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 rounded-xl px-4 py-2 flex items-center gap-2 text-sm font-semibold text-gray-800">
+                    <div className="sm:opacity-0 sm:group-hover:opacity-100 transition-opacity bg-white/90 rounded-xl px-4 py-2 flex items-center gap-2 text-sm font-semibold text-gray-800">
                       <ArrowSquareOut size={15} /> {t('library.viewFull')}
                     </div>
                   </div>

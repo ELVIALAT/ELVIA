@@ -264,7 +264,7 @@ export default function Dashboard() {
     const d = new Date()
     d.setDate(d.getDate() - i)
     const key = d.toISOString().slice(0, 10)
-    const label = i === 0 ? t('wellbeing.today') : d.toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })
+    const label = i === 0 ? t('wellbeing.today') : d.toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' }).replace('.', '')
     return { key, label, data: bienestar.checkins?.[key] || null }
   }).reverse()
 
@@ -291,7 +291,7 @@ export default function Dashboard() {
     <div className="max-w-[1000px] mx-auto px-4 sm:px-6 py-8 space-y-8 bg-slate-50/50 min-h-screen text-slate-700 font-sans leading-relaxed animate-in fade-in duration-700" style={{ fontFamily: "'Elms Sans', sans-serif" }}>
       
       {isB2B && session?.access_token && <PeriodicFeedbackPrompt token={session.access_token} />}
-      {isB2B && session?.access_token && <ExitPulsePrompt token={session.access_token} />}
+      {isB2B && session?.access_token && <ExitPulsePrompt token={session.access_token} userId={user?.id} />}
       {/* ── CABECERA APPLE PREMIUM B2B ── */}
       <header className="bg-white border border-slate-100 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-[0_8px_30px_rgb(0,0,0,0.015)]">
         <div className="flex gap-4 items-center">
@@ -563,7 +563,7 @@ export default function Dashboard() {
                       }`}>
                         {Icon ? <Icon size={14} weight="fill" /> : <span className="text-slate-300 text-xs">·</span>}
                       </div>
-                      <span className="text-[8px] text-slate-400 font-bold uppercase">{d.label.slice(0, 3)}</span>
+                      <span className="text-[10px] text-slate-500 font-semibold whitespace-nowrap">{d.label}</span>
                     </div>
                   )
                 })}

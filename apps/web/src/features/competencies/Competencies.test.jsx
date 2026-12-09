@@ -202,7 +202,7 @@ describe('Competencias 2.0 — Bandas, Progreso y UI', () => {
     expect(prefill.cargo).toBe('Gerente de Operaciones')
     expect(prefill.descripcion).toContain('Transformación de Procesos con IA y Automatización')
     expect(prefill.descripcion).toContain('¿Cómo evaluaste el ROI de una automatización con IA?')
-    expect(mockNavigate).toHaveBeenCalledWith('/entrevista')
+    expect(mockNavigate).toHaveBeenCalledWith(expect.stringContaining('/entrevista?competency=ai_process_transformation'))
   })
 
   test('CompetenciesSection muestra anuncio contextual nivel actual -> objetivo y acordeón metodológico', async () => {

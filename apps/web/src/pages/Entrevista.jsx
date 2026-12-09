@@ -21,6 +21,8 @@ export default function Entrevista() {
   const track = useTrackEvent()
   const [allowCompetencyPractice] = useState(() => {
     try {
+      const sp = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '')
+      if (sp.get('competency') || sp.get('assessment')) return true
       const raw = sessionStorage.getItem('entrevista_prefill')
       if (!raw) return false
       const parsed = JSON.parse(raw)

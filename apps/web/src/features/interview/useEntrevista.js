@@ -151,7 +151,7 @@ export function useEntrevista() {
     }
   }, [jpData])
 
-  // 6.1 — Auto-load job description from Pipeline (runs on every mount AND on location change)
+  // 6.1 — Auto-load job description from Pipeline or Competencias 2.0 (once on mount, resilient to F5 via URL params)
   useEffect(() => {
     const prefill = sessionStorage.getItem('entrevista_prefill')
     if (prefill) {
@@ -170,11 +170,22 @@ export function useEntrevista() {
           }
         }
         sessionStorage.removeItem('entrevista_prefill')
+        return
       } catch {
         // silently ignore
       }
     }
-  }) // sin dependencias → corre en cada render; sessionStorage.removeItem garantiza 1 sola ejecución efectiva
+    try {
+      const sp = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '')
+      const competencyId = sp.get('competency')
+      const assessmentId = sp.get('assessment')
+      if (competencyId && assessmentId) {
+        competencyMetaRef.current = { assessmentId, competencyId }
+      }
+    } catch {
+      // ignore URL parsing issues
+    }
+  }, [])
 
   // Seleccionar vacante guardada
   const seleccionarVacante = (v) => {

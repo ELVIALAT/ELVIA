@@ -7,10 +7,11 @@ const mockNavigate = vi.fn()
 const mockGetWeeklyPlan = vi.fn()
 const mockToggleWeeklyCheck = vi.fn()
 const mockExitPulseGetStatus = vi.fn()
+const mockLocation = { pathname: '/dashboard', search: '' }
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
-  useLocation: () => ({ pathname: '/dashboard', search: '' }),
+  useLocation: () => mockLocation,
   Link: ({ to, children, ...rest }) => <a href={to} {...rest}>{children}</a>,
 }))
 
@@ -71,6 +72,7 @@ import Entrevista from '../../pages/Entrevista'
 import ExitPulseReminderModal from '../placements/ExitPulseReminderModal'
 import { computeRecommendedWeeklyHours } from './bandUtils'
 import { getCompetencyGuides, COMPETENCY_GUIDE_MAP } from './competencyGuides'
+import { calcularProgreso, calcularPorPilar } from '../../utils/progresoLaboral'
 
 const SAMPLE_PLAN = {
   weekKey: '2026-W50',
@@ -134,6 +136,9 @@ describe('Plan Semanal ("Mi Semana"), Checklist de Brechas y Radar Antes/Despué
     vi.clearAllMocks()
     sessionStorage.clear()
     localStorage.clear()
+    mockLocation.pathname = '/dashboard'
+    mockLocation.search = ''
+    window.history.replaceState({}, '', '/')
   })
 
   afterEach(() => {
@@ -173,9 +178,9 @@ describe('Plan Semanal ("Mi Semana"), Checklist de Brechas y Radar Antes/Despué
       expect(screen.getByText('1/2 bloques completados')).toBeTruthy()
     })
 
-    // Botón Simulador STAR guarda competencyId/assessmentId y navega a /entrevista
+    // Botón Simulador STAR guarda competencyId/assessmentId y navega a /entrevista?competency=...
     fireEvent.click(screen.getByRole('button', { name: /Simulador STAR/i }))
-    expect(mockNavigate).toHaveBeenCalledWith('/entrevista')
+    expect(mockNavigate).toHaveBeenCalledWith('/entrevista?competency=ai_process_transformation&assessment=assess-w1')
     const stored = JSON.parse(sessionStorage.getItem('entrevista_prefill'))
     expect(stored.assessmentId).toBe('assess-w1')
     expect(stored.competencyId).toBe('ai_process_transformation')
@@ -334,5 +339,39 @@ describe('Plan Semanal ("Mi Semana"), Checklist de Brechas y Radar Antes/Despué
     await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: /Responder Indicador ELVIA/i }))
     expect(mockNavigate).toHaveBeenCalledWith('/pulso-empresa')
+  })
+
+  test('Sprint 1 UX: 1 bloque en semana alcanza 100%, Entrevista sobrevive F5 vía query param y ExitPulse se silencia en rutas de foco', async () => {
+    // 1. No trampa 95%: 1 bloque otorga 20/20 pts del pilar semana y 10/10 en total
+    const perfilCompleto = { nombre1: 'Ana', pais: 'México', telefono1: '5512345678', salario_esperado: '60000' }
+    const jp1Bloque = {
+      perfil: { nivel_educativo: 'Maestría', anios_experiencia: '6-10', top5empresas: ['Acme'] },
+      autoconocimiento: { hard_skills: ['SQL', 'Python'], competencias_v2: { completed_at: '2026-12-08T00:00:00Z' } },
+      semana: { bloques: { 'Lun_9am-11am': true } },
+      finanzas: { optOut: true },
+      oferta: {
+        oferta_valor: 'Oferta de valor suficientemente larga para validación.',
+        ikigai_amas: 'a'.repeat(55),
+        ikigai_bueno: 'b'.repeat(55),
+        ikigai_necesita: 'c'.repeat(55),
+        ikigai_pagar: 'd'.repeat(55),
+      },
+      optimizer: { cv_generado: true },
+    }
+    expect(calcularPorPilar(jp1Bloque, perfilCompleto).semana).toBe(100)
+    expect(calcularProgreso(jp1Bloque, perfilCompleto)).toBe(100)
+
+    // 2. Resiliencia F5 en /entrevista cuando sessionStorage ya fue limpiado
+    window.history.replaceState({}, '', '/entrevista?competency=data_literacy&assessment=assess-1')
+    render(<Entrevista />)
+    expect(screen.getByTestId('entrevista-app')).toBeTruthy()
+    cleanup()
+
+    // 3. ExitPulseReminderModal se suprime en flujos profundos como /entrevista
+    mockLocation.pathname = '/entrevista'
+    mockExitPulseGetStatus.mockResolvedValueOnce({ eligible: true, submitted: false, daysActive: 9, companyName: 'Acme' })
+    render(<ExitPulseReminderModal />)
+    expect(mockExitPulseGetStatus).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

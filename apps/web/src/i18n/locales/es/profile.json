@@ -9,6 +9,7 @@
   "save": "Guardar cambios",
   "saving": "Guardando...",
   "saved": "✓ Guardado correctamente",
+  "saveError": "No pudimos guardar los cambios.",
   "language": {
     "sectionTitle": "Idioma de la plataforma",
     "label": "Idioma preferido",

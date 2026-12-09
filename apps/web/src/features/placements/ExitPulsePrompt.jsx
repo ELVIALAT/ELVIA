@@ -4,23 +4,32 @@ import { useTranslation } from 'react-i18next'
 import { ChartBar, ShieldCheck } from '@phosphor-icons/react'
 import { exitPulseApi } from './exitPulseApi'
 
-const SNOOZE_KEY = 'elvia_exit_pulse_snooze'
+const SNOOZE_KEY_LEGACY = 'elvia_exit_pulse_snooze'
 const SNOOZE_MS = 14 * 86400000
 
-function isSnoozed() {
+function getSnoozeKey(userId) {
+  return userId ? `elvia_exit_pulse_snooze_${userId}` : SNOOZE_KEY_LEGACY
+}
+
+function isSnoozed(userId) {
   try {
-    const raw = localStorage.getItem(SNOOZE_KEY)
-    const until = Number(raw)
-    return Number.isFinite(until) && until > Date.now()
+    const now = Date.now()
+    const scoped = Number(localStorage.getItem(getSnoozeKey(userId)) || 0)
+    const legacy = Number(localStorage.getItem(SNOOZE_KEY_LEGACY) || 0)
+    return (Number.isFinite(scoped) && scoped > now) || (Number.isFinite(legacy) && legacy > now)
   } catch {
     return false
   }
 }
 
-export default function ExitPulsePrompt({ token }) {
+export default function ExitPulsePrompt({ token, userId = null }) {
   const { t } = useTranslation('modules')
-  const [snoozed, setSnoozed] = useState(isSnoozed)
+  const [snoozed, setSnoozed] = useState(() => isSnoozed(userId))
   const [status, setStatus] = useState(null)
+
+  useEffect(() => {
+    setSnoozed(isSnoozed(userId))
+  }, [userId])
 
   useEffect(() => {
     if (!token || snoozed) return
@@ -39,7 +48,7 @@ export default function ExitPulsePrompt({ token }) {
 
   const handleDismiss = () => {
     try {
-      localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS))
+      localStorage.setItem(getSnoozeKey(userId), String(Date.now() + SNOOZE_MS))
     } catch {
       // Ignorar errores de almacenamiento
     }

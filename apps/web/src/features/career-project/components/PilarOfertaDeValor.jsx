@@ -2,6 +2,7 @@
 // Extraído verbatim desde pages/ProyectoLaboral.jsx (Fase 3, paso 3).
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import toast from 'react-hot-toast'
 import { Sparkle, MicrophoneStage, UsersThree, CheckFat, WarningCircle, X } from '@phosphor-icons/react'
 import HelpBadge from '../../../components/common/HelpBadge'
 import { careerProjectApi } from '../api'
@@ -52,12 +53,14 @@ export default function PilarOfertaDeValor({ data, onChange, onSave, justSaved, 
         }),
       })
       const json = await res.json()
+      if (!res.ok) throw new Error(json?.error || t('offer.errors.aiFailed', 'No pudimos generar el borrador. Intenta nuevamente.'))
       if (json.oferta_valor) {
         up('oferta_valor', json.oferta_valor)
         setIaDraft(true)
       }
     } catch (e) {
       console.error('generarConIA:', e)
+      toast.error(e?.message || t('offer.errors.aiFailed', 'No pudimos generar el borrador. Intenta nuevamente.'))
     } finally {
       setIaLoading(false)
     }

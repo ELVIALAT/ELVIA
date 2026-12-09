@@ -378,6 +378,9 @@
     }
   },
   "offer": {
+    "errors": {
+      "aiFailed": "No pudimos generar el borrador. Intenta nuevamente."
+    },
     "cultureTitle": "¿Qué cultura laboral te define?",
     "cultureDesc": "Selecciona o agrega los valores y dinámicas de trabajo que mejor se alinean con tu perfil. Pueden ser tipo de empresa (multinacional, startup) o estilo de trabajo (feedback continuo, jerarquía plana).",
     "culturePlaceholder": "Agrega tu propio valor cultural...",

@@ -9,6 +9,7 @@
   "save": "Save changes",
   "saving": "Saving...",
   "saved": "✓ Saved successfully",
+  "saveError": "We could not save your changes.",
   "language": {
     "sectionTitle": "Platform language",
     "label": "Preferred language",

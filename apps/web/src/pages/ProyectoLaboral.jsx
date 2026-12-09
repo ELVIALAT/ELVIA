@@ -49,16 +49,6 @@ import PilarOfertaDeValor from '../features/career-project/components/PilarOfert
 import PilarOptimizadorCV from '../features/career-project/components/PilarOptimizadorCV'
 import GerenteHero from '../features/career-project/components/GerenteHero'
 
-/* ─── Design tokens (Elms Sans via Google Fonts) ─── */
-const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap'
-if (!document.getElementById('pjs-font')) {
-  const link = document.createElement('link')
-  link.id   = 'pjs-font'
-  link.rel  = 'stylesheet'
-  link.href = FONT_LINK
-  document.head.appendChild(link)
-}
-
 // ─── Cálculo de progreso ─────────────────────────────────────────────────────
 // calcPerfilPts y calcularProgreso importados desde utils/progresoLaboral.js
 const calcularProgreso = calcProgreso
@@ -599,13 +589,6 @@ export default function ProyectoLaboral() {
   const PilarIcon= pilarObj.icon
 
   const pctColor = pct>=70?'text-emerald-600':pct>=40?'text-amber-600':'text-violet-700'
-
-  // Auto-colapso del hero al hacer scroll hacia abajo
-  useEffect(() => {
-    const onScroll = () => { if (window.scrollY > 120) setHeroVisible(false) }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
 
   // Si hay error de carga, mostrar banner
   if (errorCarga && !cargando) {

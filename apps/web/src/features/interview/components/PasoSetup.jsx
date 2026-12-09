@@ -60,7 +60,7 @@ export default function PasoSetup() {
           {vacanteSel ? t('setup.jobDataTitle') : t('setup.interviewDataTitle')}
         </h2>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-gray-500 mb-1">{t('setup.companyLabel')}</label>
             <input type="text" value={empresa} onChange={e => setEmpresa(e.target.value)}
@@ -78,7 +78,7 @@ export default function PasoSetup() {
         {/* Tipo de entrevistador */}
         <div>
           <label className="block text-xs text-gray-500 mb-2">{t('setup.interviewerLabel')}</label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {ENTREVISTADORES.map(e => (
               <button key={e.value} onClick={() => setEntrevistador(e.value)}
                 className={`p-3 rounded-xl border text-left transition-colors

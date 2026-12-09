@@ -34,7 +34,7 @@ export default function TabDatosPersonales({
           {/* Nombre y apellidos */}
           <div>
             <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('profile:personal.fullName')}</h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 { key:'nombre1',   label: t('profile:personal.fields.nombre1'),   placeholder: t('profile:personal.placeholders.nombre1'),   locked: bloqueado },
                 { key:'nombre2',   label: t('profile:personal.fields.nombre2'),   placeholder: t('profile:personal.placeholders.nombre2') },
@@ -59,7 +59,7 @@ export default function TabDatosPersonales({
           {/* Teléfonos */}
           <div>
             <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('profile:personal.phones')}</h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 { indKey:'indicativo1', telKey:'telefono1', label: t('profile:personal.phone1') },
                 { indKey:'indicativo2', telKey:'telefono2', label: t('profile:personal.phone2') },
@@ -82,7 +82,7 @@ export default function TabDatosPersonales({
           {/* Emails */}
           <div>
             <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('profile:personal.emails')}</h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-gray-500 mb-1">{t('profile:personal.primaryEmail')}</label>
                 <input type="email" value={user?.email || ''} disabled
@@ -99,7 +99,7 @@ export default function TabDatosPersonales({
           {/* Ubicación */}
           <div>
             <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('profile:personal.location')}</h3>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs text-gray-500 mb-1">{t('profile:personal.country')}</label>
                 <select value={form.pais} onChange={handlePaisChange}
