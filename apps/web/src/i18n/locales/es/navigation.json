@@ -26,32 +26,39 @@
       "entrepreneurship": "Emprendimiento",
       "newBadge": "Nuevo",
       "newJob": "¡Ya conseguí empleo!",
-      "newJobBadge": "¡Logro!"
+      "newJobBadge": "¡Logro!",
+      "newJobSubtitle": "Celebra tu logro y obtén tu Diploma"
     },
     "groups": {
       "preparacion": {
-        "label": "Preparación & IA",
+        "label": "Preparación y Búsqueda",
         "items": {
           "linkedinPro": "LinkedIn® Pro",
           "cvVsJob": "CV vs Vacante",
           "interviewPrep": "Prepara tu Entrevista",
-          "myDocuments": "Mis documentos"
+          "searchJobs": "Buscar Vacantes"
         }
       },
-      "busqueda": {
-        "label": "Búsqueda & Seguimiento",
+      "seguimiento": {
+        "label": "Seguimiento",
         "items": {
-          "searchJobs": "Buscar Vacantes",
+          "myDocuments": "Mis documentos",
           "myJobs": "Mis Vacantes",
           "pipeline": "Pipeline",
-          "myMetrics": "Mis Métricas"
+          "myMetrics": "Mis Métricas",
+          "gapsAndSchedule": "Brechas y Horario"
         }
       },
       "acompanamiento": {
-        "label": "Acompañamiento & Ayuda",
+        "label": "Acompañamiento",
         "items": {
           "expertMentor": "Mentor Experto",
-          "exitPulse": "Indicador ELVIA (Anónimo)",
+          "askElvia": "Pregúntale a ELVIA"
+        }
+      },
+      "aprendizaje": {
+        "label": "Aprendizaje",
+        "items": {
           "library": "Biblioteca",
           "userGuide": "Manual de uso"
         }

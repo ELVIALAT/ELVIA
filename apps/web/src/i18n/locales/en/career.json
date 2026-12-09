@@ -876,6 +876,14 @@
         "eyebrow": "Growth projection",
         "title": "Readiness for your target level: {{target}}",
         "nextCompetenciesTitle": "Core competencies expected at {{target}}:"
+      },
+      "recommendedHours": {
+        "eyebrow": "Suggested weekly time allocation",
+        "title": "{{gapHours}} hrs/week closing gaps + {{searchHours}} hrs/week active job search",
+        "body": "We detected {{gapCount}} competencies with growth opportunity. Reserve weekly blocks for closing gaps while keeping at least {{totalHours}} hrs/week overall.",
+        "gapLabel": "Recommended · Gap Closing",
+        "searchLabel": "Recommended · Job Search",
+        "cta": "Go to Gaps & Schedule"
       }
     },
     "methodology": {
@@ -944,5 +952,18 @@
       "ai_strategy_governance": "Enterprise AI Strategy & Governance",
       "enterprise_data_value": "Enterprise Data Value & Capital Precision"
     }
+  },
+  "weeklyHub": {
+    "eyebrow": "Tracking · Gaps & Schedule",
+    "title": "Your weekly gap-closing & job-search plan",
+    "subtitle": "Combine the recommended hours to close your Competencies 2.0 gaps with your weekly job-search sprints.",
+    "configuredLabel": "Current configured schedule",
+    "gapsTitle": "Competency action plans (30 days)",
+    "gapsSubtitle": "Open any competency to check off completed actions, add short evidence notes, or practice STAR questions.",
+    "noAssessmentTitle": "You have not completed Competencies 2.0 yet",
+    "noAssessmentBody": "Complete your objective assessment in Self-Discovery to unlock tailored gaps and weekly hour targets.",
+    "noAssessmentCta": "Go to Competencies 2.0",
+    "scheduleTitle": "Configure your weekly schedule",
+    "scheduleSubtitle": "Select your available 2-hour blocks and ELVIA will automatically update your My Week routine."
   }
 }

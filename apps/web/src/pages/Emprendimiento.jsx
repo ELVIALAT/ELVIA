@@ -12,6 +12,7 @@ import ConsultingTab from '../features/entrepreneurship/components/ConsultingTab
 import FractionalTab from '../features/entrepreneurship/components/FractionalTab'
 import RemoteJobsTab from '../features/entrepreneurship/components/RemoteJobsTab'
 import FranchisesTabCandidate from '../features/entrepreneurship/components/FranchisesTabCandidate'
+import FeatureLocked from '../components/common/FeatureLocked'
 
 const BASE_TABS = [
   { id: 'consultoria', Icon: Sparkle },
@@ -22,8 +23,8 @@ const BASE_TABS = [
 
 export default function Emprendimiento() {
   const { t } = useTranslation('modules')
-  const { user } = useAuth()
-  const { jpData, perfil } = useProfile()
+  const { user, loading: authLoading } = useAuth()
+  const { jpData, perfil, featuresDesbloqueadas } = useProfile()
   const [activeTab, setActiveTab] = useState('consultoria')
 
   const resumenFinanciero = useMemo(() => {
@@ -65,6 +66,7 @@ export default function Emprendimiento() {
 
   // Carga inicial de planes y visibilidad
   useEffect(() => {
+    if (!featuresDesbloqueadas) return
     let active = true
     ;(async () => {
       setLoadingOverview(true)
@@ -83,7 +85,7 @@ export default function Emprendimiento() {
 
   // Cargar directorio Fractional al entrar al tab
   useEffect(() => {
-    if (activeTab !== 'fractional' || platformsLoaded) return
+    if (!featuresDesbloqueadas || activeTab !== 'fractional' || platformsLoaded) return
     let active = true
     ;(async () => {
       const res = await entrepreneurshipApi.getFractionalPlatforms()
@@ -113,10 +115,11 @@ export default function Emprendimiento() {
 
   // Cargar Vacantes Remotas al entrar al tab por primera vez
   useEffect(() => {
+    if (!featuresDesbloqueadas) return
     if (activeTab === 'remoto' && !remoteData && !loadingRemote) {
       loadRemoteJobs()
     }
-  }, [activeTab, remoteData, loadingRemote, loadRemoteJobs])
+  }, [featuresDesbloqueadas, activeTab, remoteData, loadingRemote, loadRemoteJobs])
 
   const loadFranchises = useCallback(async (filters = {}) => {
     setLoadingFranchises(true)
@@ -132,10 +135,11 @@ export default function Emprendimiento() {
   }, [])
 
   useEffect(() => {
+    if (!featuresDesbloqueadas) return
     if (activeTab === 'franquicias' && franchisesEnabled && !franchisesLoaded && !loadingFranchises) {
       loadFranchises()
     }
-  }, [activeTab, franchisesEnabled, franchisesLoaded, loadingFranchises, loadFranchises])
+  }, [featuresDesbloqueadas, activeTab, franchisesEnabled, franchisesLoaded, loadingFranchises, loadFranchises])
 
   // Si SuperAdmin apagó Franquicias mientras estaba en ese tab, regresar al primero
   useEffect(() => {
@@ -171,6 +175,18 @@ export default function Emprendimiento() {
   const handleSaveRemoteJob = (job) => entrepreneurshipApi.saveRemoteJobToPipeline(user?.id, job)
 
   const visibleTabs = BASE_TABS.filter((t) => t.id !== 'franquicias' || franchisesEnabled)
+
+  if (authLoading) return null
+
+  if (!featuresDesbloqueadas) {
+    return (
+      <FeatureLocked
+        titulo={t('entrepreneurship.locked.title', 'Desbloquea Emprendimiento')}
+        descripcion={t('entrepreneurship.locked.description', 'Completa tu Gerente de Búsqueda al 100% para acceder a consultoría independiente, roles fraccionales, trabajo remoto internacional y franquicias.')}
+        icono={<RocketLaunch size={40} className="text-on-surface-variant/60" />}
+      />
+    )
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">

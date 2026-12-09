@@ -442,6 +442,10 @@
       "franquicias": "Franchises"
     },
     "loading": "Loading your Entrepreneurship workspace...",
+    "locked": {
+      "title": "Unlock Entrepreneurship",
+      "description": "Complete your Career Project to 100% to unlock independent consulting, fractional leadership, global remote roles, and franchises."
+    },
     "errors": {
       "remoteJobs": "We could not load remote job listings.",
       "consultingPlan": "We could not generate the consulting plan.",
@@ -1552,6 +1556,15 @@
       "subtitle": "Share completely anonymous feedback on what your prior employer did well and what they should improve.",
       "later": "Remind me later",
       "cta": "Share ELVIA Indicator →"
+    },
+    "popup": {
+      "eyebrow": "ELVIA Indicator · 2 min",
+      "title": "Your experience helps improve future transitions",
+      "body": "You've completed your first week in the program. Share a single brief review of how your offboarding went.",
+      "anonNote": "100% anonymous and answered once: your company never sees individual responses.",
+      "cta": "Answer ELVIA Indicator",
+      "later": "Remind me later",
+      "close": "Close"
     }
   }
 }

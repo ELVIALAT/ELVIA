@@ -2,12 +2,13 @@
 // Test Objetivo de Competencias Generales 2.0 (WEF Future of Jobs 2027 · Caps. 3-5)
 // Reemplaza la selección manual de Power Skills dentro de PilarAutoconocimiento.
 import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
 import {
   ChartPolar, Table, ArrowRight, ArrowLeft, CheckCircle,
   ShieldCheck, Clock, ArrowsClockwise, Info, SpinnerGap,
-  CaretDown, TrendUp, SlidersHorizontal,
+  CaretDown, TrendUp, SlidersHorizontal, CalendarCheck,
 } from '@phosphor-icons/react'
 import { NIVELES_CARGO } from '../career-project/constants'
 import { competenciesApi } from './api'
@@ -16,6 +17,7 @@ import {
   resolveAssessmentBands,
   getLevelBadgeStyle,
   formatGap,
+  computeRecommendedWeeklyHours,
 } from './bandUtils'
 import CompetenciesRadarChart from './CompetenciesRadarChart'
 import CompetencyDetailModal from './CompetencyDetailModal'
@@ -72,6 +74,7 @@ export default function CompetenciesSection({
   onUpdateCurrentRoleLevel,
 }) {
   const { t, i18n } = useTranslation('career')
+  const navigate = useNavigate()
   const roleDict = t('catalogs.roleLevels', { returnObjects: true, defaultValue: {} })
   const trRole = (k) => (roleDict && typeof roleDict === 'object' && roleDict[k]) || k
 
@@ -642,6 +645,7 @@ export default function CompetenciesSection({
     || (assessment?.targetBand ? t(`competencies.bands.${assessment.targetBand}.label`) : '')
   const totalActions = scores.length * 4
   const completedActions = (Array.isArray(actionProgress) ? actionProgress : []).filter((r) => r.completed).length
+  const recHours = computeRecommendedWeeklyHours(scores)
   const skillItemMap = t('skills.items', { returnObjects: true, defaultValue: {} })
   const trSkill = (s) => (skillItemMap && typeof skillItemMap === 'object' && skillItemMap[s]) || s
 
@@ -786,6 +790,42 @@ export default function CompetenciesSection({
             </div>
           </div>
         )}
+
+        {/* Recomendación de horas semanales según brechas */}
+        <div className="bg-[#F4F8FB] border border-[#00B4B8]/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#FFFFFF] border border-[#00B4B8]/25 flex items-center justify-center shrink-0">
+              <CalendarCheck size={18} weight="duotone" className="text-[#007A7D]" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#007A7D]">
+                {t('competencies.results.recommendedHours.eyebrow', 'Plan sugerido de dedicación semanal')}
+              </p>
+              <p className="text-sm font-semibold text-[#0B1F36]">
+                {t('competencies.results.recommendedHours.title', {
+                  gapHours: recHours.gapHours,
+                  searchHours: recHours.searchHours,
+                  defaultValue: `${recHours.gapHours} h/semana en cierre de brechas + ${recHours.searchHours} h/semana en búsqueda activa`,
+                })}
+              </p>
+              <p className="text-xs text-[#4A5B6D] leading-relaxed">
+                {t('competencies.results.recommendedHours.body', {
+                  gapCount: recHours.gapCount,
+                  totalHours: recHours.totalHours,
+                  defaultValue: `Detectamos ${recHours.gapCount} competencias con oportunidad de desarrollo. Dedica bloques semanales fijos al cierre de brechas y mantén al menos ${recHours.totalHours} h/semana en total.`,
+                })}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/plan-semanal')}
+            className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-[#0B1F36] hover:bg-[#132C4E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+          >
+            {t('competencies.results.recommendedHours.cta', 'Ir a Brechas y Horario')}
+            <ArrowRight size={14} weight="bold" />
+          </button>
+        </div>
       </div>
 
       {/* Toggle Tabla | Gráfico de Radar */}

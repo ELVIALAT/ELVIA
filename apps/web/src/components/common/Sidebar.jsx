@@ -9,7 +9,7 @@ import { useProfile } from '../../context/ProfileContext'
 import {
   Folders, BookmarkSimple,
   X, Crown, CaretDown,
-  Lock, SpinnerGap, Question, Trophy, ChartBar,
+  Lock, SpinnerGap, Question, Trophy, CalendarCheck, ChatCircleDots,
 } from '@phosphor-icons/react'
 import {
   IconAutoconocimiento,
@@ -27,40 +27,48 @@ import {
   IconVacantes,
 } from '../icons/ElviaIcons'
 
-const STORAGE_KEY = 'elvia_sidebar_groups_v1'
+const STORAGE_KEY = 'elvia_sidebar_groups_v2'
 
 export const SIDEBAR_GROUPS = [
   {
     id: 'preparacion',
-    label: 'Preparación & IA',
+    label: 'Preparación y Búsqueda',
     labelKey: 'sidebar.groups.preparacion.label',
     items: [
       { to: '/linkedin-pro', label: 'LinkedIn® Pro', labelKey: 'sidebar.groups.preparacion.items.linkedinPro', Icon: IconLinkedinPro },
       { to: '/cv-vs-job', label: 'CV vs Vacante', labelKey: 'sidebar.groups.preparacion.items.cvVsJob', Icon: IconCvHarvard },
       { to: '/entrevista', label: 'Prepara tu Entrevista', labelKey: 'sidebar.groups.preparacion.items.interviewPrep', Icon: IconEntrevista },
-      { to: '/mis-cvs', label: 'Mis documentos', labelKey: 'sidebar.groups.preparacion.items.myDocuments', Icon: Folders, requiresUser: true },
+      { to: '/jobs', label: 'Buscar Vacantes', labelKey: 'sidebar.groups.preparacion.items.searchJobs', Icon: IconVacantes },
     ],
   },
   {
-    id: 'busqueda',
-    label: 'Búsqueda & Seguimiento',
-    labelKey: 'sidebar.groups.busqueda.label',
+    id: 'seguimiento',
+    label: 'Seguimiento',
+    labelKey: 'sidebar.groups.seguimiento.label',
     items: [
-      { to: '/jobs', label: 'Buscar Vacantes', labelKey: 'sidebar.groups.busqueda.items.searchJobs', Icon: IconVacantes },
-      { to: '/mis-vacantes', label: 'Mis Vacantes', labelKey: 'sidebar.groups.busqueda.items.myJobs', Icon: BookmarkSimple, requiresUser: true },
-      { to: '/pipeline', label: 'Pipeline', labelKey: 'sidebar.groups.busqueda.items.pipeline', Icon: IconPipeline, requiresUser: true },
-      { to: '/mis-metricas', label: 'Mis Métricas', labelKey: 'sidebar.groups.busqueda.items.myMetrics', Icon: IconMetricas, requiresUser: true },
+      { to: '/mis-cvs', label: 'Mis documentos', labelKey: 'sidebar.groups.seguimiento.items.myDocuments', Icon: Folders, requiresUser: true },
+      { to: '/mis-vacantes', label: 'Mis Vacantes', labelKey: 'sidebar.groups.seguimiento.items.myJobs', Icon: BookmarkSimple, requiresUser: true },
+      { to: '/pipeline', label: 'Pipeline', labelKey: 'sidebar.groups.seguimiento.items.pipeline', Icon: IconPipeline, requiresUser: true },
+      { to: '/mis-metricas', label: 'Mis Métricas', labelKey: 'sidebar.groups.seguimiento.items.myMetrics', Icon: IconMetricas, requiresUser: true },
+      { to: '/plan-semanal', label: 'Brechas y Horario', labelKey: 'sidebar.groups.seguimiento.items.gapsAndSchedule', Icon: CalendarCheck, requiresUser: true, alwaysUnlocked: true },
     ],
   },
   {
     id: 'acompanamiento',
-    label: 'Acompañamiento & Ayuda',
+    label: 'Acompañamiento',
     labelKey: 'sidebar.groups.acompanamiento.label',
     items: [
       { to: '/expertos', label: 'Mentor Experto', labelKey: 'sidebar.groups.acompanamiento.items.expertMentor', Icon: IconMentores, requiresUser: true },
-      { to: '/pulso-empresa', label: 'Indicador ELVIA (Anónimo)', labelKey: 'sidebar.groups.acompanamiento.items.exitPulse', Icon: ChartBar, requiresUser: true, alwaysUnlocked: true },
-      { to: '/biblioteca', label: 'Biblioteca', labelKey: 'sidebar.groups.acompanamiento.items.library', Icon: IconBiblioteca },
-      { to: '/ayuda', label: 'Manual de uso', labelKey: 'sidebar.groups.acompanamiento.items.userGuide', Icon: Question, alwaysUnlocked: true },
+      { action: 'open-elvia-bot', label: 'Pregúntale a ELVIA', labelKey: 'sidebar.groups.acompanamiento.items.askElvia', Icon: ChatCircleDots, requiresUser: true, alwaysUnlocked: true },
+    ],
+  },
+  {
+    id: 'aprendizaje',
+    label: 'Aprendizaje',
+    labelKey: 'sidebar.groups.aprendizaje.label',
+    items: [
+      { to: '/biblioteca', label: 'Biblioteca', labelKey: 'sidebar.groups.aprendizaje.items.library', Icon: IconBiblioteca },
+      { to: '/ayuda', label: 'Manual de uso', labelKey: 'sidebar.groups.aprendizaje.items.userGuide', Icon: Question, alwaysUnlocked: true },
     ],
   },
 ]
@@ -68,13 +76,13 @@ export const SIDEBAR_GROUPS = [
 function loadSavedGroups() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { preparacion: true, busqueda: false, acompanamiento: false }
+    if (!raw) return { preparacion: true, seguimiento: false, acompanamiento: false, aprendizaje: false }
     const parsed = JSON.parse(raw)
     if (parsed && typeof parsed === 'object') return parsed
   } catch {
     // storage bloqueado o corrupto
   }
-  return { preparacion: true, busqueda: false, acompanamiento: false }
+  return { preparacion: true, seguimiento: false, acompanamiento: false, aprendizaje: false }
 }
 
 function saveGroups(state) {
@@ -87,7 +95,7 @@ function saveGroups(state) {
 
 function findGroupForPath(pathname) {
   for (const group of SIDEBAR_GROUPS) {
-    if (group.items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))) {
+    if (group.items.some((item) => item.to && (pathname === item.to || pathname.startsWith(`${item.to}/`)))) {
       return group.id
     }
   }
@@ -232,6 +240,62 @@ function GerenciaItem({ onClick, locked, progreso, jpLoaded }) {
   )
 }
 
+// Box celebratorio destacado debajo de Autoconocimiento para "¡Ya conseguí empleo!"
+function NewJobHighlightItem({ onClick, locked }) {
+  const { t } = useTranslation('navigation')
+  if (locked) {
+    return (
+      <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold cursor-not-allowed opacity-45 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 select-none">
+        <Trophy size={18} weight="duotone" className="text-emerald-600 shrink-0" />
+        <span className="flex-1 truncate text-emerald-900">{t('sidebar.shortcuts.newJob')}</span>
+        <Lock size={12} weight="bold" className="text-slate-400 shrink-0" />
+      </div>
+    )
+  }
+  return (
+    <NavLink
+      to="/mi-nuevo-empleo"
+      onClick={onClick}
+      className={({ isActive }) =>
+        `block px-3 py-2.5 rounded-xl transition-all duration-150 group border ${
+          isActive
+            ? 'bg-gradient-to-r from-[#007A7D] to-[#0B1F36] text-white border-[#007A7D] shadow-md'
+            : 'bg-gradient-to-r from-emerald-50 via-[#EBF8F8] to-teal-50 text-[#0B1F36] border-[#00B4B8]/40 hover:border-[#007A7D] hover:shadow-sm'
+        }`
+      }
+    >
+      {({ isActive }) => (
+        <div className="flex items-center gap-2.5">
+          <span
+            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
+              isActive ? 'bg-white/15 text-amber-300' : 'bg-[#FFFFFF] border border-[#00B4B8]/30 text-[#007A7D]'
+            }`}
+          >
+            <Trophy size={16} weight="duotone" />
+          </span>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[13px] font-bold truncate">{t('sidebar.shortcuts.newJob')}</span>
+              <span
+                className={`text-[9px] font-bold uppercase tracking-wider rounded-full px-1.5 py-0.5 shrink-0 ${
+                  isActive
+                    ? 'bg-amber-300/20 text-amber-200 border border-amber-300/30'
+                    : 'bg-emerald-600 text-white'
+                }`}
+              >
+                {t('sidebar.shortcuts.newJobBadge')}
+              </span>
+            </div>
+            <p className={`text-[10.5px] leading-tight truncate mt-0.5 ${isActive ? 'text-white/80' : 'text-[#007A7D]'}`}>
+              {t('sidebar.shortcuts.newJobSubtitle', 'Celebra tu logro y obtén tu Diploma')}
+            </p>
+          </div>
+        </div>
+      )}
+    </NavLink>
+  )
+}
+
 // Acceso directo compacto para Bienestar
 function BienestarItem({ onClick, locked }) {
   const { t } = useTranslation('navigation')
@@ -297,13 +361,30 @@ function AccordionGroup({ group, items, isOpen, hasActiveRoute, onToggle, locked
         <div id={`sidebar-group-${group.id}`} className="mt-1 space-y-0.5">
           {items.map((item) => {
             const label = t(item.labelKey)
+            const key = item.to || item.action
             if (!item.alwaysUnlocked && locked) {
-              return <LockedNavItem key={item.to} label={label} Icon={item.Icon} />
+              return <LockedNavItem key={key} label={label} Icon={item.Icon} />
             }
             if (!item.alwaysUnlocked && featureLocked) {
-              return <FeatureLockedNavItem key={item.to} label={label} Icon={item.Icon} />
+              return <FeatureLockedNavItem key={key} label={label} Icon={item.Icon} />
             }
-            return <NavItem key={item.to} to={item.to} label={label} Icon={item.Icon} onClick={onClose} />
+            if (item.action === 'open-elvia-bot') {
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    window.dispatchEvent(new CustomEvent('elvia:open-mentor', { detail: { mode: 'general' } }))
+                    onClose?.()
+                  }}
+                  className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-all duration-150 text-left cursor-pointer"
+                >
+                  <item.Icon size={18} weight="regular" className="shrink-0" />
+                  <span className="flex-1 truncate">{label}</span>
+                </button>
+              )
+            }
+            return <NavItem key={key} to={item.to} label={label} Icon={item.Icon} onClick={onClose} />
           })}
         </div>
       )}
@@ -415,19 +496,20 @@ export default function Sidebar({ open, onClose }) {
         {/* Nav scrollable */}
         <nav aria-label={t('sidebar.mainNavAria')} className="flex-1 overflow-y-auto px-3 py-3.5 space-y-3.5">
 
-          {/* CTA principal: Mi Proyecto Laboral */}
+          {/* CTA principal: Autoconocimiento + Box celebratorio "¡Ya conseguí empleo!" */}
           {user && (
-            <div>
+            <div className="space-y-2">
               <GerenciaItem
                 onClick={onClose}
                 locked={locked}
                 progreso={progresoLaboral}
                 jpLoaded={jpLoaded}
               />
+              <NewJobHighlightItem onClick={onClose} locked={locked} />
             </div>
           )}
 
-          {/* Accesos directos permanentes: Dashboard + Bienestar + Emprendimiento */}
+          {/* Accesos directos permanentes: Dashboard + Bienestar + Finanzas */}
           <div className="space-y-1">
             {locked
               ? <LockedNavItem label={t('sidebar.shortcuts.dashboard')} Icon={IconDashboard} />
@@ -457,20 +539,43 @@ export default function Sidebar({ open, onClose }) {
                   )
                   : <NavItem to="/finanzas" label={t('sidebar.shortcuts.finances')} Icon={IconFinanzas} onClick={onClose} />
             )}
-            {user && (
-              locked
-                ? <LockedNavItem label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} />
-                : <NavItem to="/emprendimiento" label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} onClick={onClose} badge={t('sidebar.shortcuts.newBadge')} />
-            )}
-            {user && (
-              locked
-                ? <LockedNavItem label={t('sidebar.shortcuts.newJob')} Icon={Trophy} />
-                : <NavItem to="/mi-nuevo-empleo" label={t('sidebar.shortcuts.newJob')} Icon={Trophy} onClick={onClose} badge={t('sidebar.shortcuts.newJobBadge')} />
-            )}
           </div>
 
           <div className="border-t border-outline-variant/15 pt-2.5 space-y-2">
-            {SIDEBAR_GROUPS.map((group) => {
+            {SIDEBAR_GROUPS.slice(0, 3).map((group) => {
+              const visibleItems = group.items.filter((item) => !item.requiresUser || Boolean(user))
+              if (visibleItems.length === 0) return null
+              return (
+                <AccordionGroup
+                  key={group.id}
+                  group={group}
+                  items={visibleItems}
+                  isOpen={Boolean(openGroups[group.id])}
+                  hasActiveRoute={activeGroupId === group.id}
+                  onToggle={() => toggleGroup(group.id)}
+                  locked={locked}
+                  featureLocked={featureLocked}
+                  onClose={onClose}
+                />
+              )
+            })}
+          </div>
+
+          {/* Emprendimiento solo (desbloqueado únicamente al 100%) */}
+          {user && (
+            <div className="border-t border-outline-variant/15 pt-2">
+              {locked
+                ? <LockedNavItem label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} />
+                : featureLocked
+                  ? <FeatureLockedNavItem label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} />
+                  : <NavItem to="/emprendimiento" label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} onClick={onClose} badge={t('sidebar.shortcuts.newBadge')} />
+              }
+            </div>
+          )}
+
+          {/* Aprendizaje */}
+          <div className="border-t border-outline-variant/15 pt-2">
+            {SIDEBAR_GROUPS.slice(3).map((group) => {
               const visibleItems = group.items.filter((item) => !item.requiresUser || Boolean(user))
               if (visibleItems.length === 0) return null
               return (

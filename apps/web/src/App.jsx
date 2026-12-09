@@ -7,6 +7,7 @@ import Sidebar from './components/common/Sidebar'
 import CookieConsent from './components/common/CookieConsent'
 import SessionTimeoutModal from './components/common/SessionTimeoutModal'
 import AiChatBot from './components/chat/AiChatBot'
+import ExitPulseReminderModal from './features/placements/ExitPulseReminderModal'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import { useAuth } from './context/AuthContext'
 import { useProfile } from './context/ProfileContext'
@@ -69,9 +70,24 @@ function OnboardingGuard({ children }) {
   const location = useLocation()
   const isRecoveryMode = useRecoveryMode()
 
+  let allowCompetencyBridge = false
+  const lowerPath = location.pathname.toLowerCase()
+  if (lowerPath === '/entrevista') {
+    try {
+      const raw = sessionStorage.getItem('entrevista_prefill')
+      const parsed = raw ? JSON.parse(raw) : null
+      allowCompetencyBridge = Boolean(parsed?.competencyId || parsed?.assessmentId)
+    } catch {
+      allowCompetencyBridge = false
+    }
+  } else if (lowerPath === '/biblioteca') {
+    allowCompetencyBridge = String(new URLSearchParams(location.search).get('guide') || '').startsWith('guide-')
+  }
+
   return applyDecision(evaluateOnboarding({
     loading, pathname: location.pathname, isRecoveryMode,
     isCompanyAdmin, isAdmin, jpLoaded, perfilCargado, onboardingPendiente, featuresDesbloqueadas,
+    allowCompetencyBridge,
   }), children)
 }
 
@@ -116,6 +132,7 @@ function AppLayout({ children }) {
         </main>
       </div>
       <AiChatBot />
+      <ExitPulseReminderModal />
     </div>
   )
 }

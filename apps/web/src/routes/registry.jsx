@@ -57,6 +57,7 @@ const Emprendimiento = lazy(() => import('../pages/Emprendimiento'))
 const FinanzasPersonales         = lazy(() => import('../pages/FinanzasPersonales'))
 const MiNuevoEmpleo              = lazy(() => import('../pages/MiNuevoEmpleo'))
 const IndicadorElviaParticipante = lazy(() => import('../pages/IndicadorElviaParticipante'))
+const PlanSemanalBrechas         = lazy(() => import('../pages/PlanSemanalBrechas'))
 
 // Orden preservado del <Routes> original (catch-all al final).
 export const ROUTES = [
@@ -109,9 +110,10 @@ export const ROUTES = [
   { path: '/reporte-visual/:id', Component: ReporteLaboral, guard: 'private', layout: 'full' },
   { path: '/bienestar', Component: Bienestar, guard: 'private', layout: 'app' },
   { path: '/finanzas', Component: FinanzasPersonales, guard: 'private', layout: 'app', skipOnboardingGuard: true },
-  { path: '/emprendimiento', Component: Emprendimiento, guard: 'private', layout: 'app' },
+  { path: '/emprendimiento', Component: Emprendimiento, guard: 'private', layout: 'app', gated: true },
   { path: '/mi-nuevo-empleo', Component: MiNuevoEmpleo, guard: 'private', layout: 'app' },
   { path: '/pulso-empresa', Component: IndicadorElviaParticipante, guard: 'private', layout: 'app' },
+  { path: '/plan-semanal', Component: PlanSemanalBrechas, guard: 'private', layout: 'app' },
 
   // Privadas (Auth + Onboarding). `gated` = requieren features desbloqueadas.
   { path: '/dashboard', Component: Dashboard, guard: 'private', layout: 'app', gated: true },

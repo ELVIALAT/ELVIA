@@ -125,6 +125,14 @@ describe('evaluateOnboarding', () => {
     expect(evaluateOnboarding({ ...baseOnb, pathname: '/perfil', featuresDesbloqueadas: false }))
       .toEqual({ type: 'render' })
   })
+  test('puente Competencias 2.0 (allowCompetencyBridge) permite /entrevista y /biblioteca aun < 100%', () => {
+    expect(evaluateOnboarding({
+      ...baseOnb,
+      pathname: '/entrevista',
+      featuresDesbloqueadas: false,
+      allowCompetencyBridge: true,
+    })).toEqual({ type: 'render' })
+  })
 })
 
 describe('evaluateBienvenida', () => {
@@ -152,17 +160,17 @@ describe('evaluateBienvenida', () => {
 // eran arrays hardcodeados en App.jsx. Si alguien agrega/quita una ruta y rompe un set,
 // esto lo caza.
 describe('conjuntos derivados del registry', () => {
-  test('APP_PATHS = las 23 rutas de app (incluye /emprendimiento, /finanzas, /mi-nuevo-empleo y /pulso-empresa)', () => {
+  test('APP_PATHS = las 24 rutas de app (incluye /plan-semanal, /emprendimiento, /finanzas, /mi-nuevo-empleo y /pulso-empresa)', () => {
     expect([...APP_PATHS].sort()).toEqual([
       '/ayuda', '/biblioteca', '/bienestar', '/cv-desde-cero', '/cv-optimizer', '/cv-vs-job',
       '/dashboard', '/emprendimiento', '/entrevista', '/expertos', '/finanzas', '/infografias', '/jobs', '/linkedin-pro',
       '/mi-nuevo-empleo', '/mis-cvs', '/mis-metricas', '/mis-vacantes', '/onboarding', '/perfil', '/pipeline',
-      '/proyecto-laboral', '/pulso-empresa',
+      '/plan-semanal', '/proyecto-laboral', '/pulso-empresa',
     ])
   })
-  test('GATED_PATHS = las 11 herramientas gateadas del original (RUTAS_GATED)', () => {
+  test('GATED_PATHS = las 12 herramientas gateadas (incluye /emprendimiento)', () => {
     expect([...GATED_PATHS].sort()).toEqual([
-      '/biblioteca', '/cv-optimizer', '/cv-vs-job', '/dashboard', '/entrevista', '/jobs',
+      '/biblioteca', '/cv-optimizer', '/cv-vs-job', '/dashboard', '/emprendimiento', '/entrevista', '/jobs',
       '/linkedin-pro', '/mis-cvs', '/mis-metricas', '/mis-vacantes', '/pipeline',
     ])
   })

@@ -876,6 +876,14 @@
         "eyebrow": "Proyección de crecimiento",
         "title": "Preparación hacia tu nivel objetivo: {{target}}",
         "nextCompetenciesTitle": "Competencias clave que te exigirá {{target}}:"
+      },
+      "recommendedHours": {
+        "eyebrow": "Plan sugerido de dedicación semanal",
+        "title": "{{gapHours}} h/semana en cierre de brechas + {{searchHours}} h/semana en búsqueda activa",
+        "body": "Detectamos {{gapCount}} competencias con oportunidad de desarrollo. Dedica bloques semanales fijos al cierre de brechas y mantén al menos {{totalHours}} h/semana en total.",
+        "gapLabel": "Horas recomendadas · Brechas",
+        "searchLabel": "Horas recomendadas · Búsqueda",
+        "cta": "Ir a Brechas y Horario"
       }
     },
     "methodology": {
@@ -944,5 +952,18 @@
       "ai_strategy_governance": "Estrategia y Gobernanza Corporativa de IA",
       "enterprise_data_value": "Arquitectura de Valor con Datos Corporativos"
     }
+  },
+  "weeklyHub": {
+    "eyebrow": "Seguimiento · Brechas y Horario",
+    "title": "Tu plan semanal de cierre de brechas y búsqueda",
+    "subtitle": "Combina las horas recomendadas para cerrar tus brechas de Competencias 2.0 con tus bloques semanales de búsqueda activa.",
+    "configuredLabel": "Horario configurado actual",
+    "gapsTitle": "Planes de acción por competencia (30 días)",
+    "gapsSubtitle": "Abre cualquier competencia para marcar acciones completadas, agregar evidencias o practicar preguntas STAR.",
+    "noAssessmentTitle": "Aún no has completado Competencias 2.0",
+    "noAssessmentBody": "Realiza tu evaluación objetiva en Autoconocimiento para personalizar tus brechas y horas recomendadas.",
+    "noAssessmentCta": "Ir a Competencias 2.0",
+    "scheduleTitle": "Configura tu horario semanal",
+    "scheduleSubtitle": "Selecciona tus bloques de 2 horas disponibles y ELVIA actualizará automáticamente tu rutina de Mi Semana."
   }
 }

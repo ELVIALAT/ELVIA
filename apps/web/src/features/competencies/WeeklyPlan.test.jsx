@@ -6,9 +6,11 @@ import '../../i18n'
 const mockNavigate = vi.fn()
 const mockGetWeeklyPlan = vi.fn()
 const mockToggleWeeklyCheck = vi.fn()
+const mockExitPulseGetStatus = vi.fn()
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
+  useLocation: () => ({ pathname: '/dashboard', search: '' }),
   Link: ({ to, children, ...rest }) => <a href={to} {...rest}>{children}</a>,
 }))
 
@@ -30,11 +32,23 @@ vi.mock('recharts', async (orig) => {
 })
 
 vi.mock('../../context/AuthContext', () => ({
-  useAuth: () => ({ loading: false }),
+  useAuth: () => ({ loading: false, user: { id: 'u-1' }, session: { access_token: 'tok-1' } }),
 }))
 
 vi.mock('../../context/ProfileContext', () => ({
-  useProfile: () => ({ featuresDesbloqueadas: false }),
+  useProfile: () => ({
+    featuresDesbloqueadas: false,
+    isAdmin: false,
+    isCompanyAdmin: false,
+    perfilCargado: true,
+    onboardingPendiente: false,
+  }),
+}))
+
+vi.mock('../placements/exitPulseApi', () => ({
+  exitPulseApi: {
+    getStatus: (...args) => mockExitPulseGetStatus(...args),
+  },
 }))
 
 vi.mock('../../hooks/useTrackEvent', () => ({
@@ -54,6 +68,8 @@ import CompetencyDetailModal from './CompetencyDetailModal'
 import CompetenciesRadarChart from './CompetenciesRadarChart'
 import PilarSemana from '../career-project/components/PilarSemana'
 import Entrevista from '../../pages/Entrevista'
+import ExitPulseReminderModal from '../placements/ExitPulseReminderModal'
+import { computeRecommendedWeeklyHours } from './bandUtils'
 import { getCompetencyGuides, COMPETENCY_GUIDE_MAP } from './competencyGuides'
 
 const SAMPLE_PLAN = {
@@ -117,6 +133,7 @@ describe('Plan Semanal ("Mi Semana"), Checklist de Brechas y Radar Antes/Despué
   beforeEach(() => {
     vi.clearAllMocks()
     sessionStorage.clear()
+    localStorage.clear()
   })
 
   afterEach(() => {
@@ -288,5 +305,34 @@ describe('Plan Semanal ("Mi Semana"), Checklist de Brechas y Radar Antes/Despué
     }))
     render(<Entrevista />)
     expect(screen.getByTestId('entrevista-app')).toBeTruthy()
+  })
+
+  test('computeRecommendedWeeklyHours ajusta horas de cierre de brechas vs búsqueda según las brechas', () => {
+    const balanced = computeRecommendedWeeklyHours([
+      { gap: 0.4 },
+      { gap: 0.1 },
+    ])
+    expect(balanced).toEqual({ totalHours: 16, gapHours: 2, searchHours: 14, gapCount: 0, priorityGapCount: 0 })
+
+    const moderate = computeRecommendedWeeklyHours([
+      { gap: -1.8 },
+      { gap: -0.9 },
+      { gap: -0.5 },
+    ])
+    expect(moderate).toEqual({ totalHours: 16, gapHours: 6, searchHours: 10, gapCount: 3, priorityGapCount: 1 })
+  })
+
+  test('ExitPulseReminderModal se muestra solo desde el día 7 en usuarios B2B sin respuesta y respeta snooze', async () => {
+    mockExitPulseGetStatus.mockResolvedValueOnce({ eligible: true, submitted: false, daysActive: 3, companyName: 'Acme' })
+    render(<ExitPulseReminderModal />)
+    await waitFor(() => expect(mockExitPulseGetStatus).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    cleanup()
+
+    mockExitPulseGetStatus.mockResolvedValueOnce({ eligible: true, submitted: false, daysActive: 8, companyName: 'Acme' })
+    render(<ExitPulseReminderModal />)
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: /Responder Indicador ELVIA/i }))
+    expect(mockNavigate).toHaveBeenCalledWith('/pulso-empresa')
   })
 })
