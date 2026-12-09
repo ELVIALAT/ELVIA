@@ -33,6 +33,9 @@
   },
   "hero": {
     "compactTitle": "Autoconocimiento",
+    "hubTitle": "Gerente de tu Búsqueda Laboral",
+    "hubSubtitle": "Avanza pilar por pilar con calma ejecutiva. Haz clic en cualquier tarjeta para enfocarte sin distracciones.",
+    "globalProgress": "Progreso global",
     "currentProgress": "tu progreso actual",
     "showProgress": "Ver avance",
     "hideProgress": "Ocultar avance ↑",
@@ -84,6 +87,54 @@
     "myDocsUnlockedSub": "· Tu CV Inicial y materiales de candidatura",
     "myDocsLockedTitle": "Completa tu perfil al 100% para acceder a Mis Documentos",
     "myDocsLockedSub": "· Disponible cuando tu perfil esté al 100%"
+  },
+  "hub": {
+    "cvReadinessShort": "Insumo para tu CV: {{pct}}% de profundidad",
+    "estimatedTime": "~{{minutes}} min",
+    "recommendedBadge": "Siguiente paso",
+    "status": {
+      "completed": "Completado",
+      "inProgress": "En progreso {{pct}}%",
+      "pending": "Pendiente"
+    },
+    "cta": {
+      "start": "Comenzar",
+      "continue": "Continuar",
+      "review": "Revisar"
+    },
+    "summaries": {
+      "perfilEmpty": "Define tu identidad, compensación y rol objetivo",
+      "competenciesDone": "Ajuste WEF {{fit}}% · {{hard}} hard skills",
+      "competenciesPartial": "{{hard}} hard skills registradas · Falta evaluación WEF",
+      "competenciesEmpty": "Hard skills + evaluación objetiva de Power Skills e IA",
+      "financesOptOut": "Omitido por privacidad · Editable cuando lo desees",
+      "financesPositive": "Flujo positivo mensual confirmado",
+      "financesRunway": "Runway estimado: {{months}} meses de oxígeno",
+      "recursosEmpty": "Calcula tu runway, P&L personal y reserva segura",
+      "semanaDone": "{{hours}} h/sem comprometidas ({{blocks}} bloques)",
+      "semanaEmpty": "Define tus bloques semanales de búsqueda y brechas",
+      "ofertaEmpty": "Estructura tu Ikigai y oferta diferencial para tu CV",
+      "docsDone": "CV Inicial guardado en Mis Documentos",
+      "docsEmpty": "Sube o crea tu CV inicial en formato Harvard ATS"
+    }
+  },
+  "sheet": {
+    "backToHub": "Volver al tablero",
+    "saving": "Guardando...",
+    "unsaved": "Sin guardar",
+    "saved": "Guardado",
+    "synced": "Al día",
+    "closeAria": "Cerrar hoja de enfoque",
+    "stepCounter": "Pilar {{current}} de {{total}}",
+    "subStepBadge": "Paso {{current}} de {{total}} · {{label}}",
+    "unsavedPrompt": "Tienes cambios recientes sin guardar. ¿Quieres salir al tablero de todos modos?",
+    "keepEditing": "Seguir editando",
+    "discardAndClose": "Salir al tablero",
+    "completedBannerTitle": "{{label}} completado al 100%",
+    "continueNextStep": "Seguir al paso siguiente ->",
+    "previous": "Anterior",
+    "saveAndContinue": "Guardar y continuar",
+    "finishAndReturn": "Volver al tablero"
   },
   "featurePreview": {
     "eyebrow": "Lo que te espera",

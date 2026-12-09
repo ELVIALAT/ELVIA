@@ -12,6 +12,7 @@ export default function PilarRecursos({
   justSaved,
   pais,
   saving = false,
+  onSubStepChange,
 }) {
   const handleChange = (nextFinanzas) => {
     onChange({
@@ -37,6 +38,8 @@ export default function PilarRecursos({
       saving={saving}
       justSaved={justSaved}
       mode="autoconocimiento"
+      stepped
+      onSubStepChange={onSubStepChange}
     />
   )
 }

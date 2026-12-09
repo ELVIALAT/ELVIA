@@ -33,6 +33,9 @@
   },
   "hero": {
     "compactTitle": "Self-Discovery",
+    "hubTitle": "Project Manager of Your Job Search",
+    "hubSubtitle": "Move forward pillar by pillar with executive calm. Click any card to focus without distractions.",
+    "globalProgress": "Overall progress",
     "currentProgress": "your current progress",
     "showProgress": "Show progress",
     "hideProgress": "Hide progress ↑",
@@ -84,6 +87,54 @@
     "myDocsUnlockedSub": "· Your Initial Resume and application materials",
     "myDocsLockedTitle": "Complete your profile to 100% to unlock My Documents",
     "myDocsLockedSub": "· Available once your profile reaches 100%"
+  },
+  "hub": {
+    "cvReadinessShort": "Resume readiness input: {{pct}}% depth",
+    "estimatedTime": "~{{minutes}} min",
+    "recommendedBadge": "Next step",
+    "status": {
+      "completed": "Completed",
+      "inProgress": "In progress {{pct}}%",
+      "pending": "Pending"
+    },
+    "cta": {
+      "start": "Start",
+      "continue": "Continue",
+      "review": "Review"
+    },
+    "summaries": {
+      "perfilEmpty": "Define your identity, compensation & target role",
+      "competenciesDone": "WEF Fit {{fit}}% · {{hard}} hard skills",
+      "competenciesPartial": "{{hard}} hard skills saved · WEF assessment pending",
+      "competenciesEmpty": "Hard skills + objective Power Skills & AI readiness assessment",
+      "financesOptOut": "Skipped for privacy · Editable anytime",
+      "financesPositive": "Positive monthly cash flow confirmed",
+      "financesRunway": "Estimated runway: {{months}} months of cushion",
+      "recursosEmpty": "Calculate your runway, personal P&L & safe reserve",
+      "semanaDone": "{{hours}} hrs/wk committed ({{blocks}} blocks)",
+      "semanaEmpty": "Set your weekly job-search and gap-closing blocks",
+      "ofertaEmpty": "Structure your Ikigai & value proposition for your resume",
+      "docsDone": "Initial Resume saved in My Documents",
+      "docsEmpty": "Upload or build your Harvard ATS-friendly initial resume"
+    }
+  },
+  "sheet": {
+    "backToHub": "Back to board",
+    "saving": "Saving...",
+    "unsaved": "Unsaved",
+    "saved": "Saved",
+    "synced": "Up to date",
+    "closeAria": "Close focus sheet",
+    "stepCounter": "Pillar {{current}} of {{total}}",
+    "subStepBadge": "Step {{current}} of {{total}} · {{label}}",
+    "unsavedPrompt": "You have recent unsaved changes. Return to the board anyway?",
+    "keepEditing": "Keep editing",
+    "discardAndClose": "Return to board",
+    "completedBannerTitle": "{{label}} completed to 100%",
+    "continueNextStep": "Continue to next step ->",
+    "previous": "Previous",
+    "saveAndContinue": "Save and continue",
+    "finishAndReturn": "Return to board"
   },
   "featurePreview": {
     "eyebrow": "What awaits you",
