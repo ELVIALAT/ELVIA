@@ -181,6 +181,9 @@ export default function ReporteLaboral() {
 
   const hardSkills   = Array.isArray(auto.hard_skills) ? auto.hard_skills.filter(Boolean) : []
   const softSkills   = Array.isArray(auto.soft_skills) ? auto.soft_skills.filter(Boolean) : []
+  const compV2       = (auto.competencias_v2 && Array.isArray(auto.competencias_v2.scores) && auto.competencias_v2.scores.length > 0)
+    ? auto.competencias_v2
+    : null
   const empresasRaw  = Array.isArray(perfil.top5empresas) && perfil.top5empresas.some((e) => String(e || '').trim())
     ? perfil.top5empresas
     : (Array.isArray(auto.top5empresas) ? auto.top5empresas : [])
@@ -393,18 +396,110 @@ export default function ReporteLaboral() {
               {/* POWER SKILLS */}
               {softSkills.length > 0 && (
                 <div style={{ marginBottom: 18 }}>
-                  <SecTitle color={C.indigo}>{t('report.powerSkillsSection', 'Power Skills')}</SecTitle>
+                  <SecTitle color={C.indigo}>
+                    {compV2
+                      ? t('report.powerSkillsVerifiedSection', 'Power Skills Verificadas')
+                      : t('report.powerSkillsSection', 'Power Skills')}
+                  </SecTitle>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                     {softSkills.map((s, i) => (
                       <span key={i} style={{
-                        background: C.indigoSoft, color: C.indigo,
-                        border: `1px solid ${C.indigo}33`,
+                        background: compV2 ? '#EBF8F8' : C.indigoSoft,
+                        color: compV2 ? '#007A7D' : C.indigo,
+                        border: compV2 ? '1px solid #99E2E4' : `1px solid ${C.indigo}33`,
                         padding: '3px 10px', borderRadius: 20,
                         fontSize: 11, fontWeight: 600, lineHeight: 1.4,
                       }}>
                         {tr(skillItemMap, s)}
                       </span>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* COMPETENCIAS 2.0 (WEF 2027) */}
+              {compV2 && (
+                <div style={{ marginBottom: 18 }}>
+                  <SecTitle color="#0B1F36">
+                    {t('report.competenciesV2.sectionTitle', 'Competencias 2.0 · Perfil Objetivo (WEF 2027)')}
+                  </SecTitle>
+                  <div style={{
+                    display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6,
+                    background: '#FAF9F6', border: '1px solid #E2E8F0', borderRadius: 8,
+                    padding: '8px 10px', marginBottom: 10,
+                  }}>
+                    <div>
+                      <div style={{ fontSize: 8, color: C.muted2, fontWeight: 700, textTransform: 'uppercase' }}>
+                        {t('report.competenciesV2.bandLabel', 'Banda')}
+                      </div>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: '#0B1F36', marginTop: 2 }}>
+                        {t(`competencies.bands.${compV2.band}.shortLabel`, compV2.band)}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 8, color: C.muted2, fontWeight: 700, textTransform: 'uppercase' }}>
+                        {t('report.competenciesV2.fitLabel', 'Ajuste global')}
+                      </div>
+                      <div style={{ fontSize: 12, fontWeight: 800, color: '#007A7D', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>
+                        {compV2.overall_fit_pct}%
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 8, color: C.muted2, fontWeight: 700, textTransform: 'uppercase' }}>
+                        {t('report.competenciesV2.humanLabel', 'Humano / Cog.')}
+                      </div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#0B1F36', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>
+                        {Number(compV2.human_cognitive_avg || 0).toFixed(1)}/10
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 8, color: C.muted2, fontWeight: 700, textTransform: 'uppercase' }}>
+                        {t('report.competenciesV2.aiLabel', 'AI & Data')}
+                      </div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#0B1F36', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>
+                        {Number(compV2.ai_data_avg || 0).toFixed(1)}/10
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {compV2.scores.map((sc) => {
+                      const scoreVal = Number(sc.score || 0)
+                      const expectedVal = Number(sc.expected || 0)
+                      const gapVal = Number(sc.gap || 0)
+                      const gapStr = gapVal > 0 ? `+${gapVal.toFixed(1)}` : gapVal.toFixed(1)
+                      const isPositive = gapVal >= 0
+                      return (
+                        <div key={sc.id} style={{ fontSize: 10 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+                            <span style={{ fontWeight: 600, color: C.slate2 }}>
+                              {t(`competencies.names.${sc.id}`, sc.id)}
+                            </span>
+                            <span style={{ fontVariantNumeric: 'tabular-nums', color: C.muted, fontSize: 9.5 }}>
+                              <b style={{ color: '#0B1F36' }}>{scoreVal.toFixed(1)}</b> / {expectedVal.toFixed(1)}{' '}
+                              <span style={{ color: isPositive ? '#007A7D' : '#B45309', fontWeight: 700 }}>
+                                ({gapStr})
+                              </span>
+                            </span>
+                          </div>
+                          <div style={{ position: 'relative', height: 6, background: '#E2E8F0', borderRadius: 4, overflow: 'visible' }}>
+                            <div style={{
+                              width: `${Math.min(100, Math.max(0, scoreVal * 10))}%`,
+                              height: '100%',
+                              background: isPositive ? '#007A7D' : '#0B1F36',
+                              borderRadius: 4,
+                            }} />
+                            <div style={{
+                              position: 'absolute',
+                              left: `${Math.min(100, Math.max(0, expectedVal * 10))}%`,
+                              top: -2,
+                              width: 2,
+                              height: 10,
+                              background: '#00B4B8',
+                            }} />
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
                 </div>
               )}

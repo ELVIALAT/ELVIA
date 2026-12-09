@@ -96,6 +96,17 @@ const limiterSendCv = rateLimit({
   handler:           (_req, res) => res.status(429).json(mensaje429('envío de CV por correo')),
 });
 
+// ── Competencias 2.0: máximo 5 envíos por usuario por 15 minutos ─────────
+const limiterCompetency = rateLimit({
+  windowMs:          15 * 60 * 1000,
+  max:               5,
+  standardHeaders:   true,
+  legacyHeaders:     false,
+  validate:          { keyGeneratorIpFallback: false },
+  keyGenerator:      (req) => req.user?.id || ipKeyGenerator(req),
+  handler:           (_req, res) => res.status(429).json(mensaje429('evaluación de competencias')),
+});
+
 module.exports = {
   limiterOptimize,
   limiterMatch,
@@ -104,4 +115,5 @@ module.exports = {
   limiterFetchUrl,
   limiterCompatibility,
   limiterSendCv,
+  limiterCompetency,
 };

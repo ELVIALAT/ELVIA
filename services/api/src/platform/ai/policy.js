@@ -47,6 +47,7 @@ const TASKS = {
   JOBS_FILTER: 'jobs.filterRelevance',
   ENTREPRENEURSHIP_CONSULTING: 'entrepreneurship.consultingPlan',
   ENTREPRENEURSHIP_FRACTIONAL: 'entrepreneurship.fractionalOffer',
+  COMPETENCY_SYNTHESIS: 'competency.synthesis',
 };
 
 // piiLock=true → Claude-lock (privacidad). claudeModel = tier en Claude.
@@ -83,6 +84,8 @@ const POLICY = {
   // ── Emprendimiento (lleva CV y Autoconocimiento → PII-lock a Claude Sonnet) ─
   [TASKS.ENTREPRENEURSHIP_CONSULTING]: { claudeModel: 'sonnet', piiLock: true },
   [TASKS.ENTREPRENEURSHIP_FRACTIONAL]: { claudeModel: 'sonnet', piiLock: true },
+  // ── Competencias 2.0 (síntesis ligera con perfil objetivo → Haiku, PII-lock) ─
+  [TASKS.COMPETENCY_SYNTHESIS]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
 };
 
 const ELIGIBLE_VOLUME_TASKS = new Set([
