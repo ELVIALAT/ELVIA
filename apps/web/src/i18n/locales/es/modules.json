@@ -442,6 +442,10 @@
       "franquicias": "Franquicias"
     },
     "loading": "Cargando tu espacio de Emprendimiento...",
+    "locked": {
+      "title": "Desbloquea Emprendimiento",
+      "description": "Completa tu Gerente de Búsqueda al 100% para acceder a consultoría independiente, roles fraccionales, trabajo remoto internacional y franquicias."
+    },
     "errors": {
       "remoteJobs": "No pudimos consultar las vacantes remotas.",
       "consultingPlan": "No pudimos generar el plan de consultoría.",
@@ -612,6 +616,7 @@
     "searchPlaceholder": "Buscar por tema, título o etiqueta...",
     "categories": {
       "Todos": "Todos",
+      "Competencias": "Competencias",
       "CV": "CV",
       "LinkedIn": "LinkedIn",
       "Entrevistas": "Entrevistas",
@@ -1377,6 +1382,10 @@
       "survey": "No se pudo guardar la encuesta.",
       "ninetyDays": "No se pudo activar tu reserva para 90Days."
     },
+    "locked": {
+      "title": "Desbloquea ¡Ya conseguí empleo!",
+      "description": "Completa tu sección de Autoconocimiento al 100% para habilitar el registro de colocación y tu Diploma."
+    },
     "outcomes": {
       "employment": "Nuevo empleo",
       "consulting": "Consultoría",
@@ -1551,6 +1560,15 @@
       "subtitle": "Comparte de forma totalmente anónima qué hizo bien tu empresa anterior y qué podría mejorar en futuros procesos.",
       "later": "Recordar después",
       "cta": "Responder Indicador ELVIA →"
+    },
+    "popup": {
+      "eyebrow": "Indicador ELVIA · 2 min",
+      "title": "Tu experiencia ayuda a mejorar futuras salidas",
+      "body": "Ya cumpliste una semana en tu programa. Comparte en una única encuesta breve cómo viviste tu salida laboral.",
+      "anonNote": "100% anónimo y se responde una sola vez: tu empresa nunca ve respuestas individuales.",
+      "cta": "Responder Indicador ELVIA",
+      "later": "Recordármelo luego",
+      "close": "Cerrar"
     }
   }
 }

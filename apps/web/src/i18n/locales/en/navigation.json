@@ -11,10 +11,12 @@
       "desc": "Complete Self-Discovery to 100% to enable the full suite."
     },
     "featureLockedTooltip": "Complete your Search Manager to 100% to unlock this feature",
+    "lockedClickNotice": "Unlocks once you complete the Self-Discovery section.",
     "selfDiscovery": {
       "title": "Self-Discovery",
       "startBadge": "Start",
       "stepSubtitle": "Step 1 · Your starting point",
+      "unlockSubtitle": "Complete to 100% to unlock the full suite.",
       "tooltipTitle": "Your starting point in ELVIA",
       "tooltipDesc": "Everything starts here: define your purpose, strengths, personal finances, and weekly plan. Reach 100% to unlock your full methodology."
     },
@@ -26,32 +28,39 @@
       "entrepreneurship": "Entrepreneurship",
       "newBadge": "New",
       "newJob": "I landed a job!",
-      "newJobBadge": "Milestone"
+      "newJobBadge": "Milestone",
+      "newJobSubtitle": "Celebrate your milestone and claim your Diploma"
     },
     "groups": {
       "preparacion": {
-        "label": "Preparation & AI",
+        "label": "Preparation & Search",
         "items": {
           "linkedinPro": "LinkedIn® Pro",
           "cvVsJob": "CV vs Job",
           "interviewPrep": "Interview Prep",
-          "myDocuments": "My Documents"
+          "searchJobs": "Search Jobs"
         }
       },
-      "busqueda": {
-        "label": "Search & Tracking",
+      "seguimiento": {
+        "label": "Tracking",
         "items": {
-          "searchJobs": "Search Jobs",
+          "myDocuments": "My Documents",
           "myJobs": "Saved Jobs",
           "pipeline": "Pipeline",
-          "myMetrics": "My Metrics"
+          "myMetrics": "My Metrics",
+          "gapsAndSchedule": "Gaps & Schedule"
         }
       },
       "acompanamiento": {
-        "label": "Support & Help",
+        "label": "Coaching",
         "items": {
           "expertMentor": "Expert Mentor",
-          "exitPulse": "ELVIA Indicator (Anonymous)",
+          "askElvia": "Ask ELVIA"
+        }
+      },
+      "aprendizaje": {
+        "label": "Learning",
+        "items": {
           "library": "Library",
           "userGuide": "User Guide"
         }

@@ -770,7 +770,8 @@
     "loading": "Cargando tu evaluación objetiva de competencias…",
     "errors": {
       "loadInstrument": "No pudimos cargar el test.",
-      "submit": "No pudimos guardar tu evaluación."
+      "submit": "No pudimos guardar tu evaluación.",
+      "actionSave": "No pudimos guardar el avance."
     },
     "toasts": {
       "completed": "Evaluación completada y Power Skills sincronizadas"
@@ -855,13 +856,18 @@
       "kpiHuman": "Power Skills humanas",
       "kpiAi": "AI & Data Readiness",
       "kpiHistory": "Evaluaciones",
+      "checklistProgress": "{{done}}/{{total}} acciones",
+      "reassessInDays": "Re-evaluación recomendada en {{days}} días",
+      "reassessReady": "Listo para re-evaluar avance (30 días)",
       "verifiedSkillsTitle": "Power Skills verificadas integradas a tu perfil (CV, Oferta de Valor y Vacantes):",
       "viewToggleLabel": "Vista de resultados",
       "tabTable": "Tabla",
       "tabRadar": "Gráfico de Radar",
       "radarTitle": "Mapa de ajuste frente al perfil objetivo",
       "radarSubtitle": "El área turquesa punteada representa el estándar esperado para tu banda.",
+      "compareInitial": "Comparar con evaluación inicial",
       "expectedLegend": "Valor esperado (banda)",
+      "previousLegend": "Evaluación inicial",
       "currentLegend": "Tu puntaje actual",
       "radarSelectPrompt": "Selecciona una competencia para ver su plan de 30 días y preguntas STAR:",
       "planTitle": "Hoja de ruta recomendada (30 días)",
@@ -870,6 +876,15 @@
         "eyebrow": "Proyección de crecimiento",
         "title": "Preparación hacia tu nivel objetivo: {{target}}",
         "nextCompetenciesTitle": "Competencias clave que te exigirá {{target}}:"
+      },
+      "recommendedHours": {
+        "eyebrow": "Plan sugerido de dedicación semanal",
+        "title": "{{gapHours}} h/semana en cierre de brechas + {{searchHours}} h/semana en búsqueda activa",
+        "body": "Detectamos {{gapCount}} competencias con oportunidad de desarrollo. Dedica bloques semanales fijos al cierre de brechas y mantén al menos {{totalHours}} h/semana en total.",
+        "gapLabel": "Horas recomendadas · Brechas",
+        "searchLabel": "Horas recomendadas · Búsqueda",
+        "cta": "Ir a Brechas y Horario",
+        "ctaSchedule": "Ir a Horario semanal"
       }
     },
     "methodology": {
@@ -894,7 +909,12 @@
     "modal": {
       "close": "Cerrar",
       "interpretationTitle": "Lectura ejecutiva",
-      "actionsTitle": "Acciones recomendadas (próximos 30 días)",
+      "actionsTitle": "Checklist de acciones (próximos 30 días)",
+      "evidencePlaceholder": "Evidencia o nota personal breve (opcional)...",
+      "starMilestone": "Completar práctica STAR en Simulador de Entrevistas",
+      "readGuideCta": "Leer micro-guía (5 min)",
+      "mentorCta": "Sparring con Mentor IA",
+      "mentorPrompt": "Actúa como mentor ejecutivo de carrera. Hagamos un sparring de 3 turnos para fortalecer \"{{name}}\" (puntaje {{score}}/10 vs {{expected}}/10). Plantéame un dilema realista para resolver ahora.",
       "starTitle": "3 preguntas de entrevista STAR para esta competencia",
       "practiceCta": "Practicar en Simulador de Entrevistas",
       "prefillHeader": "Práctica focalizada de competencia",
@@ -932,6 +952,23 @@
       "judgment_ambiguity": "Criterio Directivo bajo Alta Ambigüedad y Ética",
       "ai_strategy_governance": "Estrategia y Gobernanza Corporativa de IA",
       "enterprise_data_value": "Arquitectura de Valor con Datos Corporativos"
+    }
+  },
+  "weeklyHub": {
+    "eyebrow": "Seguimiento · Brechas y Horario",
+    "title": "Tu plan semanal de cierre de brechas y búsqueda",
+    "subtitle": "Combina las horas recomendadas para cerrar tus brechas de Competencias 2.0 con tus bloques semanales de búsqueda activa.",
+    "configuredLabel": "Horario configurado actual",
+    "gapsTitle": "Planes de acción por competencia (30 días)",
+    "gapsSubtitle": "Abre cualquier competencia para marcar acciones completadas, agregar evidencias o practicar preguntas STAR.",
+    "noAssessmentTitle": "Aún no has completado Competencias 2.0",
+    "noAssessmentBody": "Realiza tu evaluación objetiva en Autoconocimiento para personalizar tus brechas y horas recomendadas.",
+    "noAssessmentCta": "Ir a Competencias 2.0",
+    "scheduleTitle": "Configura tu horario semanal",
+    "scheduleSubtitle": "Selecciona tus bloques de 2 horas disponibles y ELVIA actualizará automáticamente tu rutina de Mi Semana.",
+    "locked": {
+      "title": "Desbloquea Brechas y Horario",
+      "description": "Completa tu sección de Autoconocimiento al 100% para habilitar este tablero semanal."
     }
   }
 }

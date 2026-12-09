@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
+import toast from 'react-hot-toast'
 import '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { usePlan } from '../context/usePlan'
 import { profileApi } from '../features/profile/api'
+import { competenciesApi } from '../features/competencies/api'
 import HelpBadge from '../components/common/HelpBadge'
 import { indicativoPorPais, MEXICO_DETALLE, detectarMoneda } from '../features/profile/constants'
 import TabDatosPersonales from '../features/profile/components/TabDatosPersonales'
@@ -27,6 +29,8 @@ export default function Perfil() {
   const [guardado, setGuardado] = useState(false)
   const [ciudadInput, setCiudadInput] = useState('')
   const [tab, setTab]           = useState('personal')
+  const [digestOptOut, setDigestOptOut] = useState(Boolean(perfil?.weekly_digest_opt_out))
+  const [savingDigest, setSavingDigest] = useState(false)
 
   const [form, setForm] = useState({
     // Sección 1
@@ -55,6 +59,7 @@ export default function Perfil() {
 
   useEffect(() => {
     if (!perfil) return
+    setDigestOptOut(Boolean(perfil.weekly_digest_opt_out))
     const [monto, monedaSaved] = (perfil.salario_esperado || '').split(' ')
     setForm({
       nombre1:            perfil.nombre1 || '',
@@ -237,12 +242,57 @@ export default function Perfil() {
       </div>
 
       {tab === 'personal' && (
-        <TabDatosPersonales
-          form={form} set={set} setForm={setForm} user={user} bloqueado={bloqueado}
-          handlePaisChange={handlePaisChange}
-          ciudadInput={ciudadInput} setCiudadInput={setCiudadInput}
-          agregarCiudad={agregarCiudad} quitarCiudad={quitarCiudad}
-        />
+        <>
+          <TabDatosPersonales
+            form={form} set={set} setForm={setForm} user={user} bloqueado={bloqueado}
+            handlePaisChange={handlePaisChange}
+            ciudadInput={ciudadInput} setCiudadInput={setCiudadInput}
+            agregarCiudad={agregarCiudad} quitarCiudad={quitarCiudad}
+          />
+          <div className="mt-5 bg-[#FFFFFF] rounded-2xl border border-[#0B1F36]/10 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-semibold text-[#0B1F36]">
+                {t('weeklyDigest.title', 'Resumen semanal por correo')}
+              </h3>
+              <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">
+                {t('weeklyDigest.subtitle', 'Recibe cada lunes tu plan semanal con tus bloques de horario y foco en brechas de Competencias 2.0.')}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!digestOptOut}
+              disabled={savingDigest}
+              onClick={async () => {
+                const nextOptOut = !digestOptOut
+                setSavingDigest(true)
+                try {
+                  await competenciesApi.updateDigestPreference(nextOptOut)
+                  setDigestOptOut(nextOptOut)
+                  await refreshPerfil()
+                  toast.success(
+                    nextOptOut
+                      ? t('weeklyDigest.disabledToast', 'Resumen semanal desactivado')
+                      : t('weeklyDigest.enabledToast', 'Resumen semanal activado')
+                  )
+                } catch (err) {
+                  toast.error(err.message || t('weeklyDigest.errorToast', 'No pudimos actualizar tu preferencia'))
+                } finally {
+                  setSavingDigest(false)
+                }
+              }}
+              className={`min-h-[48px] px-4 py-2 rounded-xl text-xs font-semibold border transition-colors shrink-0 cursor-pointer ${
+                !digestOptOut
+                  ? 'bg-[#EBF8F8] text-[#007A7D] border-[#00B4B8]/40'
+                  : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/15'
+              }`}
+            >
+              {!digestOptOut
+                ? t('weeklyDigest.activeLabel', 'Activado (Lunes)')
+                : t('weeklyDigest.pausedLabel', 'Pausado')}
+            </button>
+          </div>
+        </>
       )}
 
       {tab === 'compensacion' && (

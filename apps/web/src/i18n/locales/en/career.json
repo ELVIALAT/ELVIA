@@ -770,7 +770,8 @@
     "loading": "Loading your objective competency assessment…",
     "errors": {
       "loadInstrument": "We couldn't load the assessment.",
-      "submit": "We couldn't save your assessment."
+      "submit": "We couldn't save your assessment.",
+      "actionSave": "We couldn't save your progress."
     },
     "toasts": {
       "completed": "Assessment completed and Power Skills synced"
@@ -855,13 +856,18 @@
       "kpiHuman": "Human Power Skills",
       "kpiAi": "AI & Data Readiness",
       "kpiHistory": "Assessments",
+      "checklistProgress": "{{done}}/{{total}} actions",
+      "reassessInDays": "Recommended reassessment in {{days}} days",
+      "reassessReady": "Ready to reassess progress (30 days)",
       "verifiedSkillsTitle": "Verified Power Skills synced to your profile (Resume, Value Prop & Job Search):",
       "viewToggleLabel": "Results view",
       "tabTable": "Table",
       "tabRadar": "Radar Chart",
       "radarTitle": "Competency fit map vs. target benchmark",
       "radarSubtitle": "The dashed teal area shows the expected standard for your seniority band.",
+      "compareInitial": "Compare with initial assessment",
       "expectedLegend": "Expected benchmark (band)",
+      "previousLegend": "Initial assessment",
       "currentLegend": "Your current score",
       "radarSelectPrompt": "Select any competency to inspect its 30-day plan and STAR questions:",
       "planTitle": "Recommended 30-day roadmap",
@@ -870,6 +876,15 @@
         "eyebrow": "Growth projection",
         "title": "Readiness for your target level: {{target}}",
         "nextCompetenciesTitle": "Core competencies expected at {{target}}:"
+      },
+      "recommendedHours": {
+        "eyebrow": "Suggested weekly time allocation",
+        "title": "{{gapHours}} hrs/week closing gaps + {{searchHours}} hrs/week active job search",
+        "body": "We detected {{gapCount}} competencies with growth opportunity. Reserve weekly blocks for closing gaps while keeping at least {{totalHours}} hrs/week overall.",
+        "gapLabel": "Recommended · Gap Closing",
+        "searchLabel": "Recommended · Job Search",
+        "cta": "Go to Gaps & Schedule",
+        "ctaSchedule": "Go to Weekly Schedule"
       }
     },
     "methodology": {
@@ -895,6 +910,11 @@
       "close": "Close",
       "interpretationTitle": "Executive readout",
       "actionsTitle": "Recommended actions (next 30 days)",
+      "evidencePlaceholder": "Short personal evidence or note (optional)...",
+      "starMilestone": "Complete STAR practice in Interview Simulator",
+      "readGuideCta": "Read micro-guide (5 min)",
+      "mentorCta": "Sparring with AI Mentor",
+      "mentorPrompt": "Act as an executive career mentor. Let's run a 3-turn sparring to strengthen \"{{name}}\" (score {{score}}/10 vs {{expected}}/10). Give me a realistic dilemma to solve right now.",
       "starTitle": "3 STAR interview questions for this competency",
       "practiceCta": "Practice in Interview Simulator",
       "prefillHeader": "Targeted competency practice",
@@ -932,6 +952,23 @@
       "judgment_ambiguity": "Executive Judgment Under Ambiguity & Ethics",
       "ai_strategy_governance": "Enterprise AI Strategy & Governance",
       "enterprise_data_value": "Enterprise Data Value & Capital Precision"
+    }
+  },
+  "weeklyHub": {
+    "eyebrow": "Tracking · Gaps & Schedule",
+    "title": "Your weekly gap-closing & job-search plan",
+    "subtitle": "Combine the recommended hours to close your Competencies 2.0 gaps with your weekly job-search sprints.",
+    "configuredLabel": "Current configured schedule",
+    "gapsTitle": "Competency action plans (30 days)",
+    "gapsSubtitle": "Open any competency to check off completed actions, add short evidence notes, or practice STAR questions.",
+    "noAssessmentTitle": "You have not completed Competencies 2.0 yet",
+    "noAssessmentBody": "Complete your objective assessment in Self-Discovery to unlock tailored gaps and weekly hour targets.",
+    "noAssessmentCta": "Go to Competencies 2.0",
+    "scheduleTitle": "Configure your weekly schedule",
+    "scheduleSubtitle": "Select your available 2-hour blocks and ELVIA will automatically update your My Week routine.",
+    "locked": {
+      "title": "Unlock Gaps & Schedule",
+      "description": "Complete your Self-Discovery section to 100% to unlock this weekly board."
     }
   }
 }

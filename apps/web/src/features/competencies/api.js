@@ -72,4 +72,48 @@ export const competenciesApi = {
     })
     return parseResponse(res, 'No pudimos procesar tu evaluación de competencias.')
   },
+
+  async toggleAction(payload) {
+    const headers = await getAuthHeaders()
+    const res = await fetch(`${getBaseUrl()}/api/competencies/actions`, {
+      method: 'PUT',
+      headers,
+      cache: 'no-store',
+      body: JSON.stringify(payload),
+    })
+    return parseResponse(res, 'No pudimos guardar el avance de la acción.')
+  },
+
+  async getWeeklyPlan(weekKey) {
+    const headers = await getAuthHeaders()
+    const qs = weekKey ? `?week=${encodeURIComponent(weekKey)}` : ''
+    const res = await fetch(`${getBaseUrl()}/api/competencies/weekly-plan${qs}`, {
+      method: 'GET',
+      headers,
+      cache: 'no-store',
+    })
+    return parseResponse(res, 'No pudimos cargar tu plan semanal.')
+  },
+
+  async toggleWeeklyCheck(payload) {
+    const headers = await getAuthHeaders()
+    const res = await fetch(`${getBaseUrl()}/api/competencies/weekly-plan/check`, {
+      method: 'PUT',
+      headers,
+      cache: 'no-store',
+      body: JSON.stringify(payload),
+    })
+    return parseResponse(res, 'No pudimos actualizar tu bloque semanal.')
+  },
+
+  async updateDigestPreference(optOut) {
+    const headers = await getAuthHeaders()
+    const res = await fetch(`${getBaseUrl()}/api/competencies/digest-preference`, {
+      method: 'PUT',
+      headers,
+      cache: 'no-store',
+      body: JSON.stringify({ optOut: Boolean(optOut) }),
+    })
+    return parseResponse(res, 'No pudimos guardar tu preferencia de correo semanal.')
+  },
 }

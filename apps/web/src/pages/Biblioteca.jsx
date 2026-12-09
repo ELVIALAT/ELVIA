@@ -1,5 +1,6 @@
 // Biblioteca — centro de conocimiento con artículos y búsqueda
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BookOpen, MagnifyingGlass, Clock, Tag, X, ArrowRight, Lightbulb, Star, Images, ArrowSquareOut, LinkSimple } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
@@ -8,9 +9,11 @@ import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
 import InfographicCardView from '../components/marketing/InfographicCardView'
 import { fetchPublishedMarketingContent } from '../features/marketing/publicContentApi'
+import { getCompetencyGuides } from '../features/competencies/competencyGuides'
 
 // ── Colores por categoría ──────────────────────────────────────────────────────
 const CATEGORIA_COLORS = {
+  Competencias:  'bg-[#EBF8F8] text-[#007A7D] border-[#00B4B8]/30',
   Entrevistas:   'bg-blue-50 text-blue-600 border-blue-100',
   LinkedIn:      'bg-teal-50 text-teal-600 border-teal-100',
   CV:            'bg-purple-50 text-purple-600 border-purple-100',
@@ -81,6 +84,7 @@ function RenderContenido({ secciones }) {
 // ── Componente principal ──────────────────────────────────────────────────────
 export default function Biblioteca() {
   const { t, i18n } = useTranslation('modules')
+  const [searchParams, setSearchParams] = useSearchParams()
   const { loading } = useAuth()
   const { featuresDesbloqueadas } = useProfile()
   const [busqueda, setBusqueda] = useState('')
@@ -88,6 +92,22 @@ export default function Biblioteca() {
   const [articuloAbierto, setArticuloAbierto] = useState(null)
   const [infografiaAbierta, setInfografiaAbierta] = useState(null)
   const [liveItems, setLiveItems] = useState([])
+  const [allowCompetencyGuides, setAllowCompetencyGuides] = useState(() =>
+    String(searchParams.get('guide') || '').startsWith('guide-')
+  )
+
+  useEffect(() => {
+    const guideId = searchParams.get('guide')
+    if (!guideId) return
+    if (guideId.startsWith('guide-')) setAllowCompetencyGuides(true)
+    const guides = getCompetencyGuides(i18n?.language)
+    const found = guides.find((g) => g.id === guideId)
+    if (found) {
+      setCategoriaActiva('Competencias')
+      setArticuloAbierto(found)
+      setSearchParams({}, { replace: true })
+    }
+  }, [searchParams, setSearchParams, i18n?.language])
 
   useEffect(() => {
     if (!featuresDesbloqueadas) return
@@ -136,10 +156,13 @@ export default function Biblioteca() {
       citations: Array.isArray(item.citations) ? item.citations : [],
     }))
 
-  const articulos = [...liveArticulos, ...staticArticulos]
-  const infografias = [...liveInfografias, ...staticInfografias]
+  const competencyGuides = getCompetencyGuides(i18n?.language)
+  const articulos = featuresDesbloqueadas
+    ? [...competencyGuides, ...liveArticulos, ...staticArticulos]
+    : competencyGuides
+  const infografias = featuresDesbloqueadas ? [...liveInfografias, ...staticInfografias] : []
 
-  if (!featuresDesbloqueadas) {
+  if (!featuresDesbloqueadas && !allowCompetencyGuides) {
     return (
       <FeatureLocked
         titulo={t('library.locked.title')}
@@ -357,6 +380,7 @@ export default function Biblioteca() {
       )}
 
       {/* ── Sección Infografías ── */}
+      {infografias.length > 0 && (
       <div className="mt-12">
         <div className="flex items-center gap-2.5 mb-6">
           <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center">
@@ -446,6 +470,7 @@ export default function Biblioteca() {
           })}
         </div>
       </div>
+      )}
 
       {/* CTA próximos artículos */}
       <div className="mt-10 bg-gradient-to-r from-primary/5 to-secondary/5 border border-primary/10 rounded-2xl p-6 text-center">

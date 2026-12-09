@@ -1,4 +1,5 @@
-// Gráfico de Radar de Competencias 2.0 con banda objetivo sombreada (Recharts + DESIGN.md)
+// Gráfico de Radar de Competencias 2.0 con banda objetivo sombreada + comparativa Antes vs. Después (Recharts + DESIGN.md)
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ResponsiveContainer,
@@ -12,8 +13,18 @@ import {
 } from 'recharts'
 import { formatGap, getLevelBadgeStyle } from './bandUtils'
 
-export default function CompetenciesRadarChart({ scores = [], onSelectCompetency }) {
+export default function CompetenciesRadarChart({
+  scores = [],
+  previousScores = null,
+  onSelectCompetency,
+}) {
   const { t } = useTranslation('career')
+  const hasPrevious = Array.isArray(previousScores) && previousScores.length > 0
+  const [showPrevious, setShowPrevious] = useState(hasPrevious)
+
+  const prevMap = new Map(
+    (Array.isArray(previousScores) ? previousScores : []).map((p) => [p.id, Number(p.score || 0)])
+  )
 
   const chartData = scores.map((s) => ({
     id: s.id,
@@ -21,6 +32,7 @@ export default function CompetenciesRadarChart({ scores = [], onSelectCompetency
     fullName: s.name || s.shortName || s.id,
     score: Number(s.score || 0),
     expected: Number(s.expected || 0),
+    previous: prevMap.has(s.id) ? prevMap.get(s.id) : undefined,
     gap: Number(s.gap || 0),
     fitPct: Number(s.fitPct || 0),
   }))
@@ -36,6 +48,21 @@ export default function CompetenciesRadarChart({ scores = [], onSelectCompetency
             {t('competencies.results.radarSubtitle', 'El área turquesa punteada representa el estándar esperado para tu banda.')}
           </p>
         </div>
+
+        {hasPrevious && (
+          <button
+            type="button"
+            aria-pressed={showPrevious}
+            onClick={() => setShowPrevious((v) => !v)}
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer self-start sm:self-auto ${
+              showPrevious
+                ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
+                : 'bg-[#FAF9F6] text-[#0B1F36] border-[#0B1F36]/15 hover:bg-[#F4F8FB]'
+            }`}
+          >
+            {t('competencies.results.compareInitial', 'Comparar con evaluación inicial')}
+          </button>
+        )}
       </div>
 
       <div className="w-full h-[330px] sm:h-[370px]" data-testid="competencies-radar-wrapper">
@@ -62,6 +89,17 @@ export default function CompetenciesRadarChart({ scores = [], onSelectCompetency
               fill="#00B4B8"
               fillOpacity={0.14}
             />
+            {hasPrevious && showPrevious && (
+              <Radar
+                name={t('competencies.results.previousLegend', 'Evaluación inicial')}
+                dataKey="previous"
+                stroke="#64748B"
+                strokeWidth={1.6}
+                strokeDasharray="3 3"
+                fill="#94A3B8"
+                fillOpacity={0.12}
+              />
+            )}
             <Radar
               name={t('competencies.results.currentLegend', 'Tu puntaje actual')}
               dataKey="score"
@@ -94,6 +132,8 @@ export default function CompetenciesRadarChart({ scores = [], onSelectCompetency
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {scores.map((item) => {
             const st = getLevelBadgeStyle(item.level)
+            const prevVal = prevMap.has(item.id) ? prevMap.get(item.id) : null
+            const delta = prevVal !== null ? Math.round((Number(item.score) - prevVal) * 10) / 10 : null
             return (
               <button
                 key={item.id}
@@ -106,6 +146,7 @@ export default function CompetenciesRadarChart({ scores = [], onSelectCompetency
                 </span>
                 <span className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border tabular-nums ${st.bg} ${st.text} ${st.border}`}>
                   {Number(item.score).toFixed(1)} ({formatGap(item.gap)})
+                  {delta !== null && showPrevious ? ` · Δ${formatGap(delta)}` : ''}
                 </span>
               </button>
             )

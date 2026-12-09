@@ -316,5 +316,14 @@
       "Semestral": "Semi-annual",
       "Anual": "Annual"
     }
+  },
+  "weeklyDigest": {
+    "title": "Weekly email summary",
+    "subtitle": "Receive your weekly plan every Monday with your schedule blocks and Competencies 2.0 gap focus.",
+    "activeLabel": "Active (Mondays)",
+    "pausedLabel": "Paused",
+    "enabledToast": "Weekly summary enabled",
+    "disabledToast": "Weekly summary paused",
+    "errorToast": "We could not update your preference"
   }
 }

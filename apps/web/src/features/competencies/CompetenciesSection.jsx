@@ -2,12 +2,13 @@
 // Test Objetivo de Competencias Generales 2.0 (WEF Future of Jobs 2027 · Caps. 3-5)
 // Reemplaza la selección manual de Power Skills dentro de PilarAutoconocimiento.
 import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
 import {
   ChartPolar, Table, ArrowRight, ArrowLeft, CheckCircle,
   ShieldCheck, Clock, ArrowsClockwise, Info, SpinnerGap,
-  CaretDown, TrendUp, SlidersHorizontal,
+  CaretDown, TrendUp, SlidersHorizontal, CalendarCheck,
 } from '@phosphor-icons/react'
 import { NIVELES_CARGO } from '../career-project/constants'
 import { competenciesApi } from './api'
@@ -16,6 +17,7 @@ import {
   resolveAssessmentBands,
   getLevelBadgeStyle,
   formatGap,
+  computeRecommendedWeeklyHours,
 } from './bandUtils'
 import CompetenciesRadarChart from './CompetenciesRadarChart'
 import CompetencyDetailModal from './CompetencyDetailModal'
@@ -70,8 +72,10 @@ export default function CompetenciesSection({
   userId,
   onAssessmentComplete,
   onUpdateCurrentRoleLevel,
+  canOpenWeeklyHub = true,
 }) {
   const { t, i18n } = useTranslation('career')
+  const navigate = useNavigate()
   const roleDict = t('catalogs.roleLevels', { returnObjects: true, defaultValue: {} })
   const trRole = (k) => (roleDict && typeof roleDict === 'object' && roleDict[k]) || k
 
@@ -82,6 +86,9 @@ export default function CompetenciesSection({
   const [showManualBands, setShowManualBands] = useState(false)
   const [instrument, setInstrument] = useState(null)
   const [assessment, setAssessment] = useState(null)
+  const [previousAssessment, setPreviousAssessment] = useState(null)
+  const [actionProgress, setActionProgress] = useState([])
+  const [daysUntilReassessment, setDaysUntilReassessment] = useState(30)
   const [history, setHistory] = useState([])
   const [viewMode, setViewMode] = useState('table') // 'table' | 'radar'
   const [detailComp, setDetailComp] = useState(null)
@@ -104,6 +111,9 @@ export default function CompetenciesSection({
         const res = await competenciesApi.getLatest()
         if (!active) return
         setHistory(Array.isArray(res?.history) ? res.history : [])
+        setPreviousAssessment(res?.previousAssessment || null)
+        setActionProgress(Array.isArray(res?.actionProgress) ? res.actionProgress : [])
+        setDaysUntilReassessment(typeof res?.daysUntilReassessment === 'number' ? res.daysUntilReassessment : 30)
         if (res?.assessment) {
           setAssessment(res.assessment)
           setSelectedBand(res.assessment.band || resolvedBands.currentBand)
@@ -231,7 +241,10 @@ export default function CompetenciesSection({
       })
 
       try { sessionStorage.removeItem(getDraftKey(userId, instrument.band)) } catch {}
+      if (assessment) setPreviousAssessment((prev) => prev || assessment)
       setAssessment(res.assessment)
+      setActionProgress([])
+      setDaysUntilReassessment(30)
       setMode('results')
       setViewMode('table')
       toast.success(t('competencies.toasts.completed', 'Evaluación completada y Power Skills sincronizadas'))
@@ -243,6 +256,16 @@ export default function CompetenciesSection({
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const handleToggleAction = async (payload) => {
+    const saved = await competenciesApi.toggleAction(payload)
+    setActionProgress((prev) => {
+      const rest = (Array.isArray(prev) ? prev : []).filter(
+        (r) => !(r.competency_id === saved.competency_id && r.action_key === saved.action_key)
+      )
+      return [...rest, saved]
+    })
   }
 
   const bandCards = BAND_ORDER.map((id) => ({
@@ -621,6 +644,9 @@ export default function CompetenciesSection({
   const targetReadiness = assessment?.targetReadiness || null
   const targetBandLabel = assessment?.targetBandMeta?.label
     || (assessment?.targetBand ? t(`competencies.bands.${assessment.targetBand}.label`) : '')
+  const totalActions = scores.length * 4
+  const completedActions = (Array.isArray(actionProgress) ? actionProgress : []).filter((r) => r.completed).length
+  const recHours = computeRecommendedWeeklyHours(scores)
   const skillItemMap = t('skills.items', { returnObjects: true, defaultValue: {} })
   const trSkill = (s) => (skillItemMap && typeof skillItemMap === 'object' && skillItemMap[s]) || s
 
@@ -634,6 +660,21 @@ export default function CompetenciesSection({
                 {t('competencies.results.badge', 'Resultados Competencias 2.0 · WEF 2027')}
               </span>
               <span className="text-xs text-[#64748B]">{bandLabel}</span>
+              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#FFFFFF] text-[#0B1F36] border border-[#0B1F36]/10 tabular-nums">
+                {t('competencies.results.checklistProgress', {
+                  done: completedActions,
+                  total: totalActions,
+                  defaultValue: `${completedActions}/${totalActions} acciones`,
+                })}
+              </span>
+              <span className="text-[11px] text-[#64748B] tabular-nums">
+                {daysUntilReassessment > 0
+                  ? t('competencies.results.reassessInDays', {
+                      days: daysUntilReassessment,
+                      defaultValue: `Re-evaluación recomendada en ${daysUntilReassessment} días`,
+                    })
+                  : t('competencies.results.reassessReady', 'Listo para re-evaluar avance (30 días)')}
+              </span>
             </div>
             <h4 className="text-base sm:text-lg font-semibold text-[#0B1F36]">
               {t('competencies.results.title', 'Tu perfil objetivo de competencias')}
@@ -750,6 +791,44 @@ export default function CompetenciesSection({
             </div>
           </div>
         )}
+
+        {/* Recomendación de horas semanales según brechas */}
+        <div className="bg-[#F4F8FB] border border-[#00B4B8]/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#FFFFFF] border border-[#00B4B8]/25 flex items-center justify-center shrink-0">
+              <CalendarCheck size={18} weight="duotone" className="text-[#007A7D]" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#007A7D]">
+                {t('competencies.results.recommendedHours.eyebrow', 'Plan sugerido de dedicación semanal')}
+              </p>
+              <p className="text-sm font-semibold text-[#0B1F36]">
+                {t('competencies.results.recommendedHours.title', {
+                  gapHours: recHours.gapHours,
+                  searchHours: recHours.searchHours,
+                  defaultValue: `${recHours.gapHours} h/semana en cierre de brechas + ${recHours.searchHours} h/semana en búsqueda activa`,
+                })}
+              </p>
+              <p className="text-xs text-[#4A5B6D] leading-relaxed">
+                {t('competencies.results.recommendedHours.body', {
+                  gapCount: recHours.gapCount,
+                  totalHours: recHours.totalHours,
+                  defaultValue: `Detectamos ${recHours.gapCount} competencias con oportunidad de desarrollo. Dedica bloques semanales fijos al cierre de brechas y mantén al menos ${recHours.totalHours} h/semana en total.`,
+                })}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate(canOpenWeeklyHub ? '/plan-semanal' : '/proyecto-laboral?pilar=semana')}
+            className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-[#0B1F36] hover:bg-[#132C4E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+          >
+            {canOpenWeeklyHub
+              ? t('competencies.results.recommendedHours.cta', 'Ir a Brechas y Horario')
+              : t('competencies.results.recommendedHours.ctaSchedule', 'Ir a Horario semanal')}
+            <ArrowRight size={14} weight="bold" />
+          </button>
+        </div>
       </div>
 
       {/* Toggle Tabla | Gráfico de Radar */}
@@ -902,6 +981,7 @@ export default function CompetenciesSection({
       {viewMode === 'radar' && (
         <CompetenciesRadarChart
           scores={scores}
+          previousScores={previousAssessment?.scores || null}
           onSelectCompetency={(comp) => setDetailComp(comp)}
         />
       )}
@@ -933,6 +1013,9 @@ export default function CompetenciesSection({
 
       <CompetencyDetailModal
         competency={detailComp}
+        assessmentId={assessment?.id || null}
+        actionProgress={actionProgress}
+        onToggleAction={handleToggleAction}
         bandLabel={bandLabel}
         targetRole={perfilData?.cargo_objetivo || ''}
         onClose={() => setDetailComp(null)}

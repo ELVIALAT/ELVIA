@@ -18,4 +18,24 @@ const submit = z.object({
   targetArea: z.string().trim().max(120).optional().default(''),
 });
 
-module.exports = { submit };
+const toggleAction = z.object({
+  assessmentId: z.string().uuid(),
+  competencyId: z.string().trim().min(1).max(80),
+  actionKey: z.enum(['action_0', 'action_1', 'action_2', 'star_sim']),
+  completed: z.boolean(),
+  evidenceNote: z.string().trim().max(400).optional().nullable(),
+});
+
+const toggleWeeklyCheck = z.object({
+  weekKey: z.string().trim().regex(/^\d{4}-W\d{2}$/, 'Formato de semana inválido (YYYY-Www)'),
+  slotKey: z.string().trim().min(1).max(80),
+  category: z.enum(['gap_focus', 'job_search', 'cv_linkedin']),
+  competencyId: z.string().trim().max(80).optional().nullable(),
+  completed: z.boolean(),
+});
+
+const digestPreference = z.object({
+  optOut: z.boolean(),
+});
+
+module.exports = { submit, toggleAction, toggleWeeklyCheck, digestPreference };

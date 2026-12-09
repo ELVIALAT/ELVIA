@@ -52,8 +52,54 @@ async function submit(req, res) {
   }
 }
 
+async function toggleAction(req, res) {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const data = await svc.upsertActionProgress(req.supabase, req.user.id, req.body);
+    return res.json(data);
+  } catch (err) {
+    return handleErr(err, res, 'actions', 'No pudimos guardar el avance de la acción.');
+  }
+}
+
+async function getWeeklyPlan(req, res) {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const locale = resolveLocale(req);
+    const weekKey = req.query?.week ? String(req.query.week).trim() : null;
+    const data = await svc.getWeeklyPlan(req.supabase, req.user.id, { locale, weekKey });
+    return res.json(data);
+  } catch (err) {
+    return handleErr(err, res, 'weekly-plan', 'No pudimos cargar tu plan semanal.');
+  }
+}
+
+async function toggleWeeklyCheck(req, res) {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const data = await svc.toggleWeeklyCheckin(req.supabase, req.user.id, req.body);
+    return res.json(data);
+  } catch (err) {
+    return handleErr(err, res, 'weekly-check', 'No pudimos actualizar tu bloque semanal.');
+  }
+}
+
+async function updateDigestPreference(req, res) {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const data = await svc.updateDigestPreference(req.supabase, req.user.id, req.body.optOut);
+    return res.json(data);
+  } catch (err) {
+    return handleErr(err, res, 'digest-pref', 'No pudimos actualizar tu preferencia de correo semanal.');
+  }
+}
+
 module.exports = {
   getInstrument,
   getLatest,
   submit,
+  toggleAction,
+  getWeeklyPlan,
+  toggleWeeklyCheck,
+  updateDigestPreference,
 };

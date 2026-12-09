@@ -82,6 +82,7 @@ export function evaluatePublicRoute({
 export function evaluateOnboarding({
   loading, pathname, isRecoveryMode, isCompanyAdmin, isAdmin,
   jpLoaded, perfilCargado, onboardingPendiente, featuresDesbloqueadas,
+  allowCompetencyBridge = false,
 }) {
   if (loading) return WAIT
 
@@ -102,8 +103,9 @@ export function evaluateOnboarding({
 
   if (onboardingPendiente) return redirect('/bienvenida')
 
-  // Gating de herramientas: features se desbloquean al completar el Gerente al 100%.
-  if (GATED_PATHS.has(path) && !featuresDesbloqueadas) return redirect('/proyecto-laboral')
+  // Gating de herramientas: features se desbloquean al completar el Gerente al 100%,
+  // salvo puente focalizado desde Competencias 2.0 (Simulador STAR / micro-guías 5 min).
+  if (GATED_PATHS.has(path) && !featuresDesbloqueadas && !allowCompetencyBridge) return redirect('/proyecto-laboral')
 
   return RENDER
 }

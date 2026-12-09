@@ -5,7 +5,7 @@
 // El gate corre sus hooks (useAuth/track/page_view) SIEMPRE antes del early-return,
 // preservando el comportamiento original (page_view se trackea aunque esté bloqueado;
 // los efectos pesados sólo corren cuando EntrevistaApp se monta = desbloqueado).
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
@@ -19,12 +19,22 @@ export default function Entrevista() {
   const { loading: authLoading } = useAuth()
   const { featuresDesbloqueadas } = useProfile()
   const track = useTrackEvent()
+  const [allowCompetencyPractice] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem('entrevista_prefill')
+      if (!raw) return false
+      const parsed = JSON.parse(raw)
+      return Boolean(parsed?.competencyId || parsed?.assessmentId)
+    } catch {
+      return false
+    }
+  })
   useEffect(() => { track('page_view', 'entrevista') }, [])
 
-  // Bloqueo hasta completar el Gerente de Búsqueda al 100%
+  // Bloqueo hasta completar el Gerente de Búsqueda al 100%, salvo práctica focalizada desde Competencias 2.0
   if (authLoading) return null
 
-  if (!featuresDesbloqueadas) {
+  if (!featuresDesbloqueadas && !allowCompetencyPractice) {
     return (
       <FeatureLocked
         titulo={t('locked.title')}

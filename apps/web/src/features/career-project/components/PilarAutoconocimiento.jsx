@@ -6,7 +6,7 @@ import { Brain, Toolbox, CheckFat, WarningCircle } from '@phosphor-icons/react'
 import SkillsAccordionPicker from './SkillsAccordionPicker'
 import CompetenciesSection from '../../competencies/CompetenciesSection'
 
-export default function PilarAutoconocimiento({ data, perfilData, userId, onChange, onSave, onAssessmentComplete, onUpdateCurrentRoleLevel, justSaved }) {
+export default function PilarAutoconocimiento({ data, perfilData, userId, onChange, onSave, onAssessmentComplete, onUpdateCurrentRoleLevel, justSaved, canOpenWeeklyHub = true }) {
   const { t } = useTranslation('career')
   const d = data || {}
   const up = function(key, val) { onChange(Object.assign({}, d, {[key]:val})) }
@@ -168,6 +168,7 @@ export default function PilarAutoconocimiento({ data, perfilData, userId, onChan
           userId={userId}
           onAssessmentComplete={handleAssessmentSynced}
           onUpdateCurrentRoleLevel={onUpdateCurrentRoleLevel}
+          canOpenWeeklyHub={canOpenWeeklyHub}
         />
 
       </div>

@@ -8,6 +8,7 @@ const crypto = require('crypto')
 const { supabaseAdmin } = require('../../lib/supabase')
 const { runEmailTriggers, runPurgeExpiredCVs } = require('../../controllers/cronController')
 const aiCostRouter = require('./admin.aiCost')
+const { runWeeklyDigestJob } = require('../competencies/weeklyDigest.job')
 
 const router = express.Router()
 
@@ -49,6 +50,29 @@ router.post('/cron/check-ai-budgets', requireCronSecret, async (_req, res) => {
   } catch (err) {
     console.error('[Cron] check-ai-budgets error:', err?.code || err?.name || 'Error')
     return res.status(500).json({ ok: false, error: 'Error evaluando presupuestos de IA' })
+  }
+})
+
+router.post('/cron/send-weekly-digest', requireCronSecret, async (req, res) => {
+  res.set('Cache-Control', 'no-store')
+  if (!supabaseAdmin) {
+    return res.status(503).json({ ok: false, error: 'Supabase admin no configurado' })
+  }
+  try {
+    const dryRun = Boolean(req.body?.dryRun || req.query?.dryRun === 'true')
+    const batchLimit = req.body?.batchLimit || req.query?.batchLimit || 200
+    const summary = await runWeeklyDigestJob({
+      db: supabaseAdmin,
+      dryRun,
+      batchLimit,
+    })
+    return res.json({
+      ...summary,
+      executed_at: new Date().toISOString(),
+    })
+  } catch (err) {
+    console.error('[Cron] send-weekly-digest error:', err?.code || err?.name || 'Error')
+    return res.status(500).json({ ok: false, error: 'Error enviando resumen semanal' })
   }
 })
 

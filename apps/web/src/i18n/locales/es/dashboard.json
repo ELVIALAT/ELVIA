@@ -102,5 +102,22 @@
     "interviews": "En Entrevistas",
     "offers": "Ofertas Recibidas",
     "closed": "Descartados / Cerrados"
+  },
+  "weeklyFocus": {
+    "title": "Mi Semana de Enfoque y Cierre de Brechas",
+    "configuredSub": "Basado en tu Horario Semanal ({{hours}} h/semana) y tu evaluación Competencias 2.0.",
+    "suggestedSub": "Rutina sugerida de arranque — personaliza tus días y horarios en Proyecto Laboral.",
+    "editSchedule": "Editar horario semanal",
+    "progressCounter": "{{done}}/{{total}} bloques completados",
+    "toggleError": "No pudimos actualizar tu bloque.",
+    "guideCta": "Guía 5 min",
+    "starCta": "Simulador STAR",
+    "mentorCta": "Sparring Mentor IA",
+    "openToolCta": "Abrir herramienta",
+    "badges": {
+      "gap_focus": "Foco de Brecha",
+      "cv_linkedin": "CV y LinkedIn® Pro",
+      "job_search": "Vacantes y Red"
+    }
   }
 }

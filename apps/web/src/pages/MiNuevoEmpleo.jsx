@@ -15,6 +15,7 @@ import { useProfile } from '../context/ProfileContext'
 import { placementsApi } from '../features/placements/api'
 import DiplomaCard from '../features/placements/DiplomaCard'
 import NinetyDaysModal from '../features/placements/NinetyDaysModal'
+import FeatureLocked from '../components/common/FeatureLocked'
 
 const PREFILL_KEY = 'placement_prefill'
 
@@ -51,7 +52,7 @@ function readPrefill() {
 export default function MiNuevoEmpleo() {
   const { t, i18n } = useTranslation('modules')
   const { session, user } = useAuth()
-  const { perfil } = useProfile()
+  const { perfil, featuresDesbloqueadas } = useProfile()
   const token = session?.access_token
 
   const [loading, setLoading] = useState(true)
@@ -84,7 +85,7 @@ export default function MiNuevoEmpleo() {
   const [activating90, setActivating90] = useState(false)
 
   useEffect(() => {
-    if (!token) {
+    if (featuresDesbloqueadas === false || !token) {
       setLoading(false)
       return
     }
@@ -126,7 +127,7 @@ export default function MiNuevoEmpleo() {
         if (alive) setLoading(false)
       })
     return () => { alive = false }
-  }, [token, t])
+  }, [featuresDesbloqueadas, token, t])
 
   const participantName = profileSummary?.fullName
     || [perfil?.nombre1, perfil?.apellido1].filter(Boolean).join(' ').trim()
@@ -189,6 +190,16 @@ export default function MiNuevoEmpleo() {
     } finally {
       setActivating90(false)
     }
+  }
+
+  if (featuresDesbloqueadas === false) {
+    return (
+      <FeatureLocked
+        titulo={t('placement.locked.title', 'Desbloquea ¡Ya conseguí empleo!')}
+        descripcion={t('placement.locked.description', 'Completa tu sección de Autoconocimiento al 100% para habilitar el registro de colocación y tu Diploma.')}
+        icono={<Trophy size={40} className="text-on-surface-variant/60" />}
+      />
+    )
   }
 
   if (loading) {
