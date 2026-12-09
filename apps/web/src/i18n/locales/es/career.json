@@ -33,8 +33,8 @@
   },
   "hero": {
     "compactTitle": "Autoconocimiento",
-    "hubTitle": "Gerente de tu Búsqueda Laboral",
-    "hubSubtitle": "Avanza pilar por pilar con calma ejecutiva. Haz clic en cualquier tarjeta para enfocarte sin distracciones.",
+    "hubTitle": "Mi Proyecto Laboral",
+    "hubSubtitle": "Tu mapa estratégico de transición. Avanza un pilar a la vez con total claridad.",
     "globalProgress": "Progreso global",
     "currentProgress": "tu progreso actual",
     "showProgress": "Ver avance",
@@ -45,7 +45,24 @@
     "subtitle": "Tómate este tiempo para reflexionar. Deja de lado urgencias y concéntrate en entender <b>muy bien tu propio perfil</b>. Es el mejor momento para evaluar, reevaluar y avanzar con una estrategia de última generación.",
     "statText": "de quienes lo completan <b>ganan claridad inmediata</b> sobre su oferta de valor",
     "syncing": "Sincronizando en la nube...",
-    "savedSecure": "Guardado Seguro",
+    "savedSecure": "Guardado al día",
+    "metrics": {
+      "pillarsLabel": "Pilares:",
+      "pillarsValue": "{{done}} de {{total}} completos",
+      "wefLabel": "Ajuste WEF:",
+      "pending": "Pendiente",
+      "runwayLabel": "Oxígeno financiero:",
+      "runwayPrivate": "Privado",
+      "runwayPositive": "Flujo positivo",
+      "runwayMonths": "{{months}} meses",
+      "tbd": "Por definir",
+      "weeklyLabel": "Dedicación:",
+      "weeklyValue": "{{hours}} h/sem"
+    },
+    "videoGuide": {
+      "title": "Video guía · Cómo funciona",
+      "subtitle": "Recorrido por tus 6 pilares"
+    },
     "generalStatus": "Estatus General",
     "phaseBadge": "FASE 1",
     "optimal": "Óptimo",
@@ -89,9 +106,19 @@
     "myDocsLockedSub": "· Disponible cuando tu perfil esté al 100%"
   },
   "hub": {
+    "guideHint": "Pasa el cursor sobre cualquier tarjeta o toca \"?\" para ver qué construirás en esa sección.",
+    "completedSummary": "{{done}} de {{total}} pilares completos",
+    "helpButtonAria": "Ver qué harás en {{title}}",
+    "guideWhatLabel": "Qué harás:",
+    "guideResultLabel": "Resultado:",
+    "clickToOpen": "Clic para abrir",
+    "remainingPct": "{{pct}}% restante",
     "cvReadinessShort": "Insumo para tu CV: {{pct}}% de profundidad",
     "estimatedTime": "~{{minutes}} min",
     "recommendedBadge": "Siguiente paso",
+    "recommendedWithTime": "Siguiente paso · ~{{minutes}} min",
+    "inProgressWithTime": "En progreso {{pct}}% · ~{{minutes}} min",
+    "pendingWithTime": "Pendiente · ~{{minutes}} min",
     "status": {
       "completed": "Completado",
       "inProgress": "En progreso {{pct}}%",
@@ -101,6 +128,32 @@
       "start": "Comenzar",
       "continue": "Continuar",
       "review": "Revisar"
+    },
+    "guides": {
+      "perfil": {
+        "what": "Define tu identidad, compensación actual e industrias objetivo.",
+        "result": "Calibra el nivel exacto de tus competencias y salario."
+      },
+      "autoconocimiento": {
+        "what": "Combina tus hard skills con una prueba situacional WEF 2027.",
+        "result": "Detecta brechas reales y genera preguntas STAR."
+      },
+      "recursos": {
+        "what": "Organiza tu colchón líquido, ingresos y gastos en 3 pasos.",
+        "result": "Calcula tu oxígeno financiero (Runway) en privacidad."
+      },
+      "semana": {
+        "what": "Elige tus días y bloques de 2 horas para tu búsqueda.",
+        "result": "Arma tu rutina semanal equilibrando brechas y vacantes."
+      },
+      "oferta": {
+        "what": "Responde 4 preguntas clave de propósito y posicionamiento.",
+        "result": "Crea la base de tu CV Harvard y LinkedIn® Pro."
+      },
+      "documentos": {
+        "what": "Sube tu CV actual o crea tu versión Harvard compatible ATS.",
+        "result": "Deja listo tu CV maestro para comparar con vacantes."
+      }
     },
     "summaries": {
       "perfilEmpty": "Define tu identidad, compensación y rol objetivo",
@@ -116,6 +169,44 @@
       "ofertaEmpty": "Estructura tu Ikigai y oferta diferencial para tu CV",
       "docsDone": "CV Inicial guardado en Mis Documentos",
       "docsEmpty": "Sube o crea tu CV inicial en formato Harvard ATS"
+    }
+  },
+  "videoModal": {
+    "title": "Bienvenido a tu Proyecto Laboral · Guía rápida (1:30)",
+    "subtitle": "Cómo convertir tu experiencia en una estrategia clara paso a paso",
+    "closeAria": "Cerrar video guía",
+    "sceneCounter": "Escena {{current}} de {{total}} · {{title}}",
+    "pause": "Pausar",
+    "play": "Reproducir",
+    "dontShowAgain": "No volver a mostrar al entrar",
+    "startNow": "Empezar ahora",
+    "flow": {
+      "pillars": "6 Pilares",
+      "resume": "Infografía + CV Harvard",
+      "star": "Entrevistas STAR",
+      "unlockedList": "LinkedIn® Pro · CV vs Vacante · Vacantes · Brechas · Emprendimiento"
+    },
+    "scenes": {
+      "s1": {
+        "title": "Tu tablero claro en 6 pilares",
+        "short": "6 pilares",
+        "caption": "Divide tu transición en 6 pilares concretos para avanzar con orden, sin formularios eternos."
+      },
+      "s2": {
+        "title": "Foco sin distracciones",
+        "short": "Foco por paso",
+        "caption": "Cada tarjeta abre una hoja enfocada. Pasa el cursor o toca \"?\" antes de entrar para ver qué construirás."
+      },
+      "s3": {
+        "title": "Todo nutre tu CV y entrevistas",
+        "short": "CV y entrevistas",
+        "caption": "Tus competencias y oferta de valor alimentan tu Infografía Ejecutiva, CV Harvard y el Simulador STAR."
+      },
+      "s4": {
+        "title": "Al 100% desbloqueas todo ELVIA",
+        "short": "Ecosistema 100%",
+        "caption": "Completa los 6 pilares para habilitar LinkedIn® Pro, Brechas y Horario, Vacantes y Emprendimiento."
+      }
     }
   },
   "sheet": {

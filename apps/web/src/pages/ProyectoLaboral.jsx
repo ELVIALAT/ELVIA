@@ -49,6 +49,7 @@ import PilarOfertaDeValor from '../features/career-project/components/PilarOfert
 import PilarOptimizadorCV from '../features/career-project/components/PilarOptimizadorCV'
 import GerenteHero from '../features/career-project/components/GerenteHero'
 import PillarFocusSheet from '../features/career-project/components/PillarFocusSheet'
+import OnboardingVideoModal, { getIntroSeenKey } from '../features/career-project/components/OnboardingVideoModal'
 
 // ─── Cálculo de progreso ─────────────────────────────────────────────────────
 // calcPerfilPts y calcularProgreso importados desde utils/progresoLaboral.js
@@ -72,6 +73,8 @@ export default function ProyectoLaboral() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [subStepInfo, setSubStepInfo] = useState(null)
   const [dirty, setDirty] = useState(false)
+  const [videoGuideOpen, setVideoGuideOpen] = useState(false)
+  const autoOpenedVideoRef = useRef(false)
   const [data, setData] = useState({})
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -338,12 +341,28 @@ export default function ProyectoLaboral() {
       setBannerCvCreada(true)
       navigate('/proyecto-laboral', { replace: true })
     } else if (targetPilar && ['perfil', 'autoconocimiento', 'recursos', 'semana', 'oferta', 'documentos'].includes(targetPilar)) {
+      autoOpenedVideoRef.current = true
       setPilarId(targetPilar)
       setSubStepInfo(null)
       setSheetOpen(true)
       navigate('/proyecto-laboral', { replace: true })
     }
   }, [location.search, navigate])
+
+  // Mostrar video guía automáticamente al entrar si el usuario no marcó "No volver a mostrar"
+  useEffect(() => {
+    if (cargando || !user?.id || sheetOpen || autoOpenedVideoRef.current) return
+    const params = new URLSearchParams(location.search)
+    if (params.get('pilar')) return
+    autoOpenedVideoRef.current = true
+    try {
+      if (localStorage.getItem(getIntroSeenKey(user.id)) !== '1') {
+        setVideoGuideOpen(true)
+      }
+    } catch {
+      setVideoGuideOpen(true)
+    }
+  }, [cargando, user?.id, sheetOpen, location.search])
 
   // 3. Auto-poblar perfil si venimos de crear CV y los datos están listos
   useEffect(function(){
@@ -688,7 +707,17 @@ export default function ProyectoLaboral() {
       )}
 
       {/* ══════════ CABECERA COMPACTA ══════════ */}
-      <GerenteHero generandoPdf={generandoPdf} handleClickGenerarInfografia={handleClickGenerarInfografia} mostrarHeroCompleto={mostrarHeroCompleto} pct={pct} porPilar={porPilar} saved={saved} saving={saving} setHeroVisible={setHeroVisible}/>
+      <GerenteHero
+        generandoPdf={generandoPdf}
+        handleClickGenerarInfografia={handleClickGenerarInfografia}
+        pct={pct}
+        porPilar={porPilar}
+        data={data}
+        perfil={perfil}
+        saved={saved}
+        saving={saving}
+        onOpenVideoGuide={() => setVideoGuideOpen(true)}
+      />
 
       {/* ══════════ HUB DE 6 CAJAS EN 1 VISTA ══════════ */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
@@ -897,6 +926,13 @@ export default function ProyectoLaboral() {
           </div>
         </div>
       )}
+
+      {/* Modal explicativo de bienvenida / guía anclada */}
+      <OnboardingVideoModal
+        open={videoGuideOpen}
+        userId={user?.id}
+        onClose={() => setVideoGuideOpen(false)}
+      />
 
       {/* Componente oculto de vista sincronizada del Reporte de Compensación */}
       <div style={{ position: 'fixed', left: '-9999px', top: 0, zIndex: -1, pointerEvents: 'none' }}>
