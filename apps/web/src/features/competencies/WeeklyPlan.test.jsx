@@ -29,9 +29,31 @@ vi.mock('recharts', async (orig) => {
   }
 })
 
+vi.mock('../../context/AuthContext', () => ({
+  useAuth: () => ({ loading: false }),
+}))
+
+vi.mock('../../context/ProfileContext', () => ({
+  useProfile: () => ({ featuresDesbloqueadas: false }),
+}))
+
+vi.mock('../../hooks/useTrackEvent', () => ({
+  useTrackEvent: () => () => {},
+}))
+
+vi.mock('../../components/common/FeatureLocked', () => ({
+  default: ({ titulo }) => <div data-testid="feature-locked">{titulo}</div>,
+}))
+
+vi.mock('../interview/EntrevistaApp', () => ({
+  default: () => <div data-testid="entrevista-app">EntrevistaActiva</div>,
+}))
+
 import WeeklyFocusCard from './WeeklyFocusCard'
 import CompetencyDetailModal from './CompetencyDetailModal'
 import CompetenciesRadarChart from './CompetenciesRadarChart'
+import PilarSemana from '../career-project/components/PilarSemana'
+import Entrevista from '../../pages/Entrevista'
 import { getCompetencyGuides, COMPETENCY_GUIDE_MAP } from './competencyGuides'
 
 const SAMPLE_PLAN = {
@@ -233,5 +255,38 @@ describe('Plan Semanal ("Mi Semana"), Checklist de Brechas y Radar Antes/Despué
       expect(g.categoria).toBe('Competencias')
       expect(g.secciones.length).toBeGreaterThanOrEqual(4)
     }
+  })
+
+  test('PilarSemana deriva días desde bloques y embebe Mi Semana con brechas de Competencias 2.0', async () => {
+    mockGetWeeklyPlan.mockResolvedValue(SAMPLE_PLAN)
+
+    render(
+      <PilarSemana
+        data={{ bloques: { 'Lun_9am-11am': true, 'Mié_9am-11am': true } }}
+        onChange={vi.fn()}
+        onSave={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText('4h')).toBeTruthy()
+    expect(screen.getAllByText('Lun').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('Mié').length).toBeGreaterThanOrEqual(2)
+    await waitFor(() => {
+      expect(screen.getByText('Foco de brecha: Transformación IA')).toBeTruthy()
+    })
+    expect(screen.queryByText(/Editar horario semanal/i)).toBeNull()
+  })
+
+  test('Entrevista mantiene FeatureLocked sin prefill y desbloquea práctica STAR desde Competencias 2.0', () => {
+    render(<Entrevista />)
+    expect(screen.getByTestId('feature-locked')).toBeTruthy()
+    cleanup()
+
+    sessionStorage.setItem('entrevista_prefill', JSON.stringify({
+      competencyId: 'ai_process_transformation',
+      assessmentId: 'assess-w1',
+    }))
+    render(<Entrevista />)
+    expect(screen.getByTestId('entrevista-app')).toBeTruthy()
   })
 })

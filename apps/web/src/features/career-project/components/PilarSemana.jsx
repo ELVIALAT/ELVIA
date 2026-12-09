@@ -4,16 +4,26 @@ import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { CheckCircle, CheckFat, WarningCircle } from '@phosphor-icons/react'
 import { DIAS, HORARIOS } from '../constants'
+import WeeklyFocusCard from '../../competencies/WeeklyFocusCard'
 
-export default function PilarSemana({ data, onChange, onSave, justSaved }) {
+export default function PilarSemana({ data, onChange, onSave, justSaved, refreshKey = 0 }) {
   const { t } = useTranslation('career')
   const daysDict = t('schedule.days', { returnObjects: true, defaultValue: {} })
   const dayLabel = (dia) => (daysDict && typeof daysDict === 'object' && daysDict[dia]) || dia
   const d = data||{}
-  const dias = Array.isArray(d.dias)?d.dias:[]
+  const rawDias = Array.isArray(d.dias) ? d.dias : []
   const bloques = d.bloques||{}
+  const activeBlockDays = DIAS.filter((dia) =>
+    Object.entries(bloques).some(([k, v]) => Boolean(v) && k.startsWith(`${dia}_`))
+  )
+  const dias = rawDias.length > 0 ? Array.from(new Set([...rawDias, ...activeBlockDays])) : activeBlockDays
   const toggleDia = function(dia){ onChange(Object.assign({},d,{dias:dias.includes(dia)?dias.filter(function(x){return x!==dia}):dias.concat([dia])})) }
-  const toggleB = function(dia,h){ const k=dia+'_'+h; onChange(Object.assign({},d,{bloques:Object.assign({},bloques,{[k]:!bloques[k]})})) }
+  const toggleB = function(dia,h){
+    const k=dia+'_'+h
+    const nextBloques=Object.assign({},bloques,{[k]:!bloques[k]})
+    const nextDias=DIAS.filter((item)=>dias.includes(item)||Object.entries(nextBloques).some(([bk,bv])=>Boolean(bv)&&bk.startsWith(`${item}_`)))
+    onChange(Object.assign({},d,{dias:nextDias,bloques:nextBloques}))
+  }
   const totalH = Object.values(bloques).filter(Boolean).length*2
   const bench = totalH>=15?'green':totalH>=8?'amber':'red'
   const [modalIncompleto, setModalIncompleto] = useState(null)
@@ -89,6 +99,11 @@ export default function PilarSemana({ data, onChange, onSave, justSaved }) {
           className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all cursor-pointer ${justSaved?'bg-emerald-600 text-white':'bg-teal-600 hover:bg-teal-700 text-white'}`}>
           {justSaved ? (<><CheckFat size={16} weight="fill"/> {t('schedule.saved', 'Guardado')}</>) : t('schedule.save', 'Guardar')}
         </button>
+      </div>
+
+      {/* Plan semanal conectado con brechas de Competencias 2.0 */}
+      <div className="pt-6 border-t border-slate-200">
+        <WeeklyFocusCard embeddedInSchedule refreshKey={refreshKey} />
       </div>
 
       {modalIncompleto && (

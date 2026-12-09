@@ -84,6 +84,7 @@ export default function ProyectoLaboral() {
   const [justSaved, setJustSaved] = useState(null)  // pilar que acaba de guardarse
   const [modalOfertaIncompleta, setModalOfertaIncompleta] = useState(null) // null | { items, nextPilar }
   const [modalSeccionDesbloqueda, setModalSeccionDesbloqueda] = useState(null) // null | { nextPilarLabel, currentPilarLabel }
+  const [weeklyPlanRefreshKey, setWeeklyPlanRefreshKey] = useState(0)
 
   const getPilarLabel = (id, fallback) => t(`pillars.${id}.label`, fallback || id)
 
@@ -408,6 +409,7 @@ export default function ProyectoLaboral() {
         setSaved(true)
         setTimeout(function(){setSaved(false)},2500)
         refreshJpData()  // sincronizar progreso global en AuthContext
+        setWeeklyPlanRefreshKey((k) => k + 1)
         return true
       })
       .catch(function(err){
@@ -518,6 +520,7 @@ export default function ProyectoLaboral() {
       return nd
     })
     refreshJpData()
+    setWeeklyPlanRefreshKey((k) => k + 1)
   }, [user?.id, refreshJpData])
 
   const updatePilar = useCallback(function(key,val){
@@ -706,7 +709,7 @@ export default function ProyectoLaboral() {
             {pilarId==='perfil'        &&<PilarMiPerfil perfil={perfil} extraData={data.perfil} onChange={function(v){updatePilar('perfil',v)}} onSavePerfil={savePerfil} onSaveComp={handleSaveComp} saving={saving} isPaidPlan={isPaidPlan} data={data} userId={user?.id} pct={pct}/>}
             {pilarId==='autoconocimiento'&&<PilarAutoconocimiento data={data.autoconocimiento} perfilData={data.perfil} userId={user?.id} onChange={function(v){updatePilar('autoconocimiento',v)}} onSave={function(v){handlePilarSave('autoconocimiento', v)}} onAssessmentComplete={handleCompetenciesCompleted} onUpdateCurrentRoleLevel={function(role){ updatePilar('perfil', { nivel_cargo_actual: role }) }} justSaved={justSaved==='autoconocimiento'}/>}
             {pilarId==='recursos'      &&<PilarRecursos         data={data.recursos} finanzasData={data.finanzas} onChange={function(v){ setData(function(prev){ return { ...prev, finanzas: v.finanzas, recursos: v.recursos } }) }} onSave={function(v){handlePilarSave('recursos', v)}} justSaved={justSaved==='recursos'} saving={saving} pais={perfil?.pais_prestaciones || perfil?.pais || ''}/>}
-            {pilarId==='semana'        &&<PilarSemana           data={data.semana}           onChange={function(v){updatePilar('semana',v)}} onSave={function(v){handlePilarSave('semana', v)}} justSaved={justSaved==='semana'}/>}
+            {pilarId==='semana'        &&<PilarSemana           data={data.semana}           onChange={function(v){updatePilar('semana',v)}} onSave={function(v){handlePilarSave('semana', v)}} justSaved={justSaved==='semana'} refreshKey={weeklyPlanRefreshKey}/>}
             {pilarId==='oferta'        &&<PilarOfertaDeValor    data={data.oferta}           onChange={function(v){updatePilar('oferta',v)}} onSave={function(v){handlePilarSave('oferta', v)}} justSaved={justSaved==='oferta'} contexto={{hard_skills:data?.autoconocimiento?.hard_skills||[],soft_skills:data?.autoconocimiento?.soft_skills||[],niveles_cargo:data?.perfil?.niveles_cargo||[],areas:data?.perfil?.areas||[]}}/>}
             {pilarId==='documentos'    &&<PilarOptimizadorCV pct={pct}/>}
           </div>

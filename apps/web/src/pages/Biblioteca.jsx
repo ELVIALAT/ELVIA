@@ -92,10 +92,14 @@ export default function Biblioteca() {
   const [articuloAbierto, setArticuloAbierto] = useState(null)
   const [infografiaAbierta, setInfografiaAbierta] = useState(null)
   const [liveItems, setLiveItems] = useState([])
+  const [allowCompetencyGuides, setAllowCompetencyGuides] = useState(() =>
+    String(searchParams.get('guide') || '').startsWith('guide-')
+  )
 
   useEffect(() => {
     const guideId = searchParams.get('guide')
     if (!guideId) return
+    if (guideId.startsWith('guide-')) setAllowCompetencyGuides(true)
     const guides = getCompetencyGuides(i18n?.language)
     const found = guides.find((g) => g.id === guideId)
     if (found) {
@@ -153,10 +157,12 @@ export default function Biblioteca() {
     }))
 
   const competencyGuides = getCompetencyGuides(i18n?.language)
-  const articulos = [...competencyGuides, ...liveArticulos, ...staticArticulos]
-  const infografias = [...liveInfografias, ...staticInfografias]
+  const articulos = featuresDesbloqueadas
+    ? [...competencyGuides, ...liveArticulos, ...staticArticulos]
+    : competencyGuides
+  const infografias = featuresDesbloqueadas ? [...liveInfografias, ...staticInfografias] : []
 
-  if (!featuresDesbloqueadas) {
+  if (!featuresDesbloqueadas && !allowCompetencyGuides) {
     return (
       <FeatureLocked
         titulo={t('library.locked.title')}
@@ -374,6 +380,7 @@ export default function Biblioteca() {
       )}
 
       {/* ── Sección Infografías ── */}
+      {infografias.length > 0 && (
       <div className="mt-12">
         <div className="flex items-center gap-2.5 mb-6">
           <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center">
@@ -463,6 +470,7 @@ export default function Biblioteca() {
           })}
         </div>
       </div>
+      )}
 
       {/* CTA próximos artículos */}
       <div className="mt-10 bg-gradient-to-r from-primary/5 to-secondary/5 border border-primary/10 rounded-2xl p-6 text-center">
