@@ -72,7 +72,7 @@ const ExecutiveKpi = ({ label, value, sub, icon: Icon, color = 'blue', isLight =
           </div>
         )}
       </div>
-      <p className={`text-2xl sm:text-3xl font-black tracking-tighter italic ${isLight ? 'text-slate-900' : 'text-white'}`}>
+      <p className={`text-xl xl:text-2xl font-black tracking-tighter italic leading-tight break-words ${isLight ? 'text-slate-900' : 'text-white'}`}>
         {value}
       </p>
       {sub && (

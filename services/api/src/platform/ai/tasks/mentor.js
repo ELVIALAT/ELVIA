@@ -10,7 +10,7 @@ REGLA PRIORITARIA — PREGUNTAS SOBRE CÓMO USAR LA PLATAFORMA:
 Cuando el usuario pregunta cómo funciona, dónde está, o cómo usar una sección/módulo/función de la plataforma ELVIA, NO respondas con consejos de carrera generales. En su lugar:
 1. Confirma brevemente de qué sección se trata (1 línea).
 2. Da una explicación corta y directa de cómo usarla (2-3 bullets máximo).
-3. Cierra SIEMPRE con un link al manual: "[📖 Ver en el Manual de Uso](/ayuda#ANCHOR){:target="_blank"}" usando el anchor correcto según la sección.
+3. Cierra SIEMPRE con un link al manual: "[📖 Ver en el Manual de Uso](/ayuda#ANCHOR)" usando el anchor correcto según la sección.
 
 Anchors disponibles del manual (kebab-case):
 - Proyecto Laboral / Gerente de Búsqueda → modulo-1-autoconocimiento

@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
-import { ArrowLeft, ArrowRight, Eye, EyeSlash, LockKey, ShieldCheck, Sparkle, WarningCircle } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, EnvelopeSimple, Eye, EyeSlash, LockKey, ShieldCheck, Sparkle, WarningCircle } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { supabase } from '../services/authService'
@@ -28,6 +28,50 @@ const checkPassword = (pwd) => ({
   number:  /[0-9]/.test(pwd),
   special: /[!@#$%^&*()\-_=+\[\]{};:'"\\|,.<>/?]/.test(pwd),
 })
+
+function EmailStatusScreen({ icon, title, subtitle, email, hint, ctaLabel, onBack, backHomeLabel }) {
+  return (
+    <div className="min-h-screen bg-[#FAF9F6] text-[#0B1F36] flex flex-col">
+      <header className="bg-white border-b border-slate-200/80">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+          <Link to="/" aria-label="ELVIA">
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-9 object-contain" />
+          </Link>
+          <div className="flex items-center gap-3">
+            <LanguageSwitch variant="light" />
+            <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36]">
+              <ArrowLeft size={14} weight="bold" />
+              <span>{backHomeLabel}</span>
+            </Link>
+          </div>
+        </div>
+      </header>
+      <div className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden text-center">
+          <div className="h-1 bg-[#00B4B8]" />
+          <div className="p-8 sm:p-10">
+            <div className="w-16 h-16 bg-[#EBF8F8] text-[#007A7D] rounded-2xl border border-[#00B4B8]/25 flex items-center justify-center mx-auto mb-5">
+              {icon}
+            </div>
+            <h2 className="text-xl font-extrabold text-[#0B1F36] mb-2">{title}</h2>
+            <p className="text-slate-600 text-sm mb-3 leading-relaxed">{subtitle}</p>
+            <p className="bg-[#F4F8FB] border border-slate-200/80 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#0B1F36] break-all mb-5">
+              {email}
+            </p>
+            <p className="text-slate-500 text-xs mb-6 leading-relaxed">{hint}</p>
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1F36] hover:bg-[#123254] text-white font-semibold text-sm px-5 py-2.5 transition-colors cursor-pointer"
+            >
+              {ctaLabel}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default function Auth() {
   const { t } = useTranslation('auth')
@@ -215,58 +259,32 @@ export default function Auth() {
   // ── Pantalla: verificar email (post-registro) ─────────────────────────────
   if (verificando) {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-md text-center">
-          <div className="bg-white rounded-2xl border border-gray-200 p-10 shadow-sm">
-            <div className="w-16 h-16 bg-teal-50 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-            </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">{t('verifySent.title')}</h2>
-            <p className="text-gray-500 text-sm mb-2">{t('verifySent.subtitle')}</p>
-            <p className="font-semibold text-gray-900 mb-5">{email}</p>
-            <p className="text-gray-400 text-xs mb-6 leading-relaxed">
-              {t('verifySent.hint')}
-            </p>
-            <button
-              onClick={() => { setVerificando(false); cambiarModo('login') }}
-              className="text-teal-600 font-semibold text-sm hover:underline"
-            >
-              {t('verifySent.cta')}
-            </button>
-          </div>
-        </div>
-      </div>
+      <EmailStatusScreen
+        icon={<EnvelopeSimple size={30} weight="duotone" />}
+        title={t('verifySent.title')}
+        subtitle={t('verifySent.subtitle')}
+        email={email}
+        hint={t('verifySent.hint')}
+        ctaLabel={t('verifySent.cta')}
+        backHomeLabel={t('nav.backHome')}
+        onBack={() => { setVerificando(false); cambiarModo('login') }}
+      />
     )
   }
 
   // ── Pantalla: reset enviado (post-forgot) ─────────────────────────────────
   if (resetEnviado) {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-md text-center">
-          <div className="bg-white rounded-2xl border border-gray-200 p-10 shadow-sm">
-            <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">{t('forgotSent.title')}</h2>
-            <p className="text-gray-500 text-sm mb-2">{t('forgotSent.subtitle')}</p>
-            <p className="font-semibold text-gray-900 mb-5">{email}</p>
-            <p className="text-gray-400 text-xs mb-6 leading-relaxed">
-              {t('forgotSent.hint')}
-            </p>
-            <button
-              onClick={() => { setResetEnviado(false); cambiarModo('login') }}
-              className="text-teal-600 font-semibold text-sm hover:underline"
-            >
-              {t('forgotSent.back')}
-            </button>
-          </div>
-        </div>
-      </div>
+      <EmailStatusScreen
+        icon={<LockKey size={30} weight="duotone" />}
+        title={t('forgotSent.title')}
+        subtitle={t('forgotSent.subtitle')}
+        email={email}
+        hint={t('forgotSent.hint')}
+        ctaLabel={t('forgotSent.back')}
+        backHomeLabel={t('nav.backHome')}
+        onBack={() => { setResetEnviado(false); cambiarModo('login') }}
+      />
     )
   }
 

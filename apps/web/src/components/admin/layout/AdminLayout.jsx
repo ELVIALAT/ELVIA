@@ -19,7 +19,7 @@ const AdminLayout = ({
   const [mfaOpen, setMfaOpen] = useState(false)
 
   return (
-    <div className={`min-h-screen flex transition-colors duration-300 ${isLight ? 'bg-slate-50 text-slate-800' : 'bg-[#0B0F1A] text-slate-300'}`}>
+    <div className={`group/admin min-h-screen flex transition-colors duration-300 ${isLight ? 'admin-light bg-slate-50 text-slate-800' : 'admin-dark bg-[#0B0F1A] text-slate-300'}`}>
       <AdminSidebar
         currentTab={currentTab}
         onTabChange={onTabChange}
@@ -30,13 +30,13 @@ const AdminLayout = ({
 
       <main className="flex-1 ml-72 min-h-screen flex flex-col overflow-y-auto relative">
         {/* Top bar */}
-        <header className={`px-10 py-6 border-b flex justify-between items-center z-10 sticky top-0 backdrop-blur-md ${isLight ? 'bg-white/80 border-slate-200' : 'bg-[#0B0F1A]/80 border-slate-800'}`}>
-          <div className="flex items-center gap-4">
-            <h2 className={`text-xl font-black uppercase tracking-widest italic ${isLight ? 'text-slate-800' : 'text-white'}`}>
+        <header className={`px-6 lg:px-10 py-5 border-b flex justify-between items-center gap-4 z-10 sticky top-0 backdrop-blur-md ${isLight ? 'bg-white/85 border-slate-200' : 'bg-[#0B0F1A]/85 border-slate-800'}`}>
+          <div className="flex items-center gap-4 min-w-0">
+            <h2 className={`text-lg xl:text-xl font-black uppercase tracking-wider italic truncate ${isLight ? 'text-slate-800' : 'text-white'}`}>
               {ADMIN_TAB_TITLES[currentTab] || 'Centro de Control'}
             </h2>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
             {db && (
               <button
                 type="button"

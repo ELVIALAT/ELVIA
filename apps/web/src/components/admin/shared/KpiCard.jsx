@@ -15,28 +15,28 @@ const KpiCard = ({ label, value, sub, icon: Icon, color = 'blue' }) => {
   const accentCls = theme.split(' ').slice(1, 3).join(' ')
 
   return (
-    <div className="bg-[#111827] rounded-3xl p-6 border border-gray-800 shadow-xl transition-all hover:border-gray-700 group hover:-translate-y-1 duration-300">
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-500">
+    <div className="bg-white group-[.admin-dark]/admin:bg-[#111827] rounded-3xl p-6 border border-slate-200 group-[.admin-dark]/admin:border-gray-800 shadow-xl transition-all hover:border-slate-300 group-[.admin-dark]/admin:hover:border-gray-700 group hover:-translate-y-1 duration-300">
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <p className="text-[10px] font-black uppercase tracking-[0.2em] leading-snug min-w-0 text-slate-500 group-[.admin-dark]/admin:text-slate-400">
           {label}
         </p>
         {Icon && (
-          <div className={`p-2.5 rounded-2xl border ${accentCls} group-hover:scale-110 transition-transform duration-500`}>
+          <div className={`p-2.5 rounded-2xl border shrink-0 ${accentCls} group-hover:scale-110 transition-transform duration-500`}>
             <Icon size={18} weight="duotone" className={colorBase} />
           </div>
         )}
       </div>
-      
+
       <div className="flex items-baseline gap-2">
-        <p className="text-3xl font-black text-white tracking-tighter italic">
+        <p className="text-3xl font-black text-slate-900 group-[.admin-dark]/admin:text-white tracking-tighter italic">
           {value}
         </p>
       </div>
 
       {sub && (
         <div className="mt-4 flex items-center gap-2">
-          <div className={`h-1.5 w-1.5 rounded-full ${colorBase.replace('text-', 'bg-')}`} />
-          <p className="text-[10px] text-gray-500 font-black uppercase tracking-widest italic">{sub}</p>
+          <div className={`h-1.5 w-1.5 rounded-full shrink-0 ${colorBase.replace('text-', 'bg-')}`} />
+          <p className="text-[10px] text-slate-500 group-[.admin-dark]/admin:text-slate-400 font-black uppercase tracking-widest italic">{sub}</p>
         </div>
       )}
     </div>

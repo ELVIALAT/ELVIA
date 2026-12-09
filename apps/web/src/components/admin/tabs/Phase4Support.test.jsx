@@ -330,7 +330,7 @@ describe('Phase 4 — Smart Support L1 (HR) & Helpdesk L2 (Admin)', () => {
         return {
           ok: true,
           json: async () => ({
-            answer: 'Puedes consultar los cupos disponibles en la pestaña Resumen.',
+            answer: 'Puedes consultar los cupos disponibles en la pestaña Resumen durante **10 días**.',
             canSelfResolve: true,
             recommendedPriority: 'low',
           }),
@@ -368,7 +368,10 @@ describe('Phase 4 — Smart Support L1 (HR) & Helpdesk L2 (Admin)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Consultar orientación inmediata con ELVIA/i }))
 
     await waitFor(() => {
-      expect(screen.getByText(/Puedes consultar los cupos disponibles en la pestaña Resumen\./i)).toBeTruthy()
+      expect(screen.getByText(/Puedes consultar los cupos disponibles en la pestaña Resumen/i)).toBeTruthy()
+      const boldEl = screen.getByText('10 días')
+      expect(boldEl.tagName).toBe('STRONG')
+      expect(screen.queryByText(/\*\*/)).toBeNull()
     })
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/program/hr/support/triage'),

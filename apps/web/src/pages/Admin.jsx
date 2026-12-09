@@ -128,9 +128,9 @@ const AdminLogin = ({ onLogin }) => {
         <div className="text-center mb-10">
           <div className="mb-8 p-1 group">
             <img
-              src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
+              src="/LOGOS/ELVIA_logo_dark_bg.svg"
               alt="ELVIA Logo"
-              className="h-16 mx-auto drop-shadow-[0_0_30px_rgba(79,70,229,0.3)] hover:scale-105 transition-transform duration-500"
+              className="h-14 mx-auto hover:scale-105 transition-transform duration-300"
             />
           </div>
           <h1 className="text-white text-4xl font-black tracking-tighter uppercase italic">ADMIN <span className="text-indigo-500">CENTER</span></h1>
