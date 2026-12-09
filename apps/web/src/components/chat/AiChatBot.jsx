@@ -183,7 +183,7 @@ export default function AiChatBot() {
                         blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-primary/30 pl-3 italic text-gray-600 my-2" {...props} />
                       }}
                     >
-                      {i === 0 ? greetingContent : msg.content}
+                      {String(i === 0 ? greetingContent : (msg.content || '')).replace(/\{:target=["']?_blank["']?\}/g, '')}
                     </ReactMarkdown>
                     {msg.citas && msg.citas.length > 0 && (
                       <div className="mt-3 pt-2 border-t border-outline-variant/30">

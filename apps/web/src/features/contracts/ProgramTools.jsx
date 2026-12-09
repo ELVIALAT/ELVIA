@@ -57,6 +57,19 @@ function cleanReply(text) {
     .trim()
 }
 
+function renderInlineMarkdown(text) {
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g)
+  return parts.map((part, idx) =>
+    part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+      <strong key={idx} className="font-semibold text-slate-900">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      part
+    )
+  )
+}
+
 function renderReplyContent(text) {
   const cleaned = cleanReply(text)
   if (!cleaned) return null
@@ -92,11 +105,11 @@ function renderReplyContent(text) {
         block.type === 'list' ? (
           <ul key={idx} className="list-disc space-y-1 pl-4">
             {block.items.map((item, j) => (
-              <li key={j}>{item}</li>
+              <li key={j}>{renderInlineMarkdown(item)}</li>
             ))}
           </ul>
         ) : (
-          <p key={idx}>{block.text}</p>
+          <p key={idx}>{renderInlineMarkdown(block.text)}</p>
         )
       )}
     </div>
