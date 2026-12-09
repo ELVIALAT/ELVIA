@@ -316,5 +316,14 @@
       "Semestral": "Semestral",
       "Anual": "Anual"
     }
+  },
+  "weeklyDigest": {
+    "title": "Resumen semanal por correo",
+    "subtitle": "Recibe cada lunes tu plan semanal con tus bloques de horario y foco en brechas de Competencias 2.0.",
+    "activeLabel": "Activado (Lunes)",
+    "pausedLabel": "Pausado",
+    "enabledToast": "Resumen semanal activado",
+    "disabledToast": "Resumen semanal desactivado",
+    "errorToast": "No pudimos actualizar tu preferencia"
   }
 }

@@ -11,6 +11,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useProfile } from '../../context/ProfileContext'
 import { useLocale } from '../../context/LocaleStore'
 import { entrevistaApi } from './api'
+import { competenciesApi } from '../competencies/api'
 import { api } from '../../services/api'
 import { useTrackEvent } from '../../hooks/useTrackEvent'
 import { dispatchSessionActivity } from '../../hooks/useIdleSessionTimeout'
@@ -65,6 +66,7 @@ export function useEntrevista() {
   const synthWaveRef = useRef(null)
   const respuestaStartRef = useRef(0)
   const ttsBackendFallidoRef = useRef(false)
+  const competencyMetaRef = useRef(null)
 
   // Estados de carga
   const [loadingPreguntas, setLoadingPreguntas] = useState(false)
@@ -160,6 +162,12 @@ export function useEntrevista() {
         setDescripcion(data.descripcion || data.job_data?.full_description || data.job_data?.description || '')
         if (data.jobId) {
           setVacanteSel({ id: data.jobId })
+        }
+        if (data.assessmentId && data.competencyId) {
+          competencyMetaRef.current = {
+            assessmentId: data.assessmentId,
+            competencyId: data.competencyId,
+          }
         }
         sessionStorage.removeItem('entrevista_prefill')
       } catch {
@@ -658,6 +666,15 @@ export function useEntrevista() {
       setPaso('feedback')
       // El reporte se guarda automáticamente en el backend (cv_results, TTL 14 días)
       setGuardadoEnPipeline(true)
+      // Auto-marcar hito STAR en Competencias 2.0 si la práctica nació desde una brecha
+      if (competencyMetaRef.current?.assessmentId && competencyMetaRef.current?.competencyId) {
+        competenciesApi.toggleAction({
+          assessmentId: competencyMetaRef.current.assessmentId,
+          competencyId: competencyMetaRef.current.competencyId,
+          actionKey: 'star_sim',
+          completed: true,
+        }).catch(() => {})
+      }
     } catch {
       setError(t('errors.evaluateInterviewFailed'))
     } finally {

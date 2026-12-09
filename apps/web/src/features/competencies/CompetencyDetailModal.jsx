@@ -1,18 +1,39 @@
-// Modal de Detalle por Competencia con acciones 30 días, preguntas STAR y puente directo a /entrevista
-import { useEffect } from 'react'
+// Modal de Detalle por Competencia con checklist persistente de 30 días, micro-guía, Mentor IA y puente a /entrevista
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { X, ArrowRight, MicrophoneStage, CheckCircle, Target } from '@phosphor-icons/react'
+import toast from 'react-hot-toast'
+import {
+  X, ArrowRight, MicrophoneStage, CheckCircle, Circle,
+  Target, BookOpen, ChatCircle,
+} from '@phosphor-icons/react'
 import { formatGap, getLevelBadgeStyle } from './bandUtils'
+import { COMPETENCY_GUIDE_MAP } from './competencyGuides'
 
 export default function CompetencyDetailModal({
   competency,
+  assessmentId = null,
+  actionProgress = [],
+  onToggleAction,
   bandLabel = '',
   targetRole = '',
   onClose,
 }) {
   const { t } = useTranslation('career')
   const navigate = useNavigate()
+  const [savingKey, setSavingKey] = useState(null)
+  const [notesByKey, setNotesByKey] = useState({})
+
+  useEffect(() => {
+    if (!competency) return
+    const initNotes = {}
+    for (const row of Array.isArray(actionProgress) ? actionProgress : []) {
+      if (row.competency_id === competency.id && row.evidence_note) {
+        initNotes[row.action_key] = row.evidence_note
+      }
+    }
+    setNotesByKey(initNotes)
+  }, [competency, actionProgress])
 
   useEffect(() => {
     if (!competency) return
@@ -28,6 +49,33 @@ export default function CompetencyDetailModal({
   const badge = getLevelBadgeStyle(competency.level)
   const actions = Array.isArray(competency.actions30Days) ? competency.actions30Days : []
   const starQuestions = Array.isArray(competency.starQuestions) ? competency.starQuestions : []
+  const guideId = COMPETENCY_GUIDE_MAP[competency.id] || 'guide-analytical-systems'
+
+  const getProgressRow = (actionKey) => (
+    (Array.isArray(actionProgress) ? actionProgress : []).find(
+      (r) => r.competency_id === competency.id && r.action_key === actionKey
+    )
+  )
+
+  const handleToggle = async (actionKey, nextCompleted, noteOverride = undefined) => {
+    if (!assessmentId || !onToggleAction || savingKey) return
+    setSavingKey(actionKey)
+    try {
+      await onToggleAction({
+        assessmentId,
+        competencyId: competency.id,
+        actionKey,
+        completed: nextCompleted,
+        evidenceNote: noteOverride !== undefined ? noteOverride : (notesByKey[actionKey] || null),
+      })
+    } catch (err) {
+      toast.error(err.message || t('competencies.errors.actionSave', 'No pudimos guardar el avance.'))
+    } finally {
+      setSavingKey(null)
+    }
+  }
+
+  const starDone = Boolean(getProgressRow('star_sim')?.completed)
 
   const handlePracticeInterview = () => {
     const questionsText = starQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')
@@ -48,10 +96,28 @@ export default function CompetencyDetailModal({
         empresa: '',
         cargo: targetRole || bandLabel || competency.name,
         descripcion: brief,
+        assessmentId,
+        competencyId: competency.id,
       })
     )
     onClose?.()
     navigate('/entrevista')
+  }
+
+  const handleOpenGuide = () => {
+    onClose?.()
+    navigate(`/biblioteca?guide=${encodeURIComponent(guideId)}`)
+  }
+
+  const handleOpenMentor = () => {
+    const prompt = t('competencies.modal.mentorPrompt', {
+      name: competency.name,
+      score: Number(competency.score).toFixed(1),
+      expected: Number(competency.expected).toFixed(1),
+      defaultValue: `Actúa como mentor ejecutivo de carrera. Hagamos un sparring de 3 turnos para fortalecer "${competency.name}" (puntaje ${Number(competency.score).toFixed(1)}/10 vs ${Number(competency.expected).toFixed(1)}/10). Plantéame un dilema realista para resolver ahora.`,
+    })
+    onClose?.()
+    window.dispatchEvent(new CustomEvent('elvia:open-mentor', { detail: { prompt } }))
   }
 
   return (
@@ -127,23 +193,111 @@ export default function CompetencyDetailModal({
             </div>
           </div>
 
-          {/* Plan 30 días */}
+          {/* Checklist interactivo 30 días + Hito STAR */}
           {actions.length > 0 && (
-            <div>
-              <h4 className="text-sm font-semibold text-[#0B1F36] mb-2.5 flex items-center gap-2">
-                <Target size={16} className="text-[#007A7D]" weight="duotone" />
-                {t('competencies.modal.actionsTitle', 'Acciones recomendadas (próximos 30 días)')}
-              </h4>
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-sm font-semibold text-[#0B1F36] flex items-center gap-2">
+                  <Target size={16} className="text-[#007A7D]" weight="duotone" />
+                  {t('competencies.modal.actionsTitle', 'Checklist de acciones (próximos 30 días)')}
+                </h4>
+              </div>
               <ul className="space-y-2">
-                {actions.map((act, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5 text-sm text-[#4A5B6D] bg-[#FAF9F6] border border-[#0B1F36]/10 rounded-xl px-3.5 py-2.5">
-                    <CheckCircle size={16} className="text-[#007A7D] shrink-0 mt-0.5" weight="duotone" />
-                    <span>{act}</span>
-                  </li>
-                ))}
+                {actions.map((act, idx) => {
+                  const key = `action_${idx}`
+                  const row = getProgressRow(key)
+                  const done = Boolean(row?.completed)
+                  return (
+                    <li
+                      key={key}
+                      className={`rounded-xl border px-3.5 py-2.5 transition-colors ${
+                        done ? 'bg-[#EBF8F8]/60 border-[#00B4B8]/30' : 'bg-[#FAF9F6] border-[#0B1F36]/10'
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={done}
+                          aria-label={act}
+                          disabled={!assessmentId || savingKey === key}
+                          onClick={() => handleToggle(key, !done)}
+                          className="min-h-[36px] min-w-[36px] -ml-1 -mt-1 flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50"
+                        >
+                          {done
+                            ? <CheckCircle size={20} className="text-[#007A7D]" weight="fill" />
+                            : <Circle size={20} className="text-[#64748B] hover:text-[#0B1F36]" />}
+                        </button>
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <span className={`text-sm block ${done ? 'line-through text-[#64748B]' : 'text-[#0B1F36]'}`}>
+                            {act}
+                          </span>
+                          {assessmentId && (
+                            <input
+                              type="text"
+                              maxLength={400}
+                              value={notesByKey[key] ?? ''}
+                              onChange={(e) => setNotesByKey((prev) => ({ ...prev, [key]: e.target.value }))}
+                              onBlur={() => {
+                                if ((row?.evidence_note || '') !== (notesByKey[key] || '')) {
+                                  handleToggle(key, done, notesByKey[key] || '')
+                                }
+                              }}
+                              placeholder={t('competencies.modal.evidencePlaceholder', 'Evidencia o nota personal breve (opcional)...')}
+                              className="w-full text-xs bg-[#FFFFFF] border border-[#0B1F36]/10 rounded-lg px-2.5 py-1.5 text-[#4A5B6D] focus:outline-none focus:border-[#00B4B8]"
+                            />
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  )
+                })}
+                {/* Hito automático: Práctica en Simulador de Entrevistas */}
+                <li
+                  className={`rounded-xl border px-3.5 py-2.5 flex items-center gap-2.5 ${
+                    starDone ? 'bg-[#EBF8F8]/60 border-[#00B4B8]/30' : 'bg-[#FAF9F6] border-[#0B1F36]/10'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={starDone}
+                    aria-label={t('competencies.modal.starMilestone', 'Completar práctica STAR en Simulador de Entrevistas')}
+                    disabled={!assessmentId || savingKey === 'star_sim'}
+                    onClick={() => handleToggle('star_sim', !starDone)}
+                    className="min-h-[36px] min-w-[36px] -ml-1 flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50"
+                  >
+                    {starDone
+                      ? <CheckCircle size={20} className="text-[#007A7D]" weight="fill" />
+                      : <Circle size={20} className="text-[#64748B] hover:text-[#0B1F36]" />}
+                  </button>
+                  <span className={`text-sm ${starDone ? 'line-through text-[#64748B]' : 'text-[#0B1F36]'}`}>
+                    {t('competencies.modal.starMilestone', 'Completar práctica STAR en Simulador de Entrevistas')}
+                  </span>
+                </li>
               </ul>
             </div>
           )}
+
+          {/* Recursos internos ELVIA (Guía 5 min + Mentor IA) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={handleOpenGuide}
+              className="min-h-[48px] px-4 py-2.5 rounded-xl border border-[#0B1F36]/15 bg-[#FAF9F6] hover:bg-[#EBF8F8] text-xs font-semibold text-[#0B1F36] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <BookOpen size={16} weight="duotone" className="text-[#007A7D]" />
+              {t('competencies.modal.readGuideCta', 'Leer micro-guía (5 min)')}
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenMentor}
+              className="min-h-[48px] px-4 py-2.5 rounded-xl border border-[#0B1F36]/15 bg-[#FAF9F6] hover:bg-[#EBF8F8] text-xs font-semibold text-[#0B1F36] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <ChatCircle size={16} weight="duotone" className="text-[#007A7D]" />
+              {t('competencies.modal.mentorCta', 'Sparring con Mentor IA')}
+            </button>
+          </div>
 
           {/* Preguntas STAR */}
           {starQuestions.length > 0 && (

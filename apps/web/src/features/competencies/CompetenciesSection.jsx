@@ -82,6 +82,9 @@ export default function CompetenciesSection({
   const [showManualBands, setShowManualBands] = useState(false)
   const [instrument, setInstrument] = useState(null)
   const [assessment, setAssessment] = useState(null)
+  const [previousAssessment, setPreviousAssessment] = useState(null)
+  const [actionProgress, setActionProgress] = useState([])
+  const [daysUntilReassessment, setDaysUntilReassessment] = useState(30)
   const [history, setHistory] = useState([])
   const [viewMode, setViewMode] = useState('table') // 'table' | 'radar'
   const [detailComp, setDetailComp] = useState(null)
@@ -104,6 +107,9 @@ export default function CompetenciesSection({
         const res = await competenciesApi.getLatest()
         if (!active) return
         setHistory(Array.isArray(res?.history) ? res.history : [])
+        setPreviousAssessment(res?.previousAssessment || null)
+        setActionProgress(Array.isArray(res?.actionProgress) ? res.actionProgress : [])
+        setDaysUntilReassessment(typeof res?.daysUntilReassessment === 'number' ? res.daysUntilReassessment : 30)
         if (res?.assessment) {
           setAssessment(res.assessment)
           setSelectedBand(res.assessment.band || resolvedBands.currentBand)
@@ -231,7 +237,10 @@ export default function CompetenciesSection({
       })
 
       try { sessionStorage.removeItem(getDraftKey(userId, instrument.band)) } catch {}
+      if (assessment) setPreviousAssessment((prev) => prev || assessment)
       setAssessment(res.assessment)
+      setActionProgress([])
+      setDaysUntilReassessment(30)
       setMode('results')
       setViewMode('table')
       toast.success(t('competencies.toasts.completed', 'Evaluación completada y Power Skills sincronizadas'))
@@ -243,6 +252,16 @@ export default function CompetenciesSection({
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const handleToggleAction = async (payload) => {
+    const saved = await competenciesApi.toggleAction(payload)
+    setActionProgress((prev) => {
+      const rest = (Array.isArray(prev) ? prev : []).filter(
+        (r) => !(r.competency_id === saved.competency_id && r.action_key === saved.action_key)
+      )
+      return [...rest, saved]
+    })
   }
 
   const bandCards = BAND_ORDER.map((id) => ({
@@ -621,6 +640,8 @@ export default function CompetenciesSection({
   const targetReadiness = assessment?.targetReadiness || null
   const targetBandLabel = assessment?.targetBandMeta?.label
     || (assessment?.targetBand ? t(`competencies.bands.${assessment.targetBand}.label`) : '')
+  const totalActions = scores.length * 4
+  const completedActions = (Array.isArray(actionProgress) ? actionProgress : []).filter((r) => r.completed).length
   const skillItemMap = t('skills.items', { returnObjects: true, defaultValue: {} })
   const trSkill = (s) => (skillItemMap && typeof skillItemMap === 'object' && skillItemMap[s]) || s
 
@@ -634,6 +655,21 @@ export default function CompetenciesSection({
                 {t('competencies.results.badge', 'Resultados Competencias 2.0 · WEF 2027')}
               </span>
               <span className="text-xs text-[#64748B]">{bandLabel}</span>
+              <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#FFFFFF] text-[#0B1F36] border border-[#0B1F36]/10 tabular-nums">
+                {t('competencies.results.checklistProgress', {
+                  done: completedActions,
+                  total: totalActions,
+                  defaultValue: `${completedActions}/${totalActions} acciones`,
+                })}
+              </span>
+              <span className="text-[11px] text-[#64748B] tabular-nums">
+                {daysUntilReassessment > 0
+                  ? t('competencies.results.reassessInDays', {
+                      days: daysUntilReassessment,
+                      defaultValue: `Re-evaluación recomendada en ${daysUntilReassessment} días`,
+                    })
+                  : t('competencies.results.reassessReady', 'Listo para re-evaluar avance (30 días)')}
+              </span>
             </div>
             <h4 className="text-base sm:text-lg font-semibold text-[#0B1F36]">
               {t('competencies.results.title', 'Tu perfil objetivo de competencias')}
@@ -902,6 +938,7 @@ export default function CompetenciesSection({
       {viewMode === 'radar' && (
         <CompetenciesRadarChart
           scores={scores}
+          previousScores={previousAssessment?.scores || null}
           onSelectCompetency={(comp) => setDetailComp(comp)}
         />
       )}
@@ -933,6 +970,9 @@ export default function CompetenciesSection({
 
       <CompetencyDetailModal
         competency={detailComp}
+        assessmentId={assessment?.id || null}
+        actionProgress={actionProgress}
+        onToggleAction={handleToggleAction}
         bandLabel={bandLabel}
         targetRole={perfilData?.cargo_objetivo || ''}
         onClose={() => setDetailComp(null)}

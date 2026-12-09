@@ -612,6 +612,7 @@
     "searchPlaceholder": "Search by topic, title, or tag...",
     "categories": {
       "Todos": "All",
+      "Competencias": "Competencies",
       "CV": "Resume",
       "LinkedIn": "LinkedIn",
       "Entrevistas": "Interviews",

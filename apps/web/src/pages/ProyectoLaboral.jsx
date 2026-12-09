@@ -321,12 +321,16 @@ export default function ProyectoLaboral() {
     // a la pestaña tras un refresh de token de Supabase).
   }, [user?.id])
 
-  // 2. Detectar banner de éxito y limpiar URL — solo al montar o cambiar búsqueda
+  // 2. Detectar banner de éxito o pilar objetivo (?pilar=semana|autoconocimiento) y limpiar URL
   useEffect(function(){
     const params = new URLSearchParams(location.search)
-    if (params.get('exito') === 'cv_creada') {
+    const exito = params.get('exito')
+    const targetPilar = params.get('pilar')
+    if (exito === 'cv_creada') {
       setBannerCvCreada(true)
-      // Limpiamos la URL sin recargar la página para que el refresh no lo detecte de nuevo
+      navigate('/proyecto-laboral', { replace: true })
+    } else if (targetPilar && ['perfil', 'autoconocimiento', 'recursos', 'semana', 'oferta', 'documentos'].includes(targetPilar)) {
+      setPilarId(targetPilar)
       navigate('/proyecto-laboral', { replace: true })
     }
   }, [location.search, navigate])

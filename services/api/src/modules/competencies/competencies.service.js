@@ -12,6 +12,11 @@ const {
 } = require('./competencies.catalog');
 const { scoreAssessment } = require('./competencies.scoring');
 const { generarSintesisCompetencias } = require('../../platform/ai/tasks/competencies');
+const {
+  COMPETENCY_GUIDE_MAP,
+  getCurrentIsoWeekKey,
+  buildWeeklyAgenda,
+} = require('./weeklyPlan.builder');
 
 function hydrateAssessment(row, rawLocale = 'es') {
   if (!row) return null;
@@ -130,8 +135,33 @@ async function getLatest(db, userId, { locale }) {
   }
 
   const normalizedLoc = normalizeLocale(locale);
+  const latestRow = list[0];
+  const previousRow = list.length >= 2 ? list[list.length - 1] : null;
+
+  let actionProgress = [];
+  try {
+    const { data: progRows } = await db
+      .from('competency_action_progress')
+      .select('competency_id, action_key, completed, evidence_note, completed_at')
+      .eq('user_id', userId)
+      .eq('assessment_id', latestRow.id);
+    if (Array.isArray(progRows)) actionProgress = progRows;
+  } catch {
+    actionProgress = [];
+  }
+
+  const createdMs = new Date(latestRow.created_at).getTime();
+  const daysElapsed = Number.isFinite(createdMs)
+    ? Math.max(0, Math.floor((Date.now() - createdMs) / 86400000))
+    : 0;
+  const daysUntilReassessment = Math.max(0, 30 - daysElapsed);
+
   return {
-    assessment: hydrateAssessment(list[0], normalizedLoc),
+    assessment: hydrateAssessment(latestRow, normalizedLoc),
+    previousAssessment: previousRow ? hydrateAssessment(previousRow, normalizedLoc) : null,
+    actionProgress,
+    guideMap: COMPETENCY_GUIDE_MAP,
+    daysUntilReassessment,
     history: list.map((r) => ({
       id: r.id,
       band: r.band,
@@ -142,6 +172,113 @@ async function getLatest(db, userId, { locale }) {
       createdAt: r.created_at,
     })),
   };
+}
+
+async function upsertActionProgress(db, userId, payload) {
+  const row = {
+    user_id: userId,
+    assessment_id: payload.assessmentId,
+    competency_id: payload.competencyId,
+    action_key: payload.actionKey,
+    completed: Boolean(payload.completed),
+    evidence_note: payload.evidenceNote != null ? String(payload.evidenceNote).slice(0, 400) : null,
+    completed_at: payload.completed ? new Date().toISOString() : null,
+  };
+
+  const { data, error } = await db
+    .from('competency_action_progress')
+    .upsert(row, { onConflict: 'user_id,assessment_id,competency_id,action_key' })
+    .select('competency_id, action_key, completed, evidence_note, completed_at')
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+async function getWeeklyPlan(db, userId, { locale = 'es', weekKey = null } = {}) {
+  const normalizedLoc = normalizeLocale(locale);
+  const resolvedWeek = weekKey || getCurrentIsoWeekKey();
+
+  const { data: profileRow, error: profErr } = await db
+    .from('profiles')
+    .select('job_search_profile, weekly_digest_opt_out')
+    .eq('id', userId)
+    .maybeSingle();
+  if (profErr) throw profErr;
+
+  const { data: latestRows } = await db
+    .from('competency_assessments')
+    .select('id, user_id, band, target_band, target_readiness, instrument_version, locale, overall_fit_pct, human_cognitive_avg, ai_data_avg, scores, verified_power_skills, ai_synthesis, synthesis_source, duration_seconds, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1);
+
+  const latestRow = Array.isArray(latestRows) && latestRows.length > 0 ? latestRows[0] : null;
+  const hydrated = latestRow ? hydrateAssessment(latestRow, normalizedLoc) : null;
+
+  let actionProgress = [];
+  if (latestRow) {
+    const { data: progRows } = await db
+      .from('competency_action_progress')
+      .select('competency_id, action_key, completed, evidence_note, completed_at')
+      .eq('user_id', userId)
+      .eq('assessment_id', latestRow.id);
+    if (Array.isArray(progRows)) actionProgress = progRows;
+  }
+
+  const { data: checkins } = await db
+    .from('weekly_plan_checkins')
+    .select('slot_key, category, competency_id, completed, completed_at')
+    .eq('user_id', userId)
+    .eq('week_key', resolvedWeek);
+
+  const scheduleBlocks = profileRow?.job_search_profile?.semana?.bloques || {};
+  const agenda = buildWeeklyAgenda({
+    scheduleBlocks,
+    assessment: hydrated,
+    actionProgress,
+    checkins: Array.isArray(checkins) ? checkins : [],
+    locale: normalizedLoc,
+    weekKey: resolvedWeek,
+  });
+
+  return {
+    ...agenda,
+    assessmentId: hydrated?.id || null,
+    weeklyDigestOptOut: Boolean(profileRow?.weekly_digest_opt_out),
+  };
+}
+
+async function toggleWeeklyCheckin(db, userId, payload) {
+  const row = {
+    user_id: userId,
+    week_key: payload.weekKey,
+    slot_key: payload.slotKey,
+    category: payload.category,
+    competency_id: payload.competencyId || null,
+    completed: Boolean(payload.completed),
+    completed_at: payload.completed ? new Date().toISOString() : null,
+  };
+
+  const { data, error } = await db
+    .from('weekly_plan_checkins')
+    .upsert(row, { onConflict: 'user_id,week_key,slot_key' })
+    .select('week_key, slot_key, category, competency_id, completed, completed_at')
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+async function updateDigestPreference(db, userId, optOut) {
+  const { data, error } = await db
+    .from('profiles')
+    .update({ weekly_digest_opt_out: Boolean(optOut) })
+    .eq('id', userId)
+    .select('weekly_digest_opt_out')
+    .single();
+  if (error) throw error;
+  return { weeklyDigestOptOut: Boolean(data?.weekly_digest_opt_out) };
 }
 
 async function submitAssessment(db, userId, payload, locale = 'es', ctx = {}) {
@@ -279,4 +416,8 @@ module.exports = {
   getLatest,
   submitAssessment,
   hydrateAssessment,
+  upsertActionProgress,
+  getWeeklyPlan,
+  toggleWeeklyCheckin,
+  updateDigestPreference,
 };

@@ -20,6 +20,7 @@ import {
 } from '@phosphor-icons/react'
 import HelpBadge from '../components/common/HelpBadge'
 import { useTenant } from '../context/TenantContext'
+import WeeklyFocusCard from '../features/competencies/WeeklyFocusCard'
 
 // ─── Constantes de Bienestar ──────────────────────────────────────────────────
 const EMOCIONES = {
@@ -425,6 +426,9 @@ export default function Dashboard() {
           ))}
         </div>
       </section>
+
+      {/* ── MI SEMANA DE ENFOQUE Y CIERRE DE BRECHAS ── */}
+      <WeeklyFocusCard />
 
       {/* ── SECCIÓN CENTRAL A DOS COLUMNAS ── */}
       <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-8">

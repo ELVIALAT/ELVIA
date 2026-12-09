@@ -102,5 +102,22 @@
     "interviews": "In Interviews",
     "offers": "Offers Received",
     "closed": "Dismissed / Closed"
+  },
+  "weeklyFocus": {
+    "title": "My Weekly Focus & Gap Closing",
+    "configuredSub": "Based on your Weekly Schedule ({{hours}} hrs/week) and your Competencies 2.0 assessment.",
+    "suggestedSub": "Suggested starter routine — customize your days and hours in Career Blueprint.",
+    "editSchedule": "Edit weekly schedule",
+    "progressCounter": "{{done}}/{{total}} blocks completed",
+    "toggleError": "We could not update your block.",
+    "guideCta": "5-min guide",
+    "starCta": "STAR Simulator",
+    "mentorCta": "AI Mentor Sparring",
+    "openToolCta": "Open tool",
+    "badges": {
+      "gap_focus": "Gap Focus",
+      "cv_linkedin": "Resume & LinkedIn® Pro",
+      "job_search": "Roles & Network"
+    }
   }
 }

@@ -75,6 +75,19 @@ export default function AiChatBot() {
     }
   }, [messages, isOpen]);
 
+  // Escuchar apertura directa desde Competencias 2.0 / Dashboard (sparring con Mentor IA)
+  useEffect(() => {
+    const onOpenMentor = (e) => {
+      setMode('general');
+      setIsOpen(true);
+      if (e?.detail?.prompt) {
+        setInputVal(String(e.detail.prompt));
+      }
+    };
+    window.addEventListener('elvia:open-mentor', onOpenMentor);
+    return () => window.removeEventListener('elvia:open-mentor', onOpenMentor);
+  }, [setInputVal]);
+
   // No renderizar si no hay usuario autenticado (después de todos los hooks)
   if (!user) return null;
 
