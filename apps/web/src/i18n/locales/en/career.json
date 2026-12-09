@@ -8,7 +8,7 @@
     "autoconocimiento": {
       "label": "Skills",
       "legend": "Skills",
-      "subtitle": "Skills · Hard Skills & Power Skills that define you"
+      "subtitle": "Skills 2.0 · Hard Skills & WEF 2027 Objective Assessment"
     },
     "recursos": {
       "label": "Personal Finances",
@@ -131,7 +131,7 @@
       "offerMin20": "Your value proposition (minimum 20 characters)",
       "ikigaiMin50": "{{label}} (minimum 50 characters)",
       "hardSkillsMin2": "Hard Skills — select at least 2",
-      "powerSkillsMin2": "Power Skills — select at least 2",
+      "powerSkillsMin2": "Competencies 2.0 — complete the objective Power Skills assessment",
       "financeRequired": "Save your Personal Finances (or choose to skip for privacy)",
       "scheduleMin1": "Add at least 1 time block in your weekly schedule"
     },
@@ -229,6 +229,8 @@
     },
     "perfilador": {
       "title": "Project Profile Builder",
+      "currentRoleLevel": "Current role level",
+      "currentRoleHint": "Set your current or most recent seniority level to calibrate your Competencies 2.0 assessment.",
       "targetRoleLevel": "Target role level",
       "seniorityPrefix": "Seniority:",
       "seniorityCLevel": "C-Level / VP",
@@ -264,9 +266,9 @@
   },
   "skills": {
     "title": "What are you genuinely good at?",
-    "subtitle": "Select your real skills in each category.",
+    "subtitle": "Select your technical Hard Skills and validate your Power Skills via the objective WEF 2027 assessment.",
     "mentorTitle": "Mentoring tip",
-    "mentorBody": "Ideally, select <b>at most 6 Hard Skills + 6 Power Skills</b> — the ones that best represent you and align with your goal. Less is more: 6 + 6 focused skills speak louder than 20 scattered ones.",
+    "mentorBody": "Select <b>at most 6 focused Hard Skills</b> aligned with your goal and complete the <b>Competencies 2.0 Objective Assessment</b> to automatically verify your Power Skills and AI & Data Readiness.",
     "hardTitle": "Hard Skills",
     "hardSubtitle": "The \"Know-how\" · Measurable technical competencies · Recommended max 6",
     "powerTitle": "Power Skills",
@@ -538,6 +540,15 @@
     },
     "hardSkillsSection": "Hard Skills",
     "powerSkillsSection": "Power Skills",
+    "powerSkillsVerifiedSection": "Verified Power Skills",
+    "competenciesV2": {
+      "sectionTitle": "Competencies 2.0 · Target Profile (WEF 2027)",
+      "bandLabel": "Band",
+      "fitLabel": "Overall fit",
+      "humanLabel": "Human / Cog.",
+      "aiLabel": "AI & Data",
+      "targetProjectionLabel": "Target level projection"
+    },
     "cultureSection": "Culture I seek",
     "targetCompaniesSection": "Target companies",
     "educationSection": "Education level",
@@ -753,6 +764,174 @@
       "Prestaciones superiores": "Superior benefits",
       "Prestaciones similares": "Comparable benefits",
       "Abierto a prestaciones inferiores": "Open to lower benefits"
+    }
+  },
+  "competencies": {
+    "loading": "Loading your objective competency assessment…",
+    "errors": {
+      "loadInstrument": "We couldn't load the assessment.",
+      "submit": "We couldn't save your assessment."
+    },
+    "toasts": {
+      "completed": "Assessment completed and Power Skills synced"
+    },
+    "bands": {
+      "ic": {
+        "label": "Individual Contributor",
+        "shortLabel": "Indiv. Contributor",
+        "roles": "Analyst · Associate · External Advisor",
+        "desc": "Analytical judgment, agility, collaboration, and practical AI & data fluency."
+      },
+      "supervisor": {
+        "label": "Supervision & Team Lead",
+        "shortLabel": "Supervision",
+        "roles": "Team Lead · Coordinator",
+        "desc": "Operational leadership, coaching empathy, KPIs, and team AI workflow adoption."
+      },
+      "manager": {
+        "label": "Management",
+        "shortLabel": "Management",
+        "roles": "Manager · Department Head",
+        "desc": "Systems thinking, talent development, negotiation, and AI-led process redesign."
+      },
+      "director": {
+        "label": "Executive & C-Level",
+        "shortLabel": "Director / C-Level",
+        "roles": "Director · VP · C-Level",
+        "desc": "Ecosystem vision, board influence, transformation, and enterprise AI/data governance."
+      }
+    },
+    "categories": {
+      "cognitive_human": "Human Power Skill",
+      "ai_data": "AI & Data Readiness"
+    },
+    "levels": {
+      "strength": "Strength",
+      "aligned": "On target",
+      "developing": "Developing",
+      "priority_gap": "Priority gap"
+    },
+    "intro": {
+      "badge": "Competencies 2.0 · WEF 2027",
+      "duration": "8–10 min · 21 objective items",
+      "title": "Objective Power Skills & AI Readiness Assessment",
+      "subtitle": "Replaces subjective self-selection with situational judgment scenarios and forced-choice blocks calibrated to your target seniority band.",
+      "bandSelectorTitle": "Manually select an assessment band",
+      "missingCurrentTitle": "To calibrate your assessment accurately, select your current role level:",
+      "contextEyebrow": "Automatic assessment calibration",
+      "contextJumpTitle": "Evaluated at your current level ({{current}}) + gaps toward {{target}}",
+      "contextAlignedTitle": "Assessment calibrated to your level: {{current}}",
+      "contextJumpBody": "Based on your current role ({{currentRole}}), you will answer scenarios from your real context while we also project readiness and gaps to step up to {{target}}.",
+      "contextAlignedBody": "The scenarios, competencies, and expected benchmarks directly match the {{band}} band.",
+      "showManualBand": "Change band manually",
+      "hideManualBand": "Hide manual selector",
+      "suggestedTag": "Suggested from your Profile Builder: {{band}}",
+      "privacyTitle": "Private to you:",
+      "privacyBody": "Your individual scores remain private and are never shared with HR. Upon completion, ELVIA automatically updates your verified Power Skills and Executive Report.",
+      "legacyNotice": "You have {{count}} prior Power Skills; completing this assessment will update them with your verified strengths.",
+      "backToResults": "View my latest results",
+      "starting": "Preparing assessment…",
+      "startCta": "Start objective assessment"
+    },
+    "wizard": {
+      "part1": "Part 1 of 2 · Situational Judgment",
+      "part2": "Part 2 of 2 · Forced-Choice",
+      "stepCounter": "Item {{current}} of {{total}}",
+      "ipsativeTitle": "Across these four workplace behaviors, choose one that MOST describes you and one that LEAST describes you today:",
+      "ipsativeHint": "All four behaviors are positive; prioritizing among them reduces self-report bias.",
+      "mostBtn": "Most like me",
+      "leastBtn": "Least like me",
+      "prev": "Previous",
+      "cancel": "Change band",
+      "next": "Next",
+      "submitting": "Scoring results…",
+      "finish": "Finish assessment"
+    },
+    "results": {
+      "badge": "Competencies 2.0 Results · WEF 2027",
+      "title": "Your target competency profile",
+      "retake": "Retake assessment",
+      "kpiFit": "Band fit",
+      "kpiHuman": "Human Power Skills",
+      "kpiAi": "AI & Data Readiness",
+      "kpiHistory": "Assessments",
+      "verifiedSkillsTitle": "Verified Power Skills synced to your profile (Resume, Value Prop & Job Search):",
+      "viewToggleLabel": "Results view",
+      "tabTable": "Table",
+      "tabRadar": "Radar Chart",
+      "radarTitle": "Competency fit map vs. target benchmark",
+      "radarSubtitle": "The dashed teal area shows the expected standard for your seniority band.",
+      "expectedLegend": "Expected benchmark (band)",
+      "currentLegend": "Your current score",
+      "radarSelectPrompt": "Select any competency to inspect its 30-day plan and STAR questions:",
+      "planTitle": "Recommended 30-day roadmap",
+      "weekLabel": "Week {{week}}",
+      "targetReadiness": {
+        "eyebrow": "Growth projection",
+        "title": "Readiness for your target level: {{target}}",
+        "nextCompetenciesTitle": "Core competencies expected at {{target}}:"
+      }
+    },
+    "methodology": {
+      "title": "Methodology & scientific basis",
+      "item1Title": "Competency framework:",
+      "item1Body": "Grounded in the World Economic Forum Future of Jobs Report 2027 (Ch. 3–5) and Leadership Pipeline principles, differentiating benchmarks by seniority band.",
+      "item2Title": "Anti-bias design:",
+      "item2Body": "Pairs 14 Situational Judgment scenarios (70%) with 7 forced-choice ipsative blocks in a balanced BIBD design (30%) to minimize social-desirability bias.",
+      "item3Title": "Deterministic scoring & scope:",
+      "item3Body": "All scores and gaps are computed 100% mathematically on the server. It is a confidential diagnostic tool for personal growth and interview readiness—not a clinical test or hiring filter."
+    },
+    "table": {
+      "competency": "Competency",
+      "domain": "Domain",
+      "score": "Score",
+      "expected": "Expected",
+      "gap": "Gap",
+      "level": "Level",
+      "actions": "Details",
+      "detailsBtn": "Details"
+    },
+    "modal": {
+      "close": "Close",
+      "interpretationTitle": "Executive readout",
+      "actionsTitle": "Recommended actions (next 30 days)",
+      "starTitle": "3 STAR interview questions for this competency",
+      "practiceCta": "Practice in Interview Simulator",
+      "prefillHeader": "Targeted competency practice",
+      "prefillBand": "Assessed band",
+      "prefillScore": "Score",
+      "prefillFocus": "Focus",
+      "prefillQuestions": "Recommended STAR questions"
+    },
+    "names": {
+      "analytical_thinking": "Critical & Analytical Thinking",
+      "resilience_agility": "Resilience, Flexibility & Agility",
+      "curiosity_learning": "Curiosity & Lifelong Learning",
+      "collaboration_communication": "Cross-Functional Collaboration & Communication",
+      "self_management_execution": "Self-Management & Execution Precision",
+      "ai_fluency_productivity": "Applied AI Fluency for Productivity",
+      "data_literacy": "Data Literacy & Evidence-Based Execution",
+      "operational_leadership": "Operational Leadership & Clear Delegation",
+      "empathy_coaching": "Empathy, Active Listening & Team Coaching",
+      "problem_solving_decisions": "Operational Problem Solving & Decision-Making",
+      "stakeholder_communication": "Upward & Cross-Functional Alignment",
+      "resilience_change": "Change Agility & Team Composure",
+      "ai_workflow_adoption": "Team AI Workflow Adoption & Enablement",
+      "kpi_data_management": "KPI & Operational Data Management",
+      "strategic_systems_thinking": "Systems Thinking & Business Acumen",
+      "talent_leadership": "Talent Architecture & Leading Leaders",
+      "stakeholder_negotiation": "Executive Negotiation & Cross-Functional Influence",
+      "change_execution": "Change Management & Operational Transformation",
+      "emotional_intelligence_resilience": "Emotional Intelligence & Managerial Composure",
+      "ai_process_transformation": "AI-Enabled Process Transformation",
+      "data_driven_decisions": "Data-Driven Managerial Decision-Making",
+      "vision_systems_strategy": "Strategic Foresight & Ecosystem Vision",
+      "executive_influence": "Board Influence & C-Suite Alignment",
+      "organizational_transformation": "Enterprise-Scale Organizational Transformation",
+      "executive_talent_architecture": "Executive Talent Architecture & Succession",
+      "judgment_ambiguity": "Executive Judgment Under Ambiguity & Ethics",
+      "ai_strategy_governance": "Enterprise AI Strategy & Governance",
+      "enterprise_data_value": "Enterprise Data Value & Capital Precision"
     }
   }
 }

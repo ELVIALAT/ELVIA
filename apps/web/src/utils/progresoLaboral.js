@@ -42,8 +42,8 @@ export function calcularProgreso(data, perfil) {
   // 1. Hard Skills - 8 pts
   if (Array.isArray(auto.hard_skills) && auto.hard_skills.length >= 2) autoPts += 8
 
-  // 2. Power Skills - 7 pts (sección ex Soft Skills, renombrada)
-  if (Array.isArray(auto.soft_skills) && auto.soft_skills.length >= 2) autoPts += 7
+  // 2. Power Skills / Competencias 2.0 - 7 pts (evaluación objetiva o selección legacy)
+  if (Boolean(auto.competencias_v2?.completed_at) || (Array.isArray(auto.soft_skills) && auto.soft_skills.length >= 2)) autoPts += 7
 
   core += Math.min(autoPts, 15)
 
@@ -88,8 +88,8 @@ export function calcularPorPilar(data, perfil) {
   // 1. Hard Skills - 8 pts
   if (Array.isArray(auto.hard_skills) && auto.hard_skills.length >= 2) autoPts += 8
 
-  // 2. Power/Soft Skills (soft_skills) - 7 pts
-  if (Array.isArray(auto.soft_skills) && auto.soft_skills.length >= 2) autoPts += 7
+  // 2. Power/Soft Skills o Competencias 2.0 - 7 pts
+  if (Boolean(auto.competencias_v2?.completed_at) || (Array.isArray(auto.soft_skills) && auto.soft_skills.length >= 2)) autoPts += 7
 
   const bloques = (data && data.semana && data.semana.bloques) ? data.semana.bloques : {}
   const bN = Object.values(bloques).filter(Boolean).length

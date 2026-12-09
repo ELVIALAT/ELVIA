@@ -1,24 +1,26 @@
 // features/career-project/components/PilarAutoconocimiento.jsx
-// Extraído verbatim desde pages/ProyectoLaboral.jsx (Fase 3, paso 3).
+// Hard Skills (selección curada) + Competencias 2.0 (Test objetivo WEF 2027 para Power Skills & AI Readiness).
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { Brain, Toolbox, Heart, Kanban, CheckFat, WarningCircle } from '@phosphor-icons/react'
+import { Brain, Toolbox, CheckFat, WarningCircle } from '@phosphor-icons/react'
 import SkillsAccordionPicker from './SkillsAccordionPicker'
+import CompetenciesSection from '../../competencies/CompetenciesSection'
 
-export default function PilarAutoconocimiento({ data, onChange, onSave, justSaved }) {
+export default function PilarAutoconocimiento({ data, perfilData, userId, onChange, onSave, onAssessmentComplete, onUpdateCurrentRoleLevel, justSaved }) {
   const { t } = useTranslation('career')
   const d = data || {}
   const up = function(key, val) { onChange(Object.assign({}, d, {[key]:val})) }
   const [modalIncompleto, setModalIncompleto] = useState(null)
 
   const hardCategoryMap = t('skills.hardCategories', { returnObjects: true, defaultValue: {} })
-  const powerCategoryMap = t('skills.powerCategories', { returnObjects: true, defaultValue: {} })
   const skillItemMap = t('skills.items', { returnObjects: true, defaultValue: {} })
+
+  const hasPowerSkillsVerified = Boolean(d.competencias_v2?.completed_at) || (Array.isArray(d.soft_skills) && d.soft_skills.length >= 2)
 
   function getIncompletos() {
     const items = []
-    if (!Array.isArray(d.hard_skills)||d.hard_skills.length<2)   items.push(t('page.validation.hardSkillsMin2', 'Hard Skills — selecciona al menos 2'))
-    if (!Array.isArray(d.soft_skills)||d.soft_skills.length<2)   items.push(t('page.validation.powerSkillsMin2', 'Power Skills — selecciona al menos 2'))
+    if (!Array.isArray(d.hard_skills)||d.hard_skills.length<2) items.push(t('page.validation.hardSkillsMin2', 'Hard Skills — selecciona al menos 2'))
+    if (!hasPowerSkillsVerified) items.push(t('page.validation.powerSkillsMin2', 'Competencias 2.0 — completa la evaluación objetiva de Power Skills'))
     return items
   }
   function handleSave() {
@@ -117,21 +119,30 @@ export default function PilarAutoconocimiento({ data, onChange, onSave, justSave
     const list = Array.isArray(d[key])?d[key]:[]
     up(key,list.includes(val)?list.filter(function(x){return x!==val}):list.concat([val]))
   }
+  const handleAssessmentSynced = (syncedAuto) => {
+    const nextAuto = {
+      ...d,
+      ...(syncedAuto || {}),
+      hard_skills: Array.isArray(d.hard_skills) ? d.hard_skills : (syncedAuto?.hard_skills || []),
+    }
+    onChange(nextAuto)
+    if (onAssessmentComplete) onAssessmentComplete(nextAuto)
+  }
   return (
     <div className="space-y-8">
       <div className="space-y-4">
         <div>
-          <h3 className="font-bold text-slate-800 mb-1 flex items-center gap-2"><Brain size={16} className="text-violet-600" weight="duotone"/>{t('skills.title', '¿En qué eres genuinamente bueno?')}</h3>
-          <p className="text-xs text-slate-500">{t('skills.subtitle', 'Selecciona tus habilidades reales en cada categoría.')}</p>
+          <h3 className="font-bold text-slate-800 mb-1 flex items-center gap-2"><Brain size={16} className="text-[#007A7D]" weight="duotone"/>{t('skills.title', '¿En qué eres genuinamente bueno?')}</h3>
+          <p className="text-xs text-slate-500">{t('skills.subtitle', 'Selecciona tus Hard Skills técnicas y valida tus Power Skills con la evaluación objetiva WEF 2027.')}</p>
         </div>
 
         {/* Tip recomendado por mentores ELVIA */}
-        <div className="bg-amber-50 border-l-4 border-amber-400 rounded-r-xl px-4 py-3">
-          <div className="text-xs font-black text-amber-900 uppercase tracking-wider mb-1">{t('skills.mentorTitle', 'Recomendación de mentoría')}</div>
-          <p className="text-xs text-amber-900 leading-relaxed">
+        <div className="bg-[#FAF9F6] border-l-4 border-[#00B4B8] rounded-r-xl px-4 py-3">
+          <div className="text-xs font-semibold text-[#0B1F36] mb-1">{t('skills.mentorTitle', 'Recomendación de mentoría')}</div>
+          <p className="text-xs text-[#4A5B6D] leading-relaxed">
             <Trans
               i18nKey="career:skills.mentorBody"
-              defaults="Lo ideal es seleccionar <b>máximo 6 Hard Skills + 6 Power Skills</b> — las que mejor te representen y estén alineadas a tu objetivo. Menos es más: 6 + 6 enfocadas comunican más que 20 dispersas."
+              defaults="Selecciona <b>máximo 6 Hard Skills</b> enfocadas en tu meta y completa el <b>Test Objetivo Competencias 2.0</b> para verificar automáticamente tus Power Skills y nivel de AI & Data Readiness."
               components={{ b: <strong /> }}
             />
           </p>
@@ -150,25 +161,20 @@ export default function PilarAutoconocimiento({ data, onChange, onSave, justSave
           subtitulo={t('skills.hardSubtitle', 'El “Saber hacer” · Competencias técnicas medibles · Recomendado máximo 6')}
         />
 
-        {/* Power Skills — mismo patrón visual, paleta esmeralda */}
-        <SkillsAccordionPicker
-          tema="power"
-          categorias={POWER_SKILLS_CATEGORIAS}
-          categoryMap={powerCategoryMap}
-          itemMap={skillItemMap}
-          seleccion={Array.isArray(d.soft_skills) ? d.soft_skills : []}
-          onToggle={(val) => toggle('soft_skills', val)}
-          icon={<Heart size={15} className="text-emerald-600" weight="duotone"/>}
-          titulo={t('skills.powerTitle', 'Power Skills')}
-          subtitulo={t('skills.powerSubtitle', 'El “Saber lograr” · Habilidades humanas de impacto · Recomendado máximo 6')}
+        {/* Competencias 2.0 — Test Objetivo WEF 2027 reemplazando selección manual de Power Skills */}
+        <CompetenciesSection
+          data={d}
+          perfilData={perfilData}
+          userId={userId}
+          onAssessmentComplete={handleAssessmentSynced}
+          onUpdateCurrentRoleLevel={onUpdateCurrentRoleLevel}
         />
-
 
       </div>
       {/* Botón de guardar */}
       <div className="mt-8 pt-6 border-t border-slate-200 flex justify-end">
         <button onClick={handleSave}
-          className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all cursor-pointer ${justSaved?'bg-emerald-600 text-white':'bg-violet-600 hover:bg-violet-700 text-white'}`}>
+          className={`w-full sm:w-auto min-h-[48px] flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all cursor-pointer ${justSaved?'bg-[#007A7D] text-white':'bg-[#0B1F36] hover:bg-[#031D48] text-white'}`}>
           {justSaved ? (<><CheckFat size={16} weight="fill"/> {t('skills.saved', 'Guardado')}</>) : t('skills.save', 'Guardar')}
         </button>
       </div>

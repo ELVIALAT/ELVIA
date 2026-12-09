@@ -559,12 +559,34 @@ const generarInfografiaProyecto = async (req, res, next) => {
     }
 
     // 1. Corrección IA (Ortografía Hispanoamericana) con fallback robusto
+    // Preservar métricas determinísticas de Competencias 2.0 intactas fuera del corrector de estilo.
+    const rawCompV2 = jspEnriquecido?.autoconocimiento?.competencias_v2 || null;
+    const jspParaCorreccion = rawCompV2
+      ? {
+          ...jspEnriquecido,
+          autoconocimiento: {
+            ...jspEnriquecido.autoconocimiento,
+            competencias_v2: undefined,
+          },
+        }
+      : jspEnriquecido;
+
     let proyectoCorregido;
     try {
-      proyectoCorregido = await corregirProyectoLaboral(jspEnriquecido);
+      proyectoCorregido = await corregirProyectoLaboral(jspParaCorreccion);
     } catch (aiErr) {
       console.error('[generarInfografiaProyecto] AI Error:', aiErr.message);
-      proyectoCorregido = jspEnriquecido;
+      proyectoCorregido = jspParaCorreccion;
+    }
+
+    if (rawCompV2) {
+      proyectoCorregido = {
+        ...proyectoCorregido,
+        autoconocimiento: {
+          ...(proyectoCorregido.autoconocimiento || {}),
+          competencias_v2: rawCompV2,
+        },
+      };
     }
 
     // Adjuntar nombre para la UI

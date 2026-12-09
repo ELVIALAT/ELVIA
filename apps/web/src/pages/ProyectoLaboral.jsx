@@ -107,8 +107,9 @@ export default function ProyectoLaboral() {
     if (pilar==='autoconocimiento') {
       const a = d.autoconocimiento||{}
       const items=[]
+      const hasPower = Boolean(a.competencias_v2?.completed_at) || (Array.isArray(a.soft_skills) && a.soft_skills.length>=2)
       if (!Array.isArray(a.hard_skills)||a.hard_skills.length<2)   items.push(t('page.validation.hardSkillsMin2', 'Hard Skills — selecciona al menos 2'))
-      if (!Array.isArray(a.soft_skills)||a.soft_skills.length<2)   items.push(t('page.validation.powerSkillsMin2', 'Power Skills — selecciona al menos 2'))
+      if (!hasPower)   items.push(t('page.validation.powerSkillsMin2', 'Competencias 2.0 — completa la evaluación objetiva de Power Skills'))
       return items
     }
     if (pilar==='recursos') {
@@ -506,6 +507,15 @@ export default function ProyectoLaboral() {
     }
   },[user, refreshPerfil, data, perfil])
 
+  const handleCompetenciesCompleted = useCallback(function(syncedAuto){
+    setData(prev => {
+      const nd = { ...prev, autoconocimiento: syncedAuto }
+      try { sessionStorage.setItem(`jsp_${user?.id}`, JSON.stringify(nd)) } catch {}
+      return nd
+    })
+    refreshJpData()
+  }, [user?.id, refreshJpData])
+
   const updatePilar = useCallback(function(key,val){
     setData(prev => {
       const merged = (key === 'perfil' && val && typeof val === 'object')
@@ -690,7 +700,7 @@ export default function ProyectoLaboral() {
           </div>
           <div className="p-6 md:p-8">
             {pilarId==='perfil'        &&<PilarMiPerfil perfil={perfil} extraData={data.perfil} onChange={function(v){updatePilar('perfil',v)}} onSavePerfil={savePerfil} onSaveComp={handleSaveComp} saving={saving} isPaidPlan={isPaidPlan} data={data} userId={user?.id} pct={pct}/>}
-            {pilarId==='autoconocimiento'&&<PilarAutoconocimiento data={data.autoconocimiento} onChange={function(v){updatePilar('autoconocimiento',v)}} onSave={function(v){handlePilarSave('autoconocimiento', v)}} justSaved={justSaved==='autoconocimiento'}/>}
+            {pilarId==='autoconocimiento'&&<PilarAutoconocimiento data={data.autoconocimiento} perfilData={data.perfil} userId={user?.id} onChange={function(v){updatePilar('autoconocimiento',v)}} onSave={function(v){handlePilarSave('autoconocimiento', v)}} onAssessmentComplete={handleCompetenciesCompleted} onUpdateCurrentRoleLevel={function(role){ updatePilar('perfil', { nivel_cargo_actual: role }) }} justSaved={justSaved==='autoconocimiento'}/>}
             {pilarId==='recursos'      &&<PilarRecursos         data={data.recursos} finanzasData={data.finanzas} onChange={function(v){ setData(function(prev){ return { ...prev, finanzas: v.finanzas, recursos: v.recursos } }) }} onSave={function(v){handlePilarSave('recursos', v)}} justSaved={justSaved==='recursos'} saving={saving} pais={perfil?.pais_prestaciones || perfil?.pais || ''}/>}
             {pilarId==='semana'        &&<PilarSemana           data={data.semana}           onChange={function(v){updatePilar('semana',v)}} onSave={function(v){handlePilarSave('semana', v)}} justSaved={justSaved==='semana'}/>}
             {pilarId==='oferta'        &&<PilarOfertaDeValor    data={data.oferta}           onChange={function(v){updatePilar('oferta',v)}} onSave={function(v){handlePilarSave('oferta', v)}} justSaved={justSaved==='oferta'} contexto={{hard_skills:data?.autoconocimiento?.hard_skills||[],soft_skills:data?.autoconocimiento?.soft_skills||[],niveles_cargo:data?.perfil?.niveles_cargo||[],areas:data?.perfil?.areas||[]}}/>}
