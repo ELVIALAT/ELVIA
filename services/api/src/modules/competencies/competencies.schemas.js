@@ -2,6 +2,7 @@ const { z } = require('zod');
 
 const submit = z.object({
   band: z.enum(['ic', 'supervisor', 'manager', 'director']),
+  targetBand: z.enum(['ic', 'supervisor', 'manager', 'director']).optional().nullable(),
   sjtAnswers: z.record(z.string().min(1).max(60), z.enum(['a', 'b', 'c', 'd'])),
   ipsativeAnswers: z.record(
     z.string().min(1).max(60),

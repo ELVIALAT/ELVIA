@@ -229,6 +229,8 @@
     },
     "perfilador": {
       "title": "Perfilador del Proyecto",
+      "currentRoleLevel": "Nivel de cargo actual",
+      "currentRoleHint": "Define tu posición actual o más reciente para calibrar tu evaluación de Competencias 2.0.",
       "targetRoleLevel": "Nivel de cargo objetivo",
       "seniorityPrefix": "Seniority:",
       "seniorityCLevel": "C-Level / VP",
@@ -544,7 +546,8 @@
       "bandLabel": "Banda",
       "fitLabel": "Ajuste global",
       "humanLabel": "Humano / Cog.",
-      "aiLabel": "AI & Data"
+      "aiLabel": "AI & Data",
+      "targetProjectionLabel": "Proyección al nivel objetivo"
     },
     "cultureSection": "Cultura que busco",
     "targetCompaniesSection": "Empresas objetivo",
@@ -813,7 +816,15 @@
       "duration": "8–10 min · 21 reactivos objetivos",
       "title": "Evaluación objetiva de Power Skills y AI Readiness",
       "subtitle": "Reemplaza la autoselección subjetiva con escenarios de juicio situacional y bloques de elección forzada calibrados al nivel de cargo que buscas.",
-      "bandSelectorTitle": "1. Confirma tu banda de evaluación",
+      "bandSelectorTitle": "Selecciona manualmente una banda de evaluación",
+      "missingCurrentTitle": "Para calibrar mejor tu evaluación, indica tu nivel de cargo actual:",
+      "contextEyebrow": "Calibración automática de tu evaluación",
+      "contextJumpTitle": "Evaluación en tu nivel actual ({{current}}) + brechas hacia {{target}}",
+      "contextAlignedTitle": "Evaluación calibrada a tu nivel: {{current}}",
+      "contextJumpBody": "Con base en tu cargo actual ({{currentRole}}), responderás dilemas de tu contexto real y calcularemos además tu preparación y brechas para dar el salto a {{target}}.",
+      "contextAlignedBody": "Los escenarios, competencias y puntajes esperados corresponden directamente a la banda {{band}}.",
+      "showManualBand": "Cambiar banda manualmente",
+      "hideManualBand": "Ocultar ajuste manual",
       "suggestedTag": "Sugerida según tu Perfilador: {{band}}",
       "privacyTitle": "Confidencial para ti:",
       "privacyBody": "Tus puntajes individuales son privados y nunca se comparten con RR. HH. Al finalizar, ELVIA actualiza automáticamente tus Power Skills verificadas y tu Reporte Ejecutivo.",
@@ -854,7 +865,21 @@
       "currentLegend": "Tu puntaje actual",
       "radarSelectPrompt": "Selecciona una competencia para ver su plan de 30 días y preguntas STAR:",
       "planTitle": "Hoja de ruta recomendada (30 días)",
-      "weekLabel": "Semana {{week}}"
+      "weekLabel": "Semana {{week}}",
+      "targetReadiness": {
+        "eyebrow": "Proyección de crecimiento",
+        "title": "Preparación hacia tu nivel objetivo: {{target}}",
+        "nextCompetenciesTitle": "Competencias clave que te exigirá {{target}}:"
+      }
+    },
+    "methodology": {
+      "title": "Metodología y sustento científico",
+      "item1Title": "Marco de competencias:",
+      "item1Body": "Basado en el World Economic Forum Future of Jobs Report 2027 (Caps. 3–5) y el principio de Leadership Pipeline, diferenciando estándares por nivel de responsabilidad.",
+      "item2Title": "Diseño anti-sesgo:",
+      "item2Body": "Combina 14 escenarios de Juicio Situacional (70 %) y 7 bloques ipsativos de elección forzada en diseño balanceado BIBD (30 %) para reducir el sesgo de deseabilidad social.",
+      "item3Title": "Scoring determinístico y alcance:",
+      "item3Body": "Todos los puntajes y brechas se calculan de forma 100 % matemática en el servidor. Es una herramienta diagnóstica confidencial para tu desarrollo y preparación de entrevistas; no constituye una prueba clínica ni un filtro de contratación."
     },
     "table": {
       "competency": "Competencia",

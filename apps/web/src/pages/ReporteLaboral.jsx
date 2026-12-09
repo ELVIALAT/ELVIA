@@ -461,6 +461,16 @@ export default function ReporteLaboral() {
                       </div>
                     </div>
                   </div>
+                  {compV2.target_band && compV2.target_band !== compV2.band && compV2.target_readiness_pct != null && (
+                    <div style={{
+                      background: '#EBF8F8', border: '1px solid #99E2E4', borderRadius: 6,
+                      padding: '6px 10px', marginBottom: 10, fontSize: 10, color: '#0B1F36',
+                    }}>
+                      <b>{t('report.competenciesV2.targetProjectionLabel', 'Proyección al nivel objetivo')}</b>{' '}
+                      ({t(`competencies.bands.${compV2.target_band}.shortLabel`, compV2.target_band)}):{' '}
+                      <b style={{ color: '#007A7D', fontVariantNumeric: 'tabular-nums' }}>{compV2.target_readiness_pct}%</b>
+                    </div>
+                  )}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {compV2.scores.map((sc) => {
                       const scoreVal = Number(sc.score || 0)

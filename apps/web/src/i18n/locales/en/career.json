@@ -229,6 +229,8 @@
     },
     "perfilador": {
       "title": "Project Profile Builder",
+      "currentRoleLevel": "Current role level",
+      "currentRoleHint": "Set your current or most recent seniority level to calibrate your Competencies 2.0 assessment.",
       "targetRoleLevel": "Target role level",
       "seniorityPrefix": "Seniority:",
       "seniorityCLevel": "C-Level / VP",
@@ -544,7 +546,8 @@
       "bandLabel": "Band",
       "fitLabel": "Overall fit",
       "humanLabel": "Human / Cog.",
-      "aiLabel": "AI & Data"
+      "aiLabel": "AI & Data",
+      "targetProjectionLabel": "Target level projection"
     },
     "cultureSection": "Culture I seek",
     "targetCompaniesSection": "Target companies",
@@ -813,7 +816,15 @@
       "duration": "8–10 min · 21 objective items",
       "title": "Objective Power Skills & AI Readiness Assessment",
       "subtitle": "Replaces subjective self-selection with situational judgment scenarios and forced-choice blocks calibrated to your target seniority band.",
-      "bandSelectorTitle": "1. Confirm your assessment band",
+      "bandSelectorTitle": "Manually select an assessment band",
+      "missingCurrentTitle": "To calibrate your assessment accurately, select your current role level:",
+      "contextEyebrow": "Automatic assessment calibration",
+      "contextJumpTitle": "Evaluated at your current level ({{current}}) + gaps toward {{target}}",
+      "contextAlignedTitle": "Assessment calibrated to your level: {{current}}",
+      "contextJumpBody": "Based on your current role ({{currentRole}}), you will answer scenarios from your real context while we also project readiness and gaps to step up to {{target}}.",
+      "contextAlignedBody": "The scenarios, competencies, and expected benchmarks directly match the {{band}} band.",
+      "showManualBand": "Change band manually",
+      "hideManualBand": "Hide manual selector",
       "suggestedTag": "Suggested from your Profile Builder: {{band}}",
       "privacyTitle": "Private to you:",
       "privacyBody": "Your individual scores remain private and are never shared with HR. Upon completion, ELVIA automatically updates your verified Power Skills and Executive Report.",
@@ -854,7 +865,21 @@
       "currentLegend": "Your current score",
       "radarSelectPrompt": "Select any competency to inspect its 30-day plan and STAR questions:",
       "planTitle": "Recommended 30-day roadmap",
-      "weekLabel": "Week {{week}}"
+      "weekLabel": "Week {{week}}",
+      "targetReadiness": {
+        "eyebrow": "Growth projection",
+        "title": "Readiness for your target level: {{target}}",
+        "nextCompetenciesTitle": "Core competencies expected at {{target}}:"
+      }
+    },
+    "methodology": {
+      "title": "Methodology & scientific basis",
+      "item1Title": "Competency framework:",
+      "item1Body": "Grounded in the World Economic Forum Future of Jobs Report 2027 (Ch. 3–5) and Leadership Pipeline principles, differentiating benchmarks by seniority band.",
+      "item2Title": "Anti-bias design:",
+      "item2Body": "Pairs 14 Situational Judgment scenarios (70%) with 7 forced-choice ipsative blocks in a balanced BIBD design (30%) to minimize social-desirability bias.",
+      "item3Title": "Deterministic scoring & scope:",
+      "item3Body": "All scores and gaps are computed 100% mathematically on the server. It is a confidential diagnostic tool for personal growth and interview readiness—not a clinical test or hiring filter."
     },
     "table": {
       "competency": "Competency",

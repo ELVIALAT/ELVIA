@@ -32,6 +32,11 @@ export default function PanelPerfilador({
             <HelpBadge id="proyecto.asp" />
           </div>
           <div>
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">{t('profilePillar.perfilador.currentRoleLevel', 'Nivel de cargo actual')}</h3>
+            <p className="text-xs text-slate-400 mb-2.5">{t('profilePillar.perfilador.currentRoleHint', 'Define tu posición actual o más reciente para calibrar tu evaluación de Competencias 2.0.')}</p>
+            <div className="flex flex-wrap gap-2">{NIVELES_CARGO.map(n=>{const sel=d.nivel_cargo_actual===n;return <button key={n} type="button" onClick={()=>up('nivel_cargo_actual', sel ? '' : n)} className={`min-h-[40px] px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${sel?'bg-[#0B1F36] text-white border-[#0B1F36]':'border-slate-300 text-slate-600 hover:border-[#00B4B8]'}`}>{tr(roleDict, n)}</button>})}</div>
+          </div>
+          <div>
             <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">{t('profilePillar.perfilador.targetRoleLevel', 'Nivel de cargo objetivo')}</h3>
             <div className="flex flex-wrap gap-2">{NIVELES_CARGO.map(n=>{const sel=Array.isArray(d.niveles_cargo)&&d.niveles_cargo.includes(n);return <button key={n} onClick={()=>toggleNC(n)} className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${sel?'bg-indigo-600 text-white border-indigo-600':'border-slate-300 text-slate-600 hover:border-indigo-400'}`}>{tr(roleDict, n)}</button>})}</div>
             {Array.isArray(d.niveles_cargo)&&d.niveles_cargo.length>0&&(()=>{

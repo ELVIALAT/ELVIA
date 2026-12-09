@@ -19,8 +19,12 @@ function hydrateAssessment(row, rawLocale = 'es') {
   const catalog = getBandCatalog(row.band);
   const compMap = new Map(catalog.competencies.map((c) => [c.id, c]));
   const rawScores = Array.isArray(row.scores) ? row.scores : [];
+  const targetBand = row.target_band || null;
+  const targetCatalog = targetBand ? getBandCatalog(targetBand) : null;
+  const targetCompMap = targetCatalog ? new Map(targetCatalog.competencies.map((c) => [c.id, c])) : null;
   const fallback = buildFallbackSynthesis({
     band: row.band,
+    targetBand,
     scores: rawScores,
     overallFitPct: Number(row.overall_fit_pct || 0),
     locale,
@@ -45,10 +49,33 @@ function hydrateAssessment(row, rawLocale = 'es') {
     };
   });
 
+  const rawReadiness = row.target_readiness && typeof row.target_readiness === 'object' ? row.target_readiness : null;
+  const hydratedReadiness = rawReadiness && targetCatalog
+    ? {
+        ...rawReadiness,
+        targetBandMeta: targetCatalog.meta[locale],
+        nextLevelNarrative: useFallbackText
+          ? fallback.nextLevelNarrative
+          : (aiSyn?.nextLevelNarrative || fallback.nextLevelNarrative),
+        nextBandCompetencies: (Array.isArray(rawReadiness.nextBandCompetencies) ? rawReadiness.nextBandCompetencies : []).map((nc) => {
+          const tDef = targetCompMap?.get(nc.id);
+          return {
+            ...nc,
+            name: tDef?.[locale]?.name || nc.id,
+            shortName: tDef?.[locale]?.shortName || nc.id,
+            definition: tDef?.[locale]?.definition || '',
+          };
+        }),
+      }
+    : null;
+
   return {
     id: row.id,
     band: row.band,
     bandMeta: catalog.meta[locale],
+    targetBand,
+    targetBandMeta: targetCatalog ? targetCatalog.meta[locale] : null,
+    targetReadiness: hydratedReadiness,
     instrumentVersion: row.instrument_version,
     locale: row.locale,
     displayLocale: locale,
@@ -76,8 +103,11 @@ async function resolveUserBand(db, userId, requestedBand) {
     .eq('id', userId)
     .maybeSingle();
 
-  const niveles = profile?.job_search_profile?.perfil?.niveles_cargo || [];
-  return mapRoleLevelsToBand(niveles);
+  const p = profile?.job_search_profile?.perfil || {};
+  if (p.nivel_cargo_actual) {
+    return mapRoleLevelsToBand([p.nivel_cargo_actual]);
+  }
+  return mapRoleLevelsToBand(p.niveles_cargo || []);
 }
 
 async function getInstrument(db, userId, { band, locale }) {
@@ -88,7 +118,7 @@ async function getInstrument(db, userId, { band, locale }) {
 async function getLatest(db, userId, { locale }) {
   const { data: rows, error } = await db
     .from('competency_assessments')
-    .select('id, user_id, band, instrument_version, locale, overall_fit_pct, human_cognitive_avg, ai_data_avg, scores, verified_power_skills, ai_synthesis, synthesis_source, duration_seconds, created_at')
+    .select('id, user_id, band, target_band, target_readiness, instrument_version, locale, overall_fit_pct, human_cognitive_avg, ai_data_avg, scores, verified_power_skills, ai_synthesis, synthesis_source, duration_seconds, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(5);
@@ -118,6 +148,7 @@ async function submitAssessment(db, userId, payload, locale = 'es', ctx = {}) {
   const normalizedLoc = normalizeLocale(locale);
   const scoring = scoreAssessment({
     band: payload.band,
+    targetBand: payload.targetBand || null,
     sjtAnswers: payload.sjtAnswers,
     ipsativeAnswers: payload.ipsativeAnswers,
     durationSeconds: payload.durationSeconds ?? null,
@@ -129,6 +160,8 @@ async function submitAssessment(db, userId, payload, locale = 'es', ctx = {}) {
     synthesis = await generarSintesisCompetencias(
       {
         band: scoring.band,
+        targetBand: scoring.targetBand,
+        targetReadiness: scoring.targetReadiness,
         locale: normalizedLoc,
         targetRole: payload.targetRole || '',
         targetArea: payload.targetArea || '',
@@ -143,6 +176,7 @@ async function submitAssessment(db, userId, payload, locale = 'es', ctx = {}) {
     console.warn('[competencies/submit] Fallback determinístico de síntesis:', err?.message || err);
     synthesis = buildFallbackSynthesis({
       band: scoring.band,
+      targetBand: scoring.targetBand,
       scores: scoring.scores,
       overallFitPct: scoring.overallFitPct,
       locale: normalizedLoc,
@@ -153,6 +187,8 @@ async function submitAssessment(db, userId, payload, locale = 'es', ctx = {}) {
   const insertPayload = {
     user_id: userId,
     band: scoring.band,
+    target_band: scoring.targetBand,
+    target_readiness: scoring.targetReadiness,
     instrument_version: scoring.instrumentVersion,
     locale: normalizedLoc,
     overall_fit_pct: scoring.overallFitPct,
@@ -172,7 +208,7 @@ async function submitAssessment(db, userId, payload, locale = 'es', ctx = {}) {
   const { data: inserted, error: insertError } = await db
     .from('competency_assessments')
     .insert(insertPayload)
-    .select('id, user_id, band, instrument_version, locale, overall_fit_pct, human_cognitive_avg, ai_data_avg, scores, verified_power_skills, ai_synthesis, synthesis_source, duration_seconds, created_at')
+    .select('id, user_id, band, target_band, target_readiness, instrument_version, locale, overall_fit_pct, human_cognitive_avg, ai_data_avg, scores, verified_power_skills, ai_synthesis, synthesis_source, duration_seconds, created_at')
     .single();
 
   if (insertError) throw insertError;
@@ -199,6 +235,8 @@ async function submitAssessment(db, userId, payload, locale = 'es', ctx = {}) {
     competencias_v2: {
       assessment_id: inserted.id,
       band: scoring.band,
+      target_band: scoring.targetBand,
+      target_readiness_pct: scoring.targetReadiness?.readinessPct ?? null,
       instrument_version: scoring.instrumentVersion,
       overall_fit_pct: scoring.overallFitPct,
       human_cognitive_avg: scoring.humanCognitiveAvg,

@@ -61,6 +61,7 @@ function mergeWithFallback(parsed, fallback, scores) {
   return {
     executiveSummary,
     strengthsNarrative,
+    nextLevelNarrative: String(parsed?.nextLevelNarrative || '').trim() || fallback.nextLevelNarrative || null,
     plan30Days,
     byCompetency,
   };
@@ -69,6 +70,8 @@ function mergeWithFallback(parsed, fallback, scores) {
 async function generarSintesisCompetencias(
   {
     band,
+    targetBand = null,
+    targetReadiness = null,
     locale: rawLocale = 'es',
     targetRole = '',
     targetArea = '',
@@ -82,9 +85,11 @@ async function generarSintesisCompetencias(
   const locale = normalizeLocale(rawLocale);
   const catalog = getBandCatalog(band);
   const bandLabel = catalog.meta[locale].label;
+  const targetCatalog = targetBand && targetReadiness ? getBandCatalog(targetBand) : null;
+  const targetBandLabel = targetCatalog ? targetCatalog.meta[locale].label : null;
   const compMap = new Map(catalog.competencies.map((c) => [c.id, c]));
 
-  const fallback = buildFallbackSynthesis({ band, scores, overallFitPct, locale });
+  const fallback = buildFallbackSynthesis({ band, targetBand, scores, overallFitPct, locale });
 
   const scoreSummaryLines = scores.map((s) => {
     const c = compMap.get(s.id);
@@ -93,12 +98,18 @@ async function generarSintesisCompetencias(
   }).join('\n');
 
   const roleCtx = [targetRole, targetArea].filter(Boolean).join(' · ') || bandLabel;
+  const targetJumpBlockEn = targetBandLabel && targetReadiness
+    ? `\nCAREER JUMP CONTEXT: The candidate is currently evaluated at ${bandLabel} and targets ${targetBandLabel} (projected readiness: ${targetReadiness.readinessPct}%). Include "nextLevelNarrative": 2 crisp sentences explaining what evidence and leadership shifts they must prove to step up to ${targetBandLabel}.`
+    : `\nSet "nextLevelNarrative": null.`;
+  const targetJumpBlockEs = targetBandLabel && targetReadiness
+    ? `\nCONTEXTO DE SALTO DE NIVEL: El candidato se evaluó en ${bandLabel} pero apunta a ${targetBandLabel} (preparación proyectada: ${targetReadiness.readinessPct}%). Incluye "nextLevelNarrative": 2 oraciones claras explicando qué evidencia y cambios de alcance debe demostrar en entrevistas para dar el salto a ${targetBandLabel}.`
+    : `\nDeja "nextLevelNarrative": null.`;
 
   const prompt = locale === 'en'
     ? `You are a senior career strategist at ELVIA advising a candidate evaluated under the WEF Future of Jobs 2027 competency framework.
-Candidate band: ${bandLabel}
+Candidate evaluated band (current role level): ${bandLabel}
 Target profile context: ${roleCtx}
-Overall fit: ${overallFitPct}% | Human/Cognitive avg: ${humanCognitiveAvg}/10 | AI & Data Readiness avg: ${aiDataAvg}/10
+Overall fit: ${overallFitPct}% | Human/Cognitive avg: ${humanCognitiveAvg}/10 | AI & Data Readiness avg: ${aiDataAvg}/10${targetJumpBlockEn}
 
 DETERMINISTIC SCORES (DO NOT CHANGE OR RECALCULATE NUMBERS):
 ${scoreSummaryLines}
@@ -117,6 +128,7 @@ Required JSON schema:
 {
   "executiveSummary": "2-3 sentences summarizing fit and strategic focus.",
   "strengthsNarrative": "2 sentences explaining how to leverage top strengths in CV and interviews.",
+  "nextLevelNarrative": "2 sentences if jumping to a higher band, otherwise null.",
   "plan30Days": [
     { "week": 1, "focus": "Short topic", "action": "Concrete weekly deliverable" },
     { "week": 2, "focus": "Short topic", "action": "Concrete weekly deliverable" },
@@ -132,9 +144,9 @@ Required JSON schema:
   }
 }`
     : `Eres un estratega senior de transición laboral en ELVIA asesorando a un candidato evaluado bajo el marco WEF Future of Jobs 2027.
-Banda evaluada: ${bandLabel}
+Banda evaluada (nivel actual): ${bandLabel}
 Contexto de rol objetivo: ${roleCtx}
-Ajuste global: ${overallFitPct}% | Promedio Humano/Cognitivo: ${humanCognitiveAvg}/10 | Promedio AI & Data Readiness: ${aiDataAvg}/10
+Ajuste global: ${overallFitPct}% | Promedio Humano/Cognitivo: ${humanCognitiveAvg}/10 | Promedio AI & Data Readiness: ${aiDataAvg}/10${targetJumpBlockEs}
 
 PUNTAJES DETERMINÍSTICOS (NO ALTERES NI RECALCULES CIFRAS):
 ${scoreSummaryLines}
@@ -153,6 +165,7 @@ Estructura JSON exacta:
 {
   "executiveSummary": "2-3 oraciones resumiendo ajuste a banda y foco prioritario.",
   "strengthsNarrative": "2 oraciones sobre cómo capitalizar las principales fortalezas en CV y entrevistas.",
+  "nextLevelNarrative": "2 oraciones si hay salto a banda objetivo superior, o null.",
   "plan30Days": [
     { "week": 1, "focus": "Tema corto", "action": "Acción concreta semanal" },
     { "week": 2, "focus": "Tema corto", "action": "Acción concreta semanal" },

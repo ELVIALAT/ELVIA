@@ -1,7 +1,7 @@
 // Motor de scoring 100% determinístico para Competencias 2.0.
 // Combina Juicio Situacional (70% peso) + Elección Forzada Ipsativa (30% peso)
 // sobre 7 competencias por banda (5 humanas/cognitivas + 2 AI & Data Readiness).
-const { getBandCatalog } = require('./competencies.catalog');
+const { BANDS, BAND_PRIORITY, getBandCatalog } = require('./competencies.catalog');
 
 function round1(num) {
   return Math.round(num * 10) / 10;
@@ -18,7 +18,52 @@ function classifyLevel(gap) {
   return 'priority_gap';
 }
 
-function scoreAssessment({ band, sjtAnswers = {}, ipsativeAnswers = {}, durationSeconds = null }) {
+function computeTargetReadiness({ currentBand, targetBand = null, scores = [] }) {
+  if (!targetBand || !BANDS[targetBand] || BAND_PRIORITY[targetBand] <= BAND_PRIORITY[currentBand]) {
+    return null;
+  }
+  const bandDelta = BAND_PRIORITY[targetBand] - BAND_PRIORITY[currentBand];
+  const projectedScores = scores.map((s) => {
+    const projectedExpected = Math.min(9.2, round1(s.expected + 0.5 * bandDelta));
+    const projectedGap = round1(s.score - projectedExpected);
+    const projectedFitPct = Math.min(100, Math.round((s.score / projectedExpected) * 100));
+    return {
+      id: s.id,
+      score: s.score,
+      projectedExpected,
+      projectedGap,
+      projectedFitPct,
+    };
+  });
+
+  const readinessPct = Math.round(
+    projectedScores.reduce((acc, s) => acc + s.projectedFitPct, 0) / Math.max(projectedScores.length, 1)
+  );
+  const priorityBridgeIds = [...projectedScores]
+    .sort((a, b) => a.projectedGap - b.projectedGap)
+    .filter((s) => s.projectedGap < 0)
+    .slice(0, 3)
+    .map((s) => s.id);
+
+  const targetCat = BANDS[targetBand];
+  const nextBandCompetencies = targetCat.competencies.map((c) => ({
+    id: c.id,
+    category: c.category,
+    expected: c.expected,
+    wefRef: c.wefRef,
+  }));
+
+  return {
+    targetBand,
+    bandDelta,
+    readinessPct,
+    projectedScores,
+    priorityBridgeIds,
+    nextBandCompetencies,
+  };
+}
+
+function scoreAssessment({ band, targetBand = null, sjtAnswers = {}, ipsativeAnswers = {}, durationSeconds = null }) {
   const catalog = getBandCatalog(band);
 
   if (!sjtAnswers || typeof sjtAnswers !== 'object' || Array.isArray(sjtAnswers)) {
@@ -142,8 +187,16 @@ function scoreAssessment({ band, sjtAnswers = {}, ipsativeAnswers = {}, duration
     ? Math.max(0, Math.round(durationSeconds))
     : null;
 
+  const targetReadiness = computeTargetReadiness({
+    currentBand: catalog.id,
+    targetBand,
+    scores,
+  });
+
   return {
     band: catalog.id,
+    targetBand: targetReadiness ? targetBand : null,
+    targetReadiness,
     instrumentVersion: catalog.instrumentVersion,
     scores,
     overallFitPct,
@@ -161,5 +214,6 @@ function scoreAssessment({ band, sjtAnswers = {}, ipsativeAnswers = {}, duration
 
 module.exports = {
   scoreAssessment,
+  computeTargetReadiness,
   classifyLevel,
 };

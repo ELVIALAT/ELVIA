@@ -19,7 +19,7 @@ const {
   mapRoleLevelsToBand,
   getPublicInstrument,
 } = require('../src/modules/competencies/competencies.catalog');
-const { scoreAssessment } = require('../src/modules/competencies/competencies.scoring');
+const { scoreAssessment, computeTargetReadiness } = require('../src/modules/competencies/competencies.scoring');
 const { submitAssessment, getLatest } = require('../src/modules/competencies/competencies.service');
 
 describe('Competencias 2.0 — Catálogo e Instrumento WEF 2027', () => {
@@ -167,6 +167,23 @@ describe('Competencias 2.0 — Motor de Scoring Determinístico', () => {
       expect(s.score).toBeLessThan(s.expected);
       expect(s.level).toBe('priority_gap');
     }
+  });
+
+  test('computeTargetReadiness proyecta brechas al nivel objetivo solo cuando targetBand > band', () => {
+    const best = buildAnswers('supervisor', 'best');
+    const sameBand = scoreAssessment({ band: 'supervisor', targetBand: 'supervisor', ...best });
+    expect(sameBand.targetBand).toBeNull();
+    expect(sameBand.targetReadiness).toBeNull();
+
+    const lowerBand = computeTargetReadiness({ currentBand: 'manager', targetBand: 'ic', scores: sameBand.scores });
+    expect(lowerBand).toBeNull();
+
+    const jump = scoreAssessment({ band: 'supervisor', targetBand: 'manager', ...best });
+    expect(jump.targetBand).toBe('manager');
+    expect(jump.targetReadiness).toBeTruthy();
+    expect(jump.targetReadiness.bandDelta).toBe(1);
+    expect(jump.targetReadiness.readinessPct).toBeGreaterThan(0);
+    expect(jump.targetReadiness.nextBandCompetencies).toHaveLength(7);
   });
 });
 

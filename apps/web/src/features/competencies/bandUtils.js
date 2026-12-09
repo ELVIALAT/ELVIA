@@ -13,7 +13,7 @@ const ROLE_TO_BAND = {
   'C-Level': 'director',
 }
 
-const BAND_PRIORITY = {
+export const BAND_PRIORITY = {
   director: 4,
   manager: 3,
   supervisor: 2,
@@ -33,6 +33,23 @@ export function inferBandFromRoleLevels(nivelesCargo = []) {
     }
   }
   return bestBand
+}
+
+export function resolveAssessmentBands(perfilData = {}) {
+  const currentRole = String(perfilData?.nivel_cargo_actual || '').trim()
+  const targetRoles = Array.isArray(perfilData?.niveles_cargo) ? perfilData.niveles_cargo.filter(Boolean) : []
+  const hasExplicitCurrent = Boolean(currentRole && ROLE_TO_BAND[currentRole])
+  const targetBand = targetRoles.length > 0 ? inferBandFromRoleLevels(targetRoles) : (hasExplicitCurrent ? ROLE_TO_BAND[currentRole] : 'ic')
+  const currentBand = hasExplicitCurrent ? ROLE_TO_BAND[currentRole] : targetBand
+  const isGrowthJump = BAND_PRIORITY[targetBand] > BAND_PRIORITY[currentBand]
+  return {
+    currentRole,
+    targetRoles,
+    currentBand,
+    targetBand,
+    hasExplicitCurrent,
+    isGrowthJump,
+  }
 }
 
 export function getLevelBadgeStyle(level) {

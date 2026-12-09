@@ -42,7 +42,7 @@ vi.mock('recharts', async (orig) => {
   }
 })
 
-import { inferBandFromRoleLevels } from './bandUtils'
+import { inferBandFromRoleLevels, resolveAssessmentBands } from './bandUtils'
 import { calcularProgreso, calcularPorPilar } from '../../utils/progresoLaboral'
 import CompetenciesSection from './CompetenciesSection'
 import ReporteLaboral from '../../pages/ReporteLaboral'
@@ -128,6 +128,12 @@ describe('Competencias 2.0 — Bandas, Progreso y UI', () => {
     expect(inferBandFromRoleLevels(['Director'])).toBe('director')
     expect(inferBandFromRoleLevels(['C-Level'])).toBe('director')
     expect(inferBandFromRoleLevels(['Coordinador', 'Gerente'])).toBe('manager')
+
+    const jump = resolveAssessmentBands({ nivel_cargo_actual: 'Jefe', niveles_cargo: ['Gerente'] })
+    expect(jump.hasExplicitCurrent).toBe(true)
+    expect(jump.currentBand).toBe('supervisor')
+    expect(jump.targetBand).toBe('manager')
+    expect(jump.isGrowthJump).toBe(true)
   })
 
   test('calcularProgreso y calcularPorPilar otorgan 7 pts por competencias_v2.completed_at y mantienen compatibilidad legacy', () => {
@@ -197,6 +203,27 @@ describe('Competencias 2.0 — Bandas, Progreso y UI', () => {
     expect(prefill.descripcion).toContain('Transformación de Procesos con IA y Automatización')
     expect(prefill.descripcion).toContain('¿Cómo evaluaste el ROI de una automatización con IA?')
     expect(mockNavigate).toHaveBeenCalledWith('/entrevista')
+  })
+
+  test('CompetenciesSection muestra anuncio contextual nivel actual -> objetivo y acordeón metodológico', async () => {
+    mockGetLatest.mockResolvedValue({ assessment: null, history: [] })
+
+    render(
+      <CompetenciesSection
+        data={{ hard_skills: ['SQL', 'Python'], soft_skills: [] }}
+        perfilData={{ nivel_cargo_actual: 'Jefe', niveles_cargo: ['Gerente'], cargo_objetivo: 'Gerente de Operaciones' }}
+        userId="u-1"
+      />
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText(/Evaluación en tu nivel actual \(Supervisión y Jefatura\) \+ brechas hacia Gerencia/i)).toBeTruthy()
+    })
+
+    // Abrir acordeón metodológico
+    const methBtn = screen.getByRole('button', { name: /Metodología y sustento científico/i })
+    fireEvent.click(methBtn)
+    expect(screen.getByText(/World Economic Forum Future of Jobs Report 2027/i)).toBeTruthy()
   })
 
   test('ReporteLaboral renderiza la sección Competencias 2.0 cuando existe autoconocimiento.competencias_v2', async () => {
