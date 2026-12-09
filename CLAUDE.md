@@ -28,8 +28,8 @@ ELVIA es una plataforma SaaS **B2B multi-tenant** de acompañamiento en transici
 ---
 
 ## Stack e Infraestructura
-- **Frontend**: Netlify (`netlify.toml` con CSP estricta, HSTS y headers OWASP; sin Microsoft Clarity).
-- **Backend**: Railway (Node 22, Express, `helmet`, `express-rate-limit`).
+- **Frontend**: Cloudflare Pages en Producción (`https://elvia.lat`, proyecto `elvia-prod`, `apps/web/public/_headers` con CSP estricta, HSTS y headers OWASP; Node 24) y Netlify en Staging/Previews (`https://elvialat.netlify.app`, `netlify.toml`); sin Microsoft Clarity.
+- **Backend**: Railway (`ELVIA-PROD` en Producción `https://elvia-production-3c91aa6d.up.railway.app` y `ELVIA-REFACT` en Staging; Node 22, Express, `helmet`, `express-rate-limit`).
 - **Base de datos / Auth / Storage**: Supabase (PostgreSQL con RLS, Supabase Auth con TOTP MFA).
 - **Correo transaccional**: Resend (SPF/DKIM/DMARC en `elvia.lat`).
 - **Seguridad perimetral**: Cloudflare (DNS, WAF/Turnstile anti-bot, Web Analytics sin cookies/PII).
