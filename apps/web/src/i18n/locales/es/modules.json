@@ -1382,6 +1382,10 @@
       "survey": "No se pudo guardar la encuesta.",
       "ninetyDays": "No se pudo activar tu reserva para 90Days."
     },
+    "locked": {
+      "title": "Desbloquea ¡Ya conseguí empleo!",
+      "description": "Completa tu sección de Autoconocimiento al 100% para habilitar el registro de colocación y tu Diploma."
+    },
     "outcomes": {
       "employment": "Nuevo empleo",
       "consulting": "Consultoría",

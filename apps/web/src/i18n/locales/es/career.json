@@ -883,7 +883,8 @@
         "body": "Detectamos {{gapCount}} competencias con oportunidad de desarrollo. Dedica bloques semanales fijos al cierre de brechas y mantén al menos {{totalHours}} h/semana en total.",
         "gapLabel": "Horas recomendadas · Brechas",
         "searchLabel": "Horas recomendadas · Búsqueda",
-        "cta": "Ir a Brechas y Horario"
+        "cta": "Ir a Brechas y Horario",
+        "ctaSchedule": "Ir a Horario semanal"
       }
     },
     "methodology": {
@@ -964,6 +965,10 @@
     "noAssessmentBody": "Realiza tu evaluación objetiva en Autoconocimiento para personalizar tus brechas y horas recomendadas.",
     "noAssessmentCta": "Ir a Competencias 2.0",
     "scheduleTitle": "Configura tu horario semanal",
-    "scheduleSubtitle": "Selecciona tus bloques de 2 horas disponibles y ELVIA actualizará automáticamente tu rutina de Mi Semana."
+    "scheduleSubtitle": "Selecciona tus bloques de 2 horas disponibles y ELVIA actualizará automáticamente tu rutina de Mi Semana.",
+    "locked": {
+      "title": "Desbloquea Brechas y Horario",
+      "description": "Completa tu sección de Autoconocimiento al 100% para habilitar este tablero semanal."
+    }
   }
 }

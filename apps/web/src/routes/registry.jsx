@@ -111,9 +111,9 @@ export const ROUTES = [
   { path: '/bienestar', Component: Bienestar, guard: 'private', layout: 'app' },
   { path: '/finanzas', Component: FinanzasPersonales, guard: 'private', layout: 'app', skipOnboardingGuard: true },
   { path: '/emprendimiento', Component: Emprendimiento, guard: 'private', layout: 'app', gated: true },
-  { path: '/mi-nuevo-empleo', Component: MiNuevoEmpleo, guard: 'private', layout: 'app' },
+  { path: '/mi-nuevo-empleo', Component: MiNuevoEmpleo, guard: 'private', layout: 'app', gated: true },
   { path: '/pulso-empresa', Component: IndicadorElviaParticipante, guard: 'private', layout: 'app' },
-  { path: '/plan-semanal', Component: PlanSemanalBrechas, guard: 'private', layout: 'app' },
+  { path: '/plan-semanal', Component: PlanSemanalBrechas, guard: 'private', layout: 'app', gated: true },
 
   // Privadas (Auth + Onboarding). `gated` = requieren features desbloqueadas.
   { path: '/dashboard', Component: Dashboard, guard: 'private', layout: 'app', gated: true },

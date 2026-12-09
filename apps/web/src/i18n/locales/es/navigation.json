@@ -11,10 +11,12 @@
       "desc": "Completa tu Autoconocimiento al 100% para habilitar toda la suite."
     },
     "featureLockedTooltip": "Completa el Gerente de Búsqueda al 100% para desbloquear esta función",
+    "lockedClickNotice": "Se habilitarán al terminar la sección de Autoconocimiento.",
     "selfDiscovery": {
       "title": "Autoconocimiento",
       "startBadge": "Inicio",
       "stepSubtitle": "Paso 1 · Tu punto de partida",
+      "unlockSubtitle": "Complétalo al 100% para habilitar toda la suite.",
       "tooltipTitle": "Tu punto de partida en ELVIA",
       "tooltipDesc": "Todo inicia aquí: define tu propósito, fortalezas, finanzas personales y plan semanal. Al completarlo al 100% desbloqueas toda tu metodología."
     },

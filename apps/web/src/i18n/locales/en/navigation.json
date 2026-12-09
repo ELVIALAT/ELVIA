@@ -11,10 +11,12 @@
       "desc": "Complete Self-Discovery to 100% to enable the full suite."
     },
     "featureLockedTooltip": "Complete your Search Manager to 100% to unlock this feature",
+    "lockedClickNotice": "Unlocks once you complete the Self-Discovery section.",
     "selfDiscovery": {
       "title": "Self-Discovery",
       "startBadge": "Start",
       "stepSubtitle": "Step 1 · Your starting point",
+      "unlockSubtitle": "Complete to 100% to unlock the full suite.",
       "tooltipTitle": "Your starting point in ELVIA",
       "tooltipDesc": "Everything starts here: define your purpose, strengths, personal finances, and weekly plan. Reach 100% to unlock your full methodology."
     },

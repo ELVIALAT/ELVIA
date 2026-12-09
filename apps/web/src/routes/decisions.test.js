@@ -168,10 +168,10 @@ describe('conjuntos derivados del registry', () => {
       '/plan-semanal', '/proyecto-laboral', '/pulso-empresa',
     ])
   })
-  test('GATED_PATHS = las 12 herramientas gateadas (incluye /emprendimiento)', () => {
+  test('GATED_PATHS = las 14 herramientas gateadas (incluye /emprendimiento, /mi-nuevo-empleo y /plan-semanal)', () => {
     expect([...GATED_PATHS].sort()).toEqual([
       '/biblioteca', '/cv-optimizer', '/cv-vs-job', '/dashboard', '/emprendimiento', '/entrevista', '/jobs',
-      '/linkedin-pro', '/mis-cvs', '/mis-metricas', '/mis-vacantes', '/pipeline',
+      '/linkedin-pro', '/mi-nuevo-empleo', '/mis-cvs', '/mis-metricas', '/mis-vacantes', '/pipeline', '/plan-semanal',
     ])
   })
   test('SKIP_ONBOARDING_PATHS cubre las rutas privadas que el original eximía del guard', () => {

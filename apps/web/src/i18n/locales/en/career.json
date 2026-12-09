@@ -883,7 +883,8 @@
         "body": "We detected {{gapCount}} competencies with growth opportunity. Reserve weekly blocks for closing gaps while keeping at least {{totalHours}} hrs/week overall.",
         "gapLabel": "Recommended · Gap Closing",
         "searchLabel": "Recommended · Job Search",
-        "cta": "Go to Gaps & Schedule"
+        "cta": "Go to Gaps & Schedule",
+        "ctaSchedule": "Go to Weekly Schedule"
       }
     },
     "methodology": {
@@ -964,6 +965,10 @@
     "noAssessmentBody": "Complete your objective assessment in Self-Discovery to unlock tailored gaps and weekly hour targets.",
     "noAssessmentCta": "Go to Competencies 2.0",
     "scheduleTitle": "Configure your weekly schedule",
-    "scheduleSubtitle": "Select your available 2-hour blocks and ELVIA will automatically update your My Week routine."
+    "scheduleSubtitle": "Select your available 2-hour blocks and ELVIA will automatically update your My Week routine.",
+    "locked": {
+      "title": "Unlock Gaps & Schedule",
+      "description": "Complete your Self-Discovery section to 100% to unlock this weekly board."
+    }
   }
 }

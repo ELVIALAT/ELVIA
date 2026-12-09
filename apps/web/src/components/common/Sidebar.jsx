@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import toast from 'react-hot-toast'
 import '../../i18n'
 import { useAuth } from '../../context/AuthContext'
 import { useProfile } from '../../context/ProfileContext'
@@ -50,7 +51,7 @@ export const SIDEBAR_GROUPS = [
       { to: '/mis-vacantes', label: 'Mis Vacantes', labelKey: 'sidebar.groups.seguimiento.items.myJobs', Icon: BookmarkSimple, requiresUser: true },
       { to: '/pipeline', label: 'Pipeline', labelKey: 'sidebar.groups.seguimiento.items.pipeline', Icon: IconPipeline, requiresUser: true },
       { to: '/mis-metricas', label: 'Mis Métricas', labelKey: 'sidebar.groups.seguimiento.items.myMetrics', Icon: IconMetricas, requiresUser: true },
-      { to: '/plan-semanal', label: 'Brechas y Horario', labelKey: 'sidebar.groups.seguimiento.items.gapsAndSchedule', Icon: CalendarCheck, requiresUser: true, alwaysUnlocked: true },
+      { to: '/plan-semanal', label: 'Brechas y Horario', labelKey: 'sidebar.groups.seguimiento.items.gapsAndSchedule', Icon: CalendarCheck, requiresUser: true },
     ],
   },
   {
@@ -134,27 +135,42 @@ function NavItem({ to, label, Icon, onClick, badge }) {
   )
 }
 
+function notifyLocked(message) {
+  toast(message, { id: 'sidebar-locked-notice', icon: '🔒', duration: 3500 })
+}
+
 // Item bloqueado (durante onboarding)
-function LockedNavItem({ label, Icon }) {
+function LockedNavItem({ label, Icon, notice }) {
+  const { t } = useTranslation('navigation')
   return (
-    <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/40 cursor-not-allowed select-none relative">
-      <Icon size={18} weight="regular" className="opacity-40 shrink-0" />
-      <span className="flex-1 truncate opacity-40">{label}</span>
-      <Lock size={12} weight="bold" className="text-slate-400/60 shrink-0" />
-    </div>
+    <button
+      type="button"
+      aria-disabled="true"
+      onClick={() => notifyLocked(notice || t('sidebar.lockedClickNotice', 'Se habilitarán al terminar la sección de Autoconocimiento.'))}
+      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/45 hover:bg-surface-container-low/50 cursor-not-allowed select-none relative text-left transition-colors"
+    >
+      <Icon size={18} weight="regular" className="opacity-45 shrink-0" />
+      <span className="flex-1 truncate opacity-45">{label}</span>
+      <Lock size={12} weight="bold" className="text-slate-400/70 shrink-0" />
+    </button>
   )
 }
 
 // Item bloqueado por progreso insuficiente (post-onboarding, progreso < 100%)
-function FeatureLockedNavItem({ label, Icon }) {
+function FeatureLockedNavItem({ label, Icon, notice }) {
   const { t } = useTranslation('navigation')
   return (
     <div className="relative group">
-      <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/40 cursor-not-allowed select-none">
-        <Icon size={18} weight="regular" className="opacity-40 shrink-0" />
-        <span className="flex-1 truncate opacity-40">{label}</span>
-        <Lock size={12} weight="bold" className="text-slate-400/60 shrink-0" />
-      </div>
+      <button
+        type="button"
+        aria-disabled="true"
+        onClick={() => notifyLocked(notice || t('sidebar.lockedClickNotice', 'Se habilitarán al terminar la sección de Autoconocimiento.'))}
+        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/45 hover:bg-surface-container-low/50 cursor-not-allowed select-none text-left transition-colors"
+      >
+        <Icon size={18} weight="regular" className="opacity-45 shrink-0" />
+        <span className="flex-1 truncate opacity-45">{label}</span>
+        <Lock size={12} weight="bold" className="text-slate-400/70 shrink-0" />
+      </button>
       {/* Tooltip — desktop solamente */}
       <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 z-50 hidden md:group-hover:block pointer-events-none">
         <div className="bg-slate-800 text-white text-[11px] leading-snug font-medium rounded-lg px-3 py-2 w-52 shadow-lg">
@@ -166,59 +182,79 @@ function FeatureLockedNavItem({ label, Icon }) {
   )
 }
 
-// CTA superior compacto para Autoconocimiento con barra de progreso y pop-up explicativo
-function GerenciaItem({ onClick, locked, progreso, jpLoaded }) {
+// CTA superior compacto para Autoconocimiento con barra de progreso, estado verde integrado y pop-up explicativo
+function GerenciaItem({ onClick, locked, featureLocked, progreso, jpLoaded }) {
   const { t } = useTranslation('navigation')
   const pct = Math.min(100, Math.max(0, Math.round(progreso || 0)))
+  const showGreen = Boolean(featureLocked)
   return (
     <div className="relative group">
       <NavLink
         to="/proyecto-laboral"
         onClick={onClick}
         className={({ isActive }) =>
-          `block px-3 py-2.5 rounded-xl text-sm font-bold transition-all duration-150
-           ${isActive
-             ? 'bg-[#0B1F36] text-white shadow-md'
-             : 'bg-slate-800/6 text-slate-800 border border-slate-200 hover:bg-slate-800/10 hover:text-slate-900'
+          `block px-3 py-2.5 rounded-xl text-sm font-bold transition-all duration-150 border
+           ${showGreen
+             ? (isActive
+                 ? 'bg-emerald-900 text-white border-emerald-600 shadow-md ring-2 ring-emerald-400/40'
+                 : 'bg-emerald-900 text-white border-emerald-700 hover:bg-emerald-800 shadow-sm')
+             : (isActive
+                 ? 'bg-[#0B1F36] text-white border-[#0B1F36] shadow-md'
+                 : 'bg-slate-800/6 text-slate-800 border-slate-200 hover:bg-slate-800/10 hover:text-slate-900')
            }`
         }
       >
-        {({ isActive }) => (
-          <>
-            <div className="flex items-center gap-2.5">
-              <IconAutoconocimiento size={19} accent={isActive ? '#5eead4' : '#00B4B8'} className="shrink-0" />
-              <span className="flex-1 leading-tight text-[13px]">{t('sidebar.selfDiscovery.title')}</span>
-              {locked ? (
-                <span className="text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border bg-amber-50 text-amber-600 border-amber-200 animate-pulse shrink-0">
-                  {t('sidebar.selfDiscovery.startBadge')}
-                </span>
-              ) : jpLoaded ? (
-                <span className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 border shrink-0 ${
-                  isActive
-                    ? 'bg-teal-400/20 text-teal-200 border-teal-400/40'
-                    : pct >= 100
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-teal-50 text-teal-700 border-teal-200'
-                }`}>
-                  {pct}%
-                </span>
-              ) : null}
-            </div>
-            {pct < 100 && (
-              <p className={`text-[10px] font-medium mt-1 pl-[26px] ${isActive ? 'text-teal-200/90' : 'text-slate-500'}`}>
-                {t('sidebar.selfDiscovery.stepSubtitle')}
-              </p>
-            )}
-            {!locked && jpLoaded && (
-              <div className={`mt-2 h-1 w-full rounded-full overflow-hidden ${isActive ? 'bg-white/15' : 'bg-slate-200'}`}>
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${isActive ? 'bg-teal-300' : pct >= 100 ? 'bg-emerald-500' : 'bg-teal-600'}`}
-                  style={{ width: `${pct}%` }}
+        {({ isActive }) => {
+          const darkBg = showGreen || isActive
+          return (
+            <>
+              <div className="flex items-center gap-2.5">
+                <IconAutoconocimiento
+                  size={19}
+                  accent={showGreen ? '#86efac' : (isActive ? '#5eead4' : '#00B4B8')}
+                  className="shrink-0"
                 />
+                <span className="flex-1 leading-tight text-[13px]">{t('sidebar.selfDiscovery.title')}</span>
+                {locked ? (
+                  <span className="text-[9px] font-bold uppercase tracking-widest rounded-full px-1.5 py-0.5 border bg-amber-50 text-amber-600 border-amber-200 animate-pulse shrink-0">
+                    {t('sidebar.selfDiscovery.startBadge')}
+                  </span>
+                ) : jpLoaded ? (
+                  <span className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 border shrink-0 ${
+                    showGreen
+                      ? 'bg-emerald-700/60 text-emerald-100 border-emerald-400/40'
+                      : isActive
+                        ? 'bg-teal-400/20 text-teal-200 border-teal-400/40'
+                        : pct >= 100
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-teal-50 text-teal-700 border-teal-200'
+                  }`}>
+                    {pct}%
+                  </span>
+                ) : null}
               </div>
-            )}
-          </>
-        )}
+              {pct < 100 && (
+                <p className={`text-[10.5px] font-medium mt-1 pl-[26px] leading-snug ${
+                  showGreen ? 'text-emerald-100' : (isActive ? 'text-teal-200/90' : 'text-slate-500')
+                }`}>
+                  {showGreen
+                    ? t('sidebar.selfDiscovery.unlockSubtitle', 'Complétalo al 100% para habilitar toda la suite.')
+                    : t('sidebar.selfDiscovery.stepSubtitle')}
+                </p>
+              )}
+              {!locked && jpLoaded && (
+                <div className={`mt-2 h-1 w-full rounded-full overflow-hidden ${darkBg ? 'bg-white/15' : 'bg-slate-200'}`}>
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      showGreen ? 'bg-emerald-300' : (isActive ? 'bg-teal-300' : pct >= 100 ? 'bg-emerald-500' : 'bg-teal-600')
+                    }`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              )}
+            </>
+          )
+        }}
       </NavLink>
 
       {/* Pop-up explicativo al pasar el cursor en desktop */}
@@ -245,11 +281,16 @@ function NewJobHighlightItem({ onClick, locked }) {
   const { t } = useTranslation('navigation')
   if (locked) {
     return (
-      <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold cursor-not-allowed opacity-45 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 select-none">
-        <Trophy size={18} weight="duotone" className="text-emerald-600 shrink-0" />
-        <span className="flex-1 truncate text-emerald-900">{t('sidebar.shortcuts.newJob')}</span>
+      <button
+        type="button"
+        aria-disabled="true"
+        onClick={() => notifyLocked(t('sidebar.lockedClickNotice', 'Se habilitarán al terminar la sección de Autoconocimiento.'))}
+        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold cursor-not-allowed opacity-50 bg-slate-100 border border-slate-200 select-none text-left transition-colors"
+      >
+        <Trophy size={18} weight="duotone" className="text-slate-400 shrink-0" />
+        <span className="flex-1 truncate text-slate-500">{t('sidebar.shortcuts.newJob')}</span>
         <Lock size={12} weight="bold" className="text-slate-400 shrink-0" />
-      </div>
+      </button>
     )
   }
   return (
@@ -301,11 +342,16 @@ function BienestarItem({ onClick, locked }) {
   const { t } = useTranslation('navigation')
   if (locked) {
     return (
-      <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-semibold cursor-not-allowed opacity-40 bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 select-none">
+      <button
+        type="button"
+        aria-disabled="true"
+        onClick={() => notifyLocked(t('sidebar.lockedClickNotice', 'Se habilitarán al terminar la sección de Autoconocimiento.'))}
+        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-semibold cursor-not-allowed opacity-45 bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 select-none text-left transition-colors"
+      >
         <IconBienestar size={18} accent="#fda4af" className="text-rose-300 shrink-0" />
         <span className="flex-1 text-rose-400">{t('sidebar.shortcuts.wellbeing')}</span>
         <Lock size={12} weight="bold" className="text-slate-400 shrink-0" />
-      </div>
+      </button>
     )
   }
   return (
@@ -478,34 +524,20 @@ export default function Sidebar({ open, onClose }) {
           </div>
         )}
 
-        {/* Banner progreso insuficiente (post-onboarding) */}
-        {featureLocked && (
-          <div className="px-3 pt-3 pb-0">
-            <div className="bg-green-900 border border-green-700 rounded-xl px-3 py-2.5">
-              <div className="flex items-center gap-2 mb-1">
-                <IconAutoconocimiento size={14} accent="#86efac" className="text-green-300" />
-                <span className="text-[10px] font-black text-white uppercase tracking-widest">{t('sidebar.featureLockedBanner.title')}</span>
-              </div>
-              <p className="text-[11px] text-green-100 leading-snug font-medium">
-                {t('sidebar.featureLockedBanner.desc')}
-              </p>
-            </div>
-          </div>
-        )}
-
         {/* Nav scrollable */}
         <nav aria-label={t('sidebar.mainNavAria')} className="flex-1 overflow-y-auto px-3 py-3.5 space-y-3.5">
 
-          {/* CTA principal: Autoconocimiento + Box celebratorio "¡Ya conseguí empleo!" */}
+          {/* CTA principal: Autoconocimiento (en verde cuando falta completar) + Box celebratorio "¡Ya conseguí empleo!" */}
           {user && (
             <div className="space-y-2">
               <GerenciaItem
                 onClick={onClose}
                 locked={locked}
+                featureLocked={featureLocked}
                 progreso={progresoLaboral}
                 jpLoaded={jpLoaded}
               />
-              <NewJobHighlightItem onClick={onClose} locked={locked} />
+              <NewJobHighlightItem onClick={onClose} locked={locked || featureLocked} />
             </div>
           )}
 
@@ -524,11 +556,20 @@ export default function Sidebar({ open, onClose }) {
                 : !finanzasDesbloqueadas
                   ? (
                     <div className="relative group">
-                      <div className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/40 cursor-not-allowed select-none">
-                        <IconFinanzas size={18} className="opacity-40 shrink-0" />
-                        <span className="flex-1 truncate opacity-40">{t('sidebar.shortcuts.finances')}</span>
-                        <Lock size={12} weight="bold" className="text-slate-400/60 shrink-0" />
-                      </div>
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        onClick={() => notifyLocked(
+                          featureLocked
+                            ? t('sidebar.lockedClickNotice', 'Se habilitarán al terminar la sección de Autoconocimiento.')
+                            : t('sidebar.shortcuts.financesTooltip')
+                        )}
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/45 hover:bg-surface-container-low/50 cursor-not-allowed select-none text-left transition-colors"
+                      >
+                        <IconFinanzas size={18} className="opacity-45 shrink-0" />
+                        <span className="flex-1 truncate opacity-45">{t('sidebar.shortcuts.finances')}</span>
+                        <Lock size={12} weight="bold" className="text-slate-400/70 shrink-0" />
+                      </button>
                       <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 z-50 hidden md:group-hover:block pointer-events-none">
                         <div className="bg-slate-800 text-white text-[11px] leading-snug font-medium rounded-lg px-3 py-2 w-56 shadow-lg">
                           {t('sidebar.shortcuts.financesTooltip')}

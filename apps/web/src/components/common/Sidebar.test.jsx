@@ -4,6 +4,11 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import i18n from '../../i18n'
 
+const mockToast = vi.fn()
+vi.mock('react-hot-toast', () => ({
+  default: (...args) => mockToast(...args),
+}))
+
 const mockAuth = { user: { id: 'u-1', email: 'candidato@empresa.com' } }
 const mockProfile = {
   isAdmin: false,
@@ -39,6 +44,7 @@ afterEach(() => {
 
 beforeEach(() => {
   localStorage.clear()
+  mockToast.mockClear()
   mockAuth.user = { id: 'u-1', email: 'candidato@empresa.com' }
   mockProfile.isAdmin = false
   mockProfile.onboardingPendiente = false
@@ -101,18 +107,32 @@ describe('Sidebar — Nueva Jerarquía por Fases de Carrera', () => {
     window.removeEventListener('elvia:open-mentor', listener)
   })
 
-  test('en modo featureLocked bloquea Emprendimiento y Finanzas pero mantiene accesibles Brechas y Horario y Pregúntale a ELVIA', () => {
+  test('en modo featureLocked muestra Autoconocimiento en verde, bloquea Brechas/Nuevo Empleo/Emprendimiento y notifica al clic', () => {
     mockProfile.featuresDesbloqueadas = false
     mockProfile.finanzasDesbloqueadas = false
     mockProfile.progresoLaboral = 60
 
-    renderSidebar('/plan-semanal')
+    renderSidebar('/ayuda')
 
     expect(screen.getByText('60%')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Brechas y Horario/i }).getAttribute('href')).toBe('/plan-semanal')
+    expect(screen.getByText(/Complétalo al 100% para habilitar toda la suite\./i)).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Manual de uso/i }).getAttribute('href')).toBe('/ayuda')
+
+    // Menús bloqueados no deben navegar aún
+    expect(screen.queryByRole('link', { name: /¡Ya conseguí empleo!/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /Emprendimiento/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /Finanzas Personales/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /LinkedIn® Pro/i })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /Seguimiento/i }))
+    expect(screen.queryByRole('link', { name: /Brechas y Horario/i })).toBeNull()
+
+    // Clic en menú inactivo despliega el aviso
+    fireEvent.click(screen.getByRole('button', { name: /Brechas y Horario/i }))
+    expect(mockToast).toHaveBeenCalledWith(
+      'Se habilitarán al terminar la sección de Autoconocimiento.',
+      expect.objectContaining({ id: 'sidebar-locked-notice' })
+    )
 
     fireEvent.click(screen.getByRole('button', { name: /Acompañamiento/i }))
     expect(screen.getByRole('button', { name: /Pregúntale a ELVIA/i })).toBeTruthy()

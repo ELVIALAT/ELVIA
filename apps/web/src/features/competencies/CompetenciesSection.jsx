@@ -72,6 +72,7 @@ export default function CompetenciesSection({
   userId,
   onAssessmentComplete,
   onUpdateCurrentRoleLevel,
+  canOpenWeeklyHub = true,
 }) {
   const { t, i18n } = useTranslation('career')
   const navigate = useNavigate()
@@ -819,10 +820,12 @@ export default function CompetenciesSection({
           </div>
           <button
             type="button"
-            onClick={() => navigate('/plan-semanal')}
+            onClick={() => navigate(canOpenWeeklyHub ? '/plan-semanal' : '/proyecto-laboral?pilar=semana')}
             className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-[#0B1F36] hover:bg-[#132C4E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
           >
-            {t('competencies.results.recommendedHours.cta', 'Ir a Brechas y Horario')}
+            {canOpenWeeklyHub
+              ? t('competencies.results.recommendedHours.cta', 'Ir a Brechas y Horario')
+              : t('competencies.results.recommendedHours.ctaSchedule', 'Ir a Horario semanal')}
             <ArrowRight size={14} weight="bold" />
           </button>
         </div>

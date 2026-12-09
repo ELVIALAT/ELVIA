@@ -20,11 +20,12 @@ import WeeklyFocusCard from '../features/competencies/WeeklyFocusCard'
 import CompetencyDetailModal from '../features/competencies/CompetencyDetailModal'
 import PilarSemana from '../features/career-project/components/PilarSemana'
 import { careerProjectApi } from '../features/career-project/api'
+import FeatureLocked from '../components/common/FeatureLocked'
 
 export default function PlanSemanalBrechas() {
   const { t, i18n } = useTranslation('career')
   const { user } = useAuth()
-  const { jpData, refreshJpData } = useProfile()
+  const { jpData, refreshJpData, featuresDesbloqueadas } = useProfile()
 
   const [assessment, setAssessment] = useState(null)
   const [actionProgress, setActionProgress] = useState([])
@@ -39,6 +40,10 @@ export default function PlanSemanalBrechas() {
   }, [jpData?.semana])
 
   useEffect(() => {
+    if (featuresDesbloqueadas === false) {
+      setLoadingComp(false)
+      return undefined
+    }
     let active = true
     setLoadingComp(true)
     competenciesApi.getLatest()
@@ -54,7 +59,7 @@ export default function PlanSemanalBrechas() {
         if (active) setLoadingComp(false)
       })
     return () => { active = false }
-  }, [i18n.language])
+  }, [i18n.language, featuresDesbloqueadas])
 
   const handleToggleAction = useCallback(async (payload) => {
     const res = await competenciesApi.toggleAction(payload)
@@ -101,6 +106,16 @@ export default function PlanSemanalBrechas() {
       setTimeout(() => setJustSaved(false), 2500)
     }
   }, [saveSemana])
+
+  if (featuresDesbloqueadas === false) {
+    return (
+      <FeatureLocked
+        titulo={t('weeklyHub.locked.title', 'Desbloquea Brechas y Horario')}
+        descripcion={t('weeklyHub.locked.description', 'Completa tu sección de Autoconocimiento al 100% para habilitar este tablero semanal.')}
+        icono={<CalendarCheck size={40} className="text-on-surface-variant/60" />}
+      />
+    )
+  }
 
   const scores = Array.isArray(assessment?.scores) ? assessment.scores : []
   const sortedScores = [...scores].sort(

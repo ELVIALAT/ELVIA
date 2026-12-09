@@ -1382,6 +1382,10 @@
       "survey": "Could not save your final survey.",
       "ninetyDays": "Could not reserve your 90Days benefit."
     },
+    "locked": {
+      "title": "Unlock I landed a job!",
+      "description": "Complete your Self-Discovery section to 100% to unlock placement registration and your Diploma."
+    },
     "outcomes": {
       "employment": "New corporate role",
       "consulting": "Consulting practice",
