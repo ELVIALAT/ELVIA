@@ -11,6 +11,13 @@ import PillarFocusSheet from './PillarFocusSheet'
 import PilarSemana from './PilarSemana'
 import EditorDiagnosticoFinanciero from '../../finance/components/EditorDiagnosticoFinanciero'
 
+vi.mock('../../competencies/api', () => ({
+  competenciesApi: {
+    getWeeklyPlan: vi.fn(),
+    toggleWeeklyCheck: vi.fn(),
+  },
+}))
+
 vi.mock('../../../hooks/useWeeklyPlan', () => ({
   useWeeklyPlan: () => ({
     plan: null,
