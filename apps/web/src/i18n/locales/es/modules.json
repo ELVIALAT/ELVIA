@@ -216,6 +216,14 @@
       "sin_datos": "Completa tus cifras"
     },
     "editor": {
+      "steps": {
+        "cushion": "Privacidad y colchón",
+        "budget": "Ingresos y gastos",
+        "runway": "Runway y guardado",
+        "nextToBudget": "Continuar a Ingresos y gastos",
+        "nextToRunway": "Ver Runway y guardar",
+        "back": "Paso anterior"
+      },
       "conceptPlaceholder": "Concepto...",
       "amountAria": "Monto {{name}}",
       "amountFallbackName": "concepto",

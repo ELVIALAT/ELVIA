@@ -19,7 +19,7 @@ import { normalizarPrestacionesDetalle } from '../compensacion'
 import PanelCompensacion from './PanelCompensacion'
 import PanelPerfilador from './PanelPerfilador'
 
-export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfil, onSaveComp, saving, isPaidPlan, data, userId, pct }) {
+export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfil, onSaveComp, saving, isPaidPlan, data, userId, pct, onSubStepChange }) {
   const { t } = useTranslation('career')
   const countriesDict = t('catalogs.countries', { returnObjects: true, defaultValue: {} })
   const tr = (dict, k) => (dict && typeof dict === 'object' && dict[k]) || k
@@ -229,6 +229,12 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
     {id:'comp', label: t('profilePillar.subTabs.comp', 'Compensación')},
     {id:'asp',  label: t('profilePillar.subTabs.asp', 'Perfilador')},
   ]
+  useEffect(() => {
+    if (!onSubStepChange) return
+    const idx = TABS.findIndex((item) => item.id === subTab)
+    const active = TABS[idx] || TABS[0]
+    onSubStepChange({ current: Math.max(1, idx + 1), total: TABS.length, label: active.label })
+  }, [subTab]) // eslint-disable-line react-hooks/exhaustive-deps
   const iBtn=(sel,txt,fn)=><button key={txt} onClick={fn} className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${sel?'bg-indigo-600 text-white border-indigo-600':'border-slate-300 text-slate-600 hover:border-indigo-400'}`}>{txt}</button>
 
   // Normalizar string para comparación (lowercase, sin espacios/acentos)
@@ -441,11 +447,19 @@ export default function PilarMiPerfil({ perfil, extraData, onChange, onSavePerfi
           </div>
         )}
       </div>}
-      <div className="flex gap-2 border-b border-slate-200">
-        {TABS.map(tabItem=>(
-          <button key={tabItem.id} onClick={()=>setSubTab(tabItem.id)}
-            className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-colors cursor-pointer -mb-px ${subTab===tabItem.id?'border-indigo-600 text-indigo-700':'border-transparent text-slate-500 hover:text-slate-700'}`}>
-            {tabItem.label}
+      <div className="flex flex-wrap gap-2 bg-[#F4F8FB] p-1.5 rounded-2xl border border-slate-200">
+        {TABS.map((tabItem, idx) => (
+          <button
+            key={tabItem.id}
+            type="button"
+            onClick={() => setSubTab(tabItem.id)}
+            className={`min-h-[44px] flex-1 min-w-[110px] px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer ${
+              subTab === tabItem.id
+                ? 'bg-[#0B1F36] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#0B1F36] hover:bg-white/70'
+            }`}
+          >
+            {idx + 1}. {tabItem.label}
           </button>
         ))}
       </div>

@@ -112,7 +112,7 @@ export default function AiChatBot() {
       {/* Botón Flotante FAB */}
       <button
         onClick={() => setIsOpen(true)}
-        className={`fixed bottom-6 right-6 z-50 w-16 h-16 rounded-full bg-[#0A3D2A] text-white shadow-float hover:scale-105 transition-all duration-300 flex items-center justify-center overflow-hidden border-2 border-[#0A3D2A] ${isOpen ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100 delay-100'}`}
+        className={`fixed bottom-6 right-6 z-40 w-16 h-16 rounded-full bg-[#0A3D2A] text-white shadow-float hover:scale-105 transition-all duration-300 flex items-center justify-center overflow-hidden border-2 border-[#0A3D2A] ${isOpen ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100 delay-100'}`}
         aria-label={t('chat.fabAria', { lng: locale })}
       >
         <img src="/Avatar-Elvia-HD.webp" alt="ELVIA" className="w-full h-full object-cover rounded-full" />
