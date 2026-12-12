@@ -55,7 +55,9 @@
       "moreFilters": "More filters",
       "clearFilters": "Clear filters",
       "minSalaryLabel": "Minimum salary",
-      "minSalaryPlaceholder": "e.g. 20000"
+      "minSalaryPlaceholder": "e.g. 20000",
+      "remoteOnlyBtn": "100% Remote",
+      "remoteOnlyHint": "100% Remote mode active: searches 6 free global remote job boards (Himalayas, Jobicy, We Work Remotely, Remote OK, Remotive & Working Nomads) filtered for your region."
     },
     "filters": {
       "date": {
@@ -114,7 +116,44 @@
     "save": "Save",
     "viewJob": "View job",
     "emptyPromptLine1": "Enter a role to search for jobs,",
-    "emptyPromptLine2": "or analyze your CV against a job first."
+    "emptyPromptLine2": "or analyze your CV against a job first.",
+    "portals": {
+      "title": "Recommended boards to expand your search",
+      "subtitle": "Direct search links pre-filled with your target role (Remote, LATAM Tech & Freelance)",
+      "tip": "Do not register on all 30: pick 5 to 6 boards aligned with your profile, complete your profile 100% and enable alerts.",
+      "liveInElvia": "Live in ELVIA",
+      "openCta": "Open search",
+      "categories": {
+        "remoteGlobal": "100% Remote",
+        "techLatam": "Tech, Startups & LATAM",
+        "generalLatam": "General & Regional",
+        "freelance": "Freelance & Projects"
+      },
+      "focus": {
+        "himalayas": "Filter by country and timezone",
+        "jobicy": "Business, product, marketing & tech",
+        "wwr": "High-signal curated remote community",
+        "remoteok": "Tech, product, operations & design",
+        "remotive": "Curated daily remote openings",
+        "workingnomads": "Global remote aggregator",
+        "getonbrd": "Leading tech & digital board in LATAM",
+        "torre": "Remote matching across LATAM & global",
+        "wellfound": "Global startups and high-growth roles",
+        "hireline": "IT talent across Mexico and LATAM",
+        "toptal": "Selective senior network (finance, product, IT)",
+        "arc": "Remote developers for global teams",
+        "linkedin": "Remote work filter pre-applied",
+        "indeed": "Broad regional corporate coverage",
+        "occ": "Leading executive & managerial board in MX",
+        "computrabajo": "Regional openings across LATAM",
+        "glassdoor": "Includes company reviews and salary insights",
+        "workana": "Consulting and project work in ES/PT",
+        "upwork": "Global clients for contract or retainer work",
+        "contra": "Commission-free independent work",
+        "fiverr": "Productized digital consulting services",
+        "freelancer": "Milestone-based project marketplace"
+      }
+    }
   },
   "myJobs": {
     "locked": {

@@ -8,6 +8,11 @@ const ALLOWED_JOB_DOMAINS = [
   'hh.ru', 'monster.com', 'simplyhired.com', 'ziprecruiter.com',
   'angel.co', 'wellfound.com', 'greenhouse.io', 'lever.co',
   'workday.com', 'smartrecruiters.com', 'jobs.ashbyhq.com',
+  // Portales remotos, tech LATAM y freelance soportados por ELVIA
+  'remotive.com', 'himalayas.app', 'jobicy.com', 'weworkremotely.com',
+  'remoteok.com', 'workingnomads.com', 'workingnomads.co', 'getonbrd.com',
+  'torre.ai', 'hireline.io', 'workana.com', 'upwork.com',
+  'contra.com', 'toptal.com', 'arc.dev',
 ];
 
 function isAllowedJobUrl(rawUrl) {

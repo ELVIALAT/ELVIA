@@ -1,0 +1,238 @@
+jest.mock('../src/modules/jobs/jobs.repository');
+jest.mock('../src/platform/ai', () => ({
+  limpiarDescripcionVacante: jest.fn(async (t) => t),
+  filtrarVacantesIndices: jest.fn(async () => new Set()),
+  analizarCompatibilidadVacante: jest.fn(),
+  isProviderReady: jest.fn(() => false),
+  TASKS: { JOBS_CLEAN: 'JOBS_CLEAN', JOBS_FILTER: 'JOBS_FILTER' },
+}));
+
+const providers = require('../src/modules/jobs/jobs.providers');
+const { isAllowedJobUrl } = require('../src/modules/jobs/jobs.ssrf');
+const svc = require('../src/modules/jobs/jobs.service');
+
+describe('jobs — 6 fuentes remotas gratuitas, geo multi-región y SSRF whitelist', () => {
+  const originalFetch = global.fetch;
+
+  beforeEach(() => {
+    providers.clearRemoteCache();
+    jest.clearAllMocks();
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  test('isAllowedJobUrl acepta los nuevos dominios remotos y tech LATAM', () => {
+    expect(isAllowedJobUrl('https://himalayas.app/jobs/senior-pm')).toBe(true);
+    expect(isAllowedJobUrl('https://weworkremotely.com/remote-jobs/acme-pm')).toBe(true);
+    expect(isAllowedJobUrl('https://www.getonbrd.com/jobs/product')).toBe(true);
+    expect(isAllowedJobUrl('https://torre.ai/jobs/123')).toBe(true);
+    expect(isAllowedJobUrl('https://jobicy.com/jobs/123')).toBe(true);
+    expect(isAllowedJobUrl('https://remoteok.com/remote-jobs/1')).toBe(true);
+    expect(isAllowedJobUrl('https://evil-remoteok.com/jobs')).toBe(false);
+  });
+
+  test('traducirCargoRemotoEN mapea cargos en español a términos internacionales ($0)', () => {
+    expect(providers.traducirCargoRemotoEN('Director Comercial')).toBe('Sales Manager Head of Sales');
+    expect(providers.traducirCargoRemotoEN('Gerente de Proyecto Remoto')).toBe('Project Manager');
+    expect(providers.traducirCargoRemotoEN('Desarrollador Backend')).toBe('Software Engineer');
+  });
+
+  test('esResultadoUSA mantiene bloqueo a USA Only pero permite remoto Worldwide / LATAM', () => {
+    expect(providers.esResultadoUSA({ location: 'United States Only' })).toBe(true);
+    expect(providers.esResultadoUSA({ location: 'USA - Americas, Worldwide' })).toBe(false);
+    expect(providers.esResultadoUSA({ location: 'United States, LATAM' })).toBe(false);
+    expect(providers.esResultadoUSA({ location: 'Austin, Texas' })).toBe(true);
+  });
+
+  test('searchHimalayas y searchJobicy normalizan salarios, fechas y atribución', async () => {
+    global.fetch = jest.fn(async (url) => {
+      if (String(url).includes('himalayas.app')) {
+        return {
+          ok: true,
+          json: async () => ({
+            jobs: [{
+              guid: 'him-1',
+              title: 'Operations Director',
+              companyName: 'CloudScale',
+              locationRestrictions: ['LATAM', 'Worldwide'],
+              minSalary: 90000,
+              maxSalary: 120000,
+              currency: 'USD',
+              excerpt: '<p>Lead global ops</p>',
+              applicationLink: 'https://himalayas.app/jobs/ops-director',
+              pubDate: 1733000000,
+            }],
+          }),
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          jobs: [{
+            id: 'job-99',
+            jobTitle: 'Product Manager',
+            companyName: 'LatamSaaS',
+            jobGeo: 'LATAM',
+            annualSalaryMin: 70000,
+            annualSalaryMax: 90000,
+            salaryCurrency: 'USD',
+            jobExcerpt: 'Remote PM role',
+            url: 'https://jobicy.com/jobs/99',
+            pubDate: '2026-12-10T10:00:00Z',
+          }],
+        }),
+      };
+    });
+
+    const him = await providers.searchHimalayas({ title: 'Operations Director' });
+    expect(him).toHaveLength(1);
+    expect(him[0]).toMatchObject({
+      id: 'himalayas-him-1',
+      title: 'Operations Director',
+      company: 'CloudScale',
+      location: 'LATAM, Worldwide',
+      fuente: 'Himalayas',
+      via: 'Himalayas',
+    });
+
+    // Segunda llamada usa caché en memoria sin re-consultar fetch
+    const himCached = await providers.searchHimalayas({ title: 'Operations Director' });
+    expect(himCached).toHaveLength(1);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+
+    const jobicy = await providers.searchJobicy({ title: 'Product Manager', location: 'Colombia' });
+    expect(jobicy[0]).toMatchObject({
+      id: 'jobicy-job-99',
+      fuente: 'Jobicy',
+      location: 'LATAM',
+    });
+    expect(global.fetch.mock.calls[1][0]).toContain('geo=latam');
+  });
+
+  test('searchWeWorkRemotely, searchRemoteOK y searchWorkingNomads parsean RSS/JSON y filtran consulta', async () => {
+    global.fetch = jest.fn(async (url) => {
+      const s = String(url);
+      if (s.includes('weworkremotely.com')) {
+        return {
+          ok: true,
+          text: async () => `
+            <rss><channel>
+              <item>
+                <title><![CDATA[Acme Corp: Senior Product Manager]]></title>
+                <link>https://weworkremotely.com/remote-jobs/acme-pm</link>
+                <region>Latin America</region>
+                <description><![CDATA[<p>Lead product roadmap</p>]]></description>
+                <pubDate>Tue, 10 Dec 2026 12:00:00 +0000</pubDate>
+              </item>
+              <item>
+                <title>Beta Inc: Ruby Nurse</title>
+                <link>https://weworkremotely.com/remote-jobs/beta-nurse</link>
+              </item>
+            </channel></rss>
+          `,
+        };
+      }
+      if (s.includes('remoteok.com')) {
+        return {
+          ok: true,
+          json: async () => ([
+            { legal_notice: 'Remote OK attribution required' },
+            {
+              id: '555',
+              position: 'Staff Product Manager',
+              company: 'NomadCorp',
+              location: 'Worldwide',
+              salary_min: 100000,
+              salary_max: 140000,
+              description: '<p>Remote PM</p>',
+              tags: ['product', 'saas'],
+              url: 'https://remoteok.com/remote-jobs/555',
+              date: '2026-12-10T00:00:00Z',
+            },
+          ]),
+        };
+      }
+      if (s.includes('workingnomads.com')) {
+        return {
+          ok: true,
+          json: async () => ([
+            {
+              title: 'Growth Product Manager',
+              company_name: 'RemoteBuilders',
+              location: 'Anywhere',
+              description: 'Manage product lifecycle',
+              tags: 'product,management',
+              url: 'https://www.workingnomads.com/jobs/growth-pm',
+              pub_date: '2026-12-09',
+            },
+          ]),
+        };
+      }
+      return { ok: false, status: 500 };
+    });
+
+    const wwr = await providers.searchWeWorkRemotely({ title: 'Product Manager' });
+    expect(wwr).toHaveLength(1);
+    expect(wwr[0]).toMatchObject({
+      title: 'Senior Product Manager',
+      company: 'Acme Corp',
+      fuente: 'We Work Remotely',
+    });
+
+    const rok = await providers.searchRemoteOK({ title: 'Product Manager' });
+    expect(rok).toHaveLength(1);
+    expect(rok[0].fuente).toBe('Remote OK');
+    expect(rok[0].salary).toContain('100');
+
+    const wn = await providers.searchWorkingNomads({ title: 'Product Manager' });
+    expect(wn).toHaveLength(1);
+    expect(wn[0].fuente).toBe('Working Nomads');
+  });
+
+  test('degradan con gracia ([]) si hay error de red o timeout', async () => {
+    global.fetch = jest.fn(async () => { throw new Error('network timeout'); });
+
+    const out = await Promise.all([
+      providers.searchRemotive({ title: 'Product Manager' }),
+      providers.searchHimalayas({ title: 'Product Manager' }),
+      providers.searchJobicy({ title: 'Product Manager', location: 'México' }),
+      providers.searchWeWorkRemotely({ title: 'Product Manager' }),
+      providers.searchRemoteOK({ title: 'Product Manager' }),
+      providers.searchWorkingNomads({ title: 'Product Manager' }),
+    ]);
+
+    out.forEach((arr) => expect(arr).toEqual([]));
+  });
+
+  test('jobs.service.findSimilar activa las 6 fuentes remotas cuando remoteOnly=true', async () => {
+    const spyRem = jest.spyOn(providers, 'searchRemotive').mockResolvedValue([{ id: 'r1', title: 'Sales Manager', company: 'C1', location: 'Worldwide', fuente: 'Remotive' }]);
+    const spyHim = jest.spyOn(providers, 'searchHimalayas').mockResolvedValue([{ id: 'h1', title: 'Head of Sales', company: 'C2', location: 'LATAM', fuente: 'Himalayas' }]);
+    const spyJob = jest.spyOn(providers, 'searchJobicy').mockResolvedValue([]);
+    const spyWwr = jest.spyOn(providers, 'searchWeWorkRemotely').mockResolvedValue([]);
+    const spyRok = jest.spyOn(providers, 'searchRemoteOK').mockResolvedValue([{ id: 'k1', title: 'Revenue Lead', company: 'C3', location: 'USA, Worldwide', fuente: 'Remote OK' }]);
+    const spyWn = jest.spyOn(providers, 'searchWorkingNomads').mockResolvedValue([]);
+    jest.spyOn(providers, 'searchJooble').mockResolvedValue([]);
+    jest.spyOn(providers, 'searchGoogleJobs').mockResolvedValue([]);
+    jest.spyOn(providers, 'searchAdzuna').mockResolvedValue([]);
+    jest.spyOn(providers, 'searchJSearch').mockResolvedValue([]);
+
+    const res = await svc.findSimilar({
+      keywords: 'Director Comercial',
+      location: 'Ciudad de México, México',
+      remoteOnly: 'true',
+    });
+
+    expect(spyRem).toHaveBeenCalled();
+    expect(spyHim).toHaveBeenCalled();
+    expect(spyJob).toHaveBeenCalled();
+    expect(spyWwr).toHaveBeenCalled();
+    expect(spyRok).toHaveBeenCalled();
+    expect(spyWn).toHaveBeenCalled();
+    expect(res.remoteMode).toBe(true);
+    expect(res.total).toBe(3);
+
+    jest.restoreAllMocks();
+  });
+});

@@ -55,7 +55,9 @@
       "moreFilters": "Más filtros",
       "clearFilters": "Limpiar filtros",
       "minSalaryLabel": "Salario mínimo",
-      "minSalaryPlaceholder": "ej. 20000"
+      "minSalaryPlaceholder": "ej. 20000",
+      "remoteOnlyBtn": "100% Remoto",
+      "remoteOnlyHint": "Modo 100% Remoto activo: consulta 6 bolsas remotas globales gratis (Himalayas, Jobicy, We Work Remotely, Remote OK, Remotive y Working Nomads) filtrando vacantes abiertas a tu región."
     },
     "filters": {
       "date": {
@@ -114,7 +116,44 @@
     "save": "Guardar",
     "viewJob": "Ver vacante",
     "emptyPromptLine1": "Ingresa un cargo para buscar vacantes,",
-    "emptyPromptLine2": "o analiza tu CV contra una vacante primero."
+    "emptyPromptLine2": "o analiza tu CV contra una vacante primero.",
+    "portals": {
+      "title": "Portales recomendados para ampliar tu búsqueda",
+      "subtitle": "Accesos directos pre-llenados según tu cargo objetivo (Remoto, Tech LATAM y Freelance)",
+      "tip": "No te registres en los 30: elige 5 a 6 portales afines a tu perfil, completa tu perfil al 100% y activa alertas semanales.",
+      "liveInElvia": "En vivo en ELVIA",
+      "openCta": "Abrir búsqueda",
+      "categories": {
+        "remoteGlobal": "100% Remotos",
+        "techLatam": "Tech, Startups y LATAM",
+        "generalLatam": "Generales y México",
+        "freelance": "Freelance y Proyectos"
+      },
+      "focus": {
+        "himalayas": "Filtro por país y zona horaria",
+        "jobicy": "Negocio, producto, marketing y tech",
+        "wwr": "Comunidad remota de alta calidad",
+        "remoteok": "Tech, producto, operaciones y diseño",
+        "remotive": "Roles remotos curados diariamente",
+        "workingnomads": "Agregador remoto internacional",
+        "getonbrd": "Tech y digital líder en LATAM",
+        "torre": "Emparejamiento remoto para LATAM y global",
+        "wellfound": "Startups globales y roles de alto crecimiento",
+        "hireline": "Talento TI en México y LATAM",
+        "toptal": "Red selectiva senior (finanzas, producto, TI)",
+        "arc": "Desarrolladores remotos con clientes globales",
+        "linkedin": "Filtro remoto aplicado directamente",
+        "indeed": "Amplia cobertura corporativa regional",
+        "occ": "Principal bolsa ejecutiva y gerencial en MX",
+        "computrabajo": "Vacantes regionales en todo LATAM",
+        "glassdoor": "Incluye reseñas de cultura y sueldos",
+        "workana": "Proyectos y consultoría en español y portugués",
+        "upwork": "Clientes internacionales por proyecto o retainer",
+        "contra": "Sin comisión al talento independiente",
+        "fiverr": "Servicios empaquetados de consultoría digital",
+        "freelancer": "Licitaciones y proyectos por hitos"
+      }
+    }
   },
   "myJobs": {
     "locked": {

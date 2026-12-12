@@ -2,6 +2,42 @@
 // Cada provider degrada con gracia (devuelve [] si falta su API key o falla).
 // No tocan PII del usuario.
 
+const REMOTE_CACHE_TTL_MS = 15 * 60 * 1000;
+const REMOTE_CACHE_MAX = 50;
+const remoteCache = new Map();
+
+function getCachedRemote(key) {
+  const entry = remoteCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    remoteCache.delete(key);
+    return null;
+  }
+  return entry.data;
+}
+
+function setCachedRemote(key, data) {
+  if (remoteCache.size >= REMOTE_CACHE_MAX) {
+    const oldestKey = remoteCache.keys().next().value;
+    if (oldestKey) remoteCache.delete(oldestKey);
+  }
+  remoteCache.set(key, { data, expiresAt: Date.now() + REMOTE_CACHE_TTL_MS });
+}
+
+function clearRemoteCache() {
+  remoteCache.clear();
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Mapea texto de ubicación a country code (gl).
 function detectarGL(location) {
   if (!location) return 'mx';
@@ -105,9 +141,98 @@ function expandirConsultasCargo(rawQuery) {
   return [...variants].slice(0, 2);
 }
 
-// Detecta resultados claramente de USA (incluye los 50 estados y sufijo "State" como "Delaware State").
+// Traducción determinística ($0) de términos comunes ES -> EN para bolsas remotas globales.
+function traducirCargoRemotoEN(rawQuery) {
+  const clean = String(rawQuery || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\b(c-?level|senior|jr\.?|sr\.?|remoto|remote)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!clean) return String(rawQuery || '').trim();
+
+  const glossary = [
+    [/direccion general|director general|country manager/, 'Country Manager Executive'],
+    [/direccion comercial|director comercial|ventas|comercial/, 'Sales Manager Head of Sales'],
+    [/finanzas|financiero|contabilidad|cfo/, 'Finance Manager'],
+    [/recursos humanos|rrhh|talento humano|gente/, 'Human Resources People'],
+    [/operaciones|logistica|supply chain|coo/, 'Operations Manager'],
+    [/marketing|mercadotecnia|growth/, 'Marketing Manager Growth'],
+    [/proyectos?|project manager|pmo/, 'Project Manager'],
+    [/producto|product manager/, 'Product Manager'],
+    [/desarrollador|programador|ingeniero de software|software|frontend|backend|fullstack/, 'Software Engineer'],
+    [/analista de datos|ciencia de datos|data/, 'Data Analyst'],
+    [/diseno|ux|ui/, 'Product Designer UX'],
+    [/atencion al cliente|soporte|customer success/, 'Customer Support Success'],
+    [/gerente/, 'Manager'],
+    [/director/, 'Director'],
+  ];
+
+  for (const [re, translated] of glossary) {
+    if (re.test(clean)) return translated;
+  }
+
+  return clean
+    .replace(/\b(de|del|en|para|por|y|la|el|los|las)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() || clean;
+}
+
+function stripHtml(raw) {
+  return String(raw || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function matchesRemoteQuery(fields, queryText) {
+  const haystack = fields
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  const normalizedQuery = String(queryText || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
+  if (!normalizedQuery) return true;
+  if (haystack.includes(normalizedQuery)) return true;
+
+  const stop = new Set(['the', 'and', 'for', 'with', 'remote', 'remoto', 'head', 'of', 'in', 'de', 'del', 'la', 'el', 'y']);
+  const tokens = normalizedQuery
+    .split(/[^a-z0-9+.#]+/)
+    .filter((tok) => tok.length >= 2 && !stop.has(tok));
+
+  if (tokens.length === 0) return true;
+  return tokens.some((tok) => haystack.includes(tok));
+}
+
+// Detecta resultados exclusivamente de USA; permite ofertas globales / LATAM / Americas.
 const ES_USA_REGEX = /\b(united states|u\.s\.a?|usa|u\.s\b|\w+\s+state\b|alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington,?\s*d\.?\s*c\.?|washington|west virginia|wisconsin|wyoming|chicago|los angeles|san francisco|houston|dallas|austin|seattle|boston|denver|atlanta|phoenix|san diego|miami)\b/i;
-const esResultadoUSA = (v) => ES_USA_REGEX.test(v.location || '');
+const ALLOWS_LATAM_OR_GLOBAL_REGEX = /\b(worldwide|anywhere|global|latam|latin america|americas|south america|mexico|colombia|argentina|chile|peru|brazil|spain|espana)\b/i;
+const STRICT_US_ONLY_REGEX = /\b(us[\s-]*only|usa[\s-]*only|only[\s-]*in[\s-]*(the[\s-]*)?us)\b/i;
+
+function esResultadoUSA(v) {
+  const loc = String(v?.location || '');
+  if (!ES_USA_REGEX.test(loc)) return false;
+  if (ALLOWS_LATAM_OR_GLOBAL_REGEX.test(loc) && !STRICT_US_ONLY_REGEX.test(loc)) {
+    return false;
+  }
+  return true;
+}
 
 async function searchJooble({ title, location, datecreated, employment_type, experience, radius, salary, page }) {
   const apiKey = process.env.JOOBLE_API_KEY;
@@ -206,20 +331,257 @@ async function searchJSearch({ title, location, employment_type }) {
 }
 
 async function searchRemotive({ title }) {
+  const q = String(title || '').trim();
+  const cacheKey = `remotive:${q.toLowerCase()}`;
+  const cached = getCachedRemote(cacheKey);
+  if (cached) return cached;
+
   try {
-    const params = new URLSearchParams({ search: title, limit: '10' });
-    const res = await fetch(`https://remotive.com/api/remote-jobs?${params}`);
+    const params = new URLSearchParams({ search: q, limit: '12' });
+    const res = await fetchWithTimeout(`https://remotive.com/api/remote-jobs?${params}`);
     if (!res.ok) return [];
     const data = await res.json();
-    return (data.jobs || []).map(j => ({
-      id: `remotive-${j.id}`, title: j.title, company: j.company_name || '', location: j.candidate_required_location || 'Remoto',
-      salary: j.salary || null, snippet: (j.description || '').replace(/<[^>]*>/g, '').slice(0, 300),
-      link: j.url || '', updated: j.publication_date || null, fuente: 'Remotive',
+    const mapped = (data.jobs || []).map(j => ({
+      id: `remotive-${j.id}`,
+      title: j.title,
+      company: j.company_name || '',
+      location: j.candidate_required_location || 'Remoto',
+      salary: j.salary || null,
+      snippet: stripHtml(j.description).slice(0, 300),
+      link: j.url || '',
+      via: 'Remotive',
+      updated: j.publication_date || null,
+      fuente: 'Remotive',
     }));
+    setCachedRemote(cacheKey, mapped);
+    return mapped;
+  } catch { return []; }
+}
+
+async function searchHimalayas({ title }) {
+  const q = String(title || '').trim();
+  const cacheKey = `himalayas:${q.toLowerCase()}`;
+  const cached = getCachedRemote(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const params = new URLSearchParams({ q, limit: '15' });
+    const res = await fetchWithTimeout(`https://himalayas.app/jobs/api/search?${params}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const mapped = (data.jobs || []).map((j, i) => {
+      const locList = Array.isArray(j.locationRestrictions) && j.locationRestrictions.length > 0
+        ? j.locationRestrictions.join(', ')
+        : 'Worldwide (Remote)';
+      const salary = j.minSalary && j.maxSalary
+        ? `${Number(j.minSalary).toLocaleString()} - ${Number(j.maxSalary).toLocaleString()} ${j.currency || 'USD'}`
+        : null;
+      const updated = typeof j.pubDate === 'number'
+        ? new Date(j.pubDate * 1000).toISOString()
+        : (j.pubDate || null);
+      return {
+        id: `himalayas-${j.guid || j.slug || i}`,
+        title: j.title || '',
+        company: j.companyName || '',
+        location: locList,
+        salary,
+        snippet: stripHtml(j.excerpt || j.description).slice(0, 300),
+        link: j.applicationLink || j.guid || 'https://himalayas.app/jobs',
+        via: 'Himalayas',
+        updated,
+        fuente: 'Himalayas',
+      };
+    });
+    setCachedRemote(cacheKey, mapped);
+    return mapped;
+  } catch { return []; }
+}
+
+function mapJobicyGeo(location) {
+  const gl = detectarGL(location);
+  if (gl === 'mx') return 'mexico';
+  if (['co', 'ar', 'cl', 'pe', 'ec', 'pa', 'cr', 'uy', 'do', 'br'].includes(gl)) return 'latam';
+  if (gl === 'es') return 'europe';
+  if (/us|usa|estados unidos/i.test(location || '')) return 'usa';
+  return '';
+}
+
+async function searchJobicy({ title, location }) {
+  const q = String(title || '').trim();
+  const geo = mapJobicyGeo(location);
+  const cacheKey = `jobicy:${q.toLowerCase()}:${geo}`;
+  const cached = getCachedRemote(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const params = new URLSearchParams({ count: '20' });
+    if (q) params.set('tag', q);
+    if (geo) params.set('geo', geo);
+    const res = await fetchWithTimeout(`https://jobicy.com/api/v2/remote-jobs?${params}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const mapped = (data.jobs || []).map((j, i) => {
+      const salary = j.annualSalaryMin && j.annualSalaryMax
+        ? `${Number(j.annualSalaryMin).toLocaleString()} - ${Number(j.annualSalaryMax).toLocaleString()} ${j.salaryCurrency || 'USD'}`
+        : null;
+      return {
+        id: `jobicy-${j.id || i}`,
+        title: stripHtml(j.jobTitle),
+        company: j.companyName || '',
+        location: j.jobGeo || 'Remote',
+        salary,
+        snippet: stripHtml(j.jobExcerpt || j.jobDescription).slice(0, 300),
+        link: j.url || '',
+        via: 'Jobicy',
+        updated: j.pubDate || null,
+        fuente: 'Jobicy',
+      };
+    });
+    setCachedRemote(cacheKey, mapped);
+    return mapped;
+  } catch { return []; }
+}
+
+function extractXmlTag(block, tagName) {
+  const m = block.match(new RegExp(`<${tagName}[^>]*>([\\s\\S]*?)<\\/${tagName}>`, 'i'));
+  return m ? m[1] : '';
+}
+
+async function searchWeWorkRemotely({ title }) {
+  try {
+    let items = getCachedRemote('wwr:rss');
+    if (!items) {
+      const res = await fetchWithTimeout('https://weworkremotely.com/remote-jobs.rss', {
+        headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
+      });
+      if (!res.ok) return [];
+      const xml = await res.text();
+      const rawItems = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
+      items = rawItems.map((block, idx) => {
+        const fullTitle = stripHtml(extractXmlTag(block, 'title'));
+        const colonIdx = fullTitle.indexOf(':');
+        const company = colonIdx > 0 ? fullTitle.slice(0, colonIdx).trim() : '';
+        const roleTitle = colonIdx > 0 ? fullTitle.slice(colonIdx + 1).trim() : fullTitle;
+        const link = stripHtml(extractXmlTag(block, 'link')) || stripHtml(extractXmlTag(block, 'guid'));
+        const region = stripHtml(extractXmlTag(block, 'region')) || 'Anywhere (Remote)';
+        const pubDate = stripHtml(extractXmlTag(block, 'pubDate')) || null;
+        const desc = stripHtml(extractXmlTag(block, 'description'));
+        return {
+          id: `wwr-${idx}-${roleTitle.slice(0, 24)}`,
+          title: roleTitle,
+          company,
+          location: region,
+          salary: null,
+          snippet: desc.slice(0, 300),
+          link,
+          via: 'We Work Remotely',
+          updated: pubDate,
+          fuente: 'We Work Remotely',
+        };
+      });
+      setCachedRemote('wwr:rss', items);
+    }
+
+    return items
+      .filter((item) => matchesRemoteQuery([item.title, item.company, item.snippet], title))
+      .slice(0, 12);
+  } catch { return []; }
+}
+
+async function searchRemoteOK({ title }) {
+  try {
+    let jobs = getCachedRemote('remoteok:api');
+    if (!jobs) {
+      const res = await fetchWithTimeout('https://remoteok.com/api', {
+        headers: {
+          'User-Agent': 'ELVIA-CareerPlatform/1.0 (+https://elvia.lat)',
+          Accept: 'application/json',
+        },
+      });
+      if (!res.ok) return [];
+      const raw = await res.json();
+      const list = Array.isArray(raw) ? raw : [];
+      // El índice 0 de RemoteOK contiene metadatos/términos legales; filtramos elementos sin position.
+      jobs = list
+        .filter((j) => j && j.position && (j.id || j.slug))
+        .map((j) => {
+          const tags = Array.isArray(j.tags) ? j.tags.join(' ') : '';
+          const salary = j.salary_min && j.salary_max
+            ? `${Number(j.salary_min).toLocaleString()} - ${Number(j.salary_max).toLocaleString()} USD`
+            : null;
+          return {
+            id: `remoteok-${j.id || j.slug}`,
+            title: j.position,
+            company: j.company || '',
+            location: j.location || 'Remote Worldwide',
+            salary,
+            snippet: stripHtml(j.description).slice(0, 300),
+            tags,
+            link: j.url || j.apply_url || 'https://remoteok.com/',
+            via: 'Remote OK',
+            updated: j.date || null,
+            fuente: 'Remote OK',
+          };
+        });
+      setCachedRemote('remoteok:api', jobs);
+    }
+
+    return jobs
+      .filter((item) => matchesRemoteQuery([item.title, item.company, item.tags, item.snippet], title))
+      .slice(0, 12)
+      .map(({ tags: _t, ...rest }) => rest);
+  } catch { return []; }
+}
+
+async function searchWorkingNomads({ title }) {
+  try {
+    let jobs = getCachedRemote('workingnomads:api');
+    if (!jobs) {
+      const res = await fetchWithTimeout('https://www.workingnomads.com/api/exposed_jobs/');
+      if (!res.ok) return [];
+      const raw = await res.json();
+      const list = Array.isArray(raw) ? raw : [];
+      jobs = list
+        .filter((j) => j && j.title)
+        .map((j, i) => ({
+          id: `wn-${j.url || i}`,
+          title: j.title,
+          company: j.company_name || '',
+          location: j.location || 'Anywhere (Remote)',
+          salary: null,
+          snippet: stripHtml(j.description).slice(0, 300),
+          tags: j.tags || j.category_name || '',
+          link: j.url || 'https://www.workingnomads.com/jobs',
+          via: 'Working Nomads',
+          updated: j.pub_date || null,
+          fuente: 'Working Nomads',
+        }));
+      setCachedRemote('workingnomads:api', jobs);
+    }
+
+    return jobs
+      .filter((item) => matchesRemoteQuery([item.title, item.company, item.tags, item.snippet], title))
+      .slice(0, 12)
+      .map(({ tags: _t, ...rest }) => rest);
   } catch { return []; }
 }
 
 module.exports = {
-  detectarGL, normalizarUbicacionProvider, expandirConsultasCargo, esResultadoUSA,
-  searchJooble, searchGoogleJobs, searchAdzuna, searchJSearch, searchRemotive,
+  detectarGL,
+  normalizarUbicacionProvider,
+  expandirConsultasCargo,
+  traducirCargoRemotoEN,
+  matchesRemoteQuery,
+  esResultadoUSA,
+  clearRemoteCache,
+  searchJooble,
+  searchGoogleJobs,
+  searchAdzuna,
+  searchJSearch,
+  searchRemotive,
+  searchHimalayas,
+  searchJobicy,
+  searchWeWorkRemotely,
+  searchRemoteOK,
+  searchWorkingNomads,
 };
