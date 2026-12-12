@@ -12,7 +12,17 @@ import Button from '../components/common/Button'
 import JobActionPanel from '../components/common/JobActionPanel'
 import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
-import { Briefcase } from '@phosphor-icons/react'
+import CuratedPortalsPanel from '../features/jobs/CuratedPortalsPanel'
+import { Briefcase, Globe } from '@phosphor-icons/react'
+
+const REMOTE_SOURCES = new Set([
+  'Remotive',
+  'Himalayas',
+  'Jobicy',
+  'We Work Remotely',
+  'Remote OK',
+  'Working Nomads',
+])
 
 const SUBTIPOS_NO_CV = [
   'infografia_proyecto',
@@ -105,9 +115,9 @@ export default function JobMatches() {
   const cargarBusquedasGuardadas = () => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') } catch { return [] }
   }
-  const persistirBusqueda = (t, u, f) => {
-    const label = [t, u].filter(Boolean).join(' · ')
-    const nueva = { id: Date.now(), titulo: t, ubicacion: u, filtros: f, label }
+  const persistirBusqueda = (t, u, f, remote = false) => {
+    const label = [t, remote ? '100% Remoto' : u].filter(Boolean).join(' · ')
+    const nueva = { id: Date.now(), titulo: t, ubicacion: u, filtros: f, remoteOnly: remote, label }
     const previas = cargarBusquedasGuardadas().filter(s => s.label !== label)
     localStorage.setItem(STORAGE_KEY, JSON.stringify([nueva, ...previas].slice(0, 6)))
     setBusquedasGuardadas([nueva, ...previas].slice(0, 6))
@@ -119,6 +129,7 @@ export default function JobMatches() {
   }
 
   const [modoEmpresasActivo, setModoEmpresasActivo] = useState(false) // búsqueda dirigida por empresas objetivo
+  const [remoteOnly, setRemoteOnly] = useState(false) // modo 100% remoto (6 fuentes gratuitas + filtro)
   const [empresasObjetivo, setEmpresasObjetivo] = useState([]) // top5 del perfilador
   const [empresasSeleccionadas, setEmpresasSeleccionadas] = useState([]) // subset para búsqueda
   const [keywords, setKeywords] = useState(resultadoMatch?.jobData?.title || '')
@@ -289,6 +300,7 @@ export default function JobMatches() {
     try {
       const params = new URLSearchParams({ keywords })
       if (ubicacion) params.append('location', ubicacion)
+      if (remoteOnly) params.append('remoteOnly', 'true')
       Object.entries(filtros).forEach(([k, v]) => { if (v) params.append(k, v) })
       const data = await api.get(`/api/jobs/similar?${params}`)
       if (data.error) return setError(data.error)
@@ -296,7 +308,7 @@ export default function JobMatches() {
       setTotal(data.total || 0)
       setBuscado(true)
       setMostrarFiltros(false)
-      persistirBusqueda(keywords, ubicacion, filtros)
+      persistirBusqueda(keywords, ubicacion, filtros, remoteOnly)
       recargarSavedKeys()
     } catch {
       setError(t('jobMatches.errors.searchFailed'))
@@ -338,16 +350,20 @@ export default function JobMatches() {
     setKeywords(b.titulo)
     setUbicacion(b.ubicacion)
     setFiltros(b.filtros)
-    setTimeout(() => buscarCon(b.titulo, b.ubicacion, b.filtros), 0)
+    const r = Boolean(b.remoteOnly)
+    setRemoteOnly(r)
+    if (r) setModoEmpresasActivo(false)
+    setTimeout(() => buscarCon(b.titulo, b.ubicacion, b.filtros, r), 0)
   }
 
-  const buscarCon = async (kw, u, f) => {
+  const buscarCon = async (kw, u, f, r = remoteOnly) => {
     if (!kw.trim()) return
     setLoading(true); setError(''); setBuscado(false); setPanelAbierto({})
-    track('feature_used', 'job_matches', { keywords: kw, ubicacion: u })
+    track('feature_used', 'job_matches', { keywords: kw, ubicacion: u, remoteOnly: r })
     try {
       const params = new URLSearchParams({ keywords: kw })
       if (u) params.append('location', u)
+      if (r) params.append('remoteOnly', 'true')
       Object.entries(f).forEach(([k, v]) => { if (v) params.append(k, v) })
       const data = await api.get(`/api/jobs/similar?${params}`)
       if (data.error) return setError(data.error)
@@ -527,13 +543,38 @@ export default function JobMatches() {
               </div>
             )}
           </div>
-          <div className="sm:self-end">
+          <div className="sm:self-end flex flex-wrap sm:flex-nowrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="remote-only-toggle"
+              aria-pressed={remoteOnly}
+              onClick={() => {
+                setRemoteOnly((prev) => {
+                  const next = !prev
+                  if (next) setModoEmpresasActivo(false)
+                  return next
+                })
+              }}
+              className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
+                remoteOnly
+                  ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
+                  : 'bg-white text-[#4A5B6D] border-gray-300 hover:border-[#00B4B8] hover:text-[#007A7D]'
+              }`}
+            >
+              <Globe size={16} weight="duotone" className={remoteOnly ? 'text-[#00B4B8]' : ''} />
+              <span>{t('jobMatches.form.remoteOnlyBtn', '100% Remoto')}</span>
+            </button>
             <Button onClick={buscar} loading={loading}
               disabled={modoEmpresasActivo ? empresasSeleccionadas.length === 0 : !keywords.trim()}>
               {modoEmpresasActivo ? t('jobMatches.form.searchInCompaniesBtn') : t('jobMatches.form.searchBtn')}
             </Button>
           </div>
         </div>
+        {remoteOnly && !modoEmpresasActivo && (
+          <p className="mt-2.5 text-xs text-[#007A7D] font-medium">
+            {t('jobMatches.form.remoteOnlyHint', 'Modo 100% Remoto activo: consulta 6 bolsas remotas globales gratis (Himalayas, Jobicy, We Work Remotely, Remote OK, Remotive y Working Nomads) filtrando vacantes abiertas a tu región.')}
+          </p>
+        )}
 
         {/* Búsquedas guardadas */}
         {busquedasGuardadas.length > 0 && (
@@ -632,7 +673,15 @@ export default function JobMatches() {
                         {v.salary && <span className="text-sm text-green-700 font-medium">{v.salary}</span>}
                         {relDate && <span className="text-xs text-gray-400">{relDate}</span>}
                         {v.fuente && (
-                          <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${v.fuente === 'Google Jobs' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-500'}`}>
+                          <span
+                            className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                              REMOTE_SOURCES.has(v.fuente)
+                                ? 'bg-[#EBF8F8] text-[#007A7D]'
+                                : v.fuente === 'Google Jobs'
+                                ? 'bg-blue-50 text-blue-600'
+                                : 'bg-gray-100 text-gray-500'
+                            }`}
+                          >
                             {v.fuente}
                           </span>
                         )}
@@ -709,13 +758,15 @@ export default function JobMatches() {
       )}
 
       {!buscado && !loading && (
-        <div className="text-center py-16 text-gray-400">
+        <div className="text-center py-12 text-gray-400">
           <svg className="w-12 h-12 mx-auto mb-3 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
           <p className="text-sm">{t('jobMatches.emptyPromptLine1')}<br/>{t('jobMatches.emptyPromptLine2')}</p>
         </div>
       )}
+
+      <CuratedPortalsPanel keywords={keywords} remoteOnly={remoteOnly} />
     </div>
   )
 }

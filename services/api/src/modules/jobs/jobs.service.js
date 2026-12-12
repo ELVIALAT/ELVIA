@@ -80,10 +80,11 @@ function dedupe(vacantes) {
 }
 
 async function findSimilar(query) {
-  const { keywords, title, location, datecreated, employment_type, experience, radius, salary, page, companies = [] } = query;
+  const { keywords, title, location, datecreated, employment_type, experience, radius, salary, page, companies = [], remoteOnly: rawRemoteOnly } = query;
   const queryOriginal = (keywords || title || '').trim();
   if (!queryOriginal) throw new DomainError('Se requiere el cargo o palabras clave', 400);
 
+  const remoteOnly = rawRemoteOnly === true || rawRemoteOnly === 'true';
   const modoEmpresas = companies.length > 0;
   const gl = providers.detectarGL(location);
   const queries = providers.expandirConsultasCargo(queryOriginal);
@@ -104,31 +105,47 @@ async function findSimilar(query) {
     const norm = s => (s || '').toLowerCase().trim();
     const enObjetivo = v => companies.some(e => norm(v.company).includes(norm(e)));
     resultados.sort((a, b) => (enObjetivo(b) ? 1 : 0) - (enObjetivo(a) ? 1 : 0));
-    return { vacantes: resultados, total: resultados.length, modoEmpresas: true };
+    return { vacantes: resultados, total: resultados.length, modoEmpresas: true, remoteMode: remoteOnly };
   }
 
-  const esRemoto = /remot|remote/i.test(location || '') || /remot|remote/i.test(queryOriginal);
+  const esRemoto = remoteOnly || /remot|remote/i.test(location || '') || /remot|remote/i.test(queryOriginal);
+  const remoteSearchTitle = (remoteOnly && !/remot/i.test(location || ''))
+    ? 'Remote'
+    : '';
+  const providerLoc = remoteSearchTitle ? `${location || ''} ${remoteSearchTitle}`.trim() : location;
+
   const providerCalls = queries.flatMap((qTitle) => [
-    providers.searchGoogleJobs({ title: qTitle, location, datecreated }),
-    providers.searchJooble({ title: qTitle, location, datecreated, employment_type, experience, radius, salary, page }),
+    providers.searchGoogleJobs({ title: remoteSearchTitle ? `${qTitle} ${remoteSearchTitle}` : qTitle, location, datecreated }),
+    providers.searchJooble({ title: remoteSearchTitle ? `${qTitle} ${remoteSearchTitle}` : qTitle, location, datecreated, employment_type, experience, radius, salary, page }),
     providers.searchAdzuna({ title: qTitle, location, datecreated, employment_type }),
-    providers.searchJSearch({ title: qTitle, location, employment_type }),
+    providers.searchJSearch({ title: qTitle, location: providerLoc, employment_type }),
   ]);
-  if (esRemoto) providerCalls.push(providers.searchRemotive({ title: primaryQuery }));
+
+  if (esRemoto) {
+    const remoteTitle = providers.traducirCargoRemotoEN(primaryQuery);
+    providerCalls.push(
+      providers.searchRemotive({ title: remoteTitle }),
+      providers.searchHimalayas({ title: remoteTitle }),
+      providers.searchJobicy({ title: remoteTitle, location }),
+      providers.searchWeWorkRemotely({ title: remoteTitle }),
+      providers.searchRemoteOK({ title: remoteTitle }),
+      providers.searchWorkingNomads({ title: remoteTitle }),
+    );
+  }
 
   const results = await Promise.all(providerCalls);
   let vacantes = dedupe(results.flat());
 
-  // Bloqueo estricto: si la búsqueda NO es en EE. UU., jamás devolver vacantes de EE. UU.
+  // Bloqueo estricto: si la búsqueda NO es en EE. UU., jamás devolver vacantes exclusivas de EE. UU.
   if (gl !== 'us') {
     vacantes = vacantes.filter(v => !providers.esResultadoUSA(v));
   }
-  if (vacantes.length === 0) return { vacantes: [], total: 0 };
+  if (vacantes.length === 0) return { vacantes: [], total: 0, remoteMode: esRemoto };
 
-  if (!isProviderReady(TASKS.JOBS_FILTER)) return { vacantes, total: vacantes.length, sinFiltroIA: true };
+  if (!isProviderReady(TASKS.JOBS_FILTER)) return { vacantes, total: vacantes.length, sinFiltroIA: true, remoteMode: esRemoto };
 
   // Filtro IA: relevancia real de cargo, seniority y ubicación
-  const ubicacionCtx = location || 'LATAM';
+  const ubicacionCtx = esRemoto ? `${location || 'LATAM'} (Remoto internacional permitido)` : (location || 'LATAM');
   const lista = vacantes.map((v, i) => `${i}. ${v.title} | ${v.company || ''} | ${v.location || ''}`).join('\n');
   try {
     const indices = await filtrarVacantesIndices({ queryOriginal, ubicacionCtx, lista });
@@ -140,7 +157,7 @@ async function findSimilar(query) {
   } catch (e) {
     console.warn('[jobs.service] filtro IA falló:', e.message);
   }
-  return { vacantes, total: vacantes.length };
+  return { vacantes, total: vacantes.length, remoteMode: esRemoto };
 }
 
 const { consumeDailyCap } = require('../../middleware/dailyCap');
