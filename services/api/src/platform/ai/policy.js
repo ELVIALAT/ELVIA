@@ -48,6 +48,7 @@ const TASKS = {
   ENTREPRENEURSHIP_CONSULTING: 'entrepreneurship.consultingPlan',
   ENTREPRENEURSHIP_FRACTIONAL: 'entrepreneurship.fractionalOffer',
   COMPETENCY_SYNTHESIS: 'competency.synthesis',
+  IKIGAI_SYNTHESIS: 'ikigai.synthesis',
 };
 
 // piiLock=true → Claude-lock (privacidad). claudeModel = tier en Claude.
@@ -86,6 +87,8 @@ const POLICY = {
   [TASKS.ENTREPRENEURSHIP_FRACTIONAL]: { claudeModel: 'sonnet', piiLock: true },
   // ── Competencias 2.0 (síntesis ligera con perfil objetivo → Haiku, PII-lock) ─
   [TASKS.COMPETENCY_SYNTHESIS]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
+  // ── Ikigai 2.0 (síntesis reflexiva y rutas WEF 2027 → Haiku, PII-lock) ──────
+  [TASKS.IKIGAI_SYNTHESIS]:     { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
 };
 
 const ELIGIBLE_VOLUME_TASKS = new Set([

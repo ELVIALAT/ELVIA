@@ -1,11 +1,12 @@
 // features/career-project/components/PilarOfertaDeValor.jsx
 // Extraído verbatim desde pages/ProyectoLaboral.jsx (Fase 3, paso 3).
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
-import { Sparkle, MicrophoneStage, UsersThree, CheckFat, WarningCircle, X } from '@phosphor-icons/react'
+import { Compass, Lightbulb, MicrophoneStage, Target, UsersThree, CheckFat, WarningCircle, X } from '@phosphor-icons/react'
 import HelpBadge from '../../../components/common/HelpBadge'
 import { careerProjectApi } from '../api'
+import IkigaiSection from '../../assessments/IkigaiSection'
 
 const CULTURA_SUGERIDAS = [
   'De puertas abiertas','Feedback continuo','Comunicación transparente',
@@ -16,7 +17,17 @@ const CULTURA_SUGERIDAS = [
   'Procesos bien definidos','Con propósito social','Flexible',
 ]
 
-export default function PilarOfertaDeValor({ data, onChange, onSave, justSaved, contexto }) {
+export default function PilarOfertaDeValor({
+  data,
+  onChange,
+  onSave,
+  justSaved,
+  contexto,
+  userId,
+  onSubStepChange,
+  canNavigateGated = false,
+  onAssessmentComplete,
+}) {
   const { t } = useTranslation('career')
   const cultureDict = t('offer.cultureOptions', { returnObjects: true, defaultValue: {} })
   const trCulture = (tag) => (cultureDict && typeof cultureDict === 'object' && cultureDict[tag]) || tag
@@ -27,6 +38,31 @@ export default function PilarOfertaDeValor({ data, onChange, onSave, justSaved, 
   const [modalIncompleto, setModalIncompleto] = useState(null) // null | string[]
   const [iaLoading, setIaLoading] = useState(false)
   const [iaDraft, setIaDraft] = useState(false)
+  const [localTriggers, setLocalTriggers] = useState({})
+  const reflectionRef = useRef(null)
+  const valuePropRef = useRef(null)
+
+  const handleApplyDrafts = function(quadrantDrafts, triggerQuestions, { mode = 'replace' } = {}) {
+    if (!quadrantDrafts || typeof quadrantDrafts !== 'object') return
+    if (triggerQuestions && typeof triggerQuestions === 'object') {
+      setLocalTriggers(triggerQuestions)
+    }
+    const keys = ['ikigai_amas', 'ikigai_bueno', 'ikigai_necesita', 'ikigai_pagar']
+    const updates = {}
+    keys.forEach(function(k) {
+      const candidate = String(quadrantDrafts[k] || '').trim()
+      if (!candidate) return
+      const existing = String(d[k] || '').trim()
+      if (mode === 'fillEmpty' && existing.length >= 20) return
+      updates[k] = candidate
+    })
+    if (Object.keys(updates).length > 0) {
+      onChange(Object.assign({}, d, updates))
+    }
+    if (reflectionRef.current && typeof reflectionRef.current.scrollIntoView === 'function') {
+      reflectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
 
   const ikigaiCompleto = ['ikigai_amas','ikigai_bueno','ikigai_necesita','ikigai_pagar'].every(function(k){ return String(d[k]||'').trim().length >= 50 })
   const tieneSkills = Array.isArray(contexto?.hard_skills) && contexto.hard_skills.length > 0
@@ -168,20 +204,34 @@ export default function PilarOfertaDeValor({ data, onChange, onSave, justSaved, 
         </div>
       </div>
 
-      {/* ── IKIGAI · 4 cajas obligatorias ── */}
-      <div className="p-6 rounded-2xl bg-gradient-to-br from-violet-50 via-white to-rose-50 border border-violet-100 space-y-5">
+      {/* ── IKIGAI 2.0 MaxDiff + 4 cajas obligatorias ── */}
+      <IkigaiSection
+        userId={userId}
+        existingDrafts={d}
+        canNavigateGated={canNavigateGated}
+        onSubStepChange={onSubStepChange}
+        onApplyDrafts={handleApplyDrafts}
+        onAssessmentSaved={onAssessmentComplete}
+        onScrollToValueProp={function(){
+          if (valuePropRef.current && typeof valuePropRef.current.scrollIntoView === 'function') {
+            valuePropRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
+        }}
+      />
+
+      <div ref={reflectionRef} id="ikigai-reflection-boxes" className="p-6 rounded-2xl bg-[#FAF9F6] border border-slate-200 space-y-5">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Sparkle size={16} className="text-violet-600" weight="duotone"/>
-            <h3 className="font-bold text-slate-800 flex items-center gap-2">
+            <Compass size={16} className="text-[#007A7D]" weight="duotone"/>
+            <h3 className="font-bold text-[#0B1F36] flex items-center gap-2">
               {t('offer.ikigaiTitle', 'Descubre tu IKIGAI profesional')}
               <HelpBadge id="proyecto.ikigai" />
             </h3>
             <button
               onClick={function(){ setModalIkigai(true) }}
-              className="ml-auto flex items-center gap-1 text-xs font-semibold text-violet-600 bg-violet-100 hover:bg-violet-200 px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
+              className="ml-auto flex items-center gap-1 text-xs font-semibold text-[#007A7D] bg-[#EBF8F8] hover:bg-[#D7F1F2] px-3 py-1 rounded-full transition-colors cursor-pointer shrink-0"
             >
-              <Sparkle size={12} weight="fill"/> {t('offer.ikigaiWhatIsBtn', '¿Qué es el IKIGAI?')}
+              <Compass size={12} weight="fill"/> {t('offer.ikigaiWhatIsBtn', '¿Qué es el IKIGAI?')}
             </button>
           </div>
           <p className="text-xs text-slate-500">
@@ -208,11 +258,11 @@ export default function PilarOfertaDeValor({ data, onChange, onSave, justSaved, 
             >
               <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
                 {/* Header */}
-                <div className="flex items-center gap-3 px-6 py-4 bg-gradient-to-r from-violet-600 to-rose-500 rounded-t-3xl shrink-0">
-                  <Sparkle size={22} className="text-white" weight="fill"/>
+                <div className="flex items-center gap-3 px-6 py-4 bg-[#0B1F36] rounded-t-3xl shrink-0">
+                  <Compass size={22} className="text-[#00B4B8]" weight="fill"/>
                   <div className="flex-1">
                     <h2 className="text-white font-bold text-lg leading-tight">{t('offer.ikigaiModal.title', 'El método IKIGAI')}</h2>
-                    <p className="text-violet-100 text-xs">{t('offer.ikigaiModal.subtitle', 'Tu razón de ser profesional')}</p>
+                    <p className="text-slate-300 text-xs">{t('offer.ikigaiModal.subtitle', 'Tu razón de ser profesional')}</p>
                   </div>
                   <button
                     onClick={function(){ setModalIkigai(false) }}
@@ -357,6 +407,7 @@ export default function PilarOfertaDeValor({ data, onChange, onSave, justSaved, 
         ].map(function(it){
           const val = String(d[it.key]||'')
           const ok = val.trim().length >= 50
+          const triggerQ = localTriggers?.[it.key] || d?.ikigai_v2?.trigger_questions?.[it.key] || ''
           const colorMap = {
             rose:    { ring:'border-rose-200 bg-rose-50/40',    badge:'bg-rose-500',    text:'text-rose-700',    ringFocus:'focus:ring-rose-200' },
             blue:    { ring:'border-blue-200 bg-blue-50/40',    badge:'bg-blue-500',    text:'text-blue-700',    ringFocus:'focus:ring-blue-200' },
@@ -383,6 +434,17 @@ export default function PilarOfertaDeValor({ data, onChange, onSave, justSaved, 
               </div>
               <p className="text-xs text-slate-600 leading-relaxed mb-1">{it.desc}</p>
               <p className="text-xs text-slate-500 italic mb-3"><strong>{t('offer.exPrefix', 'Ej:')}</strong> {it.ej}</p>
+              {triggerQ && (
+                <div className="mb-3 rounded-lg border border-[#99E2E4] bg-[#EBF8F8] px-3 py-2 flex items-start gap-2 text-xs text-[#0B1F36]">
+                  <Lightbulb size={15} className="text-[#007A7D] shrink-0 mt-0.5" weight="fill" />
+                  <div>
+                    <span className="font-bold text-[#007A7D] mr-1">
+                      {t('ikigaiV2.reflection.triggerPrefix', 'Pregunta detonadora:')}
+                    </span>
+                    <span>{triggerQ}</span>
+                  </div>
+                </div>
+              )}
               <textarea
                 value={val}
                 onChange={function(e){ up(it.key, e.target.value) }}
@@ -401,7 +463,7 @@ export default function PilarOfertaDeValor({ data, onChange, onSave, justSaved, 
       </div>
 
       {/* ── Oferta de valor ── */}
-      <div className="p-6 rounded-2xl bg-white border border-slate-200">
+      <div ref={valuePropRef} className="p-6 rounded-2xl bg-white border border-slate-200">
         <div className="flex items-center gap-2 mb-1">
           <MicrophoneStage size={16} className="text-rose-600" weight="duotone"/>
           <h3 className="font-bold text-slate-800">{t('offer.valuePropTitle', '¿Cuál es tu oferta de valor?')} <span className="text-red-500">*</span></h3>
@@ -421,23 +483,23 @@ export default function PilarOfertaDeValor({ data, onChange, onSave, justSaved, 
         </p>
         <div className="flex items-center justify-between gap-3 mb-3">
           {iaDraft && (
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-violet-700 bg-violet-100 border border-violet-200 px-2.5 py-1 rounded-full">
-              <Sparkle size={10} weight="fill"/> {t('offer.aiDraftBadge', 'Borrador generado por ELVIA — edítalo a tu gusto')}
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[#007A7D] bg-[#EBF8F8] border border-[#99E2E4] px-2.5 py-1 rounded-full">
+              <Target size={11} weight="fill"/> {t('offer.aiDraftBadge', 'Borrador generado por ELVIA — edítalo a tu gusto')}
             </span>
           )}
           <button
             onClick={generarConIA}
             disabled={iaLoading || !ikigaiCompleto || !tieneSkills}
             title={!ikigaiCompleto ? t('offer.aiBtnTooltipIkigai', 'Completa las 4 preguntas IKIGAI primero') : !tieneSkills ? t('offer.aiBtnTooltipSkills', 'Agrega al menos 1 Hard Skill en Competencias') : ''}
-            className={'ml-auto flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer border ' +
+            className={'ml-auto min-h-[48px] flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer border ' +
               (iaLoading || !ikigaiCompleto || !tieneSkills
                 ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed'
-                : 'bg-violet-600 hover:bg-violet-700 text-white border-violet-600 shadow-sm hover:shadow-md')}
+                : 'bg-[#0B1F36] hover:bg-[#132E4E] text-white border-[#0B1F36] shadow-sm hover:shadow-md')}
           >
             {iaLoading ? (
               <><span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"/> {t('offer.aiGenerating', 'Generando…')}</>
             ) : (
-              <><Sparkle size={14} weight="fill"/> {t('offer.aiGenerateCta', 'Generar borrador con ELVIA')}</>
+              <><Target size={15} weight="fill"/> {t('offer.aiGenerateCta', 'Generar borrador con ELVIA')}</>
             )}
           </button>
         </div>
