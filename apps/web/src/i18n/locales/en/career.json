@@ -33,6 +33,9 @@
   },
   "hero": {
     "compactTitle": "Self-Discovery",
+    "hubTitle": "My Career Project",
+    "hubSubtitle": "Your strategic transition roadmap. Move one pillar at a time with complete clarity.",
+    "globalProgress": "Overall progress",
     "currentProgress": "your current progress",
     "showProgress": "Show progress",
     "hideProgress": "Hide progress ↑",
@@ -42,7 +45,24 @@
     "subtitle": "Take this time to reflect. Set urgency aside and focus on understanding <b>your own profile deeply</b>. Now is the best moment to evaluate, recalibrate, and move forward with a next-generation strategy.",
     "statText": "of those who complete it <b>gain immediate clarity</b> on their value proposition",
     "syncing": "Syncing to cloud...",
-    "savedSecure": "Saved Securely",
+    "savedSecure": "Up to date",
+    "metrics": {
+      "pillarsLabel": "Pillars:",
+      "pillarsValue": "{{done}} of {{total}} complete",
+      "wefLabel": "WEF Fit:",
+      "pending": "Pending",
+      "runwayLabel": "Financial runway:",
+      "runwayPrivate": "Private",
+      "runwayPositive": "Positive flow",
+      "runwayMonths": "{{months}} months",
+      "tbd": "To set",
+      "weeklyLabel": "Dedication:",
+      "weeklyValue": "{{hours}} hrs/wk"
+    },
+    "videoGuide": {
+      "title": "Video guide · How it works",
+      "subtitle": "Tour of your 6 pillars"
+    },
     "generalStatus": "Overall Status",
     "phaseBadge": "PHASE 1",
     "optimal": "Optimal",
@@ -84,6 +104,128 @@
     "myDocsUnlockedSub": "· Your Initial Resume and application materials",
     "myDocsLockedTitle": "Complete your profile to 100% to unlock My Documents",
     "myDocsLockedSub": "· Available once your profile reaches 100%"
+  },
+  "hub": {
+    "guideHint": "Hover any card or tap \"?\" to see what you will build in that section.",
+    "completedSummary": "{{done}} of {{total}} pillars complete",
+    "helpButtonAria": "See what you will build in {{title}}",
+    "guideWhatLabel": "What you do:",
+    "guideResultLabel": "Outcome:",
+    "clickToOpen": "Click to open",
+    "remainingPct": "{{pct}}% left",
+    "cvReadinessShort": "Resume readiness input: {{pct}}% depth",
+    "estimatedTime": "~{{minutes}} min",
+    "recommendedBadge": "Next step",
+    "recommendedWithTime": "Next step · ~{{minutes}} min",
+    "inProgressWithTime": "In progress {{pct}}% · ~{{minutes}} min",
+    "pendingWithTime": "Pending · ~{{minutes}} min",
+    "status": {
+      "completed": "Completed",
+      "inProgress": "In progress {{pct}}%",
+      "pending": "Pending"
+    },
+    "cta": {
+      "start": "Start",
+      "continue": "Continue",
+      "review": "Review"
+    },
+    "guides": {
+      "perfil": {
+        "what": "Define your identity, current compensation & target industries.",
+        "result": "Calibrates your competency band and salary analysis."
+      },
+      "autoconocimiento": {
+        "what": "Pair your hard skills with a WEF 2027 situational test.",
+        "result": "Pinpoints real skill gaps and STAR interview prompts."
+      },
+      "recursos": {
+        "what": "Map your liquid cushion, income & expenses in 3 steps.",
+        "result": "Calculates your financial runway in full privacy."
+      },
+      "semana": {
+        "what": "Choose your active days and 2-hour search blocks.",
+        "result": "Builds a sustainable routine balancing gaps and jobs."
+      },
+      "oferta": {
+        "what": "Answer 4 focused purpose & positioning prompts.",
+        "result": "Powers your Harvard Resume and LinkedIn® Pro narrative."
+      },
+      "documentos": {
+        "what": "Upload your resume or build an ATS-ready Harvard CV.",
+        "result": "Prepares your master CV to match against target jobs."
+      }
+    },
+    "summaries": {
+      "perfilEmpty": "Define your identity, compensation & target role",
+      "competenciesDone": "WEF Fit {{fit}}% · {{hard}} hard skills",
+      "competenciesPartial": "{{hard}} hard skills saved · WEF assessment pending",
+      "competenciesEmpty": "Hard skills + objective Power Skills & AI readiness assessment",
+      "financesOptOut": "Skipped for privacy · Editable anytime",
+      "financesPositive": "Positive monthly cash flow confirmed",
+      "financesRunway": "Estimated runway: {{months}} months of cushion",
+      "recursosEmpty": "Calculate your runway, personal P&L & safe reserve",
+      "semanaDone": "{{hours}} hrs/wk committed ({{blocks}} blocks)",
+      "semanaEmpty": "Set your weekly job-search and gap-closing blocks",
+      "ofertaEmpty": "Structure your Ikigai & value proposition for your resume",
+      "docsDone": "Initial Resume saved in My Documents",
+      "docsEmpty": "Upload or build your Harvard ATS-friendly initial resume"
+    }
+  },
+  "videoModal": {
+    "title": "Welcome to Your Career Project · Quick guide (1:30)",
+    "subtitle": "How to turn your experience into a clear step-by-step strategy",
+    "closeAria": "Close video guide",
+    "sceneCounter": "Scene {{current}} of {{total}} · {{title}}",
+    "pause": "Pause",
+    "play": "Play",
+    "dontShowAgain": "Do not show automatically on entry",
+    "startNow": "Get started",
+    "flow": {
+      "pillars": "6 Pillars",
+      "resume": "Infographic + Harvard CV",
+      "star": "STAR Interviews",
+      "unlockedList": "LinkedIn® Pro · Resume vs Job · Job Search · Gaps · Entrepreneurship"
+    },
+    "scenes": {
+      "s1": {
+        "title": "Your clear 6-pillar board",
+        "short": "6 pillars",
+        "caption": "Break your transition into 6 focused pillars instead of endless forms."
+      },
+      "s2": {
+        "title": "Focus without distractions",
+        "short": "Step focus",
+        "caption": "Each card opens a clean focus sheet. Hover or tap \"?\" before opening to preview what you will build."
+      },
+      "s3": {
+        "title": "Everything powers your CV & interviews",
+        "short": "CV & interviews",
+        "caption": "Your competencies and value proposition feed your Executive Infographic, Harvard CV, and STAR Simulator."
+      },
+      "s4": {
+        "title": "Reach 100% to unlock all of ELVIA",
+        "short": "Full suite",
+        "caption": "Complete all 6 pillars to unlock LinkedIn® Pro, Gaps & Schedule, Jobs, and Entrepreneurship."
+      }
+    }
+  },
+  "sheet": {
+    "backToHub": "Back to board",
+    "saving": "Saving...",
+    "unsaved": "Unsaved",
+    "saved": "Saved",
+    "synced": "Up to date",
+    "closeAria": "Close focus sheet",
+    "stepCounter": "Pillar {{current}} of {{total}}",
+    "subStepBadge": "Step {{current}} of {{total}} · {{label}}",
+    "unsavedPrompt": "You have recent unsaved changes. Return to the board anyway?",
+    "keepEditing": "Keep editing",
+    "discardAndClose": "Return to board",
+    "completedBannerTitle": "{{label}} completed to 100%",
+    "continueNextStep": "Continue to next step ->",
+    "previous": "Previous",
+    "saveAndContinue": "Save and continue",
+    "finishAndReturn": "Return to board"
   },
   "featurePreview": {
     "eyebrow": "What awaits you",

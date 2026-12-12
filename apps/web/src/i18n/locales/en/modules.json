@@ -216,6 +216,14 @@
       "sin_datos": "Complete your numbers"
     },
     "editor": {
+      "steps": {
+        "cushion": "Privacy & cushion",
+        "budget": "Income & expenses",
+        "runway": "Runway & save",
+        "nextToBudget": "Continue to Income & expenses",
+        "nextToRunway": "View Runway & save",
+        "back": "Previous step"
+      },
       "conceptPlaceholder": "Item...",
       "amountAria": "Amount {{name}}",
       "amountFallbackName": "item",

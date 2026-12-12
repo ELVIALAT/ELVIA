@@ -2,11 +2,12 @@
 // Formulario compartido de Finanzas Personales (usado en Autoconocimiento y en /finanzas).
 // Incluye disclaimer de privacidad con opt-out sin bloqueo, colchón inicial, P&L mensual,
 // gastos de búsqueda integrados, Runway Normal/Austeridad y Capital Invertible Seguro.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import {
   ShieldCheck, Lock, Plus, Trash, CheckFat, Wallet, TrendDown,
   RocketLaunch, EyeSlash, ArrowCounterClockwise, FilePdf, Briefcase,
+  ArrowLeft, ArrowRight,
 } from '@phosphor-icons/react'
 import { MONEDAS_LIST } from '../../career-project/constants'
 import {
@@ -112,10 +113,33 @@ export default function EditorDiagnosticoFinanciero({
   saving = false,
   justSaved = false,
   mode = 'autoconocimiento', // 'autoconocimiento' | 'standalone'
+  stepped = false,
+  onSubStepChange,
 }) {
   const { t } = useTranslation('modules')
   const fin = normalizeFinanzas(value, legacyRecursos, pais)
   const [confirmOptOut, setConfirmOptOut] = useState(false)
+  const [step, setStep] = useState(0)
+
+  const stepLabels = [
+    t('finance.editor.steps.cushion', 'Privacidad y colchón'),
+    t('finance.editor.steps.budget', 'Ingresos y gastos'),
+    t('finance.editor.steps.runway', 'Runway y guardado'),
+  ]
+
+  useEffect(() => {
+    if (!onSubStepChange) return undefined
+    if (!stepped || fin.optOut) {
+      onSubStepChange(null)
+      return undefined
+    }
+    onSubStepChange({ current: step + 1, total: 3, label: stepLabels[step] })
+    return undefined
+  }, [stepped, fin.optOut, step]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const showStep0 = !stepped || step === 0
+  const showStep1 = !stepped || step === 1
+  const showStep2 = !stepped || step === 2
 
   const resumen = calcularResumenFinanciero(fin)
   const symbol = getMonedaSymbol(fin.moneda)
@@ -168,7 +192,28 @@ export default function EditorDiagnosticoFinanciero({
 
   return (
     <div className="space-y-6">
-      {/* 1. Disclaimer de Privacidad y Confidencialidad (Opt-in / Opt-out) */}
+      {stepped && (
+        <div className="flex flex-wrap gap-2 bg-[#F4F8FB] p-1.5 rounded-2xl border border-slate-200">
+          {stepLabels.map((lbl, idx) => (
+            <button
+              key={lbl}
+              type="button"
+              onClick={() => setStep(idx)}
+              className={`min-h-[44px] flex-1 min-w-[120px] px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                step === idx
+                  ? 'bg-[#0B1F36] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-[#0B1F36] hover:bg-white/70'
+              }`}
+            >
+              {idx + 1}. {lbl}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {showStep0 && (
+        <>
+          {/* 1. Disclaimer de Privacidad y Confidencialidad (Opt-in / Opt-out) */}
       <div className="rounded-2xl bg-[#0B1F36] text-white p-5 sm:p-6 space-y-3 border border-slate-800">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#14B8C4]/20 text-[#5eead4] flex items-center justify-center shrink-0">
@@ -253,7 +298,24 @@ export default function EditorDiagnosticoFinanciero({
         </div>
       </div>
 
-      {/* 3. P&L Mensual Base: Ingresos + Fijos + Variables + Búsqueda */}
+          {stepped && (
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="min-h-[48px] inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0B1F36] hover:bg-[#133256] text-white text-sm font-bold transition-colors cursor-pointer"
+              >
+                <span>{t('finance.editor.steps.nextToBudget', 'Continuar a Ingresos y gastos')}</span>
+                <ArrowRight size={16} weight="bold" className="text-[#00B4B8]" />
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {showStep1 && (
+        <>
+          {/* 3. P&L Mensual Base: Ingresos + Fijos + Variables + Búsqueda */}
       <div className="space-y-4">
         <LineItemsBlock
           title={t('finance.editor.income.title')}
@@ -365,7 +427,32 @@ export default function EditorDiagnosticoFinanciero({
         </div>
       </div>
 
-      {/* 4. Tablero de Claridad Financiera en Tiempo Real (Runway + Emprendimiento) */}
+          {stepped && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setStep(0)}
+                className="min-h-[48px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-[#0B1F36] hover:bg-slate-50 cursor-pointer"
+              >
+                <ArrowLeft size={15} weight="bold" />
+                <span>{t('finance.editor.steps.back', 'Paso anterior')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="min-h-[48px] inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0B1F36] hover:bg-[#133256] text-white text-sm font-bold transition-colors cursor-pointer"
+              >
+                <span>{t('finance.editor.steps.nextToRunway', 'Ver Runway y guardar')}</span>
+                <ArrowRight size={16} weight="bold" className="text-[#00B4B8]" />
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {showStep2 && (
+        <>
+          {/* 4. Tablero de Claridad Financiera en Tiempo Real (Runway + Emprendimiento) */}
       <div className="rounded-2xl bg-[#F5F8FC] border border-slate-200 p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -457,18 +544,30 @@ export default function EditorDiagnosticoFinanciero({
 
       {/* Botón guardar + generar reporte ELVIA */}
       <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500 flex items-center gap-1.5">
-          <FilePdf size={16} weight="duotone" className="text-[#14B8C4] shrink-0" />
-          <span>
-            <Trans i18nKey="finance.editor.footer.note" ns="modules" components={{ b: <strong /> }} />
-            {mode === 'autoconocimiento' && t('finance.editor.footer.noteSuffixAutoconocimiento')}
-          </span>
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          {stepped && (
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="min-h-[48px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-[#0B1F36] hover:bg-slate-50 cursor-pointer"
+            >
+              <ArrowLeft size={15} weight="bold" />
+              <span>{t('finance.editor.steps.back', 'Paso anterior')}</span>
+            </button>
+          )}
+          <p className="text-xs text-slate-500 flex items-center gap-1.5">
+            <FilePdf size={16} weight="duotone" className="text-[#14B8C4] shrink-0" />
+            <span>
+              <Trans i18nKey="finance.editor.footer.note" ns="modules" components={{ b: <strong /> }} />
+              {mode === 'autoconocimiento' && t('finance.editor.footer.noteSuffixAutoconocimiento')}
+            </span>
+          </p>
+        </div>
         <button
           type="button"
           disabled={saving}
           onClick={handleSaveData}
-          className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all cursor-pointer disabled:opacity-60 ${
+          className={`min-h-[48px] inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all cursor-pointer disabled:opacity-60 ${
             justSaved ? 'bg-emerald-600 text-white' : 'bg-[#0B1F36] hover:bg-[#133256] text-white'
           }`}
         >
@@ -481,6 +580,8 @@ export default function EditorDiagnosticoFinanciero({
           )}
         </button>
       </div>
+        </>
+      )}
 
       {/* Modal confirmación opt-out */}
       {confirmOptOut && (

@@ -1,224 +1,313 @@
 // features/career-project/components/DashboardResumen.jsx
-// Extraído verbatim desde pages/ProyectoLaboral.jsx (Fase 3, paso 3).
+// Hub minimalista de 6 cajas (DESIGN.md: 85% #FAF9F6/#FFFFFF, 12% #0B1F36, 3% #00B4B8/#007A7D).
+// Cero texto redundante en reposo; descripción "Qué harás" + "Resultado" al pasar el cursor o tocar "?".
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { CalendarCheck, FileText, ArrowRight, FileMagnifyingGlass, Target, ChartLine, Briefcase, Lock, CheckFat, X } from '@phosphor-icons/react'
+import {
+  ArrowRight,
+  Check,
+  Folders,
+  Lock,
+  Question,
+  X,
+} from '@phosphor-icons/react'
+import { PILARES } from '../constants'
 import { calcularPorPilar } from '../../../utils/progresoLaboral'
-import { PILARES, COLORES, RECURSOS_DEFAULT } from '../constants'
 
-export default function DashboardResumen({ data, pct, onSelect, perfil, activePilar }) {
+const ESTIMATED_MINUTES = {
+  perfil: 4,
+  autoconocimiento: 8,
+  recursos: 4,
+  semana: 2,
+  oferta: 6,
+  documentos: 3,
+}
+
+const DEFAULT_GUIDES = {
+  perfil: {
+    what: 'Define tu identidad, compensación actual e industrias objetivo.',
+    result: 'Calibra el nivel exacto de tus competencias y salario.',
+  },
+  autoconocimiento: {
+    what: 'Combina tus hard skills con una prueba situacional WEF 2027.',
+    result: 'Detecta brechas reales y genera preguntas STAR.',
+  },
+  recursos: {
+    what: 'Organiza tu colchón líquido, ingresos y gastos en 3 pasos.',
+    result: 'Calcula tu oxígeno financiero (Runway) en privacidad.',
+  },
+  semana: {
+    what: 'Elige tus días y bloques de 2 horas para tu búsqueda.',
+    result: 'Arma tu rutina semanal equilibrando brechas y vacantes.',
+  },
+  oferta: {
+    what: 'Responde 4 preguntas clave de propósito y posicionamiento.',
+    result: 'Crea la base de tu CV Harvard y LinkedIn® Pro.',
+  },
+  documentos: {
+    what: 'Sube tu CV actual o crea tu versión Harvard compatible ATS.',
+    result: 'Deja listo tu CV maestro para comparar con vacantes.',
+  },
+}
+
+export default function DashboardResumen({
+  data,
+  pct,
+  onSelect,
+  perfil,
+  activePilar,
+  sheetOpen = false,
+}) {
   const { t } = useTranslation('career')
-  const porPilar = calcularPorPilar(data, perfil)
-  const bloques = (data&&data.semana&&data.semana.bloques) ? data.semana.bloques : {}
-  const horas = Object.values(bloques).filter(Boolean).length * 2
-  const rec = (data&&data.recursos&&data.recursos.recursos) ? data.recursos.recursos : RECURSOS_DEFAULT
-  const costoTotal = rec.reduce(function(s,r){return s+(Number(r.costo)||0)},0)
-  const auto = (data&&data.autoconocimiento) ? data.autoconocimiento : {}
-  const cvGenerado = data && data.optimizer && data.optimizer.cv_generado
+  const [pinnedId, setPinnedId] = useState(null)
 
-  const isUnlocked = pct >= 100
+  const porPilar = calcularPorPilar(data || {}, perfil)
+  const completedCount = PILARES.filter((p) => (porPilar[p.id] || 0) >= 100).length
+  const recommendedPilarId = PILARES.find((p) => (porPilar[p.id] || 0) < 100)?.id || null
 
-  const statusLabel = pct===100
-    ? t('dashboard.status.complete', 'Estratega Completo')
-    : pct>=80
-      ? t('dashboard.status.veryAdvanced', 'Muy avanzado')
-      : pct>=50
-        ? t('dashboard.status.inProgress', 'En progreso')
-        : pct>0
-          ? t('dashboard.status.started', 'Iniciado')
-          : t('dashboard.status.notStarted', 'Sin inicio')
-  const statusColor = pct===100?'text-emerald-600 bg-emerald-50 border-emerald-200':pct>=50?'text-amber-600 bg-amber-50 border-amber-200':'text-violet-600 bg-violet-50 border-violet-200'
-
-  const kpis = [
-    { key:'hours',      label: t('dashboard.kpis.hoursPerWeek', 'Horas / sem'),   value: horas>0?horas+'h':'—',                              icon:CalendarCheck, color:'text-teal-500',  bg:'bg-teal-50'   },
-    { key:'cv',         label: t('dashboard.kpis.initialCv', 'CV Inicial'),       value: cvGenerado ? t('dashboard.kpis.cvGenerated', '✓ Generado') : t('dashboard.kpis.cvPending', 'Pendiente'), icon:FileMagnifyingGlass, color:'text-amber-500', bg:'bg-amber-50'  },
-    { key:'cost',       label: t('dashboard.kpis.monthlyCost', 'Costo mensual'),  value: costoTotal>0?'$'+costoTotal.toLocaleString():'—',   icon:Briefcase,     color:'text-blue-500',  bg:'bg-blue-50'   },
-    { key:'industries', label: t('dashboard.kpis.industries', 'Industrias'),      value: data?.perfil?.industrias_deseadas?.[0] || (Array.isArray(auto.industrias)&&auto.industrias.length>0?auto.industrias[0]:null) || '—', icon:Target, color:'text-violet-500', bg:'bg-violet-50', small:true },
-  ]
+  const togglePin = (e, id) => {
+    e.stopPropagation()
+    setPinnedId((prev) => (prev === id ? null : id))
+  }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" style={{fontFamily:"'Elms Sans',sans-serif"}}>
-
-      {/* ── Header ── */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-violet-100 flex items-center justify-center shrink-0">
-            <ChartLine size={16} weight="duotone" className="text-violet-600" />
-          </div>
-          <div>
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">{t('dashboard.eyebrow', 'Mi Proyecto Laboral')}</p>
-            <p className="text-sm font-bold text-slate-800 leading-tight">{t('dashboard.title', 'Resumen de avance')}</p>
-          </div>
-        </div>
-        <span className={'text-[11px] font-bold px-3 py-1 rounded-full border ' + statusColor}>{statusLabel}</span>
-      </div>
-
-      {/* ── KPI strip ── */}
-      <div className="px-6 py-5 border-b border-slate-100">
-        <div className="flex items-center gap-5">
-          {/* Círculo de progreso */}
-          <div className="relative w-[72px] h-[72px] shrink-0">
-            <svg className="w-full h-full -rotate-90" viewBox="0 0 72 72">
-              <circle cx="36" cy="36" r="28" strokeWidth="7" stroke="#f1f5f9" fill="none"/>
-              <circle cx="36" cy="36" r="28" strokeWidth="7"
-                stroke={pct>=60?'#10b981':pct>=40?'#f59e0b':'#7c3aed'}
-                strokeLinecap="round" fill="none"
-                strokeDasharray={`${2*Math.PI*28}`}
-                strokeDashoffset={`${2*Math.PI*28*(1-pct/100)}`}
-                style={{transition:'stroke-dashoffset 0.8s ease'}}/>
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-base font-black text-slate-800 leading-none">{pct}%</span>
-              <span className="text-[8px] font-semibold text-slate-400 uppercase tracking-wide">{t('dashboard.total', 'total')}</span>
-            </div>
-          </div>
-
-          {/* Separador */}
-          <div className="w-px h-12 bg-slate-200 shrink-0"/>
-
-          {/* KPIs */}
-          <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3">
-            {kpis.map(function(k){
-              const Icon = k.icon
-              return (
-                <div key={k.key} className="flex items-center gap-2.5 min-w-0">
-                  <div className={'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ' + k.bg}>
-                    <Icon size={14} weight="duotone" className={k.color}/>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wide leading-none">{k.label}</p>
-                    <p className={'font-black text-slate-800 mt-0.5 leading-tight ' + (k.small?'text-xs truncate':'text-sm')}>{k.value}</p>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Banner de calidad del perfil */}
-        {isUnlocked && (
-          <div className="mt-4 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-            <CheckFat size={16} weight="fill" className="text-emerald-600 shrink-0"/>
-            <p className="text-xs font-bold text-emerald-700">{t('dashboard.qualityComplete', 'Perfil al 100% — tu CV tendrá la máxima calidad. Genera tu CV Inicial cuando estés listo.')}</p>
-          </div>
-        )}
-        {!isUnlocked && (
-          <div className="mt-4">
-            <div className="flex justify-between items-center mb-1.5">
-              <p className="text-[10px] font-semibold text-slate-400">{t('dashboard.qualityHint', 'Calidad de tu perfil para el CV — tómate tu tiempo')}</p>
-              <p className="text-[10px] font-bold text-violet-600">{pct}%</p>
-            </div>
-            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-violet-500 to-rose-400 rounded-full transition-all duration-700"
-                style={{width: pct+'%'}}/>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── Pilares grid 3x2 ── */}
-      <div className="px-6 py-5">
-        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-4">{t('dashboard.pillarsTitle', '6 Pilares del proyecto')}</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {PILARES.map(function(p) {
-            const pp = porPilar[p.id] || 0
-            const c  = COLORES[p.color]
-            const Icon = p.icon
-            const isActive = activePilar === p.id
-            const pLabel = t(`pillars.${p.id}.label`, p.label)
-
-            const pilarIndex = PILARES.findIndex(function(pl){ return pl.id === p.id })
-            const prevPilar  = pilarIndex > 0 ? PILARES[pilarIndex - 1] : null
-            const prevLabel  = prevPilar ? t(`pillars.${prevPilar.id}.label`, prevPilar.label) : ''
-            const prevPct    = prevPilar ? (porPilar[prevPilar.id] || 0) : 100
-            const isLocked   = pilarIndex > 0 && prevPct < 100 && pp === 0
-
-            const tooltipMsg = isLocked
-              ? t('dashboard.tooltipLocked', { label: prevLabel, pct: prevPct, defaultValue: `Completa ${prevLabel} primero (${prevPct}% completado)` })
-              : p.id==='documentos'
-                ? (pp===100 ? t('dashboard.tooltipDocsDone', '¡CV Inicial generado!') : t('dashboard.tooltipDocsPending', 'Genera tu CV cuando estés listo — cuanto más completo tu perfil, mejor resultado'))
-                : (pp===100 ? t('dashboard.tooltipPilarDone', '¡Sección completa!') : t('dashboard.tooltipPilarPending', { pct: 100 - pp, defaultValue: `Te falta ${100 - pp}% para terminar` }))
-
-            return (
-              <button key={p.id} onClick={function(){ if(!isLocked) onSelect(p.id) }}
-                title={tooltipMsg}
-                className={'group relative flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-all text-center '
-                  + (isLocked
-                    ? 'border-slate-200 bg-slate-50 cursor-not-allowed opacity-50'
-                    : isActive
-                    ? 'cursor-pointer shadow-md border-current ' + c.soft
-                    : 'cursor-pointer hover:shadow-md border-transparent hover:border-current ' + c.soft)}
-              >
-                {/* Candado */}
-                {isLocked && (
-                  <div className="absolute top-2 right-2">
-                    <Lock size={12} weight="fill" className="text-slate-400"/>
-                  </div>
-                )}
-
-                {/* Badge ★ Oferta de Valor */}
-                {p.id==='oferta' && !isLocked && (
-                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 z-10">
-                    <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-sm whitespace-nowrap">{t('dashboard.keyForCvBadge', '★ Clave para tu CV')}</span>
-                  </div>
-                )}
-
-                {/* Tooltip */}
-                <div className="absolute -top-10 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                  <div className="bg-slate-800 text-white text-[10px] font-semibold px-2.5 py-1.5 rounded-lg whitespace-nowrap shadow-lg max-w-[200px] text-center leading-snug">
-                    {tooltipMsg}
-                  </div>
-                  <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-800"/>
-                </div>
-
-                {/* Icono */}
-                <div className={'w-10 h-10 rounded-xl flex items-center justify-center ' + (isLocked ? 'bg-slate-200' : c.badge)}>
-                  <Icon size={18} weight="duotone" className={isLocked ? 'text-slate-400' : c.icon} />
-                </div>
-
-                {/* Label */}
-                <p className={'text-[11px] font-bold leading-tight ' + (isLocked ? 'text-slate-400' : 'text-slate-700')} style={{wordBreak:'break-word'}}>
-                  {pLabel}
-                </p>
-
-                {/* Barra de progreso */}
-                <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                  <div className={'h-full rounded-full transition-all duration-500 ' + (isLocked ? 'bg-slate-300' : c.bar)} style={{width:pp+'%'}} />
-                </div>
-
-                <span className={'text-xs font-black ' + (isLocked ? 'text-slate-400' : c.icon)}>{pp}%</span>
-              </button>
-            )
+    <section aria-label={t('dashboard.pillarsTitle', '6 Pilares del proyecto')} className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-[#64748B]">
+          {t('hub.guideHint', 'Pasa el cursor sobre cualquier tarjeta o toca "?" para ver qué construirás en esa sección.')}
+        </p>
+        <span className="text-xs font-semibold text-[#007A7D] tabular-nums">
+          {t('hub.completedSummary', {
+            done: completedCount,
+            total: PILARES.length,
+            defaultValue: `${completedCount} de ${PILARES.length} pilares completos`,
           })}
-        </div>
-
-        {/* ── Botón transversal Mis Documentos ── */}
-        <div className="mt-3">
-          {isUnlocked ? (
-            <Link to="/mis-cvs"
-              className="flex items-center justify-between w-full px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-sm hover:shadow-md hover:from-amber-600 hover:to-amber-700 transition-all group/docs"
-            >
-              <div className="flex items-center gap-2.5">
-                <FileText size={16} weight="duotone" className="shrink-0"/>
-                <span className="text-xs font-black tracking-wide">{t('dashboard.myDocs', 'Mis Documentos')}</span>
-                <span className="text-[10px] font-medium opacity-80 hidden sm:inline">{t('dashboard.myDocsUnlockedSub', '· Tu CV Inicial y materiales de candidatura')}</span>
-              </div>
-              <ArrowRight size={14} className="group-hover/docs:translate-x-1 transition-transform shrink-0"/>
-            </Link>
-          ) : (
-            <div className="flex items-center justify-between w-full px-5 py-3 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-200"
-              title={t('dashboard.myDocsLockedTitle', 'Completa tu perfil al 100% para acceder a Mis Documentos')}
-            >
-              <div className="flex items-center gap-2.5">
-                <FileText size={16} className="text-slate-300 shrink-0"/>
-                <span className="text-xs font-bold text-slate-400 tracking-wide">{t('dashboard.myDocs', 'Mis Documentos')}</span>
-                <span className="text-[10px] text-slate-300 hidden sm:inline">{t('dashboard.myDocsLockedSub', '· Disponible cuando tu perfil esté al 100%')}</span>
-              </div>
-              <span className="text-[10px] font-black text-slate-400 bg-slate-200 px-2 py-0.5 rounded-full shrink-0">{pct}%</span>
-            </div>
-          )}
-        </div>
+        </span>
       </div>
-    </div>
+
+      {/* Grilla 2x3 en desktop (1 columna en móvil) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {PILARES.map((p, idx) => {
+          const Icon = p.icon
+          const v = porPilar[p.id] || 0
+          const isComplete = v >= 100
+          const isStarted = v > 0 && v < 100
+          const isRecommended = p.id === recommendedPilarId
+          const isFocused = sheetOpen && activePilar === p.id
+          const isPinned = pinnedId === p.id
+          const stepNum = String(idx + 1).padStart(2, '0')
+          const estMin = ESTIMATED_MINUTES[p.id] || 4
+          const fallbackGuide = DEFAULT_GUIDES[p.id] || { what: '', result: '' }
+          const guideWhat = t(`hub.guides.${p.id}.what`, fallbackGuide.what)
+          const guideResult = t(`hub.guides.${p.id}.result`, fallbackGuide.result)
+
+          const ctaLabel = isComplete
+            ? t('hub.cta.review', 'Revisar')
+            : isStarted
+            ? t('hub.cta.continue', 'Continuar')
+            : t('hub.cta.start', 'Comenzar')
+
+          const railColor = isComplete ? '#007A7D' : isRecommended ? '#00B4B8' : '#0B1F36'
+
+          return (
+            <article
+              key={p.id}
+              data-pilar={p.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => onSelect(p.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  onSelect(p.id)
+                }
+              }}
+              className={`group relative overflow-hidden rounded-2xl bg-white p-5 min-h-[224px] flex flex-col justify-between cursor-pointer select-none transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00B4B8] ${
+                isFocused
+                  ? 'border border-[#0B1F36] ring-2 ring-[#00B4B8]/30 shadow-md'
+                  : isRecommended
+                  ? 'border border-[#0B1F36]/30 shadow-sm hover:shadow-md'
+                  : 'border border-[#0B1F36]/10 hover:border-[#0B1F36]/25 hover:shadow-sm'
+              }`}
+            >
+              {/* Acento quirúrgico superior solo para el siguiente paso recomendado */}
+              {isRecommended && (
+                <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#00B4B8]" aria-hidden="true" />
+              )}
+
+              {/* Fila superior minimalista: número, icono fino y botón ? */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`text-xs font-bold tabular-nums ${
+                      isRecommended || isComplete ? 'text-[#007A7D]' : 'text-[#64748B]'
+                    }`}
+                  >
+                    {stepNum}
+                  </span>
+                  <div className="w-9 h-9 rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/10 flex items-center justify-center text-[#0B1F36] shrink-0">
+                    <Icon size={18} weight="duotone" />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  data-help-toggle={p.id}
+                  onClick={(e) => togglePin(e, p.id)}
+                  aria-label={t('hub.helpButtonAria', {
+                    title: t(`pillars.${p.id}.label`, p.label),
+                    defaultValue: `Ver qué harás en ${t(`pillars.${p.id}.label`, p.label)}`,
+                  })}
+                  aria-pressed={isPinned}
+                  className={`relative z-20 min-w-[38px] min-h-[38px] w-9 h-9 rounded-full border flex items-center justify-center text-xs font-bold transition-colors cursor-pointer ${
+                    isPinned
+                      ? 'bg-white text-[#0B1F36] border-white shadow-xs'
+                      : 'bg-[#FAF9F6] text-[#4A5B6D] border-[#0B1F36]/15 hover:border-[#00B4B8] hover:text-[#007A7D] group-hover:bg-white/15 group-hover:border-white/30 group-hover:text-white'
+                  }`}
+                >
+                  {isPinned ? <X size={14} weight="bold" /> : <Question size={16} weight="bold" />}
+                </button>
+              </div>
+
+              {/* Centro limpio (cero texto redundante en reposo) */}
+              <div className="my-4">
+                <h2 className="text-[17px] font-bold text-[#0B1F36] tracking-tight leading-snug">
+                  {t(`pillars.${p.id}.label`, p.label)}
+                </h2>
+                <div className="mt-1.5 min-h-[20px]">
+                  {isComplete ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#007A7D]">
+                      <Check size={14} weight="bold" />
+                      {t('hub.status.completed', 'Completado')}
+                    </span>
+                  ) : isRecommended ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#007A7D]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#00B4B8] shrink-0" />
+                      {t('hub.recommendedWithTime', {
+                        minutes: estMin,
+                        defaultValue: `Siguiente paso · ~${estMin} min`,
+                      })}
+                    </span>
+                  ) : isStarted ? (
+                    <span className="text-xs font-medium text-[#007A7D] tabular-nums">
+                      {t('hub.inProgressWithTime', {
+                        pct: v,
+                        minutes: estMin,
+                        defaultValue: `En progreso ${v}% · ~${estMin} min`,
+                      })}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-medium text-[#64748B]">
+                      {t('hub.pendingWithTime', {
+                        minutes: estMin,
+                        defaultValue: `Pendiente · ~${estMin} min`,
+                      })}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Riel inferior limpio */}
+              <div className="space-y-2.5">
+                <div className="h-[2px] bg-[#0B1F36]/10 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${v}%`, background: railColor }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#64748B] tabular-nums font-medium">{v}%</span>
+                  <span
+                    className={`inline-flex items-center gap-1 font-semibold transition-transform group-hover:translate-x-0.5 ${
+                      isRecommended || isComplete ? 'text-[#007A7D]' : 'text-[#0B1F36]'
+                    }`}
+                  >
+                    <span>{ctaLabel}</span>
+                    <ArrowRight size={13} weight="bold" />
+                  </span>
+                </div>
+              </div>
+
+              {/* Capa de descripción sin compresión (hover en desktop o pin con ?) */}
+              <div
+                data-help-panel={p.id}
+                className={`absolute inset-0 z-10 bg-[#0B1F36] text-white p-5 flex flex-col justify-between gap-2.5 transition-opacity duration-200 ${
+                  isPinned
+                    ? 'opacity-100 pointer-events-auto'
+                    : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto'
+                }`}
+              >
+                <div className="pr-11">
+                  <span className="text-[11px] font-semibold text-[#00B4B8] tabular-nums">
+                    {stepNum} · {t('hub.estimatedTime', { minutes: estMin, defaultValue: `~${estMin} min` })}
+                  </span>
+                  <h3 className="text-base font-bold text-white mt-0.5 leading-snug">
+                    {t(`pillars.${p.id}.label`, p.label)}
+                  </h3>
+                </div>
+
+                <div className="space-y-2 text-xs leading-[1.45]">
+                  <p className="text-white/90">
+                    <strong className="font-semibold text-white">{t('hub.guideWhatLabel', 'Qué harás:')}</strong>{' '}
+                    {guideWhat}
+                  </p>
+                  <p className="text-[#9EE7E9]">
+                    <strong className="font-semibold">{t('hub.guideResultLabel', 'Resultado:')}</strong>{' '}
+                    {guideResult}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between pt-2.5 border-t border-white/15 text-xs shrink-0">
+                  <span className="text-white/70">{t('hub.clickToOpen', 'Clic para abrir')}</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#00B4B8]">
+                    <span>{ctaLabel}</span>
+                    <ArrowRight size={13} weight="bold" />
+                  </span>
+                </div>
+              </div>
+            </article>
+          )
+        })}
+      </div>
+
+      {/* Franja inferior transversal: Mis Documentos */}
+      {pct === 100 ? (
+        <Link
+          to="/mis-cvs"
+          className="min-h-[48px] flex items-center justify-between bg-[#0B1F36] hover:bg-[#133256] rounded-xl px-5 py-3.5 transition-colors shadow-xs"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <Folders size={18} weight="duotone" className="text-[#00B4B8] shrink-0" />
+            <span className="text-sm font-semibold text-white">{t('dashboard.myDocs', 'Mis Documentos')}</span>
+            <span className="text-xs text-white/75 hidden sm:inline truncate">
+              {t('dashboard.myDocsUnlockedSub', '· Tu CV Inicial y materiales de candidatura')}
+            </span>
+          </div>
+          <ArrowRight size={16} weight="bold" className="text-[#00B4B8] shrink-0" />
+        </Link>
+      ) : (
+        <div
+          title={t('dashboard.myDocsLockedTitle', 'Completa tu perfil al 100% para acceder a Mis Documentos')}
+          className="min-h-[48px] flex items-center justify-between bg-white border border-[#0B1F36]/10 rounded-xl px-5 py-3.5"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <Lock size={17} weight="duotone" className="text-[#64748B] shrink-0" />
+            <div className="min-w-0">
+              <span className="text-sm font-semibold text-[#0B1F36]">{t('dashboard.myDocs', 'Mis Documentos')}</span>
+              <span className="text-xs text-[#64748B] ml-2 hidden sm:inline">
+                {t('dashboard.myDocsLockedSub', '· Disponible cuando tu perfil esté al 100%')}
+              </span>
+            </div>
+          </div>
+          <span className="text-xs font-medium text-[#64748B] tabular-nums shrink-0">
+            {t('hub.remainingPct', {
+              pct: Math.max(0, 100 - (Number(pct) || 0)),
+              defaultValue: `${Math.max(0, 100 - (Number(pct) || 0))}% restante`,
+            })}
+          </span>
+        </div>
+      )}
+    </section>
   )
 }

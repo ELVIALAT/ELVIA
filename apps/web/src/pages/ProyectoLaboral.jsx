@@ -48,6 +48,8 @@ import PilarSemana from '../features/career-project/components/PilarSemana'
 import PilarOfertaDeValor from '../features/career-project/components/PilarOfertaDeValor'
 import PilarOptimizadorCV from '../features/career-project/components/PilarOptimizadorCV'
 import GerenteHero from '../features/career-project/components/GerenteHero'
+import PillarFocusSheet from '../features/career-project/components/PillarFocusSheet'
+import OnboardingVideoModal, { getIntroSeenKey } from '../features/career-project/components/OnboardingVideoModal'
 
 // ─── Cálculo de progreso ─────────────────────────────────────────────────────
 // calcPerfilPts y calcularProgreso importados desde utils/progresoLaboral.js
@@ -67,10 +69,15 @@ export default function ProyectoLaboral() {
   useEffect(() => { track('page_view', 'proyecto_laboral', { pilar: 'perfil' }) }, [])
   const navigate = useNavigate()
   const location = useLocation()
-  const [pilarId,setPilarId] = useState('perfil')
-  const [data,setData]       = useState({})
-  const [saving,setSaving]   = useState(false)
-  const [saved,setSaved]     = useState(false)
+  const [pilarId, setPilarId] = useState('perfil')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [subStepInfo, setSubStepInfo] = useState(null)
+  const [dirty, setDirty] = useState(false)
+  const [videoGuideOpen, setVideoGuideOpen] = useState(false)
+  const autoOpenedVideoRef = useRef(false)
+  const [data, setData] = useState({})
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [justSaved, setJustSaved] = useState(null)  // pilar que acaba de guardarse
   const [modalOfertaIncompleta, setModalOfertaIncompleta] = useState(null) // null | { items, nextPilar }
   const [modalSeccionDesbloqueda, setModalSeccionDesbloqueda] = useState(null) // null | { nextPilarLabel, currentPilarLabel }
@@ -117,20 +124,33 @@ export default function ProyectoLaboral() {
     return []
   }
 
-  function handleSelectPilar(id) {
-    if (id!==pilarId) {
-      const faltantes = pilarIncompletos(pilarId, data)
-      if (faltantes.length>0) {
-        const pilarObjCur = PILARES.find(function(p){ return p.id===pilarId })
-        const pilarLabel = getPilarLabel(pilarId, pilarObjCur?.label || pilarId)
-        setModalOfertaIncompleta({items:faltantes, nextPilar:id, pilarLabel})
-        return
+  function handleSelectPilar(id, { skipIncompleteCheck = false } = {}) {
+    if (sheetOpen && !skipIncompleteCheck && id !== pilarId) {
+      const currentIdx = PILARES.findIndex((p) => p.id === pilarId)
+      const targetIdx = PILARES.findIndex((p) => p.id === id)
+      if (targetIdx > currentIdx) {
+        const faltantes = pilarIncompletos(pilarId, data)
+        if (faltantes.length > 0) {
+          const pilarObjCur = PILARES[currentIdx]
+          const pilarLabel = getPilarLabel(pilarId, pilarObjCur?.label || pilarId)
+          setModalOfertaIncompleta({ items: faltantes, nextPilar: id, pilarLabel })
+          return
+        }
       }
     }
+    setModalSeccionDesbloqueda(null)
+    setSubStepInfo(null)
     setPilarId(id)
+    setSheetOpen(true)
     track('page_view', 'proyecto_laboral', { pilar: id })
-    setTimeout(function(){ pilarCardRef.current&&pilarCardRef.current.scrollIntoView({behavior:'smooth',block:'start'}) },50)
   }
+
+  const handleCloseSheet = useCallback(() => {
+    setSheetOpen(false)
+    setDirty(false)
+    setSubStepInfo(null)
+    setModalSeccionDesbloqueda(null)
+  }, [])
   const [cargando,setCargando] = useState(true)  // estado de carga inicial
   const [errorCarga, setErrorCarga] = useState(null)  // error al cargar datos
   const [bannerCvCreada, setBannerCvCreada] = useState(false)  // banner tras guardar CV
@@ -321,10 +341,28 @@ export default function ProyectoLaboral() {
       setBannerCvCreada(true)
       navigate('/proyecto-laboral', { replace: true })
     } else if (targetPilar && ['perfil', 'autoconocimiento', 'recursos', 'semana', 'oferta', 'documentos'].includes(targetPilar)) {
+      autoOpenedVideoRef.current = true
       setPilarId(targetPilar)
+      setSubStepInfo(null)
+      setSheetOpen(true)
       navigate('/proyecto-laboral', { replace: true })
     }
   }, [location.search, navigate])
+
+  // Mostrar video guía automáticamente al entrar si el usuario no marcó "No volver a mostrar"
+  useEffect(() => {
+    if (cargando || !user?.id || sheetOpen || autoOpenedVideoRef.current) return
+    const params = new URLSearchParams(location.search)
+    if (params.get('pilar')) return
+    autoOpenedVideoRef.current = true
+    try {
+      if (localStorage.getItem(getIntroSeenKey(user.id)) !== '1') {
+        setVideoGuideOpen(true)
+      }
+    } catch {
+      setVideoGuideOpen(true)
+    }
+  }, [cargando, user?.id, sheetOpen, location.search])
 
   // 3. Auto-poblar perfil si venimos de crear CV y los datos están listos
   useEffect(function(){
@@ -396,6 +434,7 @@ export default function ProyectoLaboral() {
       .then(function({ error }){
         if (error) throw error
         setSaving(false)
+        setDirty(false)
         setSaved(true)
         setTimeout(function(){setSaved(false)},2500)
         refreshJpData()  // sincronizar progreso global en AuthContext
@@ -474,6 +513,7 @@ export default function ProyectoLaboral() {
       return
     }
     if (!error) { 
+      setDirty(false)
       setSaved(true); 
       setTimeout(()=>setSaved(false),2500); 
       await refreshPerfil()
@@ -514,6 +554,7 @@ export default function ProyectoLaboral() {
   }, [user?.id, refreshJpData])
 
   const updatePilar = useCallback(function(key,val){
+    setDirty(true)
     setData(prev => {
       const merged = (key === 'perfil' && val && typeof val === 'object')
         ? { ...(prev?.perfil || {}), ...val }
@@ -583,6 +624,12 @@ export default function ProyectoLaboral() {
   const pct      = calcularProgreso(data, perfil)
   const porPilar = calcularPorPilar(data, perfil)
   const [heroVisible, setHeroVisible] = useState(true)
+
+  const handleSaveAndContinue = useCallback(async (nextId) => {
+    setDirty(false)
+    await saveData(data)
+    handleSelectPilar(nextId)
+  }, [data, saveData]) // eslint-disable-line react-hooks/exhaustive-deps
   const mostrarHeroCompleto = heroVisible
   const pilarObj = PILARES.find(function(p){return p.id===pilarId})||PILARES[0]
   const col      = COLORES[pilarObj.color]||COLORES.violet
@@ -621,13 +668,17 @@ export default function ProyectoLaboral() {
     )
   }
 
+  const currentPilarIdx = PILARES.findIndex((p) => p.id === pilarId)
+  const prevPilarObj = currentPilarIdx > 0 ? PILARES[currentPilarIdx - 1] : null
+  const nextPilarObj = currentPilarIdx >= 0 && currentPilarIdx < PILARES.length - 1 ? PILARES[currentPilarIdx + 1] : null
+
   return (
-    <div className="min-h-screen bg-slate-50 pb-20" style={{fontFamily:"'Elms Sans',sans-serif"}}>
+    <div className="min-h-screen bg-[#FAF9F6] pb-20" style={{fontFamily:"'Elms Sans',sans-serif"}}>
 
       {/* ══════════ BANNERS DE ESTADO ══════════ */}
       {bannerCvCreada && (
         <div className="bg-emerald-50 border-b border-emerald-200">
-          <div className="max-w-5xl mx-auto px-6 md:px-10 py-3 flex items-center justify-between gap-3">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm text-emerald-800">
               <CheckCircle size={18} weight="fill" className="text-emerald-600 shrink-0" />
               <span>
@@ -646,7 +697,7 @@ export default function ProyectoLaboral() {
       )}
       {errorCarga && (
         <div className="bg-red-50 border-b border-red-200">
-          <div className="max-w-5xl mx-auto px-6 md:px-10 py-3">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
             <div className="flex items-center gap-2 text-sm text-red-700">
               <WarningCircle size={18} weight="fill" />
               <span className="font-semibold">{errorCarga}</span>
@@ -655,48 +706,29 @@ export default function ProyectoLaboral() {
         </div>
       )}
 
-      {/* ══════════ HERO HEADER ══════════ */}
-      <GerenteHero generandoPdf={generandoPdf} handleClickGenerarInfografia={handleClickGenerarInfografia} mostrarHeroCompleto={mostrarHeroCompleto} pct={pct} porPilar={porPilar} saved={saved} saving={saving} setHeroVisible={setHeroVisible}/>
+      {/* ══════════ CABECERA COMPACTA ══════════ */}
+      <GerenteHero
+        generandoPdf={generandoPdf}
+        handleClickGenerarInfografia={handleClickGenerarInfografia}
+        pct={pct}
+        porPilar={porPilar}
+        data={data}
+        perfil={perfil}
+        saved={saved}
+        saving={saving}
+        onOpenVideoGuide={() => setVideoGuideOpen(true)}
+      />
 
-      {/* ══════════ DASHBOARD RESUMEN ══════════ */}
-      <div className="max-w-5xl mx-auto px-4 md:px-10 mt-8">
+      {/* ══════════ HUB DE 6 CAJAS EN 1 VISTA ══════════ */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         <DashboardResumen
           data={data}
           pct={pct}
-          onSelect={handleSelectPilar}
+          onSelect={(id) => handleSelectPilar(id)}
           perfil={perfil}
           activePilar={pilarId}
+          sheetOpen={sheetOpen}
         />
-      </div>
-
-      {/* ══════════ CUERPO — Pilares ══════════ */}
-      <div className="max-w-5xl mx-auto px-4 md:px-10 mt-6" ref={pilarCardRef}>
-
-        {/* Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-10">
-          <div className={'flex items-center gap-3 px-6 py-5 border-b border-slate-100 '+col.header}>
-            <PilarIcon size={22} weight="duotone" className={col.icon}/>
-            <div>
-              <h2 className="font-black text-slate-800 text-lg">{getPilarLabel(pilarObj.id, pilarObj.label)}</h2>
-              <p className="text-xs text-slate-500 font-medium">
-                {pilarId==='perfil'          && t('pillars.perfil.subtitle', 'Tu identidad profesional · Datos, compensación y aspiraciones')}
-                {pilarId==='autoconocimiento'&& t('pillars.autoconocimiento.subtitle', 'Competencias · Hard Skills y Power Skills que te definen')}
-                {pilarId==='recursos'        && t('pillars.recursos.subtitle', 'Finanzas Personales · Liquidación, P&L personal, gastos de búsqueda y meses de oxígeno')}
-                {pilarId==='semana'          && t('pillars.semana.subtitle', 'Ejecución · Comprométete con el tiempo que dedicarás')}
-                {pilarId==='oferta'          && t('pillars.oferta.subtitle', 'Tu propuesta diferencial ★ · Input principal para tu CV de élite')}
-                {pilarId==='documentos'      && t('pillars.documentos.subtitle', 'Optimizador de CV · Genera tu CV Inicial en formato Harvard ATS-friendly')}
-              </p>
-            </div>
-          </div>
-          <div className="p-6 md:p-8">
-            {pilarId==='perfil'        &&<PilarMiPerfil perfil={perfil} extraData={data.perfil} onChange={function(v){updatePilar('perfil',v)}} onSavePerfil={savePerfil} onSaveComp={handleSaveComp} saving={saving} isPaidPlan={isPaidPlan} data={data} userId={user?.id} pct={pct}/>}
-            {pilarId==='autoconocimiento'&&<PilarAutoconocimiento data={data.autoconocimiento} perfilData={data.perfil} userId={user?.id} onChange={function(v){updatePilar('autoconocimiento',v)}} onSave={function(v){handlePilarSave('autoconocimiento', v)}} onAssessmentComplete={handleCompetenciesCompleted} onUpdateCurrentRoleLevel={function(role){ updatePilar('perfil', { nivel_cargo_actual: role }) }} justSaved={justSaved==='autoconocimiento'} canOpenWeeklyHub={pct>=100}/>}
-            {pilarId==='recursos'      &&<PilarRecursos         data={data.recursos} finanzasData={data.finanzas} onChange={function(v){ setData(function(prev){ return { ...prev, finanzas: v.finanzas, recursos: v.recursos } }) }} onSave={function(v){handlePilarSave('recursos', v)}} justSaved={justSaved==='recursos'} saving={saving} pais={perfil?.pais_prestaciones || perfil?.pais || ''}/>}
-            {pilarId==='semana'        &&<PilarSemana           data={data.semana}           onChange={function(v){updatePilar('semana',v)}} onSave={function(v){handlePilarSave('semana', v)}} justSaved={justSaved==='semana'} refreshKey={weeklyPlanRefreshKey}/>}
-            {pilarId==='oferta'        &&<PilarOfertaDeValor    data={data.oferta}           onChange={function(v){updatePilar('oferta',v)}} onSave={function(v){handlePilarSave('oferta', v)}} justSaved={justSaved==='oferta'} contexto={{hard_skills:data?.autoconocimiento?.hard_skills||[],soft_skills:data?.autoconocimiento?.soft_skills||[],niveles_cargo:data?.perfil?.niveles_cargo||[],areas:data?.perfil?.areas||[]}}/>}
-            {pilarId==='documentos'    &&<PilarOptimizadorCV pct={pct}/>}
-          </div>
-        </div>
 
         {/* Feature preview grid — solo mientras onboarding pendiente */}
         {onboardingPendiente && (
@@ -705,6 +737,89 @@ export default function ProyectoLaboral() {
           </div>
         )}
       </div>
+
+      {/* ══════════ HOJA FLOTANTE ENFOCADA (PillarFocusSheet) ══════════ */}
+      <PillarFocusSheet
+        open={sheetOpen}
+        pilar={pilarObj}
+        pilarIndex={currentPilarIdx >= 0 ? currentPilarIdx : 0}
+        totalPilares={PILARES.length}
+        pctPilar={porPilar[pilarId] || 0}
+        prevPilar={prevPilarObj}
+        nextPilar={nextPilarObj}
+        subStepInfo={subStepInfo}
+        saving={saving}
+        saved={saved}
+        hasUnsavedChanges={saving || dirty}
+        completionBanner={modalSeccionDesbloqueda}
+        onDismissCompletion={() => setModalSeccionDesbloqueda(null)}
+        onClose={handleCloseSheet}
+        onNavigate={(targetId) => handleSelectPilar(targetId, { skipIncompleteCheck: PILARES.findIndex((p) => p.id === targetId) < currentPilarIdx })}
+        onSaveAndContinue={handleSaveAndContinue}
+      >
+        {pilarId==='perfil' && (
+          <PilarMiPerfil
+            perfil={perfil}
+            extraData={data.perfil}
+            onChange={function(v){updatePilar('perfil',v)}}
+            onSavePerfil={savePerfil}
+            onSaveComp={handleSaveComp}
+            saving={saving}
+            isPaidPlan={isPaidPlan}
+            data={data}
+            userId={user?.id}
+            pct={pct}
+            onSubStepChange={setSubStepInfo}
+          />
+        )}
+        {pilarId==='autoconocimiento' && (
+          <PilarAutoconocimiento
+            data={data.autoconocimiento}
+            perfilData={data.perfil}
+            userId={user?.id}
+            onChange={function(v){updatePilar('autoconocimiento',v)}}
+            onSave={function(v){handlePilarSave('autoconocimiento', v)}}
+            onAssessmentComplete={handleCompetenciesCompleted}
+            onUpdateCurrentRoleLevel={function(role){ updatePilar('perfil', { nivel_cargo_actual: role }) }}
+            justSaved={justSaved==='autoconocimiento'}
+            canOpenWeeklyHub={pct>=100}
+          />
+        )}
+        {pilarId==='recursos' && (
+          <PilarRecursos
+            data={data.recursos}
+            finanzasData={data.finanzas}
+            onChange={function(v){
+              setDirty(true)
+              setData(function(prev){ return { ...prev, finanzas: v.finanzas, recursos: v.recursos } })
+            }}
+            onSave={function(v){handlePilarSave('recursos', v)}}
+            justSaved={justSaved==='recursos'}
+            saving={saving}
+            pais={perfil?.pais_prestaciones || perfil?.pais || ''}
+            onSubStepChange={setSubStepInfo}
+          />
+        )}
+        {pilarId==='semana' && (
+          <PilarSemana
+            data={data.semana}
+            onChange={function(v){updatePilar('semana',v)}}
+            onSave={function(v){handlePilarSave('semana', v)}}
+            justSaved={justSaved==='semana'}
+            refreshKey={weeklyPlanRefreshKey}
+          />
+        )}
+        {pilarId==='oferta' && (
+          <PilarOfertaDeValor
+            data={data.oferta}
+            onChange={function(v){updatePilar('oferta',v)}}
+            onSave={function(v){handlePilarSave('oferta', v)}}
+            justSaved={justSaved==='oferta'}
+            contexto={{hard_skills:data?.autoconocimiento?.hard_skills||[],soft_skills:data?.autoconocimiento?.soft_skills||[],niveles_cargo:data?.perfil?.niveles_cargo||[],areas:data?.perfil?.areas||[]}}
+          />
+        )}
+        {pilarId==='documentos' && <PilarOptimizadorCV pct={pct} />}
+      </PillarFocusSheet>
 
       {/* ── Modal: navegación con sección incompleta ── */}
       {modalOfertaIncompleta && (
@@ -744,8 +859,7 @@ export default function ProyectoLaboral() {
                   onClick={function(){
                     const next = modalOfertaIncompleta.nextPilar
                     setModalOfertaIncompleta(null)
-                    setPilarId(next)
-                    setTimeout(function(){ pilarCardRef.current&&pilarCardRef.current.scrollIntoView({behavior:'smooth',block:'start'}) },50)
+                    handleSelectPilar(next, { skipIncompleteCheck: true })
                   }}
                   className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer"
                 >
@@ -757,8 +871,8 @@ export default function ProyectoLaboral() {
         </div>
       )}
 
-      {/* ── Modal: Sección Desbloqueada con Éxito ── */}
-      {modalSeccionDesbloqueda && (
+      {/* ── Modal: Sección Desbloqueada con Éxito (solo fuera de la hoja flotante) ── */}
+      {!sheetOpen && modalSeccionDesbloqueda && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{backgroundColor:'rgba(15,10,40,0.55)', backdropFilter:'blur(4px)'}}
@@ -812,6 +926,13 @@ export default function ProyectoLaboral() {
           </div>
         </div>
       )}
+
+      {/* Modal explicativo de bienvenida / guía anclada */}
+      <OnboardingVideoModal
+        open={videoGuideOpen}
+        userId={user?.id}
+        onClose={() => setVideoGuideOpen(false)}
+      />
 
       {/* Componente oculto de vista sincronizada del Reporte de Compensación */}
       <div style={{ position: 'fixed', left: '-9999px', top: 0, zIndex: -1, pointerEvents: 'none' }}>

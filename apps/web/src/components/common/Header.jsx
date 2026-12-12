@@ -15,26 +15,20 @@ export default function Header({ onMenuToggle }) {
   const { tenant, isB2B, showTenantLogo, showElviaLogo, elviaProminent, showProgramBadge, programBadgeText, tenantResolved } = useTenant()
   const navigate = useNavigate()
 
-  // Gradiente tenant-aware: B2B usa branding del tenant
-  const headerStyle = isB2B
-    ? { background: `linear-gradient(90deg, ${tenant.secondary_color} 0%, ${tenant.primary_color} 100%)` }
+  // Cabecera ejecutiva mate #0B1F36 (DESIGN.md); B2B añade acento fino de marca en el borde inferior
+  const headerStyle = isB2B && tenant?.primary_color
+    ? { borderBottom: `2px solid ${tenant.primary_color}` }
     : undefined
-  const headerClass = isB2B
-    ? 'sticky top-0 z-20 h-24 flex items-center px-5 gap-4 shadow-md'
-    : 'sticky top-0 z-20 h-24 flex items-center px-5 gap-4 bg-gradient-to-r from-[#0A3D2A] to-[#0D2B4E] shadow-md'
 
   const nombre = perfil?.nombre1
     ? `${perfil.nombre1}${perfil.apellido1 ? ' ' + perfil.apellido1 : ''}`
     : user?.email?.split('@')[0]
 
-
   // Header siempre muestra hamburguesa (móvil) y botón Cerrar sesión (móvil + desktop),
   // incluso mientras tenantResolved termina de cargar (evita barra superior vacía en 390px y onboarding).
   const activeHeaderClass = !tenantResolved
-    ? 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-4 md:px-5 gap-3 md:gap-4 bg-slate-900 shadow-md'
-    : (isB2B
-      ? 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-4 md:px-5 gap-3 md:gap-4 shadow-md'
-      : 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-4 md:px-5 gap-3 md:gap-4 bg-gradient-to-r from-[#0A3D2A] to-[#0D2B4E] shadow-md')
+    ? 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-4 md:px-5 gap-3 md:gap-4 bg-[#0B1F36] border-b border-white/10 shadow-sm'
+    : 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-4 md:px-5 gap-3 md:gap-4 bg-[#0B1F36] border-b border-white/10 shadow-sm'
 
   return (
     <header className={activeHeaderClass} style={tenantResolved ? headerStyle : undefined}>
