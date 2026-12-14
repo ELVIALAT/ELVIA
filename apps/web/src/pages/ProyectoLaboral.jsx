@@ -589,6 +589,7 @@ export default function ProyectoLaboral() {
           : { ...data, [pilarId]: updatedPilarData })
       : data
 
+    if (updatedPilarData) setData(updatedData)
     setJustSaved(pilarId)
     saveData(updatedData)
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)

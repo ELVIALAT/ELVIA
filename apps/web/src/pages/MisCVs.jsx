@@ -163,13 +163,13 @@ export default function MisCVs() {
     }))
 
     // Categorización inteligente:
-    // - Optimizados: tipo 'optimize' (incluye desde_cero y optimizacion_ia)
+    // - Optimizados: tipo 'optimize' o 'generar' (incluye desde_cero y optimizacion_ia)
     // - Originales: tipo 'original'
     // - Reportes: subtipo 'infografia' o tipo 'infografia_proyecto' (legacy)
     
     // Optimizados: excluir infografía, análisis LinkedIn, entrevistas y reportes financieros (que tienen su propia tab)
     const SUBTIPOS_REPORTE = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'reporte_compensacion', 'reporte_gastos', 'reporte_finanzas']
-    setCvsOptimizados(todos.filter(c => c.tipo === 'optimize' && c.subtipo !== 'original' && !SUBTIPOS_REPORTE.includes(c.subtipo)))
+    setCvsOptimizados(todos.filter(c => (c.tipo === 'optimize' || c.tipo === 'generar') && c.subtipo !== 'original' && !SUBTIPOS_REPORTE.includes(c.subtipo)))
     setCvsOriginal(todos.filter(c => c.tipo === 'original'))
     // Reportes: infografías + LinkedIn + entrevistas + compensación (todo lo que no es CV)
     const ahora = new Date()

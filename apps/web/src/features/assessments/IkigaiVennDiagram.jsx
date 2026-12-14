@@ -2,6 +2,26 @@
 // Colores inline explícitos para renderizado nítido tanto en web como en html2pdf.js (forPdf=true).
 import { useTranslation } from 'react-i18next'
 
+function splitLabelTwoLines(text) {
+  const clean = String(text || '').trim()
+  if (clean.length <= 12 || !clean.includes(' ')) return [clean]
+  const words = clean.split(/\s+/)
+  if (words.length < 2) return [clean]
+  const mid = clean.length / 2
+  let bestIdx = 1
+  let bestDiff = Infinity
+  let acc = 0
+  for (let i = 0; i < words.length - 1; i++) {
+    acc += words[i].length + (i > 0 ? 1 : 0)
+    const diff = Math.abs(acc - mid)
+    if (diff < bestDiff) {
+      bestDiff = diff
+      bestIdx = i + 1
+    }
+  }
+  return [words.slice(0, bestIdx).join(' '), words.slice(bestIdx).join(' ')]
+}
+
 export default function IkigaiVennDiagram({
   pillarScores = {},
   intersections = {},
@@ -35,6 +55,9 @@ export default function IkigaiVennDiagram({
     center: t('ikigaiV2.venn.center', 'IKIGAI'),
   }
 
+  const goodLines = splitLabelTwoLines(labels.good)
+  const needLines = splitLabelTwoLines(labels.need)
+
   const ariaSummary = `${labels.center} ${ikigaiIndex}%: ${labels.love} ${love}%, ${labels.good} ${good}%, ${labels.need} ${need}%, ${labels.paid} ${paid}%`
 
   return (
@@ -44,52 +67,53 @@ export default function IkigaiVennDiagram({
         backgroundColor: '#FAF9F6',
         border: '1px solid #E2E8F0',
         borderRadius: forPdf ? 12 : 16,
-        padding: forPdf ? 10 : 16,
+        padding: forPdf ? 8 : 12,
       }}
     >
       <svg
-        viewBox="0 0 460 400"
-        width={forPdf ? 340 : undefined}
-        height={forPdf ? 295 : undefined}
+        viewBox="0 0 440 420"
+        width={forPdf ? 260 : undefined}
+        height={forPdf ? 248 : undefined}
         role="img"
         aria-label={ariaSummary}
         style={{
-          width: forPdf ? 340 : '100%',
+          width: '100%',
+          maxWidth: forPdf ? 270 : 540,
           height: 'auto',
           display: 'block',
           margin: '0 auto',
           fontFamily: "'Elms Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
         }}
       >
-        {/* 4 Círculos principales */}
+        {/* 4 Círculos principales (r=114, offset=82 alrededor del centro 220,210) */}
         <circle
-          cx="230"
-          cy="132"
-          r="98"
+          cx="220"
+          cy="128"
+          r="114"
           fill="rgba(0, 180, 184, 0.14)"
           stroke="#00B4B8"
           strokeWidth="1.75"
         />
         <circle
-          cx="158"
-          cy="200"
-          r="98"
+          cx="138"
+          cy="210"
+          r="114"
           fill="rgba(11, 31, 54, 0.08)"
           stroke="#0B1F36"
           strokeWidth="1.75"
         />
         <circle
           cx="302"
-          cy="200"
-          r="98"
+          cy="210"
+          r="114"
           fill="rgba(0, 122, 125, 0.13)"
           stroke="#007A7D"
           strokeWidth="1.75"
         />
         <circle
-          cx="230"
-          cy="268"
-          r="98"
+          cx="220"
+          cy="292"
+          r="114"
           fill="rgba(51, 92, 129, 0.10)"
           stroke="#335C81"
           strokeWidth="1.75"
@@ -97,80 +121,88 @@ export default function IkigaiVennDiagram({
 
         {/* Etiquetas exteriores de los 4 círculos */}
         <g textAnchor="middle">
-          <text x="230" y="66" fontSize="11" fontWeight="700" fill="#007A7D">
+          <text x="220" y="58" fontSize="12.5" fontWeight="700" fill="#007A7D">
             {labels.love}
           </text>
-          <text x="230" y="83" fontSize="15" fontWeight="800" fill="#0B1F36">
+          <text x="220" y="80" fontSize="19" fontWeight="800" fill="#0B1F36">
             {love}%
           </text>
 
-          <text x="98" y="196" fontSize="10.5" fontWeight="700" fill="#0B1F36">
-            {labels.good}
+          <text x="76" y={goodLines.length > 1 ? 192 : 204} fontSize="11.5" fontWeight="700" fill="#0B1F36">
+            {goodLines.map((line, idx) => (
+              <tspan key={idx} x="76" dy={idx === 0 ? 0 : 15}>
+                {line}
+              </tspan>
+            ))}
           </text>
-          <text x="98" y="213" fontSize="15" fontWeight="800" fill="#0B1F36">
+          <text x="76" y="230" fontSize="19" fontWeight="800" fill="#0B1F36">
             {good}%
           </text>
 
-          <text x="362" y="196" fontSize="10.5" fontWeight="700" fill="#007A7D">
-            {labels.need}
+          <text x="364" y={needLines.length > 1 ? 192 : 204} fontSize="11.5" fontWeight="700" fill="#007A7D">
+            {needLines.map((line, idx) => (
+              <tspan key={idx} x="364" dy={idx === 0 ? 0 : 15}>
+                {line}
+              </tspan>
+            ))}
           </text>
-          <text x="362" y="213" fontSize="15" fontWeight="800" fill="#0B1F36">
+          <text x="364" y="230" fontSize="19" fontWeight="800" fill="#0B1F36">
             {need}%
           </text>
 
-          <text x="230" y="328" fontSize="11" fontWeight="700" fill="#335C81">
+          <text x="220" y="344" fontSize="12.5" fontWeight="700" fill="#335C81">
             {labels.paid}
           </text>
-          <text x="230" y="345" fontSize="15" fontWeight="800" fill="#0B1F36">
+          <text x="220" y="367" fontSize="19" fontWeight="800" fill="#0B1F36">
             {paid}%
           </text>
         </g>
 
         {/* 4 Intersecciones */}
         <g textAnchor="middle">
-          <text x="155" y="141" fontSize="10" fontWeight="700" fill="#0B1F36">
+          <text x="158" y="148" fontSize="11" fontWeight="700" fill="#0B1F36">
             {labels.passion}
           </text>
-          <text x="155" y="155" fontSize="11.5" fontWeight="800" fill="#007A7D">
+          <text x="158" y="165" fontSize="13" fontWeight="800" fill="#007A7D">
             {passion}%
           </text>
 
-          <text x="305" y="141" fontSize="10" fontWeight="700" fill="#0B1F36">
+          <text x="282" y="148" fontSize="11" fontWeight="700" fill="#0B1F36">
             {labels.mission}
           </text>
-          <text x="305" y="155" fontSize="11.5" fontWeight="800" fill="#007A7D">
+          <text x="282" y="165" fontSize="13" fontWeight="800" fill="#007A7D">
             {mission}%
           </text>
 
-          <text x="155" y="254" fontSize="10" fontWeight="700" fill="#0B1F36">
+          <text x="158" y="264" fontSize="11" fontWeight="700" fill="#0B1F36">
             {labels.profession}
           </text>
-          <text x="155" y="268" fontSize="11.5" fontWeight="800" fill="#335C81">
+          <text x="158" y="281" fontSize="13" fontWeight="800" fill="#335C81">
             {profession}%
           </text>
 
-          <text x="305" y="254" fontSize="10" fontWeight="700" fill="#0B1F36">
+          <text x="282" y="264" fontSize="11" fontWeight="700" fill="#0B1F36">
             {labels.vocation}
           </text>
-          <text x="305" y="268" fontSize="11.5" fontWeight="800" fill="#335C81">
+          <text x="282" y="281" fontSize="13" fontWeight="800" fill="#335C81">
             {vocation}%
           </text>
         </g>
 
         {/* Centro Ikigai */}
         <circle
-          cx="230"
-          cy="200"
-          r="34"
+          cx="220"
+          cy="210"
+          r="38"
           fill="#0B1F36"
           stroke="#FFFFFF"
           strokeWidth="2.5"
         />
         <text
-          x="230"
-          y="196"
+          x="220"
+          y="205"
           textAnchor="middle"
-          fontSize="9.5"
+          fontSize="10.5"
           fontWeight="700"
           letterSpacing="0.8"
           fill="#7CE3E5"
@@ -178,10 +210,10 @@ export default function IkigaiVennDiagram({
           {labels.center}
         </text>
         <text
-          x="230"
-          y="214"
+          x="220"
+          y="225"
           textAnchor="middle"
-          fontSize="14"
+          fontSize="17"
           fontWeight="800"
           fill="#FFFFFF"
         >

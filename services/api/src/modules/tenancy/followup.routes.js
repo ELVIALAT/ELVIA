@@ -1077,7 +1077,7 @@ async function saveFeedback(db,req) {
 }
 router.post('/hr/feedback',...hr,feedback,run(saveFeedback))
 router.get('/participant/feedback/status', auth, run(async (db, req) => {
-  const profile = await read(db.from('profiles').select('company_id,created_at,companies!inner(is_active)').eq('id', req.user.id).eq('role', 'user').eq('companies.is_active', true).maybeSingle())
+  const profile = await read(db.from('profiles').select('company_id,created_at,companies!profiles_company_id_fkey!inner(is_active)').eq('id', req.user.id).eq('role', 'user').eq('companies.is_active', true).maybeSingle())
   if (!profile?.company_id) return { eligible: false, submitted: false }
   const seat = await read(tenantQuery(db, profile.company_id)('company_allowlist').select('activated_at').eq('activated_user_id', req.user.id).eq('status', 'activated').limit(1).maybeSingle())
   if (!seat) return { eligible: false, submitted: false }
@@ -1087,7 +1087,7 @@ router.get('/participant/feedback/status', auth, run(async (db, req) => {
   return { eligible: true, submitted: Boolean(existing), daysActive }
 }))
 router.post('/participant/feedback',auth,feedback,run(async(db,req)=>{
-  const profile=await read(db.from('profiles').select('company_id,companies!inner(is_active)').eq('id',req.user.id).eq('role','user').eq('companies.is_active',true).maybeSingle())
+  const profile=await read(db.from('profiles').select('company_id,companies!profiles_company_id_fkey!inner(is_active)').eq('id',req.user.id).eq('role','user').eq('companies.is_active',true).maybeSingle())
   if(!profile?.company_id) throw fail(403,'Sin programa activo')
   req.companyId=profile.company_id
   return saveFeedback(db,req)

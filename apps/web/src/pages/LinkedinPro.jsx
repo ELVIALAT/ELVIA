@@ -15,6 +15,8 @@ export default function LinkedinPro() {
   const { t } = useTranslation('linkedin')
   const lp = useLinkedinPro()
 
+  if (lp.profileLoading) return null
+
   // Bloqueo hasta completar el Gerente de Búsqueda al 100%
   if (!lp.isUnlockedByProgress) {
     return (
