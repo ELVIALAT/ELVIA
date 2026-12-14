@@ -174,16 +174,14 @@ export default function IkigaiSection({
           </button>
         </div>
 
-        {/* Venn SVG + Arquetipo y Talent Stack WEF 2027 */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-6">
-            <IkigaiVennDiagram
-              pillarScores={assessment.pillarScores}
-              intersections={assessment.intersections}
-            />
-          </div>
+        {/* Venn SVG protagonista a ancho completo + Arquetipo y Talent Stack debajo */}
+        <div className="space-y-4">
+          <IkigaiVennDiagram
+            pillarScores={assessment.pillarScores}
+            intersections={assessment.intersections}
+          />
 
-          <div className="lg:col-span-6 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             <div className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 space-y-2">
               <p className="text-xs font-bold uppercase tracking-wider text-[#007A7D]">
                 {t('ikigaiV2.results.insightTitle', 'Síntesis estratégica')}

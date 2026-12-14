@@ -146,7 +146,7 @@ export default function Dashboard() {
       const SUBTIPOS_NO_CV = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'reporte_compensacion', 'reporte_gastos']
       const cvs         = cvRes.data || []
       const optimizados = cvs.filter(
-        c => (c.tipo === 'optimize' || c.tipo === 'original') && !SUBTIPOS_NO_CV.includes(c.metadata?.subtipo)
+        c => (c.tipo === 'optimize' || c.tipo === 'generar' || c.tipo === 'original') && !SUBTIPOS_NO_CV.includes(c.metadata?.subtipo)
       ).length
       const matches     = cvs.filter(c => c.tipo === 'match')
       const matchScores = matches

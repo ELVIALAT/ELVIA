@@ -21,12 +21,13 @@ import { linkedinApi } from './api'
 export function useLinkedinPro() {
   const { t } = useTranslation('linkedin')
   const { user } = useAuth()
-  const { jpData, perfil } = useProfile()
+  const { jpData, perfil, perfilCargado, jpLoaded } = useProfile()
   const navigate = useNavigate()
   const track = useTrackEvent()
   useEffect(() => { track('page_view', 'linkedin_pro') }, [])
 
   // Calcular progreso para el "Progress-based Unlock"
+  const profileLoading = perfilCargado === false || jpLoaded === false
   const proyectoPct = calcularProgreso(jpData || {}, perfil || {})
   const isUnlockedByProgress = proyectoPct >= 100
 
@@ -220,7 +221,7 @@ export function useLinkedinPro() {
   // ── API expuesto por context ─────────────────────────────────────────────────
   return {
     // gate / derivados
-    isUnlockedByProgress, camposLlenos,
+    profileLoading, isUnlockedByProgress, camposLlenos,
     // base
     user, jpData, navigate,
     // estado

@@ -64,12 +64,12 @@ export const jobsApi = {
       .order('created_at', { ascending: false })
       .limit(10)
   },
-  /** CVs optimizados históricos para CVvsJob (sin limit). */
+  /** CVs optimizados/generados históricos para CVvsJob (sin limit). */
   getCvsOptimizados(userId) {
     return supabase.from('cv_results')
       .select('id, metadata, created_at')
       .eq('user_id', userId)
-      .eq('tipo', 'optimize')
+      .in('tipo', ['optimize', 'generar'])
       .not('contenido', 'like', '{%')
       .order('created_at', { ascending: false })
   },
