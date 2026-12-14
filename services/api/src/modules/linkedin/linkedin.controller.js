@@ -15,6 +15,7 @@ async function analizarPerfil(req, res, next) {
     return res.json(resultado);
   } catch (err) {
     if (err.code === 'VALIDATION') return res.status(400).json({ error: err.message });
+    if (err.code === 'AI_PARSE_ERROR') return res.status(502).json({ error: err.message });
     if (err.code === 'MONTHLY_LIMIT') {
       return res.status(429).json({
         error: `Ya usaste tus ${svc.LIMITE_ANALISIS_MES} análisis de IA este mes. El contador se reinicia el 1º del próximo mes.`,

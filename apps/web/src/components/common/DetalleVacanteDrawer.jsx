@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { X, Copy, Check, Spinner } from '@phosphor-icons/react'
@@ -19,12 +19,11 @@ export default function DetalleVacanteDrawer({
 }) {
   const { t } = useTranslation('jobs')
   const { user } = useAuth()
-  if (!item) return null
 
   const [editandoNota, setEditandoNota] = useState(false)
-  const [nota, setNota] = useState(item.notas || '')
+  const [nota, setNota] = useState(item?.notas || '')
   const [editandoContacto, setEditandoContacto] = useState(false)
-  const [contacto, setContacto] = useState(item.contacto || {})
+  const [contacto, setContacto] = useState(item?.contacto || {})
   const [guardandoNota, setGuardandoNota] = useState(false)
   const [guardandoContacto, setGuardandoContacto] = useState(false)
   const [verDescripcion, setVerDescripcion] = useState(false)
@@ -39,6 +38,18 @@ export default function DetalleVacanteDrawer({
   const [carta, setCarta] = useState(null)
   const [copiadoCarta, setCopiadoCarta] = useState(false)
 
+  useEffect(() => {
+    setNota(item?.notas || '')
+    setContacto(item?.contacto || {})
+    setEditandoNota(false)
+    setEditandoContacto(false)
+    setVerDescripcion(false)
+    setCvOptimizado(null)
+    setCarta(null)
+  }, [item?.id])
+
+  if (!item) return null
+
   const optimizarCV = async () => {
     if (!job.description || !user) return
     setGenerandoCV(true)
@@ -48,11 +59,11 @@ export default function DetalleVacanteDrawer({
         .from('cv_results')
         .select('id, contenido')
         .eq('user_id', user.id)
-        .eq('tipo', 'optimize')
+        .in('tipo', ['optimize', 'generar'])
         .not('contenido', 'like', '{%')
         .order('created_at', { ascending: false })
         .limit(1)
-        .single()
+        .maybeSingle()
       if (!latestCV) {
         setCvOptimizado({ error: t('drawer.optimizeCvFirstError') })
         return
@@ -75,11 +86,11 @@ export default function DetalleVacanteDrawer({
         .from('cv_results')
         .select('id, contenido')
         .eq('user_id', user.id)
-        .eq('tipo', 'optimize')
+        .in('tipo', ['optimize', 'generar'])
         .not('contenido', 'like', '{%')
         .order('created_at', { ascending: false })
         .limit(1)
-        .single()
+        .maybeSingle()
       const res = await api.post('/api/cv/carta', {
         empresa: job.company,
         cargo: job.title,

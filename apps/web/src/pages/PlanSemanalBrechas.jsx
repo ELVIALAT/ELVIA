@@ -123,6 +123,7 @@ export default function PlanSemanalBrechas() {
   )
   const recHours = computeRecommendedWeeklyHours(scores)
   const configuredHours = Object.values(semanaData?.bloques || {}).filter(Boolean).length * 2
+  const hoursUnit = t('competencies.results.recommendedHours.hoursUnit', 'h/sem')
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
@@ -150,7 +151,7 @@ export default function PlanSemanalBrechas() {
               {t('competencies.results.recommendedHours.gapLabel', 'Horas recomendadas · Brechas')}
             </p>
             <p className="text-xl font-bold text-[#00B4B8] tabular-nums mt-0.5">
-              {scores.length > 0 ? `${recHours.gapHours} h/sem` : '4–6 h/sem'}
+              {scores.length > 0 ? `${recHours.gapHours} ${hoursUnit}` : `4–6 ${hoursUnit}`}
             </p>
           </div>
           <div className="rounded-xl bg-[#132C4E] border border-white/10 p-3.5">
@@ -158,7 +159,7 @@ export default function PlanSemanalBrechas() {
               {t('competencies.results.recommendedHours.searchLabel', 'Horas recomendadas · Búsqueda')}
             </p>
             <p className="text-xl font-bold text-white tabular-nums mt-0.5">
-              {scores.length > 0 ? `${recHours.searchHours} h/sem` : '10–12 h/sem'}
+              {scores.length > 0 ? `${recHours.searchHours} ${hoursUnit}` : `10–12 ${hoursUnit}`}
             </p>
           </div>
           <div className="rounded-xl bg-[#132C4E] border border-white/10 p-3.5">
@@ -167,7 +168,7 @@ export default function PlanSemanalBrechas() {
             </p>
             <p className="text-xl font-bold text-white tabular-nums mt-0.5 flex items-center gap-2">
               <Clock size={18} weight="duotone" className="text-[#00B4B8]" />
-              {configuredHours} h/sem
+              {configuredHours} {hoursUnit}
             </p>
           </div>
         </div>
