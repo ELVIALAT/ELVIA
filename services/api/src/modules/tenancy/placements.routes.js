@@ -65,7 +65,7 @@ function generatePromoCode() {
 async function resolveParticipantContext(db, req) {
   const profile = await read(
     db.from('profiles')
-      .select('id,nombre1,apellido1,email_principal,company_id,created_at,preferred_locale,companies(id,name,logo_url,primary_color,default_locale,is_active)')
+      .select('id,nombre1,apellido1,email_principal,company_id,created_at,preferred_locale,companies!profiles_company_id_fkey(id,name,logo_url,primary_color,default_locale,is_active)')
       .eq('id', req.user.id)
       .maybeSingle()
   )

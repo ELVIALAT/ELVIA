@@ -179,7 +179,7 @@ function parseAiInsightJson(rawText, locale) {
 async function resolveParticipantB2B(db, userId) {
   const profile = await read(
     db.from('profiles')
-      .select('id,company_id,companies(id,name,is_active)')
+      .select('id,company_id,companies!profiles_company_id_fkey(id,name,is_active)')
       .eq('id', userId)
       .maybeSingle()
   )

@@ -2,7 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Lock, ArrowRight, Kanban, CheckCircle, Info } from '@phosphor-icons/react'
-import { useAuth as useGlobalAuth } from '../../context/AuthContext'
+import { useProfile } from '../../context/ProfileContext'
 
 /**
  * @param {object} props
@@ -13,7 +13,8 @@ import { useAuth as useGlobalAuth } from '../../context/AuthContext'
 export default function FeatureLocked({ titulo, descripcion, icono }) {
   const { t } = useTranslation('modules')
   const navigate = useNavigate()
-  const { progresoLaboral } = useGlobalAuth()
+  const { progresoLaboral } = useProfile()
+  const safePct = Math.max(0, Math.min(100, Number(progresoLaboral) || 0))
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[75vh] px-6 py-12 animate-fade-in relative overflow-hidden">
@@ -64,13 +65,14 @@ export default function FeatureLocked({ titulo, descripcion, icono }) {
               </div>
             </div>
             <div className="text-right">
-              <span className="text-2xl font-black text-primary tracking-tighter">{progresoLaboral}%</span>
+              <span className="text-2xl font-black text-primary tracking-tighter tabular-nums">{safePct}%</span>
             </div>
           </div>
           <div className="h-2.5 bg-gray-200 rounded-full overflow-hidden">
             <div 
+              data-testid="feature-locked-progress-bar"
               className="h-full bg-primary transition-all duration-1000 ease-out shadow-[0_0_12px_rgba(232,84,26,0.3)]"
-              style={{ width: `${progresoLaboral}%` }}
+              style={{ width: `${safePct}%` }}
             />
           </div>
           <div className="flex items-center gap-2 mt-4 text-xs text-gray-400 font-medium">
