@@ -1032,6 +1032,7 @@
         "body": "Detectamos {{gapCount}} competencias con oportunidad de desarrollo. Dedica bloques semanales fijos al cierre de brechas y mantén al menos {{totalHours}} h/semana en total.",
         "gapLabel": "Horas recomendadas · Brechas",
         "searchLabel": "Horas recomendadas · Búsqueda",
+        "hoursUnit": "h/sem",
         "cta": "Ir a Brechas y Horario",
         "ctaSchedule": "Ir a Horario semanal"
       }

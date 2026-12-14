@@ -178,27 +178,99 @@ Responde ÚNICAMENTE con un JSON válido (sin texto extra ni bloques markdown) c
 
 Para secciones no enviadas, devuelve null en "puntaje" y strings vacíos en los demás campos.
 En "sugerencias_aplicables", devuelve strings vacíos para secciones no enviadas (excepto "habilidades" que es array vacío []).
-El array "habilidades" debe contener entre 15 y 25 skills de alto impacto, priorizando la intersección de: (a) las Hard/Power Skills declaradas por el usuario, (b) skills demandadas en LinkedIn 2026 para su industria/cargo objetivo, (c) experiencias reales del perfil.`;
+El array "habilidades" debe contener entre 15 y 25 skills de alto impacto, priorizando la intersección de: (a) las Hard/Power Skills declaradas por el usuario, (b) skills demandadas en LinkedIn 2026 para su industria/cargo objetivo, (c) experiencias reales del perfil.
+IMPORTANTE FORMATO JSON: Escapa cualquier comilla doble interna como \\" (o usa comillas simples) y usa \\n en lugar de saltos de línea literales dentro de strings.`;
 
   const text = await complete({
     task: TASKS.LINKEDIN_ANALIZAR,
     messages: [{ role: 'user', content: prompt }],
     maxTokens: 6000,
+    temperature: 0.2,
     tenant: ctx.tenant,
   });
 
-  const jsonText = stripCodeFence(text);
-  const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) {
-    console.error('[linkedin.analizar] respuesta sin JSON válido, chars:', text?.length || 0);
-    throw new Error('No se pudo parsear el análisis de LinkedIn');
-  }
   try {
-    return JSON.parse(jsonMatch[0]);
-  } catch (err) {
-    console.error('[linkedin.analizar] JSON.parse falló:', err.message, 'chars:', jsonMatch[0].length);
-    throw new Error('La respuesta de análisis de LinkedIn quedó incompleta. Intenta nuevamente.');
+    return parseJsonResilient(text);
+  } catch (firstErr) {
+    console.warn('[linkedin.analizar] Primer parseo falló, ejecutando reparación JSON:', firstErr.message, 'chars:', text?.length || 0);
+    const repairedText = await complete({
+      task: TASKS.LINKEDIN_ANALIZAR,
+      system: 'You are a strict RFC 8259 JSON repair formatter. Output ONLY valid parseable JSON preserving all fields from the input without markdown code fences or prose.',
+      messages: [{ role: 'user', content: `Repara y devuelve únicamente JSON válido:\n\n${text}` }],
+      maxTokens: 6000,
+      temperature: 0,
+      tenant: ctx.tenant,
+    });
+    try {
+      return parseJsonResilient(repairedText);
+    } catch (secondErr) {
+      console.error('[linkedin.analizar] JSON.parse falló tras reparación:', secondErr.message, 'chars:', repairedText?.length || 0);
+      const parseErr = new Error('La respuesta de análisis de LinkedIn quedó incompleta. Intenta nuevamente.');
+      parseErr.code = 'AI_PARSE_ERROR';
+      throw parseErr;
+    }
   }
 }
 
-module.exports = { extraerDatosLinkedin, analizarLinkedin };
+function extractBalancedJson(raw) {
+  const cleaned = stripCodeFence(raw);
+  const start = cleaned.indexOf('{');
+  if (start === -1) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (escaped) { escaped = false; continue; }
+    if (inString) {
+      if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return cleaned.slice(start, i + 1);
+    }
+  }
+  return cleaned.slice(start);
+}
+
+function sanitizeJsonString(candidate) {
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < candidate.length; i++) {
+    const ch = candidate[i];
+    if (escaped) { out += ch; escaped = false; continue; }
+    if (inString) {
+      if (ch === '\\') { out += ch; escaped = true; continue; }
+      if (ch === '"') { out += ch; inString = false; continue; }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      if (ch === '\t') { out += '\\t'; continue; }
+      const code = ch.charCodeAt(0);
+      if (code < 0x20) { out += ' '; continue; }
+      out += ch;
+    } else {
+      if (ch === '"') inString = true;
+      out += ch;
+    }
+  }
+  return out.replace(/,\s*([}\]])/g, '$1');
+}
+
+function parseJsonResilient(raw) {
+  const candidate = extractBalancedJson(raw);
+  if (!candidate) {
+    throw new Error('No se pudo parsear el análisis de LinkedIn');
+  }
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    return JSON.parse(sanitizeJsonString(candidate));
+  }
+}
+
+module.exports = { extraerDatosLinkedin, analizarLinkedin, parseJsonResilient };

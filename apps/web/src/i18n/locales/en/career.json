@@ -1032,6 +1032,7 @@
         "body": "We detected {{gapCount}} competencies with growth opportunity. Reserve weekly blocks for closing gaps while keeping at least {{totalHours}} hrs/week overall.",
         "gapLabel": "Recommended · Gap Closing",
         "searchLabel": "Recommended · Job Search",
+        "hoursUnit": "hrs/wk",
         "cta": "Go to Gaps & Schedule",
         "ctaSchedule": "Go to Weekly Schedule"
       }

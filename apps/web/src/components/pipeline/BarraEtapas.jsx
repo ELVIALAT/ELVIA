@@ -62,7 +62,7 @@ export default function BarraEtapas({ estadoActual, etapasFechas = {}, onCambiar
           const fechaEtapa = etapasFechas[etapa]
           return (
             <div key={etapa} className={`relative flex flex-col items-center flex-1 ${!bloqueado ? 'cursor-pointer group' : 'cursor-default'}`}
-              onClick={() => !bloqueado && onCambiar(etapa)}>
+              onClick={(e) => { e.stopPropagation(); if (!bloqueado) onCambiar(etapa) }}>
               <div className={`w-7 h-7 rounded-full border-2 border-white flex items-center justify-center shadow-sm transition-all duration-300 z-10
                 ${activo  ? `${c.bg} ring-4 ${c.ring} scale-110` : ''}
                 ${pasado  ? `${c.bg}` : ''}
