@@ -385,10 +385,10 @@ function AccordionGroup({ group, items, isOpen, hasActiveRoute, onToggle, locked
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-controls={`sidebar-group-${group.id}`}
-        className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.12em] text-outline hover:text-on-surface hover:bg-surface-container-low/70 transition-colors"
+        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-[0.07em] text-outline hover:text-on-surface hover:bg-surface-container-low/70 transition-colors"
       >
-        <span className="flex items-center gap-1.5 truncate">
-          <span>{t(group.labelKey)}</span>
+        <span className="flex items-center gap-1.5 min-w-0 flex-1 text-left">
+          <span className="truncate">{t(group.labelKey)}</span>
           {!isOpen && hasActiveRoute && (
             <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true" />
           )}
