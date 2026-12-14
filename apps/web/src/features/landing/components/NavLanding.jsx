@@ -103,11 +103,11 @@ export default function NavLanding({
           data-testid="mobile-nav-backdrop"
           aria-hidden="true"
           onClick={() => setMenuOpen(false)}
-          className="fixed inset-0 z-40 bg-[#0B1F36]/35 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-40 bg-[#0B1F36]/35 backdrop-blur-[2px] xl:hidden"
         />
       )}
       <header className={`sticky top-0 z-50 border-b transition-colors duration-200 ${headerSurface} pt-[env(safe-area-inset-top)]`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 xl:px-5 2xl:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-2 2xl:gap-3">
         <Link to="/" className="flex items-center py-1 shrink-0" aria-label="ELVIA">
           <img
             src={isDarkNav ? '/LOGOS/ELVIA_logo_dark_bg.svg' : '/LOGOS/ELVIA_logo_fondo_transparente.svg'}
@@ -116,13 +116,13 @@ export default function NavLanding({
           />
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-1 xl:gap-2" aria-label="Principal">
+        <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-2" aria-label="Principal">
           {links.map((item) => (
             <button
               key={item.href}
               type="button"
               onClick={() => scrollTo(item.href)}
-              className={`min-h-[48px] px-2.5 xl:px-3 inline-flex items-center whitespace-nowrap text-sm font-medium transition-colors ${
+              className={`min-h-[48px] px-2 2xl:px-3 inline-flex items-center whitespace-nowrap text-[13px] 2xl:text-sm font-medium transition-colors ${
                 isDarkNav ? 'text-white/80 hover:text-white' : 'text-[#4A5B6D] hover:text-[#0B1F36]'
               }`}
             >
@@ -131,7 +131,7 @@ export default function NavLanding({
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center shrink-0 gap-1.5 2xl:gap-2.5">
           <div
             className={`inline-flex items-center rounded-full p-0.5 border transition-colors ${
               isDarkNav ? 'bg-white/[0.08] border-white/15' : 'bg-white border-[#0B1F36]/12'
@@ -143,7 +143,7 @@ export default function NavLanding({
               type="button"
               onClick={() => setLang('es')}
               aria-pressed={lang === 'es'}
-              className={`min-h-[48px] min-w-[48px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
+              className={`min-h-[48px] min-w-[40px] 2xl:min-w-[48px] px-2.5 2xl:px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
                 lang === 'es'
                   ? (isDarkNav ? 'bg-white text-[#0B1F36]' : 'bg-[#0B1F36] text-white')
                   : (isDarkNav ? 'text-white/80 hover:text-white' : 'text-[#4A5B6D] hover:text-[#0B1F36]')
@@ -155,7 +155,7 @@ export default function NavLanding({
               type="button"
               onClick={() => setLang('en')}
               aria-pressed={lang === 'en'}
-              className={`min-h-[48px] min-w-[48px] px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
+              className={`min-h-[48px] min-w-[40px] 2xl:min-w-[48px] px-2.5 2xl:px-3 rounded-full text-xs font-semibold tracking-wide transition-colors ${
                 lang === 'en'
                   ? (isDarkNav ? 'bg-white text-[#0B1F36]' : 'bg-[#0B1F36] text-white')
                   : (isDarkNav ? 'text-white/80 hover:text-white' : 'text-[#4A5B6D] hover:text-[#0B1F36]')
@@ -179,11 +179,11 @@ export default function NavLanding({
               <ArrowRight size={14} weight="bold" />
             </button>
           ) : (
-            <div className="hidden md:flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-1.5 2xl:gap-2">
               <button
                 type="button"
                 onClick={() => navigate('/auth')}
-                className={`inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold border transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 min-h-[48px] px-3 2xl:px-4 ${btnRadius} text-xs font-semibold border transition-colors whitespace-nowrap ${
                   isDarkNav
                     ? 'text-white bg-white/[0.06] border-white/20 hover:bg-white/12'
                     : 'text-[#0B1F36] bg-white border-[#0B1F36]/15 hover:border-[#0B1F36]/30 hover:bg-[#0B1F36]/[0.03]'
@@ -195,7 +195,7 @@ export default function NavLanding({
               <button
                 type="button"
                 onClick={() => navigate('/acceso-empresas')}
-                className={`inline-flex items-center gap-1.5 min-h-[48px] px-4 ${btnRadius} text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 min-h-[48px] px-3 2xl:px-4 ${btnRadius} text-xs font-semibold transition-colors whitespace-nowrap ${
                   isDarkNav
                     ? 'text-[#0B1F36] bg-white hover:bg-[#F4F8FB]'
                     : 'text-white bg-[#0B1F36] hover:bg-[#132C4A]'
@@ -212,7 +212,7 @@ export default function NavLanding({
             onClick={() => setMenuOpen((o) => !o)}
             aria-label={menuOpen ? (t.nav.closeMenuLabel || t.nav.menuLabel) : t.nav.menuLabel}
             aria-expanded={menuOpen}
-            className={`lg:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl transition-colors ${
+            className={`xl:hidden inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl transition-colors ${
               isDarkNav ? 'text-white hover:bg-white/10' : 'text-[#0B1F36] hover:bg-[#0B1F36]/[0.05]'
             }`}
           >
@@ -222,7 +222,7 @@ export default function NavLanding({
       </div>
 
       {menuOpen && (
-        <div className={`lg:hidden border-t ${drawerSurface} px-4 pt-3 pb-5 space-y-1.5`}>
+        <div className={`xl:hidden border-t ${drawerSurface} px-4 pt-3 pb-5 space-y-1.5`}>
           {links.map((item) => (
             <button
               key={item.href}

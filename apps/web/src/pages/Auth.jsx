@@ -649,7 +649,7 @@ export default function Auth() {
               )}
 
               {/* Validación de robot (Cloudflare Turnstile) — login y registro */}
-              <div className="flex justify-center py-2">
+              <div className="flex justify-center items-center min-h-[76px] py-3 my-1">
                 {effectiveSiteKey ? (
                   <Turnstile
                     ref={turnstileRef}
