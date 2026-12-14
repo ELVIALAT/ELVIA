@@ -80,7 +80,7 @@ export function normalizeFinanzas(rawFinanzas, rawRecursos, pais = '') {
       ? rawRecursos
       : (Array.isArray(rawRecursos?.recursos) ? rawRecursos.recursos : [])
     const migrated = legacyArr
-      .filter((r) => !r.b2cOnly && r.id !== 'optima' && r.nombre)
+      .filter((r) => !r.b2cOnly && r.id !== 'elvia_plan' && r.id !== 'optima' && r.nombre)
       .map((r) => ({
         id: String(r.id),
         nombre: String(r.nombre),
