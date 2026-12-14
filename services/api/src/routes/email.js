@@ -48,7 +48,6 @@ const PROD_ALLOWED_ORIGINS = new Set([
   'https://www.elvia.lat',
   'https://elvia.lat',
   'https://elvialat.netlify.app',
-  'https://gestioncv.netlify.app',
   ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
 ].map((u) => { try { return new URL(u).origin; } catch { return null; } }).filter(Boolean));
 

@@ -45,7 +45,7 @@ function applyDecision(decision, children) {
 function useRecoveryMode() {
   const { isRecovering } = useAuth()
   const location = useLocation()
-  return sessionStorage.getItem('optima_recovery_mode') === 'true'
+  return sessionStorage.getItem('elvia_recovery_mode') === 'true'
     || isRecovering
     || location.hash.includes('type=recovery')
 }
@@ -236,11 +236,11 @@ export default function App() {
   // 1. Si aterrizamos en cualquier parte (?forgot=1, /, etc) con un token de recuperación,
   // forzamos la navegación a la ruta dedicada.
   useEffect(() => {
-    const isRecoveryMode = sessionStorage.getItem('optima_recovery_mode') === 'true' || isRecovering || location.hash.includes('type=recovery')
+    const isRecoveryMode = sessionStorage.getItem('elvia_recovery_mode') === 'true' || isRecovering || location.hash.includes('type=recovery')
     // /activar pages handle their own recovery tokens (B2B activation flow)
     const isActivacionPath = location.pathname.toLowerCase().endsWith('/activar')
     if (isRecoveryMode && !location.pathname.startsWith('/reset-password') && !isActivacionPath) {
-      const savedHash = sessionStorage.getItem('optima_recovery_hash') || ''
+      const savedHash = sessionStorage.getItem('elvia_recovery_hash') || ''
       navigate('/reset-password' + (location.hash || savedHash), { replace: true })
     }
   }, [location, navigate, isRecovering])

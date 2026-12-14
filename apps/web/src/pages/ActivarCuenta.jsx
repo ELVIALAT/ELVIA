@@ -267,8 +267,8 @@ function LegacyActivation() {
     // Esto rompe el cordón umbilical con AuthContext y garantiza que el siguiente
     // paso (login manual) arranque desde cero, sin races ni perfiles stale.
     if (setIsRecovering) setIsRecovering(false)
-    sessionStorage.removeItem('optima_recovery_mode')
-    sessionStorage.removeItem('optima_recovery_hash')
+    sessionStorage.removeItem('elvia_recovery_mode')
+    sessionStorage.removeItem('elvia_recovery_hash')
     try { await supabase.auth.signOut() } catch { /* ignorar */ }
 
     setLoading(false)

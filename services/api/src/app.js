@@ -53,7 +53,6 @@ const PRODUCTION_ORIGINS = [
   'https://elvia.lat',
   'https://www.elvia.lat',
   'https://elvialat.netlify.app',
-  'https://gestioncv.netlify.app',
   ...EXTRA_ORIGINS,
 ];
 
@@ -61,7 +60,7 @@ const PRODUCTION_ORIGINS = [
 const IS_DEV = process.env.NODE_ENV !== 'production';
 const LOCALHOST_REGEX = /^http:\/\/localhost:\d+$/;
 // Solo deploy previews y branch deploys de NUESTROS sitios en Netlify (nunca *.netlify.app genérico)
-const NETLIFY_PREVIEW_REGEX = /^https:\/\/(deploy-preview-\d+--|[a-z0-9-]+--)(elvialat|gestioncv)\.netlify\.app$/;
+const NETLIFY_PREVIEW_REGEX = /^https:\/\/(deploy-preview-\d+--|[a-z0-9-]+--)elvialat\.netlify\.app$/;
 
 app.use(cors({
   origin: function (origin, callback) {

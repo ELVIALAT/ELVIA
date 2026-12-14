@@ -1,8 +1,8 @@
 // ── CAPTURA SÍNCRONA DE RECUPERACIÓN ANTES DE REACT/SUPABASE ──
 const rawHash = window.location.hash;
 if (rawHash.includes('type=recovery')) {
-  sessionStorage.setItem('optima_recovery_mode', 'true');
-  sessionStorage.setItem('optima_recovery_hash', rawHash);
+  sessionStorage.setItem('elvia_recovery_mode', 'true');
+  sessionStorage.setItem('elvia_recovery_hash', rawHash);
 }
 
 import { StrictMode } from 'react'

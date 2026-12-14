@@ -116,10 +116,10 @@ export default function Auth() {
 
   // Redirigir solo después de un login/registro explícito en este formulario
   useEffect(() => {
-    const isRecoveryMode = sessionStorage.getItem('optima_recovery_mode') === 'true' || isRecovering || window.location.hash.includes('type=recovery')
+    const isRecoveryMode = sessionStorage.getItem('elvia_recovery_mode') === 'true' || isRecovering || window.location.hash.includes('type=recovery')
     if (isRecoveryMode) {
       if (!window.location.pathname.startsWith('/reset-password')) {
-        const savedHash = sessionStorage.getItem('optima_recovery_hash') || ''
+        const savedHash = sessionStorage.getItem('elvia_recovery_hash') || ''
         navigate('/reset-password' + (window.location.hash || savedHash), { replace: true })
       }
       return

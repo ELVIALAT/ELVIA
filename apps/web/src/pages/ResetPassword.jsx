@@ -140,8 +140,8 @@ export default function ResetPassword() {
       setError(err.message || c.updateError)
     } else {
       if (setIsRecovering) setIsRecovering(false) // <--- LIMPIAR ESTADO
-      sessionStorage.removeItem('optima_recovery_mode')
-      sessionStorage.removeItem('optima_recovery_hash')
+      sessionStorage.removeItem('elvia_recovery_mode')
+      sessionStorage.removeItem('elvia_recovery_hash')
       setExito(true)
       const destination = data?.user?.app_metadata?.elvia_staff_role ? '/admin' : '/auth'
       setLoginPath(destination)
