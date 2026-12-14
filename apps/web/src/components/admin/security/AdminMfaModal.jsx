@@ -144,9 +144,9 @@ const AdminMfaModal = ({ db, open, onClose, theme = 'dark' }) => {
       aria-modal="true"
       aria-labelledby="admin-mfa-title"
     >
-      <div className={`w-full max-w-lg rounded-[2rem] border shadow-2xl overflow-hidden ${surfaceCls}`}>
+      <div className={`w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[2rem] border shadow-2xl ${surfaceCls}`}>
         {/* Header */}
-        <div className={`px-7 py-6 border-b flex items-center justify-between ${isLight ? 'border-slate-200' : 'border-slate-800'}`}>
+        <div className={`px-5 sm:px-7 py-5 sm:py-6 border-b flex items-center justify-between ${isLight ? 'border-slate-200' : 'border-slate-800'}`}>
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500">
               <ShieldCheck size={22} weight="duotone" />
@@ -309,16 +309,16 @@ const AdminMfaModal = ({ db, open, onClose, theme = 'dark' }) => {
                   </div>
                 </form>
               ) : !verifiedFactor ? (
-                <div className="flex items-center justify-between gap-4 pt-2">
-                  <div className="flex items-center gap-2 text-xs">
-                    <Key size={16} className="text-indigo-500" weight="duotone" />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+                  <div className="flex items-center gap-2 text-xs min-w-0">
+                    <Key size={16} className="text-indigo-500 shrink-0" weight="duotone" />
                     <span className={mutedText}>Requerido para operaciones críticas en Fase 1</span>
                   </div>
                   <button
                     type="button"
                     onClick={handleStartEnrollment}
                     disabled={submitting}
-                    className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-indigo-900/30 transition-all cursor-pointer shrink-0"
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-indigo-900/30 transition-all cursor-pointer shrink-0"
                   >
                     {submitting ? <CircleNotch size={16} className="animate-spin" /> : <QrCode size={16} weight="bold" />}
                     <span>Configurar TOTP 2FA</span>

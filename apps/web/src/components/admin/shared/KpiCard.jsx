@@ -15,9 +15,9 @@ const KpiCard = ({ label, value, sub, icon: Icon, color = 'blue' }) => {
   const accentCls = theme.split(' ').slice(1, 3).join(' ')
 
   return (
-    <div className="bg-white group-[.admin-dark]/admin:bg-[#111827] rounded-3xl p-6 border border-slate-200 group-[.admin-dark]/admin:border-gray-800 shadow-xl transition-all hover:border-slate-300 group-[.admin-dark]/admin:hover:border-gray-700 group hover:-translate-y-1 duration-300">
+    <div className="bg-white group-[.admin-dark]/admin:bg-[#111827] rounded-3xl p-5 border border-slate-200 group-[.admin-dark]/admin:border-gray-800 shadow-xl transition-all hover:border-slate-300 group-[.admin-dark]/admin:hover:border-gray-700 group hover:-translate-y-1 duration-300 min-w-0">
       <div className="flex items-start justify-between gap-3 mb-4">
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] leading-snug min-w-0 text-slate-500 group-[.admin-dark]/admin:text-slate-400">
+        <p className="text-[10px] font-black uppercase tracking-[0.12em] leading-snug min-w-0 flex-1 break-words text-slate-500 group-[.admin-dark]/admin:text-slate-400">
           {label}
         </p>
         {Icon && (
@@ -34,9 +34,9 @@ const KpiCard = ({ label, value, sub, icon: Icon, color = 'blue' }) => {
       </div>
 
       {sub && (
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4 flex items-center gap-2 min-w-0">
           <div className={`h-1.5 w-1.5 rounded-full shrink-0 ${colorBase.replace('text-', 'bg-')}`} />
-          <p className="text-[10px] text-slate-500 group-[.admin-dark]/admin:text-slate-400 font-black uppercase tracking-widest italic">{sub}</p>
+          <p className="text-[10px] text-slate-500 group-[.admin-dark]/admin:text-slate-400 font-black uppercase tracking-wide italic leading-snug break-words">{sub}</p>
         </div>
       )}
     </div>

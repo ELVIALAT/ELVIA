@@ -1007,13 +1007,13 @@ const MarketingTab = ({
                 </div>
                 <Funnel size={20} weight="duotone" className="text-indigo-400" />
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 gap-3">
                 {funnelStats.map((stage) => {
                   const maxVal = Math.max(1, ...funnelStats.map((s) => s.count))
                   const pct = Math.round((stage.count / maxVal) * 100)
                   return (
-                    <div key={stage.id} className={`rounded-2xl border p-3.5 space-y-2 ${subCardSurface}`}>
-                      <p className={`text-[10px] font-black uppercase tracking-wider ${mutedText}`}>
+                    <div key={stage.id} className={`rounded-2xl border p-3.5 space-y-2 min-w-0 ${subCardSurface}`}>
+                      <p className={`text-[10px] font-black uppercase tracking-wide leading-tight break-words ${mutedText}`}>
                         {stage.label}
                       </p>
                       <p className="text-2xl font-black tabular-nums">{stage.count}</p>
@@ -1035,12 +1035,12 @@ const MarketingTab = ({
                   { label: 'Webhook Meta / WhatsApp', ready: readiness.webhook, detail: '/api/public/webhooks/leads' },
                 ].map((item) => (
                   <div key={item.label} className={`rounded-2xl border p-3 flex items-center justify-between gap-2 ${subCardSurface}`}>
-                    <div>
-                      <p className="font-bold">{item.label}</p>
-                      <p className={`text-[10px] ${mutedText}`}>{item.detail}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold leading-snug break-words">{item.label}</p>
+                      <p className={`text-[10px] truncate ${mutedText}`}>{item.detail}</p>
                     </div>
                     <span
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase border ${
+                      className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-[10px] font-black uppercase border ${
                         item.ready
                           ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                           : 'bg-amber-500/10 text-amber-400 border-amber-500/30'

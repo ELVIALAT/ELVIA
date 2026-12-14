@@ -477,14 +477,14 @@ const AiCostTab = ({
       )}
 
       {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         {kpiCards.map(({ key, label, value, sub, icon: Icon, color }) => (
-          <div key={key} className={`rounded-3xl p-6 border transition-all ${cardSurface}`}>
-            <div className="flex items-center justify-between mb-4">
-              <div className={`p-3 rounded-2xl border ${color}`}>
-                <Icon size={22} weight="duotone" />
+          <div key={key} className={`rounded-3xl p-5 border transition-all min-w-0 ${cardSurface}`}>
+            <div className="flex items-start justify-between gap-2 mb-4">
+              <div className={`p-2.5 rounded-2xl border shrink-0 ${color}`}>
+                <Icon size={20} weight="duotone" />
               </div>
-              <span className={`text-[9px] font-black uppercase tracking-widest ${mutedText}`}>
+              <span className={`text-[9px] font-black uppercase tracking-wider text-right leading-tight ${mutedText}`}>
                 {key === 'budget' ? 'Mes actual' : `Últimos ${days}d`}
               </span>
             </div>
