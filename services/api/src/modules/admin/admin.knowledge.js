@@ -16,6 +16,8 @@ const { recordAuditEvent } = require('./audit.service')
 const router = express.Router()
 const upload = multer({ limits: { fileSize: 10 * 1024 * 1024 } }) // 10MB
 
+const isMissingKnowledgeTable = (err) => err?.code === 'PGRST205' || err?.code === '42P01'
+
 router.post(
   '/knowledge/upload',
   auth,
@@ -66,18 +68,26 @@ router.post(
       const { error: insertError } = await supabaseAdmin.from('elvia_knowledge').insert(rows)
 
       if (insertError) {
+        if (isMissingKnowledgeTable(insertError)) {
+          return res.status(503).json({
+            error: 'La base de conocimiento IA aún no está inicializada en este entorno.',
+          })
+        }
         console.error('[KnowledgeUpload] Error al insertar:', insertError.code || 'ERR')
         throw new Error('Error al guardar los fragmentos en la base de datos.')
       }
 
       const insertCount = chunks.length
 
-      // Registrar en el historial.
-      await supabaseAdmin.from('knowledge_logs').insert({
+      // Registrar en el historial (no crítico si falta la tabla).
+      const { error: logErr } = await supabaseAdmin.from('knowledge_logs').insert({
         filename: file.originalname,
         file_size_bytes: file.size,
         total_chunks: insertCount,
       })
+      if (logErr && !isMissingKnowledgeTable(logErr)) {
+        console.warn('[KnowledgeUpload] Error guardando knowledge_logs:', logErr.code || 'ERR')
+      }
 
       await recordAuditEvent(
         {
@@ -107,7 +117,13 @@ router.get('/knowledge/logs', auth, requireStaffPermission('platform:knowledge_v
       .order('created_at', { ascending: false })
       .range(0, 199)
 
-    if (error) throw error
+    if (error) {
+      if (isMissingKnowledgeTable(error)) {
+        console.warn('[Admin] Tabla knowledge_logs no inicializada en este entorno:', error.code)
+        return res.json([])
+      }
+      throw error
+    }
     res.json(data || [])
   } catch (err) {
     console.error('[Admin] Error listando logs de conocimiento:', err?.code || err?.name || 'Error')

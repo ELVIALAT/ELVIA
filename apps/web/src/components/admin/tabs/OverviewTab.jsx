@@ -54,7 +54,7 @@ const KPI_COLOR_THEMES = {
 
 const ExecutiveKpi = ({ label, value, sub, icon: Icon, color = 'blue', isLight = false, onClick }) => {
   const palette = KPI_COLOR_THEMES[color] || KPI_COLOR_THEMES.blue
-  const baseCls = `rounded-3xl p-6 border shadow-xl transition-all duration-300 group hover:-translate-y-0.5 text-left w-full ${
+  const baseCls = `rounded-3xl p-4 sm:p-5 border shadow-xl transition-all duration-300 group hover:-translate-y-0.5 text-left w-full min-w-0 ${
     isLight
       ? 'bg-white border-slate-200 hover:border-slate-300'
       : 'bg-[#111827] border-slate-800 hover:border-slate-700'
@@ -62,13 +62,13 @@ const ExecutiveKpi = ({ label, value, sub, icon: Icon, color = 'blue', isLight =
 
   const inner = (
     <>
-      <div className="flex items-center justify-between mb-4 gap-2">
-        <p className={`text-[10px] font-black uppercase tracking-[0.25em] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+      <div className="flex items-start justify-between mb-3.5 gap-2">
+        <p className={`text-[10px] font-black uppercase tracking-[0.06em] leading-snug min-w-0 flex-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
           {label}
         </p>
         {Icon && (
-          <div className={`p-2.5 rounded-2xl border ${palette.box} group-hover:scale-105 transition-transform`}>
-            <Icon size={18} weight="duotone" className={palette.icon} />
+          <div className={`p-2 rounded-2xl border shrink-0 ${palette.box} group-hover:scale-105 transition-transform`}>
+            <Icon size={17} weight="duotone" className={palette.icon} />
           </div>
         )}
       </div>
@@ -76,10 +76,10 @@ const ExecutiveKpi = ({ label, value, sub, icon: Icon, color = 'blue', isLight =
         {value}
       </p>
       {sub && (
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className={`h-1.5 w-1.5 rounded-full shrink-0 ${palette.dot}`} />
-            <p className={`text-[10px] font-bold uppercase tracking-wider truncate ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+        <div className="mt-3.5 flex items-center justify-between gap-2">
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <div className={`h-1.5 w-1.5 rounded-full shrink-0 mt-1 ${palette.dot}`} />
+            <p className={`text-[10px] font-bold uppercase tracking-wide leading-snug break-words ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
               {sub}
             </p>
           </div>
@@ -187,7 +187,7 @@ const OverviewTab = ({
       <div
         className={`grid grid-cols-1 md:grid-cols-2 ${
           showAiCostCard ? 'xl:grid-cols-5' : 'lg:grid-cols-4'
-        } gap-5`}
+        } gap-4`}
       >
         <ExecutiveKpi
           label="Empresas Activas"
