@@ -676,6 +676,10 @@
       "powerSkills": "Power Skills"
     },
     "ikigaiSection": "Propósito · Ikigai",
+    "ikigaiV2": {
+      "archetypeLabel": "Arquetipo Profesional",
+      "talentStackLabel": "Talent Stack WEF 2027"
+    },
     "ikigaiIncomplete": "Sin completar",
     "ikigaiLabels": {
       "ikigai_amas": "Lo que amas hacer",
@@ -1114,6 +1118,78 @@
     "locked": {
       "title": "Desbloquea Brechas y Horario",
       "description": "Completa tu sección de Autoconocimiento al 100% para habilitar este tablero semanal."
+    }
+  },
+  "ikigaiV2": {
+    "loading": "Cargando tu diagnóstico Ikigai 2.0…",
+    "intro": {
+      "badge": "Ikigai 2.0 · Elección Forzada MaxDiff (~6-8 min)",
+      "title": "Descubre tu mapa de propósito sin respuestas obvias",
+      "desc": "En 24 pantallas rápidas elegirás lo que más y menos va contigo. Calculamos tu Diagrama Venn, tu Arquetipo Profesional y tu Talent Stack WEF 2027 para darte un borrador editable.",
+      "privacy": "Confidencial para ti: tus elecciones individuales nunca se comparten con RR. HH. Al finalizar podrás editar cada cuadrante con tus propias palabras.",
+      "loadingBtn": "Preparando evaluación…",
+      "startBtn": "Iniciar evaluación Ikigai 2.0"
+    },
+    "wizard": {
+      "blockBadge": "Bloque {{order}} de 4 · {{title}}",
+      "counter": "{{current}} / {{total}}",
+      "instruction": "Elige 1 opción \"Más conmigo\" y 1 opción \"Menos conmigo\" en esta pantalla.",
+      "mostBtn": "Más conmigo",
+      "leastBtn": "Menos conmigo",
+      "prevBtn": "Anterior",
+      "exitBtn": "Salir por ahora",
+      "nextBtn": "Siguiente",
+      "submitting": "Calculando tu Ikigai…",
+      "finishBtn": "Calcular mi Ikigai"
+    },
+    "venn": {
+      "love": "Lo que amas",
+      "good": "En lo que destacas",
+      "need": "El mundo necesita",
+      "paid": "Por lo que te pagan",
+      "passion": "Pasión",
+      "mission": "Misión",
+      "profession": "Profesión",
+      "vocation": "Vocación",
+      "center": "IKIGAI"
+    },
+    "results": {
+      "badge": "Mapa Ikigai 2.0 · WEF 2027",
+      "retakeBtn": "Volver a realizar test",
+      "insightTitle": "Síntesis estratégica",
+      "superpowerLabel": "Tu palanca:",
+      "watchoutLabel": "Punto a cuidar:",
+      "talentStackTitle": "Talent Stack de Transición WEF 2027",
+      "crossRefBadge": "Cruzado con Competencias 2.0",
+      "routesTitle": "3 rutas concretas sugeridas",
+      "reflectionStepTitle": "Paso final: haz tuyo tu Ikigai antes de guardar",
+      "reflectionStepDesc": "Aplica este borrador en tus 4 cajas editables y respóndete las preguntas detonadoras con tus propias palabras.",
+      "applyDraftBtn": "Aplicar borrador a mis 4 reflexiones",
+      "applyEmptyOnlyBtn": "Solo cajas vacías",
+      "applyReplaceBtn": "Reemplazar las 4",
+      "toValuePropBtn": "Ir a Oferta de Valor"
+    },
+    "routes": {
+      "types": {
+        "corporate": "Empleo Corporativo",
+        "consulting": "Consultoría / Fraccional",
+        "entrepreneurship": "Emprendimiento / Franquicias"
+      },
+      "openJobs": "Explorar vacantes",
+      "openEntrepreneurship": "Ver Emprendimiento",
+      "lockedHint": "Se habilitará al completar tu Proyecto Laboral al 100%."
+    },
+    "reflection": {
+      "triggerPrefix": "Pregunta detonadora:"
+    },
+    "toast": {
+      "completed": "Tu mapa Ikigai 2.0 quedó listo. Ahora revísalo y hazlo tuyo abajo.",
+      "draftApplied": "Borrador aplicado a tus 4 cajas de reflexión.",
+      "draftFilledEmpty": "Completamos solo tus cajas vacías."
+    },
+    "errors": {
+      "loadQuestions": "No pudimos cargar el test Ikigai 2.0.",
+      "submit": "No pudimos guardar tu test Ikigai 2.0."
     }
   }
 }

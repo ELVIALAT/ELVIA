@@ -30,6 +30,8 @@ const DISPATCH = {
   [TASKS.JOBS_COMPAT]:          (p, ctx) => tasks.analizarCompatibilidadVacante(p, ctx),
   [TASKS.ENTREPRENEURSHIP_CONSULTING]: (p, ctx) => tasks.generarPlanConsultoria(p, ctx),
   [TASKS.ENTREPRENEURSHIP_FRACTIONAL]: (p, ctx) => tasks.generarOfertaFractional(p, ctx),
+  [TASKS.COMPETENCY_SYNTHESIS]:        (p, ctx) => tasks.generarSintesisCompetencias(p, ctx),
+  [TASKS.IKIGAI_SYNTHESIS]:            (p, ctx) => tasks.generarSintesisIkigai(p, ctx),
 };
 
 function routeTask({ task, payload = {}, tenant } = {}) {

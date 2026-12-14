@@ -816,6 +816,20 @@ export default function ProyectoLaboral() {
             onSave={function(v){handlePilarSave('oferta', v)}}
             justSaved={justSaved==='oferta'}
             contexto={{hard_skills:data?.autoconocimiento?.hard_skills||[],soft_skills:data?.autoconocimiento?.soft_skills||[],niveles_cargo:data?.perfil?.niveles_cargo||[],areas:data?.perfil?.areas||[]}}
+            userId={user?.id}
+            onSubStepChange={setSubStepInfo}
+            canNavigateGated={pct>=100}
+            onAssessmentComplete={function(res){
+              if (res?.ikigaiSummary) {
+                setData(function(prev){
+                  const base = prev || {}
+                  return {
+                    ...base,
+                    oferta: { ...(base.oferta || {}), ikigai_v2: res.ikigaiSummary },
+                  }
+                })
+              }
+            }}
           />
         )}
         {pilarId==='documentos' && <PilarOptimizadorCV pct={pct} />}

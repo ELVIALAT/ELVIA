@@ -2,7 +2,7 @@
 
 > Fuente histórica del refactor modular (Fases 0–4 + deudas cerradas).
 > **Handoff técnico vivo actual (B2B, Seguridad y Multilenguaje):** [`HANDOFF_ACTUAL.md`](HANDOFF_ACTUAL.md).
-> Última actualización de este índice: **2026-12-05**.
+> Última actualización de este índice: **2026-12-12**.
 
 ## Resumen ejecutivo (2026-07-01)
 
@@ -106,11 +106,12 @@ Detalle completo en [`HANDOFF_ACTUAL.md`](HANDOFF_ACTUAL.md):
 - **Hardening SOC 2, Gate `npm audit` y Advisors Staging (PR `#55`, integrado a `main` junto con `#50`–`#54`):** `0` vulnerabilidades de producción en `services/api` y `apps/web`, `security-audit.yml` promovido a gate bloqueante en CI (`--audit-level=moderate` + schedule semanal), Plan Formal de Respuesta a Incidentes SOC 2 / GDPR (`docs/security/INCIDENT_RESPONSE_PLAN.md`) y migración `20261205100000_harden_staging_advisors_rls_and_rpcs.sql` aplicada en Staging.
 - **Evolución UI/UX Etapa 1 — Manual de Identidad ELVIA + Nueva Landing Luminosa *Mobile-First* (PR `#56`, `feat/brand-manual-and-luminous-landing`):** `DESIGN.md` v1.0, guía vectorial `/public/LOGOS/`, limpieza integral de activos legacy `Optima` y cadenas `ELVIA®`, `.well-known/security.txt`, rediseño 100 % luminoso y responsivo de `Landing2` (`ES`/`EN`) con 2 ediciones curadas (`editorial` / `executive`) y gobernanza auditada desde `Marketing & GTM Studio` (`20261205120000` aplicada en Staging). Próximas etapas: Etapa 2 (Plataforma interior responsiva) y Etapa 3 (PWA + App móvil con Capacitor).
 - **Bot de auditoría `@claude` y `security-audit.yml` activos:** `.github/workflows/claude.yml` y `.github/workflows/security-audit.yml` operando en PRs. Queda pendiente únicamente la activación de secretos `E2E_SUPABASE_*` para `e2e-nightly.yml`.
+- **Competencias 2.0, Plan Semanal, Hub Calma Ejecutiva (Sprint 2), Vacantes Remotas (#81) e Ikigai 2.0 MaxDiff (Sprint 3):** ver detalle completo y migraciones en [`HANDOFF_ACTUAL.md`](HANDOFF_ACTUAL.md).
 
 ## Cómo correr los tests (paths actualizados al monorepo)
 ```powershell
-cd services/api ; npm run check ; npm test       # unitarios + módulos (45 suites, 387 tests)
+cd services/api ; npm run check ; npm test       # unitarios + módulos (55 suites, 446 tests)
 cd services/api ; npm run test:isolation         # aislamiento BD (requiere services/api/.env.staging)
-cd apps/web ; npx vitest run ; npm run build     # frontend (37 archivos, 199 tests) + build Vite
+cd apps/web ; npx vitest run ; npm run build     # frontend (48 archivos, 260 tests) + build Vite
 cd e2e ; npm test                                # E2E Playwright (requiere e2e/.env)
 ```

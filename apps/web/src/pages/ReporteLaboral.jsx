@@ -6,6 +6,7 @@ import { generarPdf } from '../utils/pdf'
 import { parseMonto, formatearMonto } from '../features/career-project/utils'
 import { getMonedaSymbol } from '../features/career-project/compensacion'
 import { ArrowLeft, DownloadSimple } from '@phosphor-icons/react'
+import IkigaiVennDiagram from '../features/assessments/IkigaiVennDiagram'
 
 const FONT = "'Elms Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 
@@ -193,6 +194,7 @@ export default function ReporteLaboral() {
 
   const ofertaValor  = oferta.oferta_valor    || ''
   const cultura      = oferta.cultura         || []
+  const ikigaiV2     = (oferta.ikigai_v2 && oferta.ikigai_v2.pillar_scores) ? oferta.ikigai_v2 : null
 
   const ikigaiData   = {
     ikigai_amas:     oferta.ikigai_amas     || '',
@@ -356,9 +358,61 @@ export default function ReporteLaboral() {
             <div style={{ padding: '22px 28px 22px 36px', borderRight: `1px solid ${C.hairline}` }}>
 
               {/* IKIGAI */}
-              {(ikigaiData.ikigai_amas || ikigaiData.ikigai_bueno || ikigaiData.ikigai_necesita || ikigaiData.ikigai_pagar) && (
+              {(ikigaiV2 || ikigaiData.ikigai_amas || ikigaiData.ikigai_bueno || ikigaiData.ikigai_necesita || ikigaiData.ikigai_pagar) && (
                 <div style={{ marginBottom: 20 }}>
                   <SecTitle color={C.navy}>{t('report.ikigaiSection', 'Propósito · Ikigai')}</SecTitle>
+                  {ikigaiV2 && (
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: 10,
+                      marginBottom: 10,
+                      background: '#FAF9F6',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: 10,
+                      padding: 10,
+                    }}>
+                      <IkigaiVennDiagram
+                        pillarScores={ikigaiV2.pillar_scores}
+                        intersections={ikigaiV2.intersections}
+                        forPdf
+                      />
+                      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
+                        <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, padding: '8px 10px' }}>
+                          <div style={{ fontSize: 8.5, fontWeight: 700, color: '#007A7D', textTransform: 'uppercase' }}>
+                            {t('report.ikigaiV2.archetypeLabel', 'Arquetipo Profesional')}
+                          </div>
+                          <div style={{ fontSize: 12, fontWeight: 800, color: '#0B1F36', marginTop: 2 }}>
+                            {ikigaiV2.archetype_name || ikigaiV2.archetype}
+                          </div>
+                          {ikigaiV2.archetype_tagline && (
+                            <p style={{ fontSize: 9.5, color: C.muted, margin: '3px 0 0', lineHeight: 1.35 }}>
+                              {ikigaiV2.archetype_tagline}
+                            </p>
+                          )}
+                        </div>
+
+                        {Array.isArray(ikigaiV2.talent_stack?.clusters) && ikigaiV2.talent_stack.clusters.length > 0 && (
+                          <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 8, padding: '8px 10px' }}>
+                            <div style={{ fontSize: 8.5, fontWeight: 700, color: '#0B1F36', textTransform: 'uppercase', marginBottom: 5 }}>
+                              {t('report.ikigaiV2.talentStackLabel', 'Talent Stack WEF 2027')}
+                            </div>
+                            {ikigaiV2.talent_stack.clusters.map((cl) => (
+                              <div key={cl.id} style={{ marginBottom: 4 }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, fontWeight: 600, color: C.slate2 }}>
+                                  <span>{cl.shortLabel || cl.label || cl.id}</span>
+                                  <span style={{ color: '#007A7D' }}>{cl.score}%</span>
+                                </div>
+                                <div style={{ height: 4, background: '#E2E8F0', borderRadius: 4, overflow: 'hidden', marginTop: 2 }}>
+                                  <div style={{ width: `${Math.min(100, Math.max(0, Number(cl.score || 0)))}%`, height: '100%', background: '#00B4B8' }} />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                     {IKIGAI_CONFIG.map((q) => (
                       <div key={q.key} style={{ background: q.bg, borderRadius: 8, padding: '10px 12px', borderLeft: `3px solid ${q.color}` }}>

@@ -422,7 +422,7 @@ export default function PortalClientes() {
                     </div>
                   </div>
 
-                  <div className="flex justify-center">
+                  <div className="flex justify-center items-center min-h-[76px] py-3 my-1">
                     {effectiveSiteKey ? (
                       <Turnstile
                         ref={turnstileRef}
