@@ -471,7 +471,7 @@ export function SupportBox({ token, scope = 'hr', initial = '', onChange, onNavi
   )
 }
 
-export function ProgramAssistant({ token, onOpenSupport }) {
+export function ProgramAssistant({ token, onOpenSupport, onAiSuccess }) {
   const { t } = useTranslation('hrPortal')
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([])
@@ -502,6 +502,7 @@ export function ProgramAssistant({ token, onOpenSupport }) {
     try {
       const { reply } = await programRequest(token, 'hr/assistant', { question: trimmed, history })
       setMessages((prev) => [...prev, { from: 'assistant', text: reply }])
+      onAiSuccess?.()
     } catch (err) {
       setMessages((prev) => [...prev, { from: 'assistant', text: err.message, isError: true }])
     } finally {
@@ -510,11 +511,11 @@ export function ProgramAssistant({ token, onOpenSupport }) {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 print:hidden">
+    <div className="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 print:hidden">
       {open && (
         <section
           aria-label={t('assistant.ariaLabel')}
-          className="relative mb-3 flex h-[min(34rem,78vh)] w-[min(26rem,92vw)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          className="relative mb-3 flex h-[min(34rem,78vh)] w-[min(26rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         >
           <header className="flex items-center gap-3 bg-[#082c34] px-4 py-3.5 text-white">
             <div className="relative shrink-0">
