@@ -135,15 +135,15 @@ function LicenseDistributionChart({ data }) {
                     onMouseEnter={() => setActiveKey(seg.key)}
                     onMouseLeave={() => setActiveKey(null)}
                     onClick={() => setActiveKey((prev) => (prev === seg.key ? null : seg.key))}
-                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left transition ${
                       isSelected ? 'bg-slate-100 font-semibold' : 'hover:bg-slate-50'
                     }`}
                   >
                     <span className="flex items-center gap-2 text-slate-700">
-                      <span className={`h-2.5 w-2.5 rounded-full ${seg.dotClass}`} />
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${seg.dotClass}`} />
                       {seg.label}
                     </span>
-                    <span className="text-xs text-slate-600">
+                    <span className="shrink-0 whitespace-nowrap text-xs text-slate-600">
                       <strong className="text-slate-900">{seg.value}</strong> · {pct}%
                     </span>
                   </button>
@@ -295,6 +295,8 @@ export default function CompanyAdmin() {
   const { tenant } = useTenant()
   const [section, setSection] = useState('resumen')
   const [revision, setRevision] = useState(0)
+  const [reportRevision, setReportRevision] = useState(0)
+  const prevSectionRef = useRef('resumen')
   const [reportData, setReportData] = useState(null)
   const [reportLoading, setReportLoading] = useState(false)
   const [reportError, setReportError] = useState(false)
@@ -302,6 +304,13 @@ export default function CompanyAdmin() {
   const { data, loading, error, refreshing: hrRefreshing } = useContractQuery('hr', session?.access_token, revision)
   const { data: admins, error: adminsError, refreshing: adminsRefreshing } = useContractQuery('hr/admins', session?.access_token, revision)
   const refreshing = hrRefreshing || adminsRefreshing || reportLoading
+
+  useEffect(() => {
+    if (prevSectionRef.current !== 'resumen' && section === 'resumen') {
+      setReportRevision((r) => r + 1)
+    }
+    prevSectionRef.current = section
+  }, [section])
 
   useEffect(() => {
     if (!session?.access_token) return
@@ -313,7 +322,7 @@ export default function CompanyAdmin() {
       .catch(() => { if (live) setReportError(true) })
       .finally(() => { if (live) setReportLoading(false) })
     return () => { live = false }
-  }, [session?.access_token, revision])
+  }, [session?.access_token, revision, reportRevision])
 
   useEffect(() => {
     if (!pendingRefreshToast.current || refreshing) return
@@ -403,7 +412,7 @@ export default function CompanyAdmin() {
               className={`rounded-lg px-4 py-3 text-left text-sm transition ${section === id ? 'bg-white/15 font-semibold' : 'hover:bg-white/10'}`}>{t(`sections.${id}`)}</button>)}
         </nav>
       </aside>
-    <main className="w-full px-6 py-10">
+    <main className="min-w-0 flex-1 w-full px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-6xl">
         <header className="mb-10 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -517,7 +526,7 @@ export default function CompanyAdmin() {
         ) : <p>{t('states.noContract')}</p>}
       </div>
     </main>
-    {data && <ProgramAssistant key={session?.user?.id} token={session?.access_token} onOpenSupport={() => setSection('soporte')} />}
+    {data && <ProgramAssistant key={session?.user?.id} token={session?.access_token} onOpenSupport={() => setSection('soporte')} onAiSuccess={() => setReportRevision((r) => r + 1)} />}
     </div>
   )
 }
