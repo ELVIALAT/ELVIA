@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /empresa-admin
+Disallow: /dashboard
+Disallow: /perfil
+Disallow: /auth
+Disallow: /reset-password
+
+Sitemap: https://elvia.lat/sitemap.xml

@@ -72,7 +72,7 @@ export default function ElviaContactBot({
             </button>
           </div>
 
-          <div className="p-4 overflow-y-auto space-y-3.5 bg-[#FAF9F6]">
+          <div className="p-4 overflow-y-auto space-y-3.5 bg-[#F4F8FB]">
             <div className="rounded-xl bg-white border border-[#0B1F36]/10 px-3.5 py-3 text-[13px] text-[#0B1F36] leading-relaxed">
               {bot.greeting}
             </div>

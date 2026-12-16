@@ -106,7 +106,7 @@ export default function NavLanding({
           className="fixed inset-0 z-40 bg-[#0B1F36]/35 backdrop-blur-[2px] xl:hidden"
         />
       )}
-      <header className={`sticky top-0 z-50 border-b transition-colors duration-200 ${headerSurface} pt-[env(safe-area-inset-top)]`}>
+      <header className={`sticky top-0 z-50 border-b ${headerSurface} pt-[env(safe-area-inset-top)]`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 xl:px-5 2xl:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-2 2xl:gap-3">
         <Link to="/" className="flex items-center py-1 shrink-0" aria-label="ELVIA">
           <img
