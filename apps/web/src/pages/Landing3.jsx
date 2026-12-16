@@ -278,7 +278,7 @@ export default function Landing3() {
         {/* 1. Hero institucional (#0B1F36) */}
         <StickyCardLayer zIndex={1} roundedTop={false} bgClass="bg-[#0B1F36]">
           <div ref={heroMeasureRef}>
-            <HeroV3 copy={v3Copy} onNavigate={handleNavigateSection} />
+            <HeroV3 copy={v3Copy} />
           </div>
         </StickyCardLayer>
 

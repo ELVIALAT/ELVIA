@@ -2,14 +2,13 @@
 // Hero institucional de /propuesta-v3 sobre #0B1F36 con borde inferior curvo (hasta 96px),
 // ilustración vectorial piloto de Higgsfield, CTAs simétricos >= 48px y cápsula blanca de métricas.
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, CheckCircle } from '@phosphor-icons/react'
+import { CheckCircle } from '@phosphor-icons/react'
 import {
   OrganicBlobBadge,
-  PillHoverButton,
   DashedVerticalDivider,
 } from './OrganicPrimitives'
 
-export default function HeroV3({ copy, onNavigate }) {
+export default function HeroV3({ copy }) {
   const prefersReduced = useReducedMotion()
   const h = copy.hero
 
@@ -38,34 +37,6 @@ export default function HeroV3({ copy, onNavigate }) {
             <p className="mt-5 text-base sm:text-lg text-white/80 leading-relaxed max-w-xl">
               {h.subtitle}
             </p>
-
-            {/* CTAs simétricos mobile-first (w-full en móvil, píldora >= 48px) */}
-            <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-              <PillHoverButton
-                variant="primary"
-                href="#contacto-comercial"
-                onClick={(e) => {
-                  e.preventDefault()
-                  onNavigate('#contacto-comercial')
-                }}
-                className="w-full sm:w-auto"
-              >
-                <span>{h.ctaPrimary}</span>
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-              </PillHoverButton>
-
-              <PillHoverButton
-                variant="secondary"
-                href="#programa-v3"
-                onClick={(e) => {
-                  e.preventDefault()
-                  onNavigate('#programa-v3')
-                }}
-                className="w-full sm:w-auto"
-              >
-                <span>{h.ctaSecondary}</span>
-              </PillHoverButton>
-            </div>
 
             <ul className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-white/75">
               {h.badges.map((badge) => (

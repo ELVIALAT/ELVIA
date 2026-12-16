@@ -34,8 +34,6 @@ export const LANDING_V3_COPY = {
       subtitle:
         'Un ecosistema autogestionado con Inteligencia ELVIA diseñado para cuidar a tu talento en transición y respaldar la marca empleadora de tu compañía con métricas 100% anonimizadas.',
       imageAlt: 'Ilustración editorial de acompañamiento ejecutivo en ELVIA',
-      ctaPrimary: 'Solicitar demostración',
-      ctaSecondary: 'Explorar la ruta',
       badges: [
         'Hispanoamérica y EE. UU.',
         'Multilingüe (ES / EN)',
@@ -128,8 +126,6 @@ export const LANDING_V3_COPY = {
       subtitle:
         'A self-managed ecosystem powered by ELVIA Intelligence designed to care for transitioning talent while backing your employer brand with 100% anonymized analytics.',
       imageAlt: 'Editorial illustration of executive career mentoring at ELVIA',
-      ctaPrimary: 'Request a demo',
-      ctaSecondary: 'Explore the route',
       badges: [
         'Latin America & U.S.',
         'Bilingual (ES / EN)',
