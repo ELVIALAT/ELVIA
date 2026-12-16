@@ -153,7 +153,7 @@ export const ES = {
       {
         id: 'personas',
         value: '100+ personas',
-        label: 'Acompañadas en CALATAM',
+        label: 'Acompañadas en Centroamérica y LATAM',
         detail: 'Profesionales orientados con método humano estructurado, bienestar y herramientas digitales 24/7.',
       },
       {
@@ -491,7 +491,7 @@ export const ES = {
       ],
       comunidadEyebrow: 'Creamos Comunidad · Red de Talento',
       comunidadBadge: 'Acompañamiento grupal y conexión con el mercado',
-      comunidadTitle: 'Nadie debería vivir una transición profesional en soledad, ni desconectado de oportunidades reales',
+      comunidadTitle: 'Nadie debería vivir una transición profesional en soledad ni desconectado de oportunidades reales',
       comunidadDesc: 'Combinamos comunidad activa entre pares con puentes concretos hacia el mercado laboral de Hispanoamérica.',
       comunidadHighlights: [
         {
@@ -541,7 +541,7 @@ export const ES = {
         {
           value: '83%',
           label: 'Revisa reseñas antes de postular',
-          detail: 'Más de 8 de cada 10 candidatos consulta calificaciones de excolaboradores antes de aplicar; acompañar la salida protege tu imagen pública.',
+          detail: 'Más de 8 de cada 10 candidatos consultan calificaciones de excolaboradores antes de aplicar; acompañar la salida protege tu imagen pública.',
           source: 'Glassdoor',
           barPercent: 83,
           barCaption: 'Candidatos que validan reputación antes de aplicar',
@@ -651,7 +651,7 @@ export const ES = {
     empresaLabel: 'Compañía *',
     empresaPlaceholder: 'Ej. Grupo Industrial Andino',
     universidadLabel: 'Universidad o institución *',
-    universidadPlaceholder: 'Ej. Universidad Tec de Monterrey',
+    universidadPlaceholder: 'Ej. Universidad del Pacífico',
     referralLabel: 'Código de referido (opcional)',
     referralPlaceholder: 'Ej. REF-EMPRESA-4A1B o AMB-SOFIA-9C2D',
     referralAppliedBadge: 'Código aplicado desde invitación',
@@ -676,6 +676,7 @@ export const ES = {
     submit: 'Enviar solicitud',
     submitting: 'Enviando solicitud...',
     errorRequired: 'Por favor completa todos los campos obligatorios.',
+    errorInvalidEmail: 'Por favor, ingresa un correo electrónico válido.',
     errorCompanyQualifying: 'Por favor selecciona el número de personas, el plazo y al menos un nivel jerárquico.',
     errorSend: 'No pudimos registrar tu solicitud en este momento. Por favor intenta nuevamente.',
     successTitle: 'Solicitud recibida correctamente',

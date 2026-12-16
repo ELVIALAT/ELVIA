@@ -18,7 +18,7 @@
 //                        (páginas con formularios en progreso que no deben desmontarse).
 import { lazy } from 'react'
 
-const Landing2 = lazy(() => import('../pages/Landing2'))
+const Landing3 = lazy(() => import('../pages/Landing3'))
 const BlogCorporativo = lazy(() => import('../pages/BlogCorporativo'))
 const LandingMuyPronto = lazy(() => import('../pages/LandingMuyPronto'))
 const CVOptimizer = lazy(() => import('../pages/CVOptimizer'))
@@ -64,11 +64,12 @@ export const ROUTES = [
   // Recuperación de contraseña (también interceptada por el bloqueo nuclear en App).
   { path: '/reset-password', Component: ResetPassword, layout: 'full' },
 
-  // Raíz: Landing2 en modo comercial (B2B + login para invitados).
-  { path: '/', Component: Landing2, props: { modoComercial: true }, guard: 'public', layout: 'full' },
+  // Raíz: Landing3 oficial en modo comercial (B2B + login para invitados).
+  { path: '/', Component: Landing3, props: { modoComercial: true }, guard: 'public', layout: 'full' },
 
-  // Propuesta v2 promovida a '/': redirigir cleanly a la portada oficial.
+  // Propuestas previas promovidas a '/': redirigir limpiamente a la portada oficial.
   { path: '/propuesta-v2', redirectTo: '/', layout: 'full' },
+  { path: '/propuesta-v3', redirectTo: '/', layout: 'full' },
 
   // Blog Corporativo B2B (RR. HH., Dirección y Marca Empleadora).
   { path: '/blog', Component: BlogCorporativo, layout: 'full' },

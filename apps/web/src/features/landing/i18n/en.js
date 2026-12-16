@@ -153,7 +153,7 @@ export const EN = {
       {
         id: 'personas',
         value: '100+ people',
-        label: 'Supported across CALATAM',
+        label: 'Supported across Central America & LATAM',
         detail: 'Professionals guided through structured human coaching, wellbeing support, and 24/7 digital tools.',
       },
       {
@@ -676,6 +676,7 @@ export const EN = {
     submit: 'Send inquiry',
     submitting: 'Sending inquiry...',
     errorRequired: 'Please complete all required fields.',
+    errorInvalidEmail: 'Please enter a valid work email address.',
     errorCompanyQualifying: 'Please select headcount range, timeline, and at least one seniority level.',
     errorSend: 'We could not submit your request right now. Please try again.',
     successTitle: 'Inquiry received',
