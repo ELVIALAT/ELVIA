@@ -31,6 +31,7 @@ const notificationsRoutes = require('./modules/notifications/notifications.route
 const entrepreneurshipRoutes = require('./modules/entrepreneurship/entrepreneurship.routes')
 const competenciesRoutes = require('./modules/competencies/competencies.routes')
 const assessmentsRoutes = require('./modules/assessments/assessments.routes')
+const { salaryGuideRouter, adminSalaryGuideRouter } = require('./modules/salary-guide/salaryGuide.routes')
 const publicRoutes = require('./routes/public')
 
 // Carga el manual ELVIA al boot — falla rápido si falta el archivo
@@ -114,6 +115,8 @@ app.use(helmet({
 
 // Límite dedicado para 1 fotograma JPEG efímero del coach de entorno (manteniendo 50kb global).
 app.use('/api/interview/analizar-entorno', express.json({ limit: '250kb' }));
+// Límite dedicado para importación CSV/JSON de bandas salariales en /admin.
+app.use('/api/admin/salary-guides', express.json({ limit: '2mb' }));
 app.use(express.json({ limit: '50kb' }));
 app.use(express.urlencoded({ extended: true, limit: '50kb' }));
 app.use(limiterGeneral);
@@ -143,6 +146,8 @@ app.use('/api/events',    eventRoutes)
 app.use('/api/entrepreneurship', entrepreneurshipRoutes)
 app.use('/api/competencies', competenciesRoutes)
 app.use('/api/assessments', assessmentsRoutes)
+app.use('/api/salary-guides', salaryGuideRouter)
+app.use('/api/admin/salary-guides', adminSalaryGuideRouter)
 app.use('/api/public',    publicRoutes)
 
 // --- Manejo global de errores ---

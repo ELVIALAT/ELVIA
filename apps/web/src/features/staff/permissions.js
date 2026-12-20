@@ -152,6 +152,13 @@ export const ADMIN_NAV_GROUPS = [
         iconName: 'Storefront',
       },
       {
+        id: 'guia-salarial',
+        label: 'Guía Salarial',
+        title: 'Compendio Salarial ELVIA',
+        permission: 'platform:knowledge_manage',
+        iconName: 'ChartLineUp',
+      },
+      {
         id: 'users',
         label: 'Usuarios',
         title: 'Directorio de Usuarios',

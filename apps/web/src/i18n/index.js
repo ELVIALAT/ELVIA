@@ -29,6 +29,8 @@ import jobsEs from './locales/es/jobs.json'
 import jobsEn from './locales/en/jobs.json'
 import modulesEs from './locales/es/modules.json'
 import modulesEn from './locales/en/modules.json'
+import salaryGuideEs from './locales/es/salaryGuide.json'
+import salaryGuideEn from './locales/en/salaryGuide.json'
 
 export const RESOURCES = {
   es: {
@@ -46,6 +48,7 @@ export const RESOURCES = {
     interview: interviewEs,
     jobs: jobsEs,
     modules: modulesEs,
+    salaryGuide: salaryGuideEs,
   },
   en: {
     common: commonEn,
@@ -62,6 +65,7 @@ export const RESOURCES = {
     interview: interviewEn,
     jobs: jobsEn,
     modules: modulesEn,
+    salaryGuide: salaryGuideEn,
   },
 }
 

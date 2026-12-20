@@ -1,0 +1,115 @@
+{
+  "badge": "Compendio ELVIA",
+  "title": "Guía Salarial",
+  "subtitle": "Compara tu compensación actual y esperada frente a bandas consolidadas de mercado en moneda local y USD.",
+  "steps": {
+    "market": "1. Mercado y puesto",
+    "compensation": "2. Tu compensación",
+    "report": "3. Tu informe comparativo"
+  },
+  "filters": {
+    "country": "País",
+    "area": "Área funcional",
+    "allAreas": "Todas las áreas",
+    "seniority": "Seniority",
+    "allSeniorities": "Todos los niveles",
+    "companySize": "Tamaño de empresa",
+    "searchLabel": "Buscar puesto o sinónimo",
+    "searchPlaceholder": "Ej. Gerente Comercial, Engineering Manager, CFO, HRBP..."
+  },
+  "seniorities": {
+    "analyst": "Analista",
+    "specialist": "Especialista Senior",
+    "manager": "Gerente",
+    "senior_manager": "Gerente Senior / Subdirector",
+    "director": "Director",
+    "vp_c_level": "VP / C-Level"
+  },
+  "companySizes": {
+    "all": "Todas",
+    "pyme": "PyME",
+    "mid": "Mediana",
+    "enterprise": "Corporativo"
+  },
+  "catalog": {
+    "loading": "Cargando bandas salariales...",
+    "emptyEdition": "Aún no hay una edición publicada de la Guía Salarial.",
+    "emptyResults": "No encontramos puestos que coincidan con tus filtros. Prueba otra palabra clave.",
+    "grossMonthly": "Bruto mensual",
+    "grossAnnual": "Bruto anual",
+    "median": "Mediana (P50)",
+    "bonusTypical": "Variable típico: {{min}}%–{{max}}%",
+    "selected": "Seleccionado",
+    "selectPrompt": "Selecciona un puesto para ver su banda salarial y compararte.",
+    "errorLoad": "No se pudieron cargar las bandas salariales."
+  },
+  "comp": {
+    "prefilledNote": "Precargamos datos de tu perfil de compensación. Puedes ajustar las cifras libremente para simular escenarios sin cambiar tu perfil guardado.",
+    "currentSalary": "Salario base bruto actual",
+    "expectedSalary": "Expectativa salarial bruta (opcional)",
+    "currency": "Moneda",
+    "periodBasis": "Base de captura",
+    "monthly": "Mensual",
+    "annual": "Anual",
+    "paymentsPerYear": "Pagos al año",
+    "paymentsOption": "{{count}} pagos / año",
+    "variableBonusPct": "Bono variable anual estimado (%)",
+    "annualBonusAmount": "Bono anual fijo (opcional)",
+    "compareBtn": "Calcular mi informe",
+    "comparing": "Calculando...",
+    "errorInvalidSalary": "Ingresa un salario actual mayor a 0.",
+    "errorCompare": "No se pudo calcular la comparación. Intenta nuevamente."
+  },
+  "positions": {
+    "below_market": "Debajo del mercado",
+    "competitive": "En rango competitivo",
+    "above_median": "Sobre la mediana",
+    "top_quartile": "Cuartil superior"
+  },
+  "report": {
+    "title": "Informe comparativo de compensación",
+    "editionLabel": "Edición",
+    "percentileLabel": "Percentil estimado",
+    "currentMarker": "Actual",
+    "expectedMarker": "Expectativa",
+    "baseMonthly": "Base mensual bruta",
+    "annualTotal": "Compensación anualizada",
+    "annualBase": "Base anual",
+    "bonusAnnual": "Bono anual",
+    "usdApprox": "Equiv. USD aprox.",
+    "gapVsP50": "Brecha vs mediana (P50)",
+    "gapVsP75": "Brecha vs cuartil sup. (P75)",
+    "expectedSummary": "Tu expectativa frente al mercado",
+    "currentSummary": "Tu compensación actual frente al mercado",
+    "adjacentTitle": "Roles adyacentes en la misma área",
+    "adjacentAction": "Comparar con este rol",
+    "methodologyTitle": "Nota metodológica",
+    "privacyNote": "Este informe es 100% privado y confidencial. Solo tú puedes consultarlo.",
+    "downloadPdf": "Descargar informe PDF",
+    "downloadingPdf": "Generando PDF...",
+    "pdfSuccess": "Informe PDF descargado.",
+    "pdfError": "No se pudo generar el PDF."
+  },
+  "ai": {
+    "sectionTitle": "Estrategia de negociación",
+    "sectionDesc": "Convierte estas cifras reales en un rango objetivo, argumentos ejecutivos y un guion de respuesta.",
+    "cta": "Estrategia de Negociación con Inteligencia ELVIA",
+    "generating": "Preparando tu estrategia...",
+    "fallbackBadge": "Guía estructurada",
+    "aiBadge": "Inteligencia ELVIA",
+    "floorLabel": "Mínimo aceptable",
+    "targetLabel": "Objetivo (P50)",
+    "anchorLabel": "Ancla recomendada",
+    "argumentsTitle": "3 argumentos para tu negociación",
+    "scriptTitle": "Guion para «¿Cuál es tu expectativa salarial?»",
+    "leversTitle": "Palancas no salariales",
+    "errorBrief": "No se pudo generar la estrategia en este momento.",
+    "targetIndustryLabel": "Industria objetivo (opcional)",
+    "targetIndustryPlaceholder": "Ej. Telecomunicaciones, Fintech, Consumo"
+  },
+  "history": {
+    "title": "Tus comparaciones recientes",
+    "empty": "Aún no tienes informes guardados.",
+    "open": "Ver resumen"
+  }
+}
