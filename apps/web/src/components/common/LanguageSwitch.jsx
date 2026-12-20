@@ -15,18 +15,18 @@ export default function LanguageSwitch({ variant = 'light', className = '', onSe
 
   const isDark = variant === 'dark'
   const wrapCls = isDark
-    ? 'inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 p-0.5 text-white backdrop-blur-sm'
-    : 'inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100/90 p-0.5 text-slate-700'
+    ? 'inline-flex items-center gap-0.5 sm:gap-1 rounded-full border border-white/25 bg-white/10 p-0.5 text-white backdrop-blur-sm'
+    : 'inline-flex items-center gap-0.5 sm:gap-1 rounded-full border border-slate-200 bg-slate-100/90 p-0.5 text-slate-700'
 
   const btnCls = (active) => {
     if (isDark) {
       return active
-        ? 'rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#0B1F36] shadow-sm transition'
-        : 'rounded-full px-2.5 py-1 text-[11px] font-semibold text-white/80 hover:text-white transition cursor-pointer'
+        ? 'rounded-full bg-white px-2 py-0.5 text-[10px] sm:px-2.5 sm:py-1 sm:text-[11px] font-bold text-[#0B1F36] shadow-sm transition'
+        : 'rounded-full px-2 py-0.5 text-[10px] sm:px-2.5 sm:py-1 sm:text-[11px] font-semibold text-white/80 hover:text-white transition cursor-pointer'
     }
     return active
-      ? 'rounded-full bg-[#0B1F36] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm transition'
-      : 'rounded-full px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer'
+      ? 'rounded-full bg-[#0B1F36] px-2 py-0.5 text-[10px] sm:px-2.5 sm:py-1 sm:text-[11px] font-bold text-white shadow-sm transition'
+      : 'rounded-full px-2 py-0.5 text-[10px] sm:px-2.5 sm:py-1 sm:text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer'
   }
 
   return (
