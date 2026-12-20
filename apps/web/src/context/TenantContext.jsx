@@ -237,14 +237,16 @@ export function TenantProvider({ children }) {
         return
       }
 
-      // PRIORIDAD 3: rescate desde sessionStorage por last_slug (post-signup, antes de tener perfil)
-      const lastSlug = readCache('last_slug')
-      if (lastSlug) {
-        const cached = readCache('slug_' + lastSlug)
-        if (cached && !cancelled) {
-          setTenant(cached)
-          writeCache('last_active_tenant', cached)
-          return
+      // PRIORIDAD 3: rescate desde sessionStorage por last_slug (solo pre-login o antes de tener perfil)
+      if (!user || !perfil) {
+        const lastSlug = readCache('last_slug')
+        if (lastSlug) {
+          const cached = readCache('slug_' + lastSlug)
+          if (cached && !cancelled) {
+            setTenant(cached)
+            writeCache('last_active_tenant', cached)
+            return
+          }
         }
       }
 
@@ -254,6 +256,9 @@ export function TenantProvider({ children }) {
         setTenantRole('user')
         setCohort(null)
         clearCache('last_active_tenant')
+        if (user && perfil && !perfil.company_id) {
+          clearCache('last_slug')
+        }
       }
 
       } finally {
@@ -302,7 +307,7 @@ export function TenantProvider({ children }) {
     elviaProminent,
     showProgramBadge,
     programBadgeText,
-  }), [tenant, tenantRole, cohort, loading, brandingMode, showTenantLogo, showElviaLogo, elviaProminent, showProgramBadge, programBadgeText])
+  }), [tenant, tenantRole, cohort, loading, tenantResolved, brandingMode, showTenantLogo, showElviaLogo, elviaProminent, showProgramBadge, programBadgeText])
 
   return (
     <TenantContext.Provider value={value}>
