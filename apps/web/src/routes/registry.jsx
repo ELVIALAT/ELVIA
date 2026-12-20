@@ -55,6 +55,7 @@ const CompanyAdmin = lazy(() => import('../pages/CompanyAdmin'))
 const PortalClientes = lazy(() => import('../pages/PortalClientes'))
 const Emprendimiento = lazy(() => import('../pages/Emprendimiento'))
 const FinanzasPersonales         = lazy(() => import('../pages/FinanzasPersonales'))
+const GuiaSalarial               = lazy(() => import('../pages/GuiaSalarial'))
 const MiNuevoEmpleo              = lazy(() => import('../pages/MiNuevoEmpleo'))
 const IndicadorElviaParticipante = lazy(() => import('../pages/IndicadorElviaParticipante'))
 const PlanSemanalBrechas         = lazy(() => import('../pages/PlanSemanalBrechas'))
@@ -111,6 +112,7 @@ export const ROUTES = [
   { path: '/reporte-visual/:id', Component: ReporteLaboral, guard: 'private', layout: 'full' },
   { path: '/bienestar', Component: Bienestar, guard: 'private', layout: 'app' },
   { path: '/finanzas', Component: FinanzasPersonales, guard: 'private', layout: 'app', skipOnboardingGuard: true },
+  { path: '/guia-salarial', Component: GuiaSalarial, guard: 'private', layout: 'app' },
   { path: '/emprendimiento', Component: Emprendimiento, guard: 'private', layout: 'app', gated: true },
   { path: '/mi-nuevo-empleo', Component: MiNuevoEmpleo, guard: 'private', layout: 'app', gated: true },
   { path: '/pulso-empresa', Component: IndicadorElviaParticipante, guard: 'private', layout: 'app' },

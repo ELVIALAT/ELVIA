@@ -1,0 +1,115 @@
+{
+  "badge": "ELVIA Compendium",
+  "title": "Salary Guide",
+  "subtitle": "Compare your current and expected compensation against consolidated market bands in local currency and USD.",
+  "steps": {
+    "market": "1. Market & role",
+    "compensation": "2. Your compensation",
+    "report": "3. Comparison report"
+  },
+  "filters": {
+    "country": "Country",
+    "area": "Functional area",
+    "allAreas": "All areas",
+    "seniority": "Seniority",
+    "allSeniorities": "All levels",
+    "companySize": "Company size",
+    "searchLabel": "Search role or alias",
+    "searchPlaceholder": "E.g. Sales Manager, Engineering Manager, CFO, HRBP..."
+  },
+  "seniorities": {
+    "analyst": "Analyst",
+    "specialist": "Senior Specialist",
+    "manager": "Manager",
+    "senior_manager": "Senior Manager / Associate Director",
+    "director": "Director",
+    "vp_c_level": "VP / C-Level"
+  },
+  "companySizes": {
+    "all": "All",
+    "pyme": "SMB",
+    "mid": "Mid-market",
+    "enterprise": "Enterprise"
+  },
+  "catalog": {
+    "loading": "Loading salary bands...",
+    "emptyEdition": "There is no published Salary Guide edition yet.",
+    "emptyResults": "No roles match your filters. Try another keyword.",
+    "grossMonthly": "Gross monthly",
+    "grossAnnual": "Gross annual",
+    "median": "Median (P50)",
+    "bonusTypical": "Typical variable: {{min}}%–{{max}}%",
+    "selected": "Selected",
+    "selectPrompt": "Select a role to view its salary band and run a comparison.",
+    "errorLoad": "Could not load salary bands."
+  },
+  "comp": {
+    "prefilledNote": "Pre-filled from your compensation profile. You can adjust values freely to simulate scenarios without altering your saved profile.",
+    "currentSalary": "Current gross base salary",
+    "expectedSalary": "Expected gross salary (optional)",
+    "currency": "Currency",
+    "periodBasis": "Input basis",
+    "monthly": "Monthly",
+    "annual": "Annual",
+    "paymentsPerYear": "Payments per year",
+    "paymentsOption": "{{count}} payments / year",
+    "variableBonusPct": "Estimated annual variable bonus (%)",
+    "annualBonusAmount": "Fixed annual bonus (optional)",
+    "compareBtn": "Generate my report",
+    "comparing": "Calculating...",
+    "errorInvalidSalary": "Enter a current salary greater than 0.",
+    "errorCompare": "Could not compute comparison. Please try again."
+  },
+  "positions": {
+    "below_market": "Below market",
+    "competitive": "Competitive range",
+    "above_median": "Above median",
+    "top_quartile": "Top quartile"
+  },
+  "report": {
+    "title": "Compensation comparison report",
+    "editionLabel": "Edition",
+    "percentileLabel": "Estimated percentile",
+    "currentMarker": "Current",
+    "expectedMarker": "Expected",
+    "baseMonthly": "Gross monthly base",
+    "annualTotal": "Annualized compensation",
+    "annualBase": "Annual base",
+    "bonusAnnual": "Annual bonus",
+    "usdApprox": "Approx. USD equiv.",
+    "gapVsP50": "Gap vs median (P50)",
+    "gapVsP75": "Gap vs top quartile (P75)",
+    "expectedSummary": "Your expected salary vs market",
+    "currentSummary": "Your current salary vs market",
+    "adjacentTitle": "Adjacent roles in the same area",
+    "adjacentAction": "Compare this role",
+    "methodologyTitle": "Methodology note",
+    "privacyNote": "This report is 100% private and confidential. Only you can view it.",
+    "downloadPdf": "Download PDF report",
+    "downloadingPdf": "Generating PDF...",
+    "pdfSuccess": "PDF report downloaded.",
+    "pdfError": "Could not generate the PDF."
+  },
+  "ai": {
+    "sectionTitle": "Negotiation strategy",
+    "sectionDesc": "Turn these verified figures into a target range, executive arguments, and an interview script.",
+    "cta": "Negotiation Strategy with ELVIA Intelligence",
+    "generating": "Preparing your strategy...",
+    "fallbackBadge": "Structured guide",
+    "aiBadge": "ELVIA Intelligence",
+    "floorLabel": "Walk-away floor",
+    "targetLabel": "Target (P50)",
+    "anchorLabel": "Recommended anchor",
+    "argumentsTitle": "3 negotiation arguments",
+    "scriptTitle": "Script for «What is your salary expectation?»",
+    "leversTitle": "Non-salary levers",
+    "errorBrief": "Could not generate the strategy right now.",
+    "targetIndustryLabel": "Target industry (optional)",
+    "targetIndustryPlaceholder": "E.g. Telecom, Fintech, Consumer"
+  },
+  "history": {
+    "title": "Your recent comparisons",
+    "empty": "You have no saved reports yet.",
+    "open": "View summary"
+  }
+}

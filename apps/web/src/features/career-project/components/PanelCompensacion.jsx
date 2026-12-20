@@ -1,7 +1,8 @@
 // features/career-project/components/PanelCompensacion.jsx
 // Sub-panel de PilarMiPerfil (tab Compensación). Extraído verbatim (Fase 3 refinamiento).
 import { useTranslation } from 'react-i18next'
-import { CheckCircle, SpinnerGap } from '@phosphor-icons/react'
+import { Link } from 'react-router-dom'
+import { CheckCircle, SpinnerGap, TrendUp, ArrowRight } from '@phosphor-icons/react'
 import { MEXICO_DETALLE, MONEDAS_LIST, MONEDAS_US, PAISES_LATAM } from '../constants'
 import { detectarMoneda, formatearMonto, getPrestaciones, parseMonto, soloNumericos } from '../utils'
 import { calcularCompensacion } from '../compensacion'
@@ -20,9 +21,19 @@ export default function PanelCompensacion({ d, justSaved, lp, onSavePerfilLocal,
 
   return (
         <div className="space-y-6">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-2">
-            <h3 className="text-sm font-black text-slate-800">{t('profilePillar.comp.title', 'Compensación del Proyecto')}</h3>
-            <HelpBadge id="proyecto.comp" />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-2">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-black text-slate-800">{t('profilePillar.comp.title', 'Compensación del Proyecto')}</h3>
+              <HelpBadge id="proyecto.comp" />
+            </div>
+            <Link
+              to="/guia-salarial"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF8F8] border border-[#8BE1E3] px-3 py-1.5 text-xs font-bold text-[#007A7D] hover:bg-[#00B4B8] hover:text-white transition-colors"
+            >
+              <TrendUp size={13} weight="bold" />
+              {t('profilePillar.comp.compareSalaryGuide', 'Comparar con la Guía Salarial ELVIA')}
+              <ArrowRight size={12} weight="bold" />
+            </Link>
           </div>
           {/* País para prestaciones */}
           <div>

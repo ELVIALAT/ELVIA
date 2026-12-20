@@ -29,6 +29,7 @@ import B2BSupportTab from '../components/admin/tabs/B2BSupportTab'
 import AuditTab from '../components/admin/tabs/AuditTab'
 import AiCostTab from '../components/admin/tabs/AiCostTab'
 import FranchisesTab from '../components/admin/tabs/FranchisesTab'
+import SalaryGuidesTab from '../components/admin/tabs/SalaryGuidesTab'
 import RevenueTab from '../components/admin/tabs/RevenueTab'
 import PlacementsTab from '../components/admin/tabs/PlacementsTab'
 
@@ -196,6 +197,8 @@ function Dashboard({ adminUser, onLogout }) {
         return <B2BSupportTab {...commonProps} onRefreshingChange={setTabRefreshing} />
       case 'franquicias':
         return <FranchisesTab {...commonProps} />
+      case 'guia-salarial':
+        return <SalaryGuidesTab {...commonProps} />
       case 'marketing':
         return <MarketingTab {...commonProps} />
       case 'codigos':
