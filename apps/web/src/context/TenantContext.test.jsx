@@ -25,12 +25,14 @@ vi.mock('./ProfileContext', () => ({
 import { TenantProvider, useTenant } from './TenantContext'
 
 function TenantProbe() {
-  const { tenant, isB2B, tenantResolved } = useTenant()
+  const { tenant, isB2B, tenantResolved, showTenantLogo, elviaProminent } = useTenant()
   return (
     <div>
       <span data-testid="tenant-name">{tenant?.name}</span>
       <span data-testid="is-b2b">{String(isB2B)}</span>
       <span data-testid="resolved">{String(tenantResolved)}</span>
+      <span data-testid="show-tenant-logo">{String(showTenantLogo)}</span>
+      <span data-testid="elvia-prominent">{String(elviaProminent)}</span>
     </div>
   )
 }
@@ -84,6 +86,8 @@ describe('TenantContext — aislamiento de last_slug en sessionStorage', () => {
       expect(screen.getByTestId('resolved').textContent).toBe('true')
       expect(screen.getByTestId('tenant-name').textContent).toBe('ELVIA')
       expect(screen.getByTestId('is-b2b').textContent).toBe('false')
+      expect(screen.getByTestId('show-tenant-logo').textContent).toBe('false')
+      expect(screen.getByTestId('elvia-prominent').textContent).toBe('true')
     })
 
     expect(sessionStorage.getItem('tenant_v2_last_slug')).toBeNull()

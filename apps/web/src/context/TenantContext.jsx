@@ -280,10 +280,11 @@ export function TenantProvider({ children }) {
   }, [tenant])
 
   // Branding mode derivado: controla qué logos ve el candidato
-  const brandingMode = tenant?.branding_mode || 'cobranded'
-  const showTenantLogo = brandingMode !== 'elvia_only' && Boolean(tenant?.logo_url)
-  const showElviaLogo  = brandingMode !== 'tenant_only' || !tenant?.logo_url
-  const elviaProminent = brandingMode === 'elvia_only' || !tenant?.logo_url
+  const isRealTenant   = Boolean(tenant?.id && tenant.sector !== 'b2c')
+  const brandingMode   = tenant?.branding_mode || 'cobranded'
+  const showTenantLogo = isRealTenant && brandingMode !== 'elvia_only' && Boolean(tenant?.logo_url)
+  const showElviaLogo  = !isRealTenant || brandingMode !== 'tenant_only' || !tenant?.logo_url
+  const elviaProminent = !isRealTenant || brandingMode === 'elvia_only' || !tenant?.logo_url
 
   // Badge in-app para dashboard del candidato
   const showProgramBadge = Boolean(tenant?.show_program_badge && tenant?.id && tenant.sector !== 'b2c')

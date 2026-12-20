@@ -369,30 +369,30 @@ export default function LoginHR() {
 
       {/* Header co-brandeado */}
       <header className="bg-white border-b border-slate-200/70">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-3.5 flex items-center justify-between gap-4">
-          <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center justify-between gap-2 sm:gap-4">
+          <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-2 sm:gap-4 min-w-0">
             {elviaProminent ? (
-              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-[36px] md:h-[44px] object-contain" />
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-8 md:h-[44px] w-auto object-contain shrink-0" />
             ) : (
               <>
                 {showTenantLogo && (
-                  <img src={tenant.logo_url} alt={tenant.name} className="h-[44px] md:h-[56px] max-w-[220px] object-contain" />
+                  <img src={tenant.logo_url} alt={tenant.name} className="h-7 sm:h-10 md:h-[52px] w-auto max-w-[116px] sm:max-w-[180px] md:max-w-[220px] object-contain shrink-0" />
                 )}
                 {showElviaLogo && (
                   <>
-                    <div className="h-6 w-px bg-slate-200" />
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
-                      <span>{t('common:brand.operatedBy')}</span>
-                      <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-4 md:h-5 object-contain opacity-80" />
+                    <div className="h-4 sm:h-6 w-px bg-slate-200 shrink-0" />
+                    <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium shrink-0">
+                      <span className="hidden sm:inline">{t('common:brand.operatedBy')}</span>
+                      <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-4 md:h-5 w-auto object-contain opacity-80 shrink-0" />
                     </div>
                   </>
                 )}
               </>
             )}
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <LanguageSwitch variant="light" />
-            <Link to={`/${sectorPath}/${slug}`} className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
+            <Link to={`/${sectorPath}/${slug}`} className="hidden sm:inline text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap">
               {t('login.iamMember')}
             </Link>
           </div>
