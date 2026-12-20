@@ -27,8 +27,8 @@ export default function Header({ onMenuToggle }) {
   // Header siempre muestra hamburguesa (móvil) y botón Cerrar sesión (móvil + desktop),
   // incluso mientras tenantResolved termina de cargar (evita barra superior vacía en 390px y onboarding).
   const activeHeaderClass = !tenantResolved
-    ? 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-4 md:px-5 gap-3 md:gap-4 bg-[#0B1F36] border-b border-white/10 shadow-sm'
-    : 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-4 md:px-5 gap-3 md:gap-4 bg-[#0B1F36] border-b border-white/10 shadow-sm'
+    ? 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-3 md:px-5 gap-2 md:gap-4 bg-[#0B1F36] border-b border-white/10 shadow-sm'
+    : 'sticky top-0 z-20 h-20 md:h-24 flex items-center px-3 md:px-5 gap-2 md:gap-4 bg-[#0B1F36] border-b border-white/10 shadow-sm'
 
   return (
     <header className={activeHeaderClass} style={tenantResolved ? headerStyle : undefined}>
@@ -44,16 +44,25 @@ export default function Header({ onMenuToggle }) {
       </button>
 
       {/* Logo — solo en móvil; respeta branding_mode del tenant */}
-      <Link to="/proyecto-laboral" className="flex items-center gap-2 md:hidden">
+      <Link to="/proyecto-laboral" className="flex items-center gap-1.5 min-w-0 md:hidden">
         {tenantResolved && isB2B && !elviaProminent ? (
           <>
             {showTenantLogo && (
-              <img src={tenant.logo_url} alt={tenant.name} className="h-[38px] object-contain transition-all duration-300 hover:scale-105" />
+              <span
+                data-testid="header-tenant-logo-pill"
+                className="inline-flex items-center justify-center rounded-lg bg-white/95 px-2 py-1 shadow-xs ring-1 ring-white/25 max-w-[104px] shrink-0"
+              >
+                <img
+                  src={tenant.logo_url}
+                  alt={tenant.name}
+                  className="h-5 max-w-[88px] w-auto object-contain"
+                />
+              </span>
             )}
             {showElviaLogo && (
               <>
-                {showTenantLogo && <div className="h-4 w-px bg-white/30" />}
-                <img src="/LOGOS/ELVIA_logo_dark_bg.svg" alt="ELVIA" className="h-4 opacity-90 object-contain" />
+                {showTenantLogo && <div className="h-4 w-px bg-white/25 shrink-0" />}
+                <img src="/LOGOS/ELVIA_logo_dark_bg.svg" alt="ELVIA" className="h-[18px] opacity-95 object-contain shrink-0" />
               </>
             )}
           </>
