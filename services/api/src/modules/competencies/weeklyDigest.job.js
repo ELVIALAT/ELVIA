@@ -19,12 +19,37 @@ async function defaultSendEmail({ to, subject, text, html }) {
   });
 }
 
+function extractTopGaps(hydrated, actionProgress = [], max = 2) {
+  if (!hydrated || !Array.isArray(hydrated.competencies)) return [];
+  const completedByComp = new Map();
+  for (const row of (Array.isArray(actionProgress) ? actionProgress : [])) {
+    if (!row?.competency_id || !row?.completed) continue;
+    completedByComp.set(row.competency_id, (completedByComp.get(row.competency_id) || 0) + 1);
+  }
+  return hydrated.competencies
+    .filter((c) => Number(c.gap) > 0)
+    .sort((a, b) => Number(b.gap) - Number(a.gap))
+    .slice(0, max)
+    .map((c) => {
+      const done = completedByComp.get(c.id) || 0;
+      const total = Array.isArray(c.actions) && c.actions.length > 0 ? c.actions.length : 3;
+      return {
+        id: c.id,
+        label: c.name || c.title || c.id,
+        gap: Number(c.gap) || 0,
+        actionsPct: Math.min(100, Math.round((done / total) * 100)),
+      };
+    });
+}
+
 async function runWeeklyDigestJob({
   db,
   sendEmailFn = defaultSendEmail,
   dryRun = false,
   batchLimit = 200,
   now = new Date(),
+  allowedCompanyIds = null,
+  companiesById = null,
 }) {
   if (!db) throw new Error('Supabase admin no configurado');
 
@@ -35,7 +60,7 @@ async function runWeeklyDigestJob({
 
   const { data: profiles, error: profErr } = await db
     .from('profiles')
-    .select('id, email, nombre1, preferred_locale, job_search_profile, weekly_digest_opt_out, weekly_digest_last_sent_at, suspended')
+    .select('id, email_principal, nombre1, preferred_locale, company_id, job_search_profile, weekly_digest_opt_out, weekly_digest_last_sent_at, suspended')
     .eq('weekly_digest_opt_out', false)
     .neq('suspended', true)
     .or(`weekly_digest_last_sent_at.is.null,weekly_digest_last_sent_at.lt.${cutoffIso}`)
@@ -50,8 +75,14 @@ async function runWeeklyDigestJob({
   let errors = 0;
 
   for (const prof of list) {
+    if (allowedCompanyIds instanceof Set) {
+      if (!prof.company_id || !allowedCompanyIds.has(prof.company_id)) {
+        continue;
+      }
+    }
+
     evaluated += 1;
-    const email = String(prof.email || '').trim();
+    const email = String(prof.email_principal || prof.email || '').trim();
     if (!email || !email.includes('@')) {
       skipped += 1;
       continue;
@@ -104,6 +135,9 @@ async function runWeeklyDigestJob({
         weekKey,
       });
 
+      const companyInfo = companiesById && prof.company_id ? companiesById.get(prof.company_id) : null;
+      const topGaps = extractTopGaps(hydrated, actionProgress, 2);
+
       const emailBuilt = buildWeeklyDigestEmail({
         nombre: prof.nombre1 || (locale === 'en' ? 'Professional' : 'Participante'),
         locale,
@@ -111,6 +145,9 @@ async function runWeeklyDigestJob({
         completedCount: agenda.completedCount,
         totalCount: agenda.totalCount,
         slots: agenda.slots,
+        topGaps,
+        companyName: companyInfo?.name || '',
+        primaryColor: companyInfo?.primary_color || '#00B4B8',
         appUrl: `${appBase}/dashboard`,
         profileUrl: `${appBase}/perfil`,
       });

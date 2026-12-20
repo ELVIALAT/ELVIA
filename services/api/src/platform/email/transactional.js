@@ -281,12 +281,19 @@ const buildWeeklyDigestEmail = ({
   completedCount = 0,
   totalCount = 0,
   slots = [],
+  topGaps = [],
+  companyName = '',
+  primaryColor = '#00B4B8',
   appUrl = 'https://elvia.lat/dashboard',
   profileUrl = 'https://elvia.lat/perfil',
 } = {}) => {
   const isEn = normalizeLocale(locale) === 'en';
   const nameSafe = escapeHtml(nombre);
   const weekSafe = escapeHtml(weekKey);
+  const companySafe = companyName ? escapeHtml(companyName) : '';
+  const accentSafe = /^#[0-9a-fA-F]{3,8}$/.test(String(primaryColor || '').trim())
+    ? String(primaryColor).trim()
+    : '#00B4B8';
   const dashboardSafe = escapeHtml(safeLinkUrl(appUrl, 'https://elvia.lat/dashboard'));
   const profileSafe = escapeHtml(safeLinkUrl(profileUrl, 'https://elvia.lat/perfil'));
   const logoSafe = escapeHtml(
@@ -297,6 +304,20 @@ const buildWeeklyDigestEmail = ({
   const subject = isEn
     ? `Your ELVIA Weekly Focus Plan (${weekKey})`
     : `Tu Plan Semanal de Enfoque ELVIA (${weekKey})`;
+
+  const gapList = (Array.isArray(topGaps) ? topGaps : []).slice(0, 2);
+  const gapsHtml = gapList.length > 0
+    ? `
+      <div style="background: #EBF8F8; border: 1px solid #B2E4E6; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
+        <p style="margin: 0 0 8px; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.06em; color: #007A7D;">
+          ${isEn ? 'Priority skill gaps (Competencies 2.0)' : 'Brechas prioritarias (Competencias 2.0)'}
+        </p>
+        ${gapList.map((g) => {
+          const pct = Math.min(100, Math.max(0, Math.round(Number(g.actionsPct) || 0)));
+          return `<p style="margin: 0 0 4px; font-size: 13px; color: #0B1F36;"><strong>${escapeHtml(g.label)}</strong> — ${isEn ? `30-day actions: ${pct}%` : `acciones 30d: ${pct}%`}</p>`;
+        }).join('')}
+      </div>`
+    : '';
 
   const slotList = (Array.isArray(slots) ? slots : []).slice(0, 6);
   const rowsHtml = slotList.map((sl) => {
@@ -320,20 +341,26 @@ const buildWeeklyDigestEmail = ({
       </tr>`;
   }).join('');
 
+  const gapTextLines = gapList.map((g) => `- ${g.label} (${Math.round(Number(g.actionsPct) || 0)}%)`);
   const textLines = slotList.map(
     (sl) => `- [${sl.dayLabel || sl.day} ${sl.time}] ${sl.title}: ${sl.actionText}`
   );
   const text = isEn
-    ? `Hi ${nombre},\n\nHere is your ELVIA Weekly Focus Plan (${weekKey}) — Progress: ${completedCount}/${totalCount} blocks.\n\n${textLines.join('\n')}\n\nOpen Dashboard: ${appUrl}\nManage weekly email preferences: ${profileUrl}\n`
-    : `Hola ${nombre},\n\nAquí tienes tu Plan Semanal de Enfoque en ELVIA (${weekKey}) — Avance: ${completedCount}/${totalCount} bloques.\n\n${textLines.join('\n')}\n\nAbrir Dashboard: ${appUrl}\nAdministrar preferencias de correo semanal: ${profileUrl}\n`;
+    ? `Hi ${nombre},\n\nHere is your ELVIA Weekly Focus Plan (${weekKey}) — Progress: ${completedCount}/${totalCount} blocks.\n${gapTextLines.length ? `\nPriority gaps:\n${gapTextLines.join('\n')}\n` : ''}\n${textLines.join('\n')}\n\nOpen Dashboard: ${appUrl}\nManage weekly email preferences: ${profileUrl}\n`
+    : `Hola ${nombre},\n\nAquí tienes tu Plan Semanal de Enfoque en ELVIA (${weekKey}) — Avance: ${completedCount}/${totalCount} bloques.\n${gapTextLines.length ? `\nBrechas prioritarias:\n${gapTextLines.join('\n')}\n` : ''}\n${textLines.join('\n')}\n\nAbrir Dashboard: ${appUrl}\nAdministrar preferencias de correo semanal: ${profileUrl}\n`;
 
   const html = `
     <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FAF9F6; padding: 24px 16px;">
       <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; overflow: hidden;">
         <tr>
-          <td style="background: #0B1F36; padding: 20px 24px;">
-            <img src="${logoSafe}" alt="ELVIA" style="height: 26px; display: block; margin-bottom: 10px; background: #FFFFFF; padding: 4px 8px; border-radius: 6px;" />
-            <p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #00B4B8; font-weight: bold;">
+          <td style="background: #0B1F36; padding: 20px 24px; border-bottom: 3px solid ${accentSafe};">
+            <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+              <tr>
+                <td><img src="${logoSafe}" alt="ELVIA" style="height: 26px; display: block; background: #FFFFFF; padding: 4px 8px; border-radius: 6px;" /></td>
+                ${companySafe ? `<td style="text-align: right; font-size: 12px; color: #CBD5E1; font-weight: bold;">${companySafe}</td>` : ''}
+              </tr>
+            </table>
+            <p style="margin: 10px 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #00B4B8; font-weight: bold;">
               ${isEn ? 'Weekly Focus Plan' : 'Plan Semanal de Enfoque'} · ${weekSafe}
             </p>
             <h1 style="margin: 0; font-size: 20px; line-height: 1.3; color: #FFFFFF;">
@@ -348,6 +375,7 @@ const buildWeeklyDigestEmail = ({
                 ? `ELVIA organized your available schedule blocks into focused growth and job-search sprints (${escapeHtml(completedCount)}/${escapeHtml(totalCount)} completed so far):`
                 : `ELVIA organizó tus bloques de horario semanal en sesiones concretas de cierre de brechas y búsqueda laboral (${escapeHtml(completedCount)}/${escapeHtml(totalCount)} completados):`}
             </p>
+            ${gapsHtml}
             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden; margin-bottom: 20px;">
               ${rowsHtml}
             </table>
@@ -361,7 +389,7 @@ const buildWeeklyDigestEmail = ({
         <tr>
           <td style="padding: 16px 24px; background: #F4F8FB; border-top: 1px solid #E2E8F0; text-align: center;">
             <p style="margin: 0 0 6px; font-size: 12px; color: #64748B;">
-              ${isEn ? 'Prefer not to receive Monday summaries?' : '¿Prefieres no recibir el resumen semanal los lunes?'}{' '}
+              ${isEn ? 'Prefer not to receive Monday summaries?' : '¿Prefieres no recibir el resumen semanal los lunes?'}
               <a href="${profileSafe}" style="color: #007A7D; text-decoration: underline;">${isEn ? 'Update preference in My Profile' : 'Configúralo en Mi Perfil'}</a>
             </p>
             <p style="margin: 0; font-size: 11px; color: #94A3B8;">© ${year} ELVIA</p>
