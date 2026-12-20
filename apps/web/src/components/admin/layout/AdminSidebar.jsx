@@ -5,6 +5,7 @@ import {
   ChartLineUp,
   ClockCounterClockwise,
   CurrencyDollar,
+  EnvelopeSimple,
   Gear,
   Kanban,
   Lifebuoy,
@@ -36,6 +37,7 @@ const ICON_MAP = {
   ChartLineUp,
   ShieldCheck,
   ClockCounterClockwise,
+  EnvelopeSimple,
   Gear,
 }
 

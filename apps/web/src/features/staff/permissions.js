@@ -233,6 +233,13 @@ export const ADMIN_NAV_GROUPS = [
         iconName: 'ClockCounterClockwise',
       },
       {
+        id: 'mailings',
+        label: 'Mailings',
+        title: 'Centro de Control de Mailings y Automatizaciones',
+        permission: 'platform:config_manage',
+        iconName: 'EnvelopeSimple',
+      },
+      {
         id: 'sistema',
         label: 'Plataforma',
         title: 'Salud de Plataforma, Seguridad y Conocimiento IA',

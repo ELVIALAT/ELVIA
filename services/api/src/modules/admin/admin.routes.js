@@ -25,6 +25,7 @@ router.use(auth, requireSuperAdminMFA, auditAdmin, (_req, res, next) => {
 })
 router.use('/team', requireStaffPermission('team:manage'), require('./admin.team'))
 router.use('/marketing', require('./admin.marketing'))
+router.use('/mailings', require('./admin.mailings'))
 
 // 3. Funcionalidades autenticadas.
 router.use(require('./admin.system'))

@@ -9,6 +9,7 @@ const { supabaseAdmin } = require('../../lib/supabase')
 const { runEmailTriggers, runPurgeExpiredCVs } = require('../../controllers/cronController')
 const aiCostRouter = require('./admin.aiCost')
 const { runWeeklyDigestJob } = require('../competencies/weeklyDigest.job')
+const { runMasterCron } = require('../mailings/mailings.service')
 
 const router = express.Router()
 
@@ -73,6 +74,21 @@ router.post('/cron/send-weekly-digest', requireCronSecret, async (req, res) => {
   } catch (err) {
     console.error('[Cron] send-weekly-digest error:', err?.code || err?.name || 'Error')
     return res.status(500).json({ ok: false, error: 'Error enviando resumen semanal' })
+  }
+})
+
+router.post('/cron/run-mailings', requireCronSecret, async (req, res) => {
+  res.set('Cache-Control', 'no-store')
+  if (!supabaseAdmin) {
+    return res.status(503).json({ ok: false, error: 'Supabase admin no configurado' })
+  }
+  try {
+    const dryRun = req.body?.dryRun === true || req.query?.dryRun === 'true'
+    const summary = await runMasterCron(supabaseAdmin, { dryRun })
+    return res.json(summary)
+  } catch (err) {
+    console.error('[Cron] run-mailings error:', err?.code || err?.name || 'Error')
+    return res.status(500).json({ ok: false, error: 'Error ejecutando cron maestro de mailings' })
   }
 })
 
