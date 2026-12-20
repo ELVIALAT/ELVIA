@@ -126,32 +126,33 @@ export default function LoginEmpresa() {
     <div className="min-h-screen bg-[#F5F8FC] text-slate-900 flex flex-col">
       {/* Header exclusivo para participantes (sin Acceso HR) */}
       <header className="bg-white border-b border-slate-200/80">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-          <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-3.5">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-2 sm:gap-4">
+          <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-2 sm:gap-3.5 min-w-0">
             {elviaProminent ? (
-              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-9 object-contain" />
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-8 sm:h-9 w-auto object-contain shrink-0" />
             ) : (
               <>
                 {showTenantLogo && (
-                  <img src={tenant.logo_url} alt={tenant?.name || 'ELVIA'} className="h-10 object-contain max-w-[160px]" />
+                  <img src={tenant.logo_url} alt={tenant?.name || 'ELVIA'} className="h-7 sm:h-10 w-auto object-contain max-w-[116px] sm:max-w-[160px] shrink-0" />
                 )}
                 {showElviaLogo && (
                   <>
-                    {showTenantLogo && <div className="h-5 w-px bg-slate-200" />}
-                    <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-6 object-contain" />
+                    {showTenantLogo && <div className="h-4 sm:h-5 w-px bg-slate-200 shrink-0" />}
+                    <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-5 sm:h-6 w-auto object-contain shrink-0" />
                   </>
                 )}
               </>
             )}
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <LanguageSwitch variant="light" />
             <Link
               to={`/${sectorPath}/${slug}`}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36] transition-colors"
+              aria-label={t('nav.backProgram')}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36] transition-colors whitespace-nowrap p-1.5 sm:p-0 rounded-lg hover:bg-slate-100 sm:hover:bg-transparent"
             >
               <ArrowLeft size={14} weight="bold" />
-              <span>{t('nav.backProgram')}</span>
+              <span className="hidden sm:inline">{t('nav.backProgram')}</span>
             </Link>
           </div>
         </div>
