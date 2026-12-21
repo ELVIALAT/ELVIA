@@ -54,15 +54,14 @@ export const jobsApi = {
       .order('created_at', { ascending: false })
       .limit(10)
   },
-  /** CVs base para JobMatches (optimize/generar/original, excluyendo reportes JSON). */
+  /** CVs base para JobMatches (optimize/generar/original; el filtro de subtipos se aplica en UI para soportar CVs JSON). */
   getCvsBase(userId) {
     return supabase.from('cv_results')
       .select('id, contenido, tipo, metadata, created_at')
       .eq('user_id', userId)
       .in('tipo', ['optimize', 'generar', 'original'])
-      .not('contenido', 'like', '{%')
       .order('created_at', { ascending: false })
-      .limit(10)
+      .limit(30)
   },
   /** CVs optimizados/generados históricos para CVvsJob (sin limit). */
   getCvsOptimizados(userId) {
@@ -113,10 +112,13 @@ export const jobsApi = {
       { onConflict: 'user_id,job_key' },
     )
   },
-  /** Auto-guarda una vacante sin sobreescribir el liked existente (JobMatches). */
-  autoSaveJob({ userId, key, jobData }) {
+  /** Auto-guarda una vacante sin sobreescribir el liked o etapa existente (JobMatches / CVvsJob). */
+  autoSaveJob({ userId, companyId, key, jobData, estado }) {
+    const payload = { user_id: userId, job_key: key, job_data: jobData, liked: false }
+    if (companyId) payload.company_id = companyId
+    if (estado) payload.estado = estado
     return supabase.from('saved_jobs').upsert(
-      { user_id: userId, job_key: key, job_data: jobData, liked: false },
+      payload,
       { onConflict: 'user_id,job_key', ignoreDuplicates: true },
     )
   },

@@ -416,9 +416,13 @@
       "heading": "CV Adaptados a Vacante",
       "emptyMessage": "Aún no tienes adaptaciones personalizadas.",
       "emptyCta": "Nuevo CV vs Vacante",
-      "badge": "Adaptación Elite",
+      "badge": "CV adaptado a vacante",
       "matchScore": "Match score",
-      "previewLabel": "CV Adaptado a Vacante"
+      "previewLabel": "CV Adaptado a Vacante",
+      "notAdaptedHeading": "CVs no adaptados ({{count}})",
+      "notAdaptedExplanation": "Estos análisis registraron una compatibilidad menor al 75 % con la vacante o no cumplieron el umbral mínimo para adaptar tu CV. En ELVIA no forzamos ni inventamos experiencia para proteger tu credibilidad ante reclutadores y filtros ATS; usa estas brechas para enfocar tu búsqueda o fortalecer esas competencias.",
+      "notAdaptedBadge": "No adaptado (< 75%)",
+      "notAdaptedEmpty": "Todos tus análisis alcanzaron el umbral para adaptar tu CV."
     },
     "previewModal": {
       "ariaLabel": "Vista previa de {{title}}",

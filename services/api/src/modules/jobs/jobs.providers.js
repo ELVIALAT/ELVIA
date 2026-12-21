@@ -257,14 +257,24 @@ async function searchJooble({ title, location, datecreated, employment_type, exp
   } catch { return []; }
 }
 
+function normalizarUbicacionGoogleJobs(location) {
+  if (!location) return 'Ciudad de México';
+  const raw = String(location).split(',')[0].trim();
+  const clean = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/^(cdmx|df|d\.f\.)$/.test(clean) || /\bcdmx\b/.test(clean)) return 'Ciudad de México';
+  if (/\bedomex\b/.test(clean)) return 'Estado de México';
+  if (/\bgdl\b/.test(clean)) return 'Guadalajara';
+  if (/\bmty\b/.test(clean)) return 'Monterrey';
+  return raw;
+}
+
 async function searchGoogleJobs({ title, location, datecreated }) {
   const apiKey = process.env.SERPAPI_KEY;
   if (!apiKey) return [];
   try {
     const gl = detectarGL(location);
-    // Nota crítica SerpAPI: pasar `location` con acentos ("Ciudad de México, México") hace que
-    // Google Jobs devuelva 0 resultados. Incluir la ubicación limpia en `q` + `gl` funciona al 100%.
-    const locSimple = (location || '').split(',')[0].trim();
+    // Normaliza abreviaturas (ej. CDMX → Ciudad de México) para mejorar resultados en Google Jobs.
+    const locSimple = normalizarUbicacionGoogleJobs(location);
     const queryConUbicacion = locSimple ? `${title} ${locSimple}` : title;
     const params = new URLSearchParams({ engine: 'google_jobs', q: queryConUbicacion, hl: 'es', gl, api_key: apiKey });
     if (datecreated) {
@@ -272,15 +282,25 @@ async function searchGoogleJobs({ title, location, datecreated }) {
       if (chipMap[datecreated]) params.set('chips', chipMap[datecreated]);
     }
     const res = await fetch(`https://serpapi.com/search.json?${params}`);
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.warn('[jobs:google_jobs] HTTP', res.status);
+      return [];
+    }
     const data = await res.json();
+    if (data?.error) {
+      console.warn('[jobs:google_jobs] provider error:', String(data.error).slice(0, 120));
+      return [];
+    }
     return (data.jobs_results || []).map((j, i) => ({
       id: `serp-${i}-${j.title}`, title: j.title, company: j.company_name, location: j.location,
       salary: j.detected_extensions?.salary_range || null, snippet: j.description?.slice(0, 300) || '',
       link: j.apply_options?.[0]?.link || j.related_links?.[0]?.link || j.share_link || '',
       via: j.apply_options?.[0]?.title || null, updated: j.detected_extensions?.posted_at || null, fuente: 'Google Jobs',
     }));
-  } catch { return []; }
+  } catch (err) {
+    console.warn('[jobs:google_jobs] error:', err?.name || 'fetch_error');
+    return [];
+  }
 }
 
 const ADZUNA_COUNTRY_MAP = { mx: 'mx', co: 'co', ar: 'ar', cl: 'cl', pe: 'pe', es: 'es', br: 'br', us: 'us' };
@@ -294,7 +314,10 @@ async function searchAdzuna({ title, location, datecreated, employment_type }) {
     if (employment_type) params.set('full_time', employment_type === 'Full-time' ? '1' : '0');
     if (datecreated && ['1', '3', '7', '30'].includes(datecreated)) params.set('max_days_old', datecreated);
     const res = await fetch(`https://api.adzuna.com/v1/api/jobs/${country}/search/1?${params}`);
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.warn('[jobs:adzuna] HTTP', res.status);
+      return [];
+    }
     const data = await res.json();
     return (data.results || []).map((j, i) => ({
       id: `adzuna-${j.id || i}`, title: j.title, company: j.company?.display_name || '', location: j.location?.display_name || '',
@@ -569,6 +592,7 @@ async function searchWorkingNomads({ title }) {
 module.exports = {
   detectarGL,
   normalizarUbicacionProvider,
+  normalizarUbicacionGoogleJobs,
   expandirConsultasCargo,
   traducirCargoRemotoEN,
   matchesRemoteQuery,

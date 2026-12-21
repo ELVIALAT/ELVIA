@@ -30,16 +30,57 @@ const SUBTIPOS_NO_CV = [
   'entrevista_simulada',
   'reporte_compensacion',
   'reporte_gastos',
+  'reporte_finanzas',
 ]
 
-const esCvTextoValido = (row) => {
-  if (!row) return false
+const extraerTextoDesdeCvRow = (row) => {
+  if (!row) return ''
   const sub = row.metadata?.subtipo
-  if (SUBTIPOS_NO_CV.includes(sub)) return false
-  const texto = String(row.contenido || '').trim()
-  if (!texto || texto.startsWith('{') || texto.startsWith('[')) return false
-  return true
+  if (SUBTIPOS_NO_CV.includes(sub)) return ''
+  const raw = row.contenido
+  if (!raw) return ''
+  if (typeof raw === 'object') {
+    const parts = [
+      raw.optimizedCV || raw.tailoredCV || raw.cv_text || raw.texto || '',
+      raw.nombre || raw.name || '',
+      raw.resumen || raw.summary || raw.perfil || '',
+    ].filter(Boolean)
+    return parts.join('\n').trim()
+  }
+  const texto = String(raw).trim()
+  if (!texto) return ''
+  if (texto.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(texto)
+      if (!parsed || typeof parsed !== 'object') return ''
+      if (parsed.optimizedCV || parsed.tailoredCV || parsed.cv_text || parsed.texto) {
+        return String(parsed.optimizedCV || parsed.tailoredCV || parsed.cv_text || parsed.texto).trim()
+      }
+      // Reconstrucción legible para CVs estructurados (evita descartar CVs reales)
+      const lineas = []
+      const nombre = [parsed.nombre, parsed.apellido, parsed.name].filter(Boolean).join(' ').trim()
+      if (nombre) lineas.push(nombre)
+      if (parsed.titulo || parsed.cargo || parsed.title) lineas.push(parsed.titulo || parsed.cargo || parsed.title)
+      if (parsed.resumen || parsed.summary || parsed.perfil) lineas.push(parsed.resumen || parsed.summary || parsed.perfil)
+      if (Array.isArray(parsed.experiencia)) {
+        for (const exp of parsed.experiencia.slice(0, 6)) {
+          lineas.push([exp?.cargo || exp?.puesto || exp?.title, exp?.empresa || exp?.company, exp?.descripcion || exp?.description].filter(Boolean).join(' · '))
+        }
+      }
+      if (Array.isArray(parsed.habilidades || parsed.skills)) {
+        lineas.push((parsed.habilidades || parsed.skills).join(', '))
+      }
+      const reconstruido = lineas.filter(Boolean).join('\n').trim()
+      return reconstruido.length >= 20 ? reconstruido : ''
+    } catch {
+      return ''
+    }
+  }
+  if (texto.startsWith('[')) return ''
+  return texto
 }
+
+const esCvTextoValido = (row) => extraerTextoDesdeCvRow(row).length >= 20
 
 const extraerNombre = (contenido, metadata, fallback = 'CV guardado') => {
   const texto = String(contenido || '').trim()
@@ -103,10 +144,16 @@ export default function JobMatches() {
     jobsApi.getCvsBase(user.id)
       .then(({ data }) => {
         if (!data?.length) return
-        const cvBase = (data || []).filter(esCvTextoValido)
+        const cvBase = (data || [])
+          .map(row => ({ ...row, _textoExtraido: extraerTextoDesdeCvRow(row) }))
+          .filter(row => row._textoExtraido.length >= 20)
         if (!cvBase.length) return
         setCvsSaved(cvBase)
-        setCvSeleccionado({ id: cvBase[0].id, nombre: extraerNombre(cvBase[0].contenido, cvBase[0].metadata, t('jobMatches.savedCvFallback')), contenido: cvBase[0].contenido })
+        setCvSeleccionado({
+          id: cvBase[0].id,
+          nombre: extraerNombre(cvBase[0]._textoExtraido, cvBase[0].metadata, t('jobMatches.savedCvFallback')),
+          contenido: cvBase[0]._textoExtraido,
+        })
       })
   }, [user, cvTextContexto])
 
@@ -132,13 +179,11 @@ export default function JobMatches() {
   const [remoteOnly, setRemoteOnly] = useState(false) // modo 100% remoto (6 fuentes gratuitas + filtro)
   const [empresasObjetivo, setEmpresasObjetivo] = useState([]) // top5 del perfilador
   const [empresasSeleccionadas, setEmpresasSeleccionadas] = useState([]) // subset para búsqueda
-  const [keywords, setKeywords] = useState(resultadoMatch?.jobData?.title || '')
+  const [keywords, setKeywords] = useState('')
   const [compatScores, setCompatScores] = useState({}) // jobKey → score calculado
   const [avisosPerfil, setAvisosPerfil] = useState([]) // mensajes contextuales de campos faltantes
   const [paisSeleccionado, setPaisSeleccionado] = useState('') // selector de país
-  const [ubicacion, setUbicacion] = useState(
-    [resultadoMatch?.jobData?.location, resultadoMatch?.jobData?.country].filter(Boolean).join(', ') || 'México'
-  )
+  const [ubicacion, setUbicacion] = useState('México')
   const [filtros, setFiltros] = useState({
     datecreated: '', employment_type: '', experience: '', radius: '', salary: '',
   })
@@ -219,19 +264,8 @@ export default function JobMatches() {
           setEmpresasObjetivo(empresas)
           setEmpresasSeleccionadas(empresas) // todas seleccionadas por default
         }
-        // Precargar keywords: 1º campo directo cargo_objetivo, 2º fallback nivel+área
-        const cargoDirecto = String(jp?.perfil?.cargo_objetivo || '').trim()
-        if (cargoDirecto) {
-          setKeywords(prev => prev || cargoDirecto)
-        } else {
-          const niveles = jp?.perfil?.niveles_cargo || []
-          const areas = jp?.perfil?.areas || []
-          const cargo = [niveles[0] || '', areas[0] || ''].filter(Boolean).join(' ')
-          if (cargo) setKeywords(prev => prev || cargo)
-        }
-        // Activar modo empresas por default si hay empresas Y cargo definido
-        const cargoFinal = cargoDirecto || (jp?.perfil?.niveles_cargo||[])[0] || ''
-        if (empresas.length > 0 && cargoFinal) setModoEmpresasActivo(true)
+        // Al ingresar a Buscar Vacantes el campo de cargo inicia limpio (no arrastrar cargo previo ni búsqueda automática).
+        // Solo conservamos empresas objetivo y avisos contextuales del perfil.
       })
       .catch(() => {})
   }, [user])
@@ -286,9 +320,7 @@ export default function JobMatches() {
     setSavedKeys(prev => new Set([...prev, key]))
   }
 
-  useEffect(() => {
-    if (resultadoMatch?.jobData?.title) buscar()
-  }, [])
+  // Al entrar a Buscar Vacantes el formulario inicia limpio (sin disparar búsqueda automática del último rol).
 
   const buscar = async () => {
     if (modoEmpresasActivo) return buscarEnEmpresas()

@@ -35,10 +35,25 @@ export function useMediaRecorder() {
   const attachPreview = useCallback((videoEl) => {
     videoPreviewRef.current = videoEl
     if (videoEl && streamRef.current) {
+      videoEl.muted = true
+      videoEl.playsInline = true
+      videoEl.setAttribute('playsinline', '')
       videoEl.srcObject = streamRef.current
       videoEl.play?.().catch(() => {})
     }
   }, [])
+
+  // Garantiza re-vincular srcObject tras re-renders o cambios de pregunta en Safari/Chrome
+  useEffect(() => {
+    const videoEl = videoPreviewRef.current
+    if (camaraActiva && videoEl && streamRef.current && videoEl.srcObject !== streamRef.current) {
+      videoEl.muted = true
+      videoEl.playsInline = true
+      videoEl.setAttribute('playsinline', '')
+      videoEl.srcObject = streamRef.current
+      videoEl.play?.().catch(() => {})
+    }
+  }, [camaraActiva])
 
   const detenerStream = useCallback(() => {
     if (streamRef.current) {
@@ -57,28 +72,49 @@ export function useMediaRecorder() {
       setCamaraError('Tu navegador no soporta acceso a cámara/micrófono.')
       return false
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
-        audio: true,
-      })
-      streamRef.current = stream
-      setCamaraActiva(true)
-      if (videoPreviewRef.current) {
-        videoPreviewRef.current.srcObject = stream
-        videoPreviewRef.current.play?.().catch(() => {})
+    const intentos = [
+      { video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' }, audio: true },
+      { video: { facingMode: 'user' }, audio: false },
+      { video: true, audio: false },
+    ]
+    let lastErr = null
+    for (const constraints of intentos) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia(constraints)
+        const videoTrack = stream.getVideoTracks?.()[0]
+        if (videoTrack) {
+          videoTrack.onended = () => {
+            streamRef.current = null
+            setCamaraActiva(false)
+          }
+        }
+        streamRef.current = stream
+        setCamaraActiva(true)
+        if (videoPreviewRef.current) {
+          videoPreviewRef.current.muted = true
+          videoPreviewRef.current.playsInline = true
+          videoPreviewRef.current.setAttribute('playsinline', '')
+          videoPreviewRef.current.srcObject = stream
+          videoPreviewRef.current.play?.().catch(() => {})
+        }
+        return true
+      } catch (err) {
+        lastErr = err
+        // Si el usuario denegó explícitamente el permiso, no reintentar
+        if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') break
       }
-      return true
-    } catch (err) {
-      const msg = err?.name === 'NotAllowedError'
-        ? 'Permiso de cámara/micrófono denegado. Revisa el candado en la barra de dirección y recarga.'
-        : err?.name === 'NotFoundError'
-          ? 'No se detectó cámara conectada. Puedes practicar usando solo micrófono o texto.'
-          : `No se pudo activar la cámara (${err?.name || 'Error'}).`
-      setCamaraError(msg)
-      setCamaraActiva(false)
-      return false
     }
+    const err = lastErr
+    const msg = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError'
+      ? 'Permiso de cámara/micrófono denegado. Revisa el candado en la barra de dirección y recarga.'
+      : err?.name === 'NotFoundError'
+        ? 'No se detectó cámara conectada. Puedes practicar usando solo micrófono o texto.'
+        : err?.name === 'NotReadableError'
+          ? 'Tu cámara está siendo usada por otra aplicación (como Zoom, Teams o Meet). Ciérrala ahí e intenta de nuevo.'
+          : `No se pudo activar la cámara (${err?.name || 'Error'}).`
+    setCamaraError(msg)
+    setCamaraActiva(false)
+    return false
   }, [])
 
   const desactivarCamara = useCallback(() => {

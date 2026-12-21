@@ -199,6 +199,43 @@ export default function CVvsJob() {
       setTabActiva('analisis')
       setCvDesvelado(false)
       refreshUsage()
+
+      // Sincronizar automáticamente con Mis Vacantes, Pipeline, Mis Métricas y Dashboard (no bloqueante)
+      if (user?.id) {
+        const jobTitle = String(data.jobData?.title || '').trim()
+        const jobCompany = String(data.jobData?.company || data.jobData?.empresa || '').trim()
+        const fallbackSlug = jobText.trim().replace(/\s+/g, ' ').slice(0, 40)
+        const syncKey = (jobTitle || jobCompany)
+          ? `${jobTitle.toLowerCase()}|${jobCompany.toLowerCase()}`
+          : `${fallbackSlug.toLowerCase()}|analisis`
+        const syncJobData = {
+          title: jobTitle || fallbackSlug,
+          company: jobCompany || '',
+          location: [data.jobData?.location, data.jobData?.country].filter(Boolean).join(', '),
+          link: data.jobData?.link || '',
+          full_description: jobText,
+        }
+        Promise.allSettled([
+          jobsApi.upsertJobCheck({
+            jobKey: syncKey,
+            userId: user.id,
+            companyId,
+            score: data.matchScore,
+            motivos: data.analisis?.fortalezas ?? [],
+          }),
+          jobsApi.autoSaveJob({
+            userId: user.id,
+            companyId,
+            key: syncKey,
+            jobData: syncJobData,
+            estado: 'Descubierto',
+          }),
+        ]).then(() => {
+          jobsApi.getHistorialMatch(user.id)
+            .then(({ data: h }) => setHistorialAnalisis(h || []))
+            .catch(() => {})
+        })
+      }
     } catch (err) {
       setError(err.message || t('vsJob.errors.serverConnection', 'Error al conectar con el servidor'))
     } finally {

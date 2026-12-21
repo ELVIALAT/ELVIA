@@ -430,6 +430,16 @@ export default function MisCVs() {
   const checksAlto = checks.filter(c => c.score >= 70).length
   const checksBajo = checks.filter(c => c.score < 70).length
 
+  const esCvAdaptado = (item) => {
+    const score = item?.metadata?.matchScore
+    if (score != null && Number(score) < 75) return false
+    if (item?.metadata?.cvAdaptado === false) return false
+    const texto = String(item?.contenido || '').trim()
+    return texto.length >= 80 && !texto.startsWith('{') && !texto.startsWith('[')
+  }
+  const cvsAdaptados = cvsMatch.filter(esCvAdaptado)
+  const cvsNoAdaptados = cvsMatch.filter(item => !esCvAdaptado(item))
+
   const totalReportes = cvsLinkedin.length + cvsEntrevistas.length + cvsReportes.length + cvsReporteComp.length + cvsFinanzas.length
   const tabs = [
     { key: 'optimizados',      label: t('documents.tabs.optimized', { count: cvsOptimizados.length, defaultValue: `CV Optimizado (${cvsOptimizados.length})` }) },
@@ -437,7 +447,7 @@ export default function MisCVs() {
     ...(cvsOriginal.length > 0 ? [{ key: 'original', label: t('documents.tabs.original', { count: cvsOriginal.length, defaultValue: `CV Inicial (${cvsOriginal.length})` }) }] : []),
     { key: 'reportes',         label: t('documents.tabs.reports', { count: totalReportes, defaultValue: `Reportes (${totalReportes})` }) },
     { key: 'compatibilidades', label: t('documents.tabs.quickChecks', { count: checks.length, defaultValue: `Análisis Rápidos (${checks.length})` }) },
-    { key: 'match',            label: t('documents.tabs.match', { count: cvsMatch.length, defaultValue: `CV Adaptados (${cvsMatch.length})` }) },
+    { key: 'match',            label: t('documents.tabs.match', { count: cvsAdaptados.length, defaultValue: `CV Adaptados (${cvsAdaptados.length})` }) },
   ]
 
   const unnamedCvLabel = t('documents.unnamedCv', 'CV sin nombre')
@@ -1051,91 +1061,153 @@ export default function MisCVs() {
             </div>
           )}
 
-          {/* Tab 3: CV vs Vacante */}
+          {/* Tab 3: CV vs Vacante (Adaptados y No adaptados separados) */}
           {tab === 'match' && (
-            <div className="space-y-6">
-              <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-2">
-                <h3 className="text-sm font-bold text-gray-800">{t('documents.matchTab.heading', 'CV Adaptados a Vacante')}</h3>
-                <HelpBadge id="miscvs.match" />
-              </div>
-              {cvsMatch.length === 0
-              ? <EmptyState
-                  mensaje={t('documents.matchTab.emptyMessage', 'Aún no tienes adaptaciones personalizadas.')}
-                  cta={t('documents.matchTab.emptyCta', 'Nuevo CV vs Vacante')}
-                  ruta="/cv-vs-job"
-                />
-              : <div className="space-y-6">
-                  {[...cvsMatch].sort((a, b) => (b.metadata?.matchScore || 0) - (a.metadata?.matchScore || 0)).map(item => {
-                    const jd = item.metadata?.jobData || {}
-                    const saved = item.savedJob
-                    const score = item.metadata?.matchScore
-                    const vacTitle    = saved?.title    || jd.title    || ''
-                    const vacCompany  = saved?.company  || jd.company  || jd.empresa || ''
-                    const vacLocation = saved?.location || [jd.location, jd.country].filter(Boolean).join(', ') || ''
-                    const vacLink     = saved?.link     || jd.link     || ''
-                    const vacVia      = saved?.via      || ''
-                    const vacSnippet  = saved?.snippet  || ''
-                    return (
-                      <div key={item.id} className="p-6 bg-white border border-gray-100 rounded-[2rem] hover:border-purple-200 hover:shadow-2xl hover:shadow-purple-900/5 transition-all duration-300">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap mb-2">
-                              <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg bg-purple-50 text-purple-600 border border-purple-100">
-                                {t('documents.matchTab.badge', 'Adaptación Elite')}
-                              </span>
-                              {item.metadata?.language && (
-                                <span className="text-[10px] font-black text-gray-400 uppercase bg-gray-50 border border-gray-100 px-2 py-1 rounded-lg">
-                                  {item.metadata.language}
+            <div className="space-y-8">
+              <div className="space-y-6">
+                <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-2">
+                  <h3 className="text-sm font-bold text-gray-800">{t('documents.matchTab.heading', 'CV Adaptados a Vacante')}</h3>
+                  <HelpBadge id="miscvs.match" />
+                </div>
+                {cvsAdaptados.length === 0
+                ? <EmptyState
+                    mensaje={t('documents.matchTab.emptyMessage', 'Aún no tienes adaptaciones personalizadas.')}
+                    cta={t('documents.matchTab.emptyCta', 'Nuevo CV vs Vacante')}
+                    ruta="/cv-vs-job"
+                  />
+                : <div className="space-y-6">
+                    {[...cvsAdaptados].sort((a, b) => (b.metadata?.matchScore || 0) - (a.metadata?.matchScore || 0)).map(item => {
+                      const jd = item.metadata?.jobData || {}
+                      const saved = item.savedJob
+                      const score = item.metadata?.matchScore
+                      const vacTitle    = saved?.title    || jd.title    || ''
+                      const vacCompany  = saved?.company  || jd.company  || jd.empresa || ''
+                      const vacLocation = saved?.location || [jd.location, jd.country].filter(Boolean).join(', ') || ''
+                      const vacLink     = saved?.link     || jd.link     || ''
+                      const vacVia      = saved?.via      || ''
+                      const vacSnippet  = saved?.snippet  || ''
+                      return (
+                        <div key={item.id} className="p-5 sm:p-6 bg-white border border-gray-100 rounded-3xl hover:border-teal-200 hover:shadow-xl hover:shadow-teal-900/5 transition-all duration-300">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap mb-2">
+                                <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200">
+                                  {t('documents.matchTab.badge', 'CV adaptado a vacante')}
                                 </span>
-                              )}
+                                {item.metadata?.language && (
+                                  <span className="text-[10px] font-bold text-gray-500 uppercase bg-gray-50 border border-gray-200 px-2 py-1 rounded-lg">
+                                    {item.metadata.language}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-lg sm:text-xl font-bold text-gray-800 truncate mb-1">{extraerNombre(item.contenido, unnamedCvLabel)}</p>
+                              <p className="text-sm text-gray-400 font-medium flex items-center gap-1.5 leading-none">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                {formatFecha(item.created_at, dateLocale)}
+                              </p>
                             </div>
-                            <p className="text-xl font-bold text-gray-800 truncate mb-1">{extraerNombre(item.contenido, unnamedCvLabel)}</p>
-                            <p className="text-sm text-gray-400 font-medium flex items-center gap-1.5 leading-none">
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                              {formatFecha(item.created_at, dateLocale)}
-                            </p>
+                            {score != null && (
+                              <div className={`flex flex-col items-center justify-center p-3.5 sm:p-4 rounded-2xl border-2 shrink-0 min-w-[96px] sm:min-w-[120px] ${badgeScore(score)}`}>
+                                <span className="text-2xl sm:text-3xl font-black tracking-tighter leading-none mb-1">{score}%</span>
+                                <span className="text-[9px] font-bold uppercase tracking-widest opacity-75">{t('documents.matchTab.matchScore', 'Match score')}</span>
+                              </div>
+                            )}
                           </div>
-                          {score != null && (
-                            <div className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 shrink-0 min-w-[120px] ${badgeScore(score)}`}>
-                              <span className="text-3xl font-black tracking-tighter leading-none mb-1">{score}%</span>
-                              <span className="text-[9px] font-black uppercase tracking-widest opacity-70">{t('documents.matchTab.matchScore', 'Match score')}</span>
+
+                          {vacTitle && (
+                            <div className="mt-5 border-t border-gray-50 pt-4">
+                              <InfoVacante title={vacTitle} company={vacCompany} location={vacLocation}
+                                  link={vacLink} via={vacVia} snippet={vacSnippet}
+                                  jobText={item.metadata?.jobText || ''} />
+                            </div>
+                          )}
+
+                          <div className="mt-5 flex items-center justify-end gap-2 flex-wrap">
+                            <button
+                              type="button"
+                              onClick={() => setVistaPrevia({
+                                id: item.id,
+                                titulo: extraerNombre(item.contenido, unnamedCvLabel),
+                                etiqueta: t('documents.matchTab.previewLabel', 'CV Adaptado a Vacante'),
+                                fecha: item.created_at,
+                                contenido: item.contenido,
+                                soloSiOptimizado: true,
+                                score,
+                              })}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold border border-teal-200 text-teal-800 bg-teal-50/70 hover:bg-teal-100 rounded-lg px-3 py-1.5 transition-colors"
+                            >
+                              <Eye size={14} weight="bold" />
+                              {t('common.preview', 'Vista previa')}
+                            </button>
+                            <BotonesDescarga id={item.id} descargando={descargando} onDescargar={handleDescargar}
+                              soloSiOptimizado score={score} />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                }
+              </div>
+
+              {/* Sección separada: CVs no adaptados */}
+              {cvsNoAdaptados.length > 0 && (
+                <div className="space-y-4 pt-6 border-t border-slate-200">
+                  <h3 className="text-sm font-bold text-slate-800">
+                    {t('documents.matchTab.notAdaptedHeading', { count: cvsNoAdaptados.length, defaultValue: `CVs no adaptados (${cvsNoAdaptados.length})` })}
+                  </h3>
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs sm:text-sm text-amber-950 leading-relaxed">
+                    {t('documents.matchTab.notAdaptedExplanation', 'Estos análisis registraron una compatibilidad menor al 75 % con la vacante o no cumplieron el umbral mínimo para adaptar tu CV. En ELVIA no forzamos ni inventamos experiencia para proteger tu credibilidad ante reclutadores y filtros ATS; usa estas brechas para enfocar tu búsqueda o fortalecer esas competencias.')}
+                  </div>
+                  <div className="space-y-4">
+                    {[...cvsNoAdaptados].sort((a, b) => (b.metadata?.matchScore || 0) - (a.metadata?.matchScore || 0)).map(item => {
+                      const jd = item.metadata?.jobData || {}
+                      const saved = item.savedJob
+                      const score = item.metadata?.matchScore
+                      const vacTitle    = saved?.title    || jd.title    || ''
+                      const vacCompany  = saved?.company  || jd.company  || jd.empresa || ''
+                      const vacLocation = saved?.location || [jd.location, jd.country].filter(Boolean).join(', ') || ''
+                      const vacLink     = saved?.link     || jd.link     || ''
+                      const vacVia      = saved?.via      || ''
+                      const vacSnippet  = saved?.snippet  || ''
+                      return (
+                        <div key={item.id} className="p-5 bg-slate-50/70 border border-slate-200 rounded-2xl">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                                <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-200">
+                                  {t('documents.matchTab.notAdaptedBadge', 'No adaptado (< 75%)')}
+                                </span>
+                                {item.metadata?.language && (
+                                  <span className="text-[10px] font-bold text-slate-500 uppercase bg-white border border-slate-200 px-2 py-1 rounded-lg">
+                                    {item.metadata.language}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-base sm:text-lg font-semibold text-slate-800 truncate">
+                                {vacTitle || extraerNombre(item.contenido, unnamedCvLabel)}
+                              </p>
+                              <p className="text-xs text-slate-500 mt-1">{formatFecha(item.created_at, dateLocale)}</p>
+                            </div>
+                            {score != null && (
+                              <div className={`flex flex-col items-center justify-center p-3 rounded-xl border shrink-0 min-w-[88px] ${badgeScore(score)}`}>
+                                <span className="text-xl font-black tracking-tight leading-none mb-0.5">{score}%</span>
+                                <span className="text-[9px] font-bold uppercase tracking-wider opacity-75">{t('documents.matchTab.matchScore', 'Match score')}</span>
+                              </div>
+                            )}
+                          </div>
+                          {vacTitle && (
+                            <div className="mt-4 border-t border-slate-200/80 pt-3">
+                              <InfoVacante title={vacTitle} company={vacCompany} location={vacLocation}
+                                  link={vacLink} via={vacVia} snippet={vacSnippet}
+                                  jobText={item.metadata?.jobText || ''} />
                             </div>
                           )}
                         </div>
-
-                        {vacTitle && (
-                          <div className="mt-6 border-t border-gray-50 pt-4">
-                             <InfoVacante title={vacTitle} company={vacCompany} location={vacLocation}
-                                link={vacLink} via={vacVia} snippet={vacSnippet}
-                                jobText={item.metadata?.jobText || ''} />
-                          </div>
-                        )}
-
-                        <div className="mt-6 flex items-center justify-end gap-2 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => setVistaPrevia({
-                              id: item.id,
-                              titulo: extraerNombre(item.contenido, unnamedCvLabel),
-                              etiqueta: t('documents.matchTab.previewLabel', 'CV Adaptado a Vacante'),
-                              fecha: item.created_at,
-                              contenido: item.contenido,
-                              soloSiOptimizado: true,
-                              score,
-                            })}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold border border-purple-200 text-purple-700 bg-purple-50/70 hover:bg-purple-100 rounded-lg px-3 py-1.5 transition-colors"
-                          >
-                            <Eye size={14} weight="bold" />
-                            {t('common.preview', 'Vista previa')}
-                          </button>
-                          <BotonesDescarga id={item.id} descargando={descargando} onDescargar={handleDescargar}
-                            soloSiOptimizado score={score} />
-                        </div>
-                      </div>
-                    )
-                  })}
+                      )
+                    })}
+                  </div>
                 </div>
-              }
+              )}
             </div>
           )}
 
