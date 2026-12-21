@@ -1,4 +1,4 @@
-const { assignedContracts, hrSummary, hrLicenses, hrProgramAdmins } = require('../../src/modules/tenancy/contracts.repository')
+const { assignedContracts, hrSummary, hrLicenses, hrLicensesPaginated, hrProgramAdmins } = require('../../src/modules/tenancy/contracts.repository')
 
 function database(replies) {
   const queries = []
@@ -70,4 +70,40 @@ test('hrProgramAdmins filtra por company_id y role company_admin', async () => {
   expect(admins).toEqual([{
     id: 'adm-1', nombre: 'Alejandro', apellido: 'Paz', email: 'director@apaz.com', suspended: false,
   }])
+})
+
+test('hrLicensesPaginated filtra por estado, área, búsqueda, calcula counts y pagina en el tenant', async () => {
+  const past = new Date(Date.now() - 86400000 * 5).toISOString()
+  const future = new Date(Date.now() + 86400000 * 5).toISOString()
+  const { db, queries } = database([
+    {
+      data: [
+        { id: 'l-1', email: 'ana@x.com', nombre: 'Ana', apellido: 'Paz', area: 'Finanzas', status: 'activated', activated_user_id: 'u-1', activated_at: '2026-11-01T00:00:00Z', license_expires_at: future, invitation_sent_at: null, activation_deadline: null, delivery_status: null },
+        { id: 'l-2', email: 'luis@x.com', nombre: 'Luis', apellido: 'Ríos', area: 'Ventas', status: 'pending', activated_user_id: null, activated_at: null, license_expires_at: null, invitation_sent_at: past, activation_deadline: past, delivery_status: 'sent' },
+        { id: 'l-3', email: 'eva@x.com', nombre: 'Eva', apellido: 'Sol', area: 'Finanzas', status: 'pending', activated_user_id: null, activated_at: null, license_expires_at: null, invitation_sent_at: past, activation_deadline: future, delivery_status: 'sent' },
+        { id: 'l-4', email: 'old@x.com', nombre: 'Old', apellido: 'Uno', area: 'Ventas', status: 'revoked', activated_user_id: null, activated_at: null, license_expires_at: null, invitation_sent_at: past, activation_deadline: past, delivery_status: 'sent' },
+      ],
+    },
+    { data: [{ user_id: 'u-1', autoconocimiento: 100, cv: 50, linkedin: 0 }] },
+  ])
+  const res = await hrLicensesPaginated(db, 'empresa-a', { page: 1, limit: 10, status: 'all' })
+  expect(queries[0].calls).toContainEqual(['eq', 'company_id', 'empresa-a'])
+  expect(res.counts).toEqual({ all: 4, active: 1, pending: 1, reassignable: 1, completed: 0, revoked: 1 })
+  expect(res.areas).toEqual(['Finanzas', 'Ventas'])
+  expect(res.total).toBe(4)
+  expect(res.items[0].id).toBe('l-2')
+  expect(res.items[0].reassignable).toBe(true)
+  expect(res.items[1].modules).toEqual({ autoconocimiento: 100, cv: 50, linkedin: 0 })
+
+  const { db: db2 } = database([
+    {
+      data: [
+        { id: 'l-2', email: 'luis@x.com', nombre: 'Luis', apellido: 'Ríos', area: 'Ventas', status: 'pending', activated_user_id: null, activated_at: null, license_expires_at: null, invitation_sent_at: past, activation_deadline: past, delivery_status: 'sent' },
+        { id: 'l-3', email: 'eva@x.com', nombre: 'Eva', apellido: 'Sol', area: 'Finanzas', status: 'pending', activated_user_id: null, activated_at: null, license_expires_at: null, invitation_sent_at: past, activation_deadline: future, delivery_status: 'sent' },
+      ],
+    },
+  ])
+  const filtered = await hrLicensesPaginated(db2, 'empresa-a', { page: 1, limit: 10, status: 'reassignable', q: 'luis' })
+  expect(filtered.total).toBe(1)
+  expect(filtered.items[0].email).toBe('luis@x.com')
 })

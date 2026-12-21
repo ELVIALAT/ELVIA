@@ -138,6 +138,7 @@ const placementSchema = z.object({
   benefits_summary: z.string().trim().max(1500).nullable().optional(),
   discovery_channel: z.enum(['elvia', 'linkedin', 'headhunter', 'network', 'job_board', 'other']).nullable().optional(),
   share_name_with_hr: z.boolean().default(true),
+  share_company_with_hr: z.boolean().default(false),
   source_saved_job_id: z.string().uuid().nullable().optional(),
 }).strict()
 
@@ -193,6 +194,7 @@ router.post('/participant/placement', auth, validate(placementSchema), run(async
     benefits_summary: b.benefits_summary ? b.benefits_summary.trim() : null,
     discovery_channel: b.discovery_channel || null,
     share_name_with_hr: Boolean(b.share_name_with_hr),
+    share_company_with_hr: Boolean(b.share_company_with_hr),
     days_in_program: daysInProgram,
     source_saved_job_id: b.source_saved_job_id || existing?.source_saved_job_id || null,
   }

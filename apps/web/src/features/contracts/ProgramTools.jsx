@@ -26,10 +26,16 @@ const SNOOZE_MS = 14 * 86400000
 const SUGGESTED_QUESTION_KEYS = ['adoption', 'availableLicenses', 'topAreas']
 
 const MODULE_METRICS = [
-  ['autoconocimiento', 'bg-teal-700'],
-  ['cv', 'bg-indigo-600'],
-  ['linkedin', 'bg-sky-600'],
+  ['autoconocimiento', 'bg-teal-700', '#0f766e'],
+  ['brechas_plan', 'bg-sky-600', '#0284c7'],
+  ['cv', 'bg-indigo-600', '#4f46e5'],
+  ['linkedin', 'bg-cyan-700', '#0e7490'],
+  ['entrevista', 'bg-violet-600', '#7c3aed'],
+  ['vacantes_pipeline', 'bg-emerald-600', '#059669'],
+  ['finanzas_salario', 'bg-amber-600', '#d97706'],
+  ['bienestar_emprendimiento', 'bg-teal-600', '#0d9488'],
 ]
+const CORE_MODULE_KEYS = ['autoconocimiento', 'cv', 'linkedin']
 
 function isSnoozed(key) {
   try {
@@ -1016,11 +1022,254 @@ function SatisfactionCard({ title, entry }) {
   )
 }
 
+function EmployabilityDashboard({ participant, placementsSummary }) {
+  const { t } = useTranslation('hrPortal')
+  const [highlightOutcome, setHighlightOutcome] = useState(null)
+  const ps = placementsSummary || {}
+  const responses = Number(participant?.outcome_responses ?? 0)
+  const searching = Number(participant?.searching ?? 0)
+  const surveyPlaced = Number(participant?.placed ?? 0)
+  const totalRegisteredPlaced = Number(ps.totalPlaced ?? 0)
+  const rate = responses > 0 ? Math.round((100 * surveyPlaced) / responses) : null
+  const avgDays = Number.isFinite(Number(ps.avgDaysInProgram)) && ps.avgDaysInProgram !== null
+    ? Number(ps.avgDaysInProgram)
+    : null
+
+  const byOutcome = ps.byOutcome || {}
+  const outcomes = [
+    { key: 'employment', count: Number(byOutcome.employment ?? 0), barClass: 'bg-teal-600', dotClass: 'bg-teal-600' },
+    { key: 'consulting', count: Number(byOutcome.consulting ?? 0), barClass: 'bg-indigo-600', dotClass: 'bg-indigo-600' },
+    { key: 'entrepreneurship', count: Number(byOutcome.entrepreneurship ?? 0), barClass: 'bg-amber-500', dotClass: 'bg-amber-500' },
+  ]
+  const outcomeTotal = outcomes.reduce((acc, o) => acc + o.count, 0)
+
+  const byModality = ps.byModality || {}
+  const modalities = [
+    { key: 'remote', count: Number(byModality.remote ?? 0), color: '#0d9488', dotClass: 'bg-teal-600' },
+    { key: 'hybrid', count: Number(byModality.hybrid ?? 0), color: '#4f46e5', dotClass: 'bg-indigo-600' },
+    { key: 'onsite', count: Number(byModality.onsite ?? 0), color: '#f59e0b', dotClass: 'bg-amber-500' },
+  ]
+  const modalityTotal = modalities.reduce((acc, m) => acc + m.count, 0)
+
+  const byArea = Array.isArray(ps.byArea) ? ps.byArea : []
+  const maxAreaPlaced = Math.max(1, ...byArea.map((a) => Number(a.count || 0)))
+
+  const destinationCompanies = Array.isArray(ps.destinationCompanies) ? ps.destinationCompanies : []
+  const optInCount = Number(ps.optInCompaniesCount ?? destinationCompanies.reduce((s, c) => s + Number(c.count || 0), 0))
+  const maxDestCount = Math.max(1, ...destinationCompanies.map((c) => Number(c.count || 0)))
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-lg font-bold text-slate-900">{t('report.employability.title')}</h3>
+          <p className="mt-0.5 text-xs text-slate-500">{t('report.employability.subtitle')}</p>
+        </div>
+      </div>
+
+      {/* 4 KPI cards claros */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-medium text-slate-500">{t('report.employability.kpiResponses')}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">{responses}</p>
+          <p className="mt-1 text-xs text-slate-500">{t('report.employability.kpiResponsesHint')}</p>
+        </article>
+        <article className="rounded-2xl border border-amber-200 bg-amber-50/40 p-5 shadow-sm">
+          <p className="text-xs font-medium text-amber-900">{t('report.employability.kpiSearching')}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-amber-950">{searching}</p>
+          <p className="mt-1 text-xs text-amber-800">{t('report.employability.kpiSearchingHint')}</p>
+        </article>
+        <article className="rounded-2xl border border-teal-200 bg-teal-50/40 p-5 shadow-sm">
+          <p className="text-xs font-medium text-teal-900">{t('report.employability.kpiPlaced')}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-teal-950">{responses > 0 ? surveyPlaced : totalRegisteredPlaced}</p>
+          <p className="mt-1 text-xs text-teal-800">
+            {rate !== null
+              ? t('report.employability.kpiPlacedRate', { rate })
+              : t('report.employability.kpiPlacedRegistered', { count: totalRegisteredPlaced })}
+          </p>
+        </article>
+        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-medium text-slate-500">{t('report.employability.kpiAvgDays')}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
+            {avgDays !== null ? t('report.employability.daysUnit', { count: avgDays }) : t('common.dash')}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">{t('report.employability.kpiAvgDaysHint')}</p>
+        </article>
+      </div>
+
+      {/* Desglose por Tipo de salida y Modalidad */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h4 className="font-semibold text-slate-900">{t('report.employability.outcomeTitle')}</h4>
+          {outcomeTotal > 0 ? (
+            <div className="mt-4 space-y-3">
+              {outcomes.map(({ key, count, barClass, dotClass }) => {
+                const pct = Math.round((count / outcomeTotal) * 100)
+                const active = highlightOutcome === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setHighlightOutcome((prev) => (prev === key ? null : key))}
+                    className={`block w-full rounded-lg p-2 text-left transition ${active ? 'bg-slate-100 ring-1 ring-slate-300' : 'hover:bg-slate-50'}`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <span className="inline-flex items-center gap-2 font-medium text-slate-800">
+                        <span className={`h-2.5 w-2.5 rounded-full ${dotClass}`} />
+                        {t(`report.employability.outcomes.${key}`)}
+                      </span>
+                      <span className="text-xs tabular-nums text-slate-600">
+                        <strong className="text-slate-900">{count}</strong> · {pct}%
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div className={`h-full rounded-full transition-all duration-500 ${barClass}`} style={{ width: `${pct}%` }} />
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-slate-500">{t('report.employability.noBreakdownData')}</p>
+          )}
+        </article>
+
+        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h4 className="font-semibold text-slate-900">{t('report.employability.modalityTitle')}</h4>
+          {modalityTotal > 0 ? (
+            <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row">
+              <div className="relative h-32 w-32 shrink-0">
+                <svg viewBox="0 0 120 120" className="h-full w-full" role="img" aria-label={t('report.employability.modalityTitle')}>
+                  <circle cx="60" cy="60" r="44" fill="none" stroke="#f1f5f9" strokeWidth="16" />
+                  {(() => {
+                    const circ = 2 * Math.PI * 44
+                    let acc = 0
+                    return modalities.map((m) => {
+                      if (!m.count) return null
+                      const dash = (m.count / modalityTotal) * circ
+                      const off = -acc
+                      acc += dash
+                      return (
+                        <circle
+                          key={m.key}
+                          cx="60"
+                          cy="60"
+                          r="44"
+                          fill="none"
+                          stroke={m.color}
+                          strokeWidth="16"
+                          strokeDasharray={`${dash} ${circ - dash}`}
+                          strokeDashoffset={off}
+                          transform="rotate(-90 60 60)"
+                        />
+                      )
+                    })
+                  })()}
+                </svg>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-xl font-bold tabular-nums text-slate-900">{modalityTotal}</span>
+                  <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">{t('report.employability.kpiPlaced')}</span>
+                </div>
+              </div>
+              <ul className="w-full space-y-2.5 text-sm">
+                {modalities.map((m) => {
+                  const pct = Math.round((m.count / modalityTotal) * 100)
+                  return (
+                    <li key={m.key} className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-slate-700">
+                        <span className={`h-2.5 w-2.5 rounded-full ${m.dotClass}`} />
+                        {t(`report.employability.modalities.${m.key}`)}
+                      </span>
+                      <span className="text-xs tabular-nums text-slate-600">
+                        <strong className="text-slate-900">{m.count}</strong> · {pct}%
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-slate-500">{t('report.employability.noBreakdownData')}</p>
+          )}
+        </article>
+      </div>
+
+      {/* Recolocaciones por área + Empresas destino anónimas opt-in */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {byArea.length > 0 && (
+          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h4 className="font-semibold text-slate-900">{t('report.employability.byAreaTitle')}</h4>
+            <div className="mt-4 space-y-3">
+              {byArea.map((entry) => {
+                const widthPct = Math.round((Number(entry.count || 0) / maxAreaPlaced) * 100)
+                return (
+                  <div key={entry.area} className="space-y-1">
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="font-medium text-slate-800">{entry.area}</span>
+                      <span className="text-xs font-semibold tabular-nums text-teal-800">{entry.count}</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-teal-600" style={{ width: `${widthPct}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </article>
+        )}
+
+        <article className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm ${byArea.length === 0 ? 'lg:col-span-2' : ''}`}>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h4 className="font-semibold text-slate-900">{t('report.employability.destinationCompanies.title')}</h4>
+              <p className="mt-0.5 text-xs text-slate-500">{t('report.employability.destinationCompanies.subtitle')}</p>
+            </div>
+            {optInCount > 0 && (
+              <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800">
+                {t('report.employability.destinationCompanies.optInBadge', { count: optInCount })}
+              </span>
+            )}
+          </div>
+
+          {destinationCompanies.length > 0 ? (
+            <div className="mt-4 space-y-2.5">
+              {destinationCompanies.map((company) => {
+                const pct = Math.round((Number(company.count || 0) / maxDestCount) * 100)
+                return (
+                  <div key={company.name} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <span className="font-medium text-slate-800">{company.name}</span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-700">
+                        {t('report.employability.destinationCompanies.participantsCount', { count: company.count })}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-[#082c34]" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-slate-500">{t('report.employability.destinationCompanies.empty')}</p>
+          )}
+
+          <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
+            {t('report.employability.destinationCompanies.privacyNote')}
+          </p>
+        </article>
+      </div>
+    </div>
+  )
+}
+
 export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', externalRevision = 0 }) {
   const { t } = useTranslation('hrPortal')
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7))
   const [revision, refresh] = useState(0)
   const [selectedArea, setSelectedArea] = useState('all')
+  const [selectedModules, setSelectedModules] = useState(() => MODULE_METRICS.map(([key]) => key))
+  const [chartMode, setChartMode] = useState('bars')
   const [exporting, setExporting] = useState(false)
   const [showHrFeedback, setShowHrFeedback] = useState(false)
   const [hrSnoozed, setHrSnoozed] = useState(() => isSnoozed(HR_FEEDBACK_SNOOZE_KEY))
@@ -1063,7 +1312,13 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
     setShowHrFeedback(false)
   }
 
-  const areaColumns = ['area', 'invited', 'active', 'selfDiscovery', 'cv', 'linkedin']
+  const toggleModule = (key) => {
+    setSelectedModules((prev) =>
+      prev.includes(key) ? (prev.length > 1 ? prev.filter((k) => k !== key) : prev) : [...prev, key]
+    )
+  }
+
+  const areaColumns = ['area', 'invited', 'active', 'selfDiscovery', 'cv', 'linkedin', 'placed']
 
   return (
     <section className="space-y-5">
@@ -1169,44 +1424,141 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
               </div>
 
               <article className="space-y-4 rounded-xl border border-slate-200 p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h4 className="font-semibold text-slate-900">{t('report.moduleProgress.title')}</h4>
                     <p className="text-xs text-slate-500">
                       {areaObj ? t('report.moduleProgress.activeFilter', { area: areaObj.area }) : t('report.moduleProgress.allActiveSummary')}
                     </p>
                   </div>
-                  {areaObj && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedArea('all')}
-                      className="text-xs font-medium text-teal-800 underline print:hidden"
-                    >
-                      {t('report.moduleProgress.viewAllAreas')}
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2 print:hidden">
+                    <div className="inline-flex overflow-hidden rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setChartMode('bars')}
+                        className={`rounded-md px-2.5 py-1 font-medium transition ${chartMode === 'bars' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
+                      >
+                        {t('report.moduleProgress.viewBars')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setChartMode('columns')}
+                        className={`rounded-md px-2.5 py-1 font-medium transition ${chartMode === 'columns' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
+                      >
+                        {t('report.moduleProgress.viewColumns')}
+                      </button>
+                    </div>
+                    {areaObj && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedArea('all')}
+                        className="text-xs font-medium text-teal-800 underline"
+                      >
+                        {t('report.moduleProgress.viewAllAreas')}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <div className="space-y-4">
-                  {MODULE_METRICS.map(([key, barClass]) => {
-                    const total = areaObj ? (areaObj.activated ?? 0) : (data.modules?.total ?? 0)
-                    const count = areaObj ? (areaObj[key] ?? 0) : (data.modules?.[key] ?? 0)
-                    const pct = total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0
+                {/* Chips dinámicos de macro-módulos */}
+                <div className="space-y-2 print:hidden">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedModules(MODULE_METRICS.map(([key]) => key))}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      {t('report.moduleProgress.selectAll')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedModules(CORE_MODULE_KEYS)}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      {t('report.moduleProgress.selectCore')}
+                    </button>
+                    <span className="text-[11px] text-slate-500">{t('report.moduleProgress.privacyBadge')}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {MODULE_METRICS.map(([key]) => {
+                      const active = selectedModules.includes(key)
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => toggleModule(key)}
+                          className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                            active
+                              ? 'border-teal-700 bg-teal-50 text-teal-900'
+                              : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                          }`}
+                        >
+                          {t(`modules.${key}`)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {(() => {
+                  const macroGlobal = data.macroModules || data.modules || {}
+                  const macroArea = areaObj ? (areaObj.macroModules || areaObj) : null
+                  const visibleMetrics = MODULE_METRICS.filter(([key]) => selectedModules.includes(key))
+                  const total = areaObj ? (areaObj.activated ?? 0) : (macroGlobal.total ?? data.modules?.total ?? 0)
+
+                  if (!visibleMetrics.length) {
+                    return <p className="text-sm text-slate-500">{t('report.moduleProgress.emptySelection')}</p>
+                  }
+
+                  if (chartMode === 'columns') {
                     return (
-                      <div key={key} className="space-y-1.5">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-                          <span className="font-medium text-slate-800">{t(`modules.${key}`)}</span>
-                          <span className="text-xs text-slate-600">
-                            <strong className="text-slate-900">{pct}%</strong> · {t('report.moduleProgress.ofActiveParticipants', { count, total })}
-                          </span>
-                        </div>
-                        <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                          <div className={`h-full rounded-full transition-all duration-500 ${barClass}`} style={{ width: `${pct}%` }} />
+                      <div className="overflow-x-auto pt-2">
+                        <div className="flex min-w-[520px] items-end justify-around gap-3 rounded-xl bg-slate-50/70 px-4 pb-4 pt-6">
+                          {visibleMetrics.map(([key, , hexColor]) => {
+                            const count = areaObj ? Number(macroArea?.[key] ?? 0) : Number(macroGlobal?.[key] ?? 0)
+                            const pct = total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0
+                            return (
+                              <div key={key} className="flex w-20 flex-col items-center gap-2 text-center">
+                                <span className="text-xs font-bold tabular-nums text-slate-900">{pct}%</span>
+                                <div className="flex h-36 w-10 items-end overflow-hidden rounded-t-lg bg-slate-200/70">
+                                  <div
+                                    className="w-full rounded-t-lg transition-all duration-500"
+                                    style={{ height: `${Math.max(pct, count > 0 ? 4 : 0)}%`, backgroundColor: hexColor }}
+                                  />
+                                </div>
+                                <span className="text-[11px] font-medium leading-tight text-slate-700">{t(`modules.${key}`)}</span>
+                                <span className="text-[10px] tabular-nums text-slate-500">{count}/{total}</span>
+                              </div>
+                            )
+                          })}
                         </div>
                       </div>
                     )
-                  })}
-                </div>
+                  }
+
+                  return (
+                    <div className="space-y-4">
+                      {visibleMetrics.map(([key, barClass]) => {
+                        const count = areaObj ? Number(macroArea?.[key] ?? 0) : Number(macroGlobal?.[key] ?? 0)
+                        const pct = total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0
+                        return (
+                          <div key={key} className="space-y-1.5">
+                            <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                              <span className="font-medium text-slate-800">{t(`modules.${key}`)}</span>
+                              <span className="text-xs tabular-nums text-slate-600">
+                                <strong className="text-slate-900">{pct}%</strong> · {t('report.moduleProgress.ofActiveParticipants', { count, total })}
+                              </span>
+                            </div>
+                            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                              <div className={`h-full rounded-full transition-all duration-500 ${barClass}`} style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )
+                })()}
               </article>
 
               <article className="overflow-hidden rounded-xl border border-slate-200">
@@ -1239,6 +1591,14 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
                               <td className="px-4 py-3">{row.autoconocimiento}</td>
                               <td className="px-4 py-3">{row.cv}</td>
                               <td className="px-4 py-3">{row.linkedin}</td>
+                              <td className="px-4 py-3 whitespace-nowrap font-semibold text-teal-800 tabular-nums">
+                                {Number(row.placed ?? 0)}
+                                {row.activated > 0 && Number(row.placed ?? 0) > 0 && (
+                                  <span className="ml-1 text-xs font-normal text-slate-500">
+                                    ({Math.round((100 * Number(row.placed)) / row.activated)}%)
+                                  </span>
+                                )}
+                              </td>
                             </tr>
                           )
                         })}
@@ -1256,21 +1616,7 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
                     <SatisfactionCard title={t('report.satisfaction.participantsTitle')} entry={participant} />
                     <SatisfactionCard title={t('report.satisfaction.hrTeamTitle')} entry={hrFeedback} />
                   </div>
-                  <article className={card}>
-                    <h4 className="font-semibold text-slate-900">{t('report.employability.title')}</h4>
-                    {participant?.outcome_responses > 0 ? (
-                      <p className="mt-2 text-sm text-slate-700">
-                        {t('report.employability.summary', {
-                          searching: participant.searching,
-                          placed: participant.placed,
-                          rate: Math.round((100 * participant.placed) / participant.outcome_responses),
-                          total: participant.outcome_responses,
-                        })}
-                      </p>
-                    ) : (
-                      <p className="mt-2 text-sm text-slate-500">{t('report.employability.empty')}</p>
-                    )}
-                  </article>
+                  <EmployabilityDashboard participant={participant} placementsSummary={data.placementsSummary} />
                 </>
               )}
             </div>
@@ -1322,21 +1668,7 @@ export function Report({ token, section, scope = 'hr', companyName = 'ELVIA', ex
           )}
 
           {section === 'empleabilidad' && (
-            <article className={card}>
-              <h3 className="font-semibold text-slate-900">{t('report.employability.title')}</h3>
-              {participant?.outcome_responses > 0 ? (
-                <p className="mt-2 text-sm text-slate-700">
-                  {t('report.employability.summary', {
-                    searching: participant.searching,
-                    placed: participant.placed,
-                    rate: Math.round((100 * participant.placed) / participant.outcome_responses),
-                    total: participant.outcome_responses,
-                  })}
-                </p>
-              ) : (
-                <p className="mt-2 text-sm text-slate-500">{t('report.employability.empty')}</p>
-              )}
-            </article>
+            <EmployabilityDashboard participant={participant} placementsSummary={data.placementsSummary} />
           )}
         </>
       )}

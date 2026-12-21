@@ -246,9 +246,98 @@ test('/hr/report devuelve desglose por área (byArea) e indicador myFeedbackSubm
   const res = await request(app).get('/program/hr/report?period=2026-12').set('x-test-role', 'company_admin').expect(200)
   expect(res.body.myFeedbackSubmitted).toBe(false)
   expect(res.body.byArea).toEqual([
-    { area: 'Finanzas', invited: 2, activated: 1, autoconocimiento: 1, cv: 1, linkedin: 0 },
-    { area: 'General', invited: 1, activated: 1, autoconocimiento: 0, cv: 0, linkedin: 0 },
+    {
+      area: 'Finanzas',
+      invited: 2,
+      activated: 1,
+      placed: 0,
+      autoconocimiento: 1,
+      cv: 1,
+      linkedin: 0,
+      macroModules: {
+        autoconocimiento: 1,
+        brechas_plan: 0,
+        cv: 1,
+        linkedin: 0,
+        entrevista: 0,
+        vacantes_pipeline: 0,
+        finanzas_salario: 0,
+        bienestar_emprendimiento: 0,
+      },
+    },
+    {
+      area: 'General',
+      invited: 1,
+      activated: 1,
+      placed: 0,
+      autoconocimiento: 0,
+      cv: 0,
+      linkedin: 0,
+      macroModules: {
+        autoconocimiento: 0,
+        brechas_plan: 0,
+        cv: 0,
+        linkedin: 0,
+        entrevista: 0,
+        vacantes_pipeline: 0,
+        finanzas_salario: 0,
+        bienestar_emprendimiento: 0,
+      },
+    },
   ])
+  expect(res.body.macroModules).toEqual({
+    total: 2,
+    autoconocimiento: 1,
+    brechas_plan: 0,
+    cv: 1,
+    linkedin: 0,
+    entrevista: 0,
+    vacantes_pipeline: 0,
+    finanzas_salario: 0,
+    bienestar_emprendimiento: 0,
+  })
+})
+
+test('/hr/report agrega placed por área y destinationCompanies solo cuando share_company_with_hr es true', async () => {
+  getClient.mockReturnValue(mockDb([
+    { data: [], error: null }, // feedback_summary
+    { count: 0, error: null }, // tickets
+    { count: 3, error: null }, // ai_usage
+    { count: 1, error: null }, // auto 100
+    { count: 1, error: null }, // cv 100
+    { count: 0, error: null }, // linkedin 100
+    { count: 2, error: null }, // total progress
+    { count: 2, error: null }, // activated in month
+    {
+      data: [
+        { area: 'Operaciones', status: 'activated', activated_at: '2026-12-01', activated_user_id: 'u1' },
+        { area: 'Comercial', status: 'activated', activated_at: '2026-12-01', activated_user_id: 'u2' },
+      ],
+      error: null,
+    },
+    { data: [{ user_id: 'u1', autoconocimiento: 100, cv: 100, linkedin: 0 }], error: null },
+    { data: null, error: null }, // ownFeedback
+    {
+      data: [
+        { user_id: 'u1', outcome_type: 'employment', work_modality: 'remote', days_in_program: 40, share_company_with_hr: true, new_company: 'BBVA México' },
+        { user_id: 'u2', outcome_type: 'employment', work_modality: 'hybrid', days_in_program: 60, share_company_with_hr: false, new_company: 'Empresa Privada Secreta' },
+      ],
+      error: null,
+    },
+  ]))
+
+  const res = await request(app).get('/program/hr/report?period=2026-12').set('x-test-role', 'company_admin').expect(200)
+  const raw = JSON.stringify(res.body)
+  expect(raw).not.toContain('Empresa Privada Secreta')
+  expect(raw).not.toContain('new_company')
+  expect(raw).not.toContain('base_salary')
+  expect(res.body.placementsSummary.totalPlaced).toBe(2)
+  expect(res.body.placementsSummary.avgDaysInProgram).toBe(50)
+  expect(res.body.placementsSummary.byModality).toEqual({ remote: 1, hybrid: 1, onsite: 0 })
+  expect(res.body.placementsSummary.optInCompaniesCount).toBe(1)
+  expect(res.body.placementsSummary.destinationCompanies).toEqual([{ name: 'BBVA México', count: 1 }])
+  expect(res.body.byArea.find((a) => a.area === 'Operaciones').placed).toBe(1)
+  expect(res.body.byArea.find((a) => a.area === 'Comercial').placed).toBe(1)
 })
 
 test('/hr/assistant acepta historial conversacional y usa prompt limpio sin encabezados forzados', async () => {
