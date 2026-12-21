@@ -107,10 +107,10 @@ export default function MisMetricas() {
     let active = true
     const load = async () => {
       const [jobsRes, matchesRes, actRes, planRes] = await Promise.all([
-        dashboardApi.getMetricsJobs(user.id),
-        dashboardApi.getMetricsMatches(user.id),
-        dashboardApi.getProfileActivity(user.id).catch(() => ({ data: null })),
-        competenciesApi.getWeeklyPlan().catch(() => null),
+        Promise.resolve(dashboardApi.getMetricsJobs(user.id)).catch(() => ({ data: [] })),
+        Promise.resolve(dashboardApi.getMetricsMatches(user.id)).catch(() => ({ data: [] })),
+        Promise.resolve(dashboardApi.getProfileActivity(user.id)).catch(() => ({ data: null })),
+        Promise.resolve(competenciesApi.getWeeklyPlan()).catch(() => null),
       ])
       if (!active) return
       setJobs(jobsRes.data || [])
