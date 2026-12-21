@@ -119,7 +119,7 @@ export default function PasoEntrevista() {
                 autoPlay
                 muted
                 playsInline
-                className="w-full h-full max-h-[220px] object-cover -scale-x-100"
+                className="w-full h-full min-h-[200px] max-h-[260px] object-cover -scale-x-100 bg-black"
               />
             ) : (
               <div className="p-5 text-center space-y-2.5">

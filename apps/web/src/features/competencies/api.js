@@ -1,6 +1,6 @@
 // features/competencies/api.js
-// Capa HTTP del módulo Competencias 2.0: adjunta JWT de Supabase y X-ELVIA-Locale.
-import { supabase } from '../../services/authService'
+// Capa HTTP del módulo Competencias 2.0: adjunta JWT vigente de Supabase (con auto-refresh) y X-ELVIA-Locale.
+import { fetchWithFreshAuth } from '../../services/authToken'
 import i18n from '../../i18n'
 
 function getBaseUrl() {
@@ -12,16 +12,11 @@ function getLocaleHeader() {
   return i18n?.language === 'en' ? 'en' : 'es'
 }
 
-async function getAuthHeaders() {
-  const { data: { session } } = await supabase.auth.getSession()
-  const headers = {
+function getBaseHeaders() {
+  return {
     'Content-Type': 'application/json',
     'X-ELVIA-Locale': getLocaleHeader(),
   }
-  if (session?.access_token) {
-    headers['Authorization'] = `Bearer ${session.access_token}`
-  }
-  return headers
 }
 
 async function parseResponse(res, fallbackMsg) {
@@ -42,31 +37,28 @@ async function parseResponse(res, fallbackMsg) {
 
 export const competenciesApi = {
   async getInstrument(band) {
-    const headers = await getAuthHeaders()
     const qs = band ? `?band=${encodeURIComponent(band)}` : ''
-    const res = await fetch(`${getBaseUrl()}/api/competencies/instrument${qs}`, {
+    const res = await fetchWithFreshAuth(`${getBaseUrl()}/api/competencies/instrument${qs}`, {
       method: 'GET',
-      headers,
+      headers: getBaseHeaders(),
       cache: 'no-store',
     })
     return parseResponse(res, 'No pudimos cargar la evaluación de competencias.')
   },
 
   async getLatest() {
-    const headers = await getAuthHeaders()
-    const res = await fetch(`${getBaseUrl()}/api/competencies/latest`, {
+    const res = await fetchWithFreshAuth(`${getBaseUrl()}/api/competencies/latest`, {
       method: 'GET',
-      headers,
+      headers: getBaseHeaders(),
       cache: 'no-store',
     })
     return parseResponse(res, 'No pudimos cargar tus resultados de competencias.')
   },
 
   async submit(payload) {
-    const headers = await getAuthHeaders()
-    const res = await fetch(`${getBaseUrl()}/api/competencies/submit`, {
+    const res = await fetchWithFreshAuth(`${getBaseUrl()}/api/competencies/submit`, {
       method: 'POST',
-      headers,
+      headers: getBaseHeaders(),
       cache: 'no-store',
       body: JSON.stringify(payload),
     })
@@ -74,10 +66,9 @@ export const competenciesApi = {
   },
 
   async toggleAction(payload) {
-    const headers = await getAuthHeaders()
-    const res = await fetch(`${getBaseUrl()}/api/competencies/actions`, {
+    const res = await fetchWithFreshAuth(`${getBaseUrl()}/api/competencies/actions`, {
       method: 'PUT',
-      headers,
+      headers: getBaseHeaders(),
       cache: 'no-store',
       body: JSON.stringify(payload),
     })
@@ -85,21 +76,19 @@ export const competenciesApi = {
   },
 
   async getWeeklyPlan(weekKey) {
-    const headers = await getAuthHeaders()
     const qs = weekKey ? `?week=${encodeURIComponent(weekKey)}` : ''
-    const res = await fetch(`${getBaseUrl()}/api/competencies/weekly-plan${qs}`, {
+    const res = await fetchWithFreshAuth(`${getBaseUrl()}/api/competencies/weekly-plan${qs}`, {
       method: 'GET',
-      headers,
+      headers: getBaseHeaders(),
       cache: 'no-store',
     })
     return parseResponse(res, 'No pudimos cargar tu plan semanal.')
   },
 
   async toggleWeeklyCheck(payload) {
-    const headers = await getAuthHeaders()
-    const res = await fetch(`${getBaseUrl()}/api/competencies/weekly-plan/check`, {
+    const res = await fetchWithFreshAuth(`${getBaseUrl()}/api/competencies/weekly-plan/check`, {
       method: 'PUT',
-      headers,
+      headers: getBaseHeaders(),
       cache: 'no-store',
       body: JSON.stringify(payload),
     })
@@ -107,10 +96,9 @@ export const competenciesApi = {
   },
 
   async updateDigestPreference(optOut) {
-    const headers = await getAuthHeaders()
-    const res = await fetch(`${getBaseUrl()}/api/competencies/digest-preference`, {
+    const res = await fetchWithFreshAuth(`${getBaseUrl()}/api/competencies/digest-preference`, {
       method: 'PUT',
-      headers,
+      headers: getBaseHeaders(),
       cache: 'no-store',
       body: JSON.stringify({ optOut: Boolean(optOut) }),
     })

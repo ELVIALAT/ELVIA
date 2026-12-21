@@ -46,6 +46,32 @@ describe('jobs — 6 fuentes remotas gratuitas, geo multi-región y SSRF whiteli
     expect(providers.esResultadoUSA({ location: 'Austin, Texas' })).toBe(true);
   });
 
+  test('normalizarUbicacionGoogleJobs expande abreviaturas de ciudades mexicanas', () => {
+    expect(providers.normalizarUbicacionGoogleJobs('CDMX, México')).toBe('Ciudad de México');
+    expect(providers.normalizarUbicacionGoogleJobs('DF')).toBe('Ciudad de México');
+    expect(providers.normalizarUbicacionGoogleJobs('GDL, Jalisco')).toBe('Guadalajara');
+    expect(providers.normalizarUbicacionGoogleJobs('MTY')).toBe('Monterrey');
+    expect(providers.normalizarUbicacionGoogleJobs('')).toBe('Ciudad de México');
+  });
+
+  test('searchGoogleJobs normaliza CDMX y maneja HTTP 429 sin filtrar clave API', async () => {
+    const prevKey = process.env.SERPAPI_KEY;
+    process.env.SERPAPI_KEY = 'secret-test-key';
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      global.fetch = jest.fn(async () => ({ ok: false, status: 429 }));
+      const out = await providers.searchGoogleJobs({ title: 'Director General', location: 'CDMX, México' });
+      expect(out).toEqual([]);
+      expect(new URL(global.fetch.mock.calls[0][0]).searchParams.get('q')).toBe('Director General Ciudad de México');
+      expect(warnSpy).toHaveBeenCalledWith('[jobs:google_jobs] HTTP', 429);
+      expect(JSON.stringify(warnSpy.mock.calls)).not.toContain('secret-test-key');
+    } finally {
+      warnSpy.mockRestore();
+      if (prevKey === undefined) delete process.env.SERPAPI_KEY;
+      else process.env.SERPAPI_KEY = prevKey;
+    }
+  });
+
   test('searchHimalayas y searchJobicy normalizan salarios, fechas y atribución', async () => {
     global.fetch = jest.fn(async (url) => {
       if (String(url).includes('himalayas.app')) {

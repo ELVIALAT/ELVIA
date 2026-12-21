@@ -416,9 +416,13 @@
       "heading": "Job-Tailored Resumes",
       "emptyMessage": "You don't have any tailored resumes yet.",
       "emptyCta": "New Resume vs Job",
-      "badge": "Elite Tailoring",
+      "badge": "Tailored Resume",
       "matchScore": "Match score",
-      "previewLabel": "Job-Tailored Resume"
+      "previewLabel": "Job-Tailored Resume",
+      "notAdaptedHeading": "Non-Tailored Analyses ({{count}})",
+      "notAdaptedExplanation": "These analyses scored below 75% compatibility with the role or did not meet the minimum threshold to tailor your resume. At ELVIA we never force or invent experience so your credibility stays protected with recruiters and ATS filters; use these gaps to focus your search or strengthen those skills.",
+      "notAdaptedBadge": "Not tailored (< 75%)",
+      "notAdaptedEmpty": "All your analyses met the threshold for resume tailoring."
     },
     "previewModal": {
       "ariaLabel": "Preview of {{title}}",
