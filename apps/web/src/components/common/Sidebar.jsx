@@ -320,18 +320,9 @@ function NewJobHighlightItem({ onClick, locked }) {
           </span>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[13px] font-bold truncate">{t('sidebar.shortcuts.newJob')}</span>
-              <span
-                className={`text-[9px] font-bold uppercase tracking-wider rounded-full px-1.5 py-0.5 shrink-0 ${
-                  isActive
-                    ? 'bg-amber-300/20 text-amber-200 border border-amber-300/30'
-                    : 'bg-emerald-600 text-white'
-                }`}
-              >
-                {t('sidebar.shortcuts.newJobBadge')}
-              </span>
+              <span className="text-[12.5px] font-bold leading-snug">{t('sidebar.shortcuts.newJob')}</span>
             </div>
-            <p className={`text-[10.5px] leading-tight truncate mt-0.5 ${isActive ? 'text-white/80' : 'text-[#007A7D]'}`}>
+            <p className={`text-[10.5px] leading-snug mt-0.5 ${isActive ? 'text-white/80' : 'text-[#007A7D]'}`}>
               {t('sidebar.shortcuts.newJobSubtitle', 'Celebra tu logro y obtén tu Diploma')}
             </p>
           </div>
