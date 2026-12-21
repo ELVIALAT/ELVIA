@@ -17,6 +17,8 @@ const {
 } = require('../admin/healthScore')
 const { getClient } = require('./tenancy.client')
 const repo = require('./contracts.repository')
+const licenses = require('./managedLicenses.service')
+const { person: licensePersonSchema } = require('./managedLicenses.schemas')
 
 const router = express.Router()
 const staff = [auth, role('super_admin'), mfa.requireSuperAdminMFA, auditAdmin]
@@ -200,10 +202,38 @@ router.get('/hr', auth, role('company_admin'), tenant, mfa, handle(async (db, re
 router.get('/hr/admins', auth, role('company_admin'), tenant, mfa, handle(async (db, req, res) => {
   res.json(await repo.hrProgramAdmins(db, req.companyId))
 }))
+const licenseParam = validate(z.object({ licenseId: z.string().uuid('Identificador de licencia inválido.') }), 'params')
+const hrLicensesFilterSchema = z.object({
+  page: z.coerce.number().int().min(1).max(10000).optional().default(1),
+  limit: z.coerce.number().int().refine(v => [10, 30, 50].includes(v), { message: 'Límite inválido' }).optional().default(10),
+  status: z.enum(['all', 'active', 'pending', 'pending_all', 'reassignable', 'completed', 'revoked']).optional().default('all'),
+  area: z.string().trim().max(100).optional().default(''),
+  q: z.string().trim().max(120).optional().default(''),
+})
+
 router.get('/hr/licenses', auth, role('company_admin'), tenant, mfa, handle(async (db, req, res) => {
+  if (!await repo.getContract(db, req.companyId)) return res.status(404).json({ error: 'Contrato pendiente de configuración' })
+  if (req.query.paginated === '1') {
+    const parsed = hrLicensesFilterSchema.safeParse(req.query)
+    if (!parsed.success) return res.status(400).json({ error: 'Filtros de licencias inválidos' })
+    return res.json(await repo.hrLicensesPaginated(db, req.companyId, parsed.data))
+  }
   const offset = Number(req.query.offset || 0)
   if (!Number.isSafeInteger(offset) || offset < 0) return res.status(400).json({ error: 'Página inválida' })
-  if (!await repo.getContract(db, req.companyId)) return res.status(404).json({ error: 'Contrato pendiente de configuración' })
   res.json(await repo.hrLicenses(db, req.companyId, offset))
+}))
+router.post('/hr/licenses/:licenseId/reassign', auth, role('company_admin'), tenant, mfa, licenseParam, validate(licensePersonSchema), handle(async (db, req, res) => {
+  if (!await repo.getContract(db, req.companyId)) return res.status(404).json({ error: 'Contrato pendiente de configuración' })
+  const outcome = await licenses.invite(db, req.companyId, req.user.id, [req.body], req.params.licenseId)
+  const first = outcome?.results?.[0]
+  if (!first || first.status === 'error') {
+    return res.status(409).json({ error: first?.message || 'No se pudo reasignar la licencia.' })
+  }
+  return res.json({ ok: true, result: first })
+}))
+router.post('/hr/licenses/:licenseId/release', auth, role('company_admin'), tenant, mfa, licenseParam, handle(async (db, req, res) => {
+  if (!await repo.getContract(db, req.companyId)) return res.status(404).json({ error: 'Contrato pendiente de configuración' })
+  const released = await licenses.release(db, req.companyId, req.params.licenseId, req.user.id)
+  return res.json({ ok: true, id: released.id })
 }))
 module.exports = router

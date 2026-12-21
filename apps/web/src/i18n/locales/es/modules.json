@@ -1447,6 +1447,8 @@
       "channel": "¿Cómo conseguiste esta oportunidad?",
       "shareNameLabel": "Autorizar a ELVIA a compartir mi nombre en la felicitación hacia RR. HH.",
       "shareNameHelp": "Si lo mantienes activo, {{company}} únicamente recibirá la noticia de que ya conseguiste empleo. Tu nueva empresa, cargo, fecha y salario jamás se comparten. Si lo desmarcas, se avisará como 'un participante de la cohorte'.",
+      "shareCompanyLabel": "Autorizar mostrar la empresa destino de forma anónima (opcional)",
+      "shareCompanyHelp": "Si activas esta casilla, solo se mostrará el nombre de tu nueva empresa en el listado agregado de empresas destino para {{company}}, nunca vinculado a tu nombre, área ni salario.",
       "cancelBtn": "Cancelar",
       "savingBtn": "Registrando logro...",
       "submitBtn": "¡Ya conseguí empleo! Guardar y celebrar"

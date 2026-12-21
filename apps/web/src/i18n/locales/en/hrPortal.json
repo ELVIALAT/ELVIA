@@ -24,8 +24,18 @@
   },
   "modules": {
     "autoconocimiento": "Self-Discovery",
+    "brechas_plan": "Skills & Weekly Plan",
     "cv": "Harvard Executive Resume",
-    "linkedin": "LinkedIn® Pro"
+    "linkedin": "LinkedIn® Pro",
+    "entrevista": "Interview Simulator",
+    "vacantes_pipeline": "Jobs & Pipeline",
+    "finanzas_salario": "Finance & Salary Guide",
+    "bienestar_emprendimiento": "Wellbeing & Entrepreneurship"
+  },
+  "modulesShort": {
+    "autoconocimiento": "Self",
+    "cv": "CV",
+    "linkedin": "LI"
   },
   "sidebar": {
     "portalSubtitle": "Corporate HR Portal",
@@ -70,10 +80,10 @@
     },
     "moduleProgress": {
       "title": "Transition Module Progress",
-      "subtitle": "Consolidated progress of participants with recorded modules ({{total}})",
+      "subtitle": "Aggregated adoption across {{total}} active participants (select the modules to display)",
       "aiOperations": "{{count}} AI operations this month",
       "countOfTotal": "{{count}} of {{total}}",
-      "openDashboardCta": "View department dashboard & download PDF"
+      "openDashboardCta": "View interactive department dashboard & download PDF"
     }
   },
   "admins": {
@@ -87,8 +97,27 @@
   },
   "licenses": {
     "title": "Licenses & Activations",
-    "subtitle": "Details of invited participants, activation status, and overall progress by module.",
+    "subtitle": "Invited participants with dynamic filters, module progress, and expired-invitation reassignment.",
     "loading": "Loading licenses…",
+    "tabs": {
+      "all": "All",
+      "reassignable": "To reassign"
+    },
+    "reassignAlert": "You have {{count}} expired invitation(s) ready to reassign to another employee or release.",
+    "viewReassignableCta": "View to reassign",
+    "filters": {
+      "searchLabel": "Search participant",
+      "searchPlaceholder": "Search by name, email, or code…",
+      "statusLabel": "Status",
+      "statusAll": "All statuses",
+      "areaLabel": "Department / Area",
+      "areaAll": "All departments",
+      "pageSizeLabel": "Show",
+      "pageSizeOption": "{{count}} per page",
+      "showing": "Showing {{from}}–{{to}} of {{total}} records",
+      "pageIndicator": "Page {{page}} of {{totalPages}}",
+      "clear": "Clear filters"
+    },
     "columns": {
       "participant": "Participant",
       "area": "Department / Area",
@@ -97,19 +126,54 @@
       "activatedAt": "Activated",
       "expiresAt": "Expiration",
       "remaining": "Time remaining",
-      "modules": "Module progress"
+      "modules": "Module progress",
+      "actions": "Actions"
     },
     "status": {
       "revoked": "Revoked",
       "completed": "Completed",
       "active": "Active",
-      "pending": "Pending"
+      "pending": "Pending",
+      "reassignable": "To reassign"
+    },
+    "actions": {
+      "reassign": "Reassign",
+      "release": "Release seat",
+      "releasing": "Releasing…"
+    },
+    "deadlineExpired": "Expired on {{date}}",
+    "reassignModal": {
+      "title": "Reassign expired license",
+      "previousUser": "Previous invitation: {{name}} ({{email}})",
+      "warning": "Once confirmed, the previous invitation will be permanently blocked, the same seat will be assigned to the new person with an email invitation, and all reports will update automatically.",
+      "firstName": "First name",
+      "firstNamePlaceholder": "e.g., Laura",
+      "lastName": "Last name",
+      "lastNamePlaceholder": "e.g., Mendoza",
+      "email": "Email address",
+      "emailPlaceholder": "name@company.com",
+      "area": "Department / Area",
+      "areaPlaceholder": "e.g., Operations",
+      "cancel": "Cancel",
+      "confirm": "Confirm reassignment",
+      "submitting": "Reassigning…",
+      "success": "License reassigned and invitation sent to {{email}}.",
+      "error": "Could not reassign the license."
+    },
+    "releaseConfirm": {
+      "title": "Release this seat?",
+      "message": "The expired invitation for {{email}} will be permanently blocked and the seat will return to your company's available pool.",
+      "cancel": "Cancel",
+      "confirm": "Yes, release seat",
+      "success": "Seat released successfully. The previous invitation was blocked.",
+      "error": "Could not release the seat."
     },
     "defaultParticipant": "Participant",
     "daysRemaining_one": "{{count}} day",
     "daysRemaining_other": "{{count}} days",
     "noModuleRecord": "No record",
-    "empty": "No licenses assigned yet.",
+    "empty": "No licenses match the selected filters.",
+    "emptyReassignable": "There are no expired invitations pending reassignment.",
     "paginationAria": "License pages"
   },
   "assistant": {
@@ -255,7 +319,13 @@
       "activeFilter": "Active filter: {{area}}",
       "allActiveSummary": "Overall summary of active participants",
       "viewAllAreas": "View all departments",
-      "ofActiveParticipants": "{{count}} of {{total}} active participants"
+      "ofActiveParticipants": "{{count}} of {{total}} active participants",
+      "privacyBadge": "Aggregated adoption data · Zero private content or personal salary amounts",
+      "selectAll": "All (8)",
+      "selectCore": "Core (3)",
+      "viewBars": "Bars",
+      "viewColumns": "Comparison",
+      "emptySelection": "Select at least one module to view its adoption."
     },
     "areaComparison": {
       "title": "Comparison by Department / Area",
@@ -266,7 +336,8 @@
         "active": "Active",
         "selfDiscovery": "Self-Discovery",
         "cv": "Resume",
-        "linkedin": "LinkedIn® Pro"
+        "linkedin": "LinkedIn® Pro",
+        "placed": "Placed"
       },
       "empty": "No departments recorded for this period yet."
     },
@@ -279,9 +350,43 @@
       "empty": "No responses recorded for this period yet"
     },
     "employability": {
-      "title": "Survey-reported employability",
+      "title": "Employability outcomes",
+      "subtitle": "Consolidated tracking from the monthly survey and recorded program placements.",
       "summary": "{{searching}} actively searching · {{placed}} placements · Placement rate {{rate}}% across {{total}} responses this month.",
-      "empty": "No employment status responses for this period."
+      "empty": "No employment status responses for this period.",
+      "kpiResponses": "Monthly responses",
+      "kpiResponsesHint": "Monthly survey",
+      "kpiSearching": "Actively searching",
+      "kpiSearchingHint": "From monthly survey",
+      "kpiPlaced": "Placements",
+      "kpiPlacedRate": "{{rate}}% of monthly responses",
+      "kpiPlacedRegistered": "{{count}} recorded in program",
+      "kpiAvgDays": "Average time",
+      "daysUnit": "{{count}} days",
+      "kpiAvgDaysHint": "From activation to placement",
+      "outcomeTitle": "Outcome type",
+      "outcomes": {
+        "employment": "Formal employment",
+        "consulting": "Consulting",
+        "entrepreneurship": "Entrepreneurship"
+      },
+      "modalityTitle": "Work modality",
+      "modalities": {
+        "remote": "Remote",
+        "hybrid": "Hybrid",
+        "onsite": "On-site"
+      },
+      "byAreaTitle": "Placements by department",
+      "noBreakdownData": "No recorded placements yet to show this breakdown.",
+      "destinationCompanies": {
+        "title": "Destination companies",
+        "subtitle": "Organizations voluntarily reported by placed participants",
+        "optInBadge": "{{count}} anonymously authorized",
+        "privacyNote": "Only companies where the participant opted in to share the name are shown. Never linked to identities or salaries.",
+        "participantsCount_one": "1 person",
+        "participantsCount_other": "{{count}} people",
+        "empty": "No authorized destination companies to display yet. They will appear when participants opt in while recording a new role."
+      }
     }
   },
   "kam": {

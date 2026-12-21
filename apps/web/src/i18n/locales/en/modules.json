@@ -1447,6 +1447,8 @@
       "channel": "How did you land this opportunity?",
       "shareNameLabel": "Authorize ELVIA to include my name in the HR celebration notice",
       "shareNameHelp": "If enabled, {{company}} will only be notified that you landed a new role. Your new employer, title, start date, and salary are never shared. If unchecked, HR receives an anonymous cohort notice.",
+      "shareCompanyLabel": "Allow showing my destination company anonymously (optional)",
+      "shareCompanyHelp": "If checked, only the name of your new company will appear in the aggregated destination list for {{company}}, never linked to your name, department, or salary.",
       "cancelBtn": "Cancel",
       "savingBtn": "Saving milestone...",
       "submitBtn": "I landed a job! Save & celebrate"

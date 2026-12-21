@@ -7,7 +7,11 @@ import {
   ArrowRight,
   CheckCircle,
   Clock,
+  MagnifyingGlass,
+  ShieldCheck,
+  UserSwitch,
   WarningCircle,
+  X,
 } from '@phosphor-icons/react'
 import {
   IconAutoconocimiento,
@@ -20,6 +24,7 @@ import { useProfile } from '../context/ProfileContext'
 import { useTenant } from '../context/TenantContext'
 import { useLocale } from '../context/LocaleStore'
 import { useContractQuery } from '../features/contracts/useContractQuery'
+import { contractRequest } from '../features/contracts/api'
 import { programRequest } from '../features/contracts/programApi'
 import { programSections, ProgramAssistant, Report } from '../features/contracts/ProgramTools'
 import IndicadorElviaPanel from '../features/contracts/IndicadorElviaPanel'
@@ -32,10 +37,16 @@ const DONUT_RADIUS = 56
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS
 
 const MODULE_BARS = [
-  { key: 'autoconocimiento', barClass: 'bg-teal-600', trackClass: 'bg-teal-50' },
-  { key: 'cv', barClass: 'bg-indigo-600', trackClass: 'bg-indigo-50' },
-  { key: 'linkedin', barClass: 'bg-sky-600', trackClass: 'bg-sky-50' },
+  { key: 'autoconocimiento', barClass: 'bg-teal-600', trackClass: 'bg-teal-50', chipActive: 'border-teal-600 bg-teal-50 text-teal-900' },
+  { key: 'brechas_plan', barClass: 'bg-sky-600', trackClass: 'bg-sky-50', chipActive: 'border-sky-600 bg-sky-50 text-sky-900' },
+  { key: 'cv', barClass: 'bg-indigo-600', trackClass: 'bg-indigo-50', chipActive: 'border-indigo-600 bg-indigo-50 text-indigo-900' },
+  { key: 'linkedin', barClass: 'bg-cyan-700', trackClass: 'bg-cyan-50', chipActive: 'border-cyan-700 bg-cyan-50 text-cyan-900' },
+  { key: 'entrevista', barClass: 'bg-violet-600', trackClass: 'bg-violet-50', chipActive: 'border-violet-600 bg-violet-50 text-violet-900' },
+  { key: 'vacantes_pipeline', barClass: 'bg-emerald-600', trackClass: 'bg-emerald-50', chipActive: 'border-emerald-600 bg-emerald-50 text-emerald-900' },
+  { key: 'finanzas_salario', barClass: 'bg-amber-600', trackClass: 'bg-amber-50', chipActive: 'border-amber-600 bg-amber-50 text-amber-900' },
+  { key: 'bienestar_emprendimiento', barClass: 'bg-teal-700', trackClass: 'bg-slate-100', chipActive: 'border-teal-700 bg-teal-50 text-teal-900' },
 ]
+const CORE_MODULE_KEYS = ['autoconocimiento', 'cv', 'linkedin']
 
 function getInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
@@ -166,9 +177,18 @@ function LicenseDistributionChart({ data }) {
 
 function ModuleProgressPanel({ reportData, onOpenAdoption }) {
   const { t } = useTranslation('hrPortal')
-  const modules = reportData?.modules || {}
-  const total = Number(modules.total ?? 0)
+  const [selectedKeys, setSelectedKeys] = useState(() => MODULE_BARS.map((m) => m.key))
+  const source = reportData?.macroModules || reportData?.modules || {}
+  const total = Number(source.total ?? reportData?.modules?.total ?? 0)
   const aiOperations = Number(reportData?.ai ?? 0)
+
+  const toggleKey = (key) => {
+    setSelectedKeys((prev) =>
+      prev.includes(key) ? (prev.length > 1 ? prev.filter((k) => k !== key) : prev) : [...prev, key]
+    )
+  }
+
+  const visibleBars = MODULE_BARS.filter((m) => selectedKeys.includes(m.key))
 
   return (
     <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -186,21 +206,57 @@ function ModuleProgressPanel({ reportData, onOpenAdoption }) {
           </div>
         </div>
 
-        <div className="mt-5 space-y-4">
-          {MODULE_BARS.map(({ key, barClass, trackClass }) => {
-            const count = Number(modules[key] ?? 0)
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSelectedKeys(MODULE_BARS.map((m) => m.key))}
+            className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            {t('report.moduleProgress.selectAll')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedKeys(CORE_MODULE_KEYS)}
+            className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            {t('report.moduleProgress.selectCore')}
+          </button>
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {MODULE_BARS.map(({ key, chipActive }) => {
+            const active = selectedKeys.includes(key)
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => toggleKey(key)}
+                aria-pressed={active}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                  active ? chipActive : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                }`}
+              >
+                {t(`modules.${key}`)}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="mt-4 max-h-72 space-y-3 overflow-y-auto pr-1">
+          {visibleBars.map(({ key, barClass, trackClass }) => {
+            const count = Number(source[key] ?? 0)
             const pct = total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0
             return (
-              <div key={key} className="space-y-1.5">
-                <div className="flex items-baseline justify-between gap-2 text-sm">
+              <div key={key} className="space-y-1">
+                <div className="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
                   <span className="font-medium text-slate-800">{t(`modules.${key}`)}</span>
-                  <span className="text-xs text-slate-600">
+                  <span className="shrink-0 text-xs text-slate-600 tabular-nums">
                     <strong className="text-slate-900">{pct}%</strong> · {t('charts.moduleProgress.countOfTotal', { count, total })}
                   </span>
                 </div>
-                <div className={`h-2.5 w-full overflow-hidden rounded-full ${trackClass}`}>
+                <div className={`h-2 w-full overflow-hidden rounded-full ${trackClass}`}>
                   <div
-                    className={`h-full rounded-full transition-all duration-700 ${barClass}`}
+                    className={`h-full rounded-full transition-all duration-500 ${barClass}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -210,7 +266,11 @@ function ModuleProgressPanel({ reportData, onOpenAdoption }) {
         </div>
       </div>
 
-      <div className="mt-6 border-t border-slate-100 pt-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+          <ShieldCheck className="h-3.5 w-3.5 text-teal-700" weight="duotone" />
+          {t('report.moduleProgress.privacyBadge')}
+        </span>
         <button
           type="button"
           onClick={onOpenAdoption}
@@ -224,68 +284,583 @@ function ModuleProgressPanel({ reportData, onOpenAdoption }) {
   )
 }
 
-function Licenses({ token, revision = 0 }) {
+function ReassignModal({ row, token, areas, onClose, onSuccess }) {
+  const { t } = useTranslation('hrPortal')
+  const [nombre, setNombre] = useState('')
+  const [apellido, setApellido] = useState('')
+  const [email, setEmail] = useState('')
+  const [area, setArea] = useState(row?.area || '')
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
+
+  const prevName = [row?.nombre, row?.apellido].filter(Boolean).join(' ') || t('licenses.defaultParticipant')
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    if (submitting) return
+    setSubmitting(true)
+    setFormError('')
+    try {
+      const cleanEmail = email.trim().toLowerCase()
+      await contractRequest(`hr/licenses/${row.id}/reassign`, token, {
+        method: 'POST',
+        body: {
+          nombre: nombre.trim(),
+          apellido: apellido.trim(),
+          email: cleanEmail,
+          area: area.trim(),
+        },
+      })
+      toast.success(t('licenses.reassignModal.success', { email: cleanEmail }))
+      onSuccess?.()
+    } catch (err) {
+      setFormError(err.message || t('licenses.reassignModal.error'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reassign-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+    >
+      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 id="reassign-modal-title" className="text-lg font-bold text-slate-900">
+              {t('licenses.reassignModal.title')}
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-600">
+              {t('licenses.reassignModal.previousUser', { name: prevName, email: row?.email || '—' })}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('common.close')}
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
+          {t('licenses.reassignModal.warning')}
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-slate-700">
+              {t('licenses.reassignModal.firstName')}
+              <input
+                type="text"
+                required
+                maxLength={100}
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder={t('licenses.reassignModal.firstNamePlaceholder')}
+                className="mt-1 min-h-[42px] w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+              />
+            </label>
+            <label className="block text-xs font-medium text-slate-700">
+              {t('licenses.reassignModal.lastName')}
+              <input
+                type="text"
+                required
+                maxLength={100}
+                value={apellido}
+                onChange={(e) => setApellido(e.target.value)}
+                placeholder={t('licenses.reassignModal.lastNamePlaceholder')}
+                className="mt-1 min-h-[42px] w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+              />
+            </label>
+          </div>
+
+          <label className="block text-xs font-medium text-slate-700">
+            {t('licenses.reassignModal.email')}
+            <input
+              type="email"
+              required
+              maxLength={254}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t('licenses.reassignModal.emailPlaceholder')}
+              className="mt-1 min-h-[42px] w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+            />
+          </label>
+
+          <label className="block text-xs font-medium text-slate-700">
+            {t('licenses.reassignModal.area')}
+            <input
+              type="text"
+              maxLength={100}
+              list="hr-license-areas"
+              value={area}
+              onChange={(e) => setArea(e.target.value)}
+              placeholder={t('licenses.reassignModal.areaPlaceholder')}
+              className="mt-1 min-h-[42px] w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+            />
+            <datalist id="hr-license-areas">
+              {(areas || []).map((a) => (
+                <option key={a} value={a} />
+              ))}
+            </datalist>
+          </label>
+
+          {formError && (
+            <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+              {formError}
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={submitting}
+              className="min-h-[42px] rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              {t('licenses.reassignModal.cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="min-h-[42px] rounded-lg bg-[#007A7D] px-5 text-sm font-semibold text-white hover:bg-[#006366] disabled:opacity-50"
+            >
+              {submitting ? t('licenses.reassignModal.submitting') : t('licenses.reassignModal.confirm')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function ReleaseConfirmModal({ row, token, onClose, onSuccess }) {
+  const { t } = useTranslation('hrPortal')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleConfirm() {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await contractRequest(`hr/licenses/${row.id}/release`, token, { method: 'POST' })
+      toast.success(t('licenses.releaseConfirm.success'))
+      onSuccess?.()
+    } catch (err) {
+      setError(err.message || t('licenses.releaseConfirm.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+    >
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+        <h3 className="text-lg font-bold text-slate-900">{t('licenses.releaseConfirm.title')}</h3>
+        <p className="mt-2 text-sm text-slate-600">
+          {t('licenses.releaseConfirm.message', { email: row?.email || '—' })}
+        </p>
+        {error && (
+          <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            {error}
+          </p>
+        )}
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            {t('licenses.releaseConfirm.cancel')}
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirm}
+            disabled={busy}
+            className="min-h-[40px] rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+          >
+            {busy ? t('licenses.actions.releasing') : t('licenses.releaseConfirm.confirm')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Licenses({ token, revision = 0, onDataMutated, initialTab = 'all' }) {
   const { t } = useTranslation('hrPortal')
   const { locale } = useLocale()
   const dateLocale = locale === 'en' ? 'en-US' : 'es-MX'
-  const [offset, setOffset] = useState(0)
-  const { data, loading, error } = useContractQuery(`hr/licenses?offset=${offset}`, token, revision)
-  const columns = [
-    t('licenses.columns.participant'),
-    t('licenses.columns.area'),
-    t('licenses.columns.code'),
-    t('licenses.columns.status'),
-    t('licenses.columns.activatedAt'),
-    t('licenses.columns.expiresAt'),
-    t('licenses.columns.remaining'),
-    t('licenses.columns.modules'),
-  ]
+  const [activeTab, setActiveTab] = useState(initialTab)
+  const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState(10)
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [areaFilter, setAreaFilter] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [reassignTarget, setReassignTarget] = useState(null)
+  const [releaseTarget, setReleaseTarget] = useState(null)
 
-  return <section>
-    <h2 className="text-xl font-semibold">{t('licenses.title')}</h2>
-    <p className="mt-2 text-sm text-slate-600">{t('licenses.subtitle')}</p>
-    {loading && <p role="status" className="mt-6">{t('licenses.loading')}</p>}
-    {error && <p role="alert" className="mt-6 text-red-700">{error.message}</p>}
-    {data && <div className="mt-6 overflow-x-auto rounded-xl border bg-white">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-slate-50 text-slate-600"><tr>
-          {columns.map(label => <th key={label} className="p-4 font-medium">{label}</th>)}
-        </tr></thead>
-        <tbody>{data.map(row => {
-          const days = row.license_expires_at ? Math.max(0, Math.ceil((new Date(row.license_expires_at) - Date.now()) / 86400000)) : null
-          const statusBadge = row.status === 'revoked'
-            ? { label: t('licenses.status.revoked'), cls: 'border-rose-200 bg-rose-50 text-rose-700' }
-            : row.activated_at
-              ? (days === 0
-                  ? { label: t('licenses.status.completed'), cls: 'border-slate-200 bg-slate-100 text-slate-700' }
-                  : { label: t('licenses.status.active'), cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' })
-              : { label: t('licenses.status.pending'), cls: 'border-amber-200 bg-amber-50 text-amber-700' }
-          return <tr key={row.code} className="border-t">
-            <td className="p-4">
-              <div className="font-medium text-slate-900">{[row.nombre, row.apellido].filter(Boolean).join(' ') || t('licenses.defaultParticipant')}</div>
-              <div className="text-xs text-slate-500">{row.email || t('common.dash')}</div>
-            </td>
-            <td className="p-4">{row.area || t('common.dash')}</td>
-            <td className="p-4 font-mono">{row.code}</td>
-            <td className="p-4">
-              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusBadge.cls}`}>
-                {statusBadge.label}
-              </span>
-            </td>
-            <td className="p-4">{formatDate(row.activated_at, dateLocale)}</td>
-            <td className="p-4">{formatDate(row.license_expires_at, dateLocale)}</td>
-            <td className="p-4">{days === null ? t('common.dash') : t('licenses.daysRemaining', { count: days })}</td>
-            <td className="p-4">{row.modules ? Object.entries(row.modules).map(([name, percent]) => <div key={name}>{t(`modules.${name}`, { defaultValue: name })} · {percent}%</div>) : t('licenses.noModuleRecord')}</td>
-          </tr>
-        })}</tbody>
-      </table>
-      {!data.length && <p className="p-6 text-slate-600">{t('licenses.empty')}</p>}
-    </div>}
-    <nav aria-label={t('licenses.paginationAria')} className="mt-4 flex gap-6 text-sm text-teal-700">
-      {offset > 0 && <button onClick={() => setOffset(offset - 50)}>{t('common.previous')}</button>}
-      {data?.length === 50 && <button onClick={() => setOffset(offset + 50)}>{t('common.next')}</button>}
-    </nav>
-  </section>
+  useEffect(() => {
+    setActiveTab(initialTab)
+    setPage(1)
+  }, [initialTab])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchInput.trim())
+      setPage(1)
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [searchInput])
+
+  const effectiveStatus = activeTab === 'reassignable' ? 'reassignable' : statusFilter
+  const params = new URLSearchParams({
+    paginated: '1',
+    page: String(page),
+    limit: String(limit),
+    status: effectiveStatus,
+  })
+  if (areaFilter) params.set('area', areaFilter)
+  if (debouncedQuery) params.set('q', debouncedQuery)
+
+  const { data, loading, error } = useContractQuery(`hr/licenses?${params.toString()}`, token, revision)
+  const isPaginated = data && !Array.isArray(data)
+  const rows = isPaginated ? (data.items || []) : (Array.isArray(data) ? data : [])
+  const counts = isPaginated ? (data.counts || {}) : {}
+  const areas = isPaginated ? (data.areas || []) : []
+  const total = isPaginated ? Number(data.total || 0) : rows.length
+  const totalPages = isPaginated ? Number(data.totalPages || 1) : 1
+  const currentPage = isPaginated ? Number(data.page || page) : page
+  const fromIdx = total === 0 ? 0 : (currentPage - 1) * limit + 1
+  const toIdx = Math.min(total, currentPage * limit)
+  const reassignableCount = Number(counts.reassignable || 0)
+
+  const hasFilters = Boolean(searchInput.trim() || areaFilter || (activeTab === 'all' && statusFilter !== 'all'))
+
+  const clearFilters = () => {
+    setSearchInput('')
+    setDebouncedQuery('')
+    setAreaFilter('')
+    setStatusFilter('all')
+    setPage(1)
+  }
+
+  const handleMutationSuccess = () => {
+    setReassignTarget(null)
+    setReleaseTarget(null)
+    onDataMutated?.()
+  }
+
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-slate-900">{t('licenses.title')}</h2>
+          <p className="mt-1 text-sm text-slate-600">{t('licenses.subtitle')}</p>
+        </div>
+      </div>
+
+      {/* Sub-pestañas: Todas vs Por reasignar */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+        <button
+          type="button"
+          onClick={() => { setActiveTab('all'); setPage(1) }}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+            activeTab === 'all'
+              ? 'bg-[#082c34] text-white shadow-sm'
+              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          <span>{t('licenses.tabs.all')}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs ${activeTab === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>
+            {counts.all ?? total}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => { setActiveTab('reassignable'); setPage(1) }}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+            activeTab === 'reassignable'
+              ? 'bg-amber-600 text-white shadow-sm'
+              : reassignableCount > 0
+                ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          <UserSwitch className="h-4 w-4" />
+          <span>{t('licenses.tabs.reassignable')}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs ${
+            activeTab === 'reassignable'
+              ? 'bg-white/25 text-white'
+              : reassignableCount > 0
+                ? 'bg-amber-200 text-amber-950'
+                : 'bg-slate-100 text-slate-600'
+          }`}>
+            {reassignableCount}
+          </span>
+        </button>
+      </div>
+
+      {activeTab === 'all' && reassignableCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-950">
+          <p className="font-medium">{t('licenses.reassignAlert', { count: reassignableCount })}</p>
+          <button
+            type="button"
+            onClick={() => { setActiveTab('reassignable'); setPage(1) }}
+            className="rounded-lg bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700"
+          >
+            {t('licenses.viewReassignableCta')}
+          </button>
+        </div>
+      )}
+
+      {/* Barra de filtros fija (sticky) */}
+      <div className="sticky top-0 z-20 rounded-xl border border-slate-200 bg-white/95 p-3.5 shadow-sm backdrop-blur-xs">
+        <div className="grid gap-3 md:grid-cols-12">
+          <div className="relative md:col-span-5">
+            <label htmlFor="hr-licenses-search" className="sr-only">{t('licenses.filters.searchLabel')}</label>
+            <MagnifyingGlass className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              id="hr-licenses-search"
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t('licenses.filters.searchPlaceholder')}
+              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-800 focus:border-teal-700 focus:outline-none"
+            />
+          </div>
+
+          {activeTab === 'all' && (
+            <div className="md:col-span-3">
+              <label htmlFor="hr-licenses-status" className="sr-only">{t('licenses.filters.statusLabel')}</label>
+              <select
+                id="hr-licenses-status"
+                value={statusFilter}
+                onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
+                className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-teal-700 focus:outline-none"
+              >
+                <option value="all">{t('licenses.filters.statusAll')} ({counts.all ?? 0})</option>
+                <option value="active">{t('licenses.status.active')} ({counts.active ?? 0})</option>
+                <option value="pending">{t('licenses.status.pending')} ({counts.pending ?? 0})</option>
+                <option value="reassignable">{t('licenses.status.reassignable')} ({counts.reassignable ?? 0})</option>
+                <option value="completed">{t('licenses.status.completed')} ({counts.completed ?? 0})</option>
+                <option value="revoked">{t('licenses.status.revoked')} ({counts.revoked ?? 0})</option>
+              </select>
+            </div>
+          )}
+
+          <div className={activeTab === 'all' ? 'md:col-span-2' : 'md:col-span-4'}>
+            <label htmlFor="hr-licenses-area" className="sr-only">{t('licenses.filters.areaLabel')}</label>
+            <select
+              id="hr-licenses-area"
+              value={areaFilter}
+              onChange={(e) => { setAreaFilter(e.target.value); setPage(1) }}
+              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-teal-700 focus:outline-none"
+            >
+              <option value="">{t('licenses.filters.areaAll')}</option>
+              {areas.map((a) => (
+                <option key={a} value={a}>{a}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className={activeTab === 'all' ? 'md:col-span-2' : 'md:col-span-3'}>
+            <label htmlFor="hr-licenses-limit" className="sr-only">{t('licenses.filters.pageSizeLabel')}</label>
+            <select
+              id="hr-licenses-limit"
+              value={limit}
+              onChange={(e) => { setLimit(Number(e.target.value)); setPage(1) }}
+              className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-teal-700 focus:outline-none"
+            >
+              {[10, 30, 50].map((size) => (
+                <option key={size} value={size}>{t('licenses.filters.pageSizeOption', { count: size })}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>{t('licenses.filters.showing', { from: fromIdx, to: toIdx, total })}</span>
+          {hasFilters && (
+            <button type="button" onClick={clearFilters} className="font-semibold text-teal-800 underline hover:text-teal-950">
+              {t('licenses.filters.clear')}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {loading && <p role="status" className="py-4 text-sm text-slate-600">{t('licenses.loading')}</p>}
+      {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error.message}</p>}
+
+      {!loading && data && (
+        <div className="max-h-[65vh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+          <table className="w-full min-w-[900px] border-collapse text-left text-xs sm:text-sm">
+            <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 shadow-[inset_0_-1px_0_#e2e8f0]">
+              <tr>
+                <th className="px-3 py-3 font-semibold">{t('licenses.columns.participant')}</th>
+                <th className="px-3 py-3 font-semibold">{t('licenses.columns.area')}</th>
+                <th className="px-3 py-3 font-semibold">{t('licenses.columns.code')}</th>
+                <th className="px-3 py-3 font-semibold">{t('licenses.columns.status')}</th>
+                <th className="px-3 py-3 font-semibold">{t('licenses.columns.activatedAt')}</th>
+                <th className="px-3 py-3 font-semibold">{t('licenses.columns.expiresAt')}</th>
+                <th className="px-3 py-3 font-semibold">{t('licenses.columns.remaining')}</th>
+                <th className="min-w-[175px] px-3 py-3 font-semibold">{t('licenses.columns.modules')}</th>
+                <th className="px-3 py-3 text-right font-semibold">{t('licenses.columns.actions')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((row) => {
+                const days = row.days_remaining ?? (row.license_expires_at ? Math.max(0, Math.ceil((new Date(row.license_expires_at) - Date.now()) / 86400000)) : null)
+                const isReassignable = Boolean(row.reassignable)
+                const statusBadge = row.status === 'revoked'
+                  ? { label: t('licenses.status.revoked'), cls: 'border-rose-200 bg-rose-50 text-rose-700' }
+                  : row.activated_at
+                    ? (days === 0
+                        ? { label: t('licenses.status.completed'), cls: 'border-slate-200 bg-slate-100 text-slate-700' }
+                        : { label: t('licenses.status.active'), cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' })
+                    : isReassignable
+                      ? { label: t('licenses.status.reassignable'), cls: 'border-amber-300 bg-amber-50 text-amber-900' }
+                      : { label: t('licenses.status.pending'), cls: 'border-sky-200 bg-sky-50 text-sky-800' }
+
+                return (
+                  <tr key={row.id || row.code} className="align-top transition hover:bg-slate-50/70">
+                    <td className="px-3 py-3">
+                      <div className="font-medium text-slate-900">
+                        {[row.nombre, row.apellido].filter(Boolean).join(' ') || t('licenses.defaultParticipant')}
+                      </div>
+                      <div className="break-all text-xs text-slate-500">{row.email || t('common.dash')}</div>
+                      {isReassignable && row.activation_deadline && (
+                        <div className="mt-1 text-[11px] font-medium text-amber-800">
+                          {t('licenses.deadlineExpired', { date: formatDate(row.activation_deadline, dateLocale) })}
+                        </div>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-slate-700">{row.area || t('common.dash')}</td>
+                    <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-slate-600">{row.code}</td>
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusBadge.cls}`}>
+                        {statusBadge.label}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-slate-600">{formatDate(row.activated_at, dateLocale)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-slate-600">{formatDate(row.license_expires_at, dateLocale)}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-slate-700">
+                      {days === null ? t('common.dash') : t('licenses.daysRemaining', { count: days })}
+                    </td>
+                    <td className="px-3 py-3">
+                      {row.modules ? (
+                        <div className="flex flex-wrap gap-1">
+                          {Object.entries(row.modules).map(([name, percent]) => (
+                            <span
+                              key={name}
+                              title={`${t(`modules.${name}`, { defaultValue: name })}: ${percent}%`}
+                              className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                                Number(percent) === 100
+                                  ? 'border-teal-200 bg-teal-50 text-teal-800'
+                                  : 'border-slate-200 bg-slate-50 text-slate-600'
+                              }`}
+                            >
+                              {t(`modulesShort.${name}`, { defaultValue: name })} {percent}%
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">{t('licenses.noModuleRecord')}</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right">
+                      {isReassignable && row.id ? (
+                        <div className="inline-flex flex-col items-end gap-1.5 sm:flex-row sm:items-center">
+                          <button
+                            type="button"
+                            onClick={() => setReassignTarget(row)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#007A7D] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#006366]"
+                          >
+                            <UserSwitch className="h-3.5 w-3.5" />
+                            <span>{t('licenses.actions.reassign')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setReleaseTarget(row)}
+                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                          >
+                            {t('licenses.actions.release')}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">{t('common.dash')}</span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          {!rows.length && (
+            <p className="p-6 text-center text-sm text-slate-600">
+              {activeTab === 'reassignable' ? t('licenses.emptyReassignable') : t('licenses.empty')}
+            </p>
+          )}
+        </div>
+      )}
+
+      <nav aria-label={t('licenses.paginationAria')} className="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm">
+        <span className="text-xs font-medium text-slate-600">
+          {t('licenses.filters.pageIndicator', { page: currentPage, totalPages })}
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {t('common.previous')}
+          </button>
+          <button
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {t('common.next')}
+          </button>
+        </div>
+      </nav>
+
+      {reassignTarget && (
+        <ReassignModal
+          row={reassignTarget}
+          token={token}
+          areas={areas}
+          onClose={() => setReassignTarget(null)}
+          onSuccess={handleMutationSuccess}
+        />
+      )}
+
+      {releaseTarget && (
+        <ReleaseConfirmModal
+          row={releaseTarget}
+          token={token}
+          onClose={() => setReleaseTarget(null)}
+          onSuccess={handleMutationSuccess}
+        />
+      )}
+    </section>
+  )
 }
 
 export default function CompanyAdmin() {
@@ -294,6 +869,7 @@ export default function CompanyAdmin() {
   const { perfil } = useProfile()
   const { tenant } = useTenant()
   const [section, setSection] = useState('resumen')
+  const [licensesInitialTab, setLicensesInitialTab] = useState('all')
   const [revision, setRevision] = useState(0)
   const [reportRevision, setReportRevision] = useState(0)
   const prevSectionRef = useRef('resumen')
@@ -337,6 +913,11 @@ export default function CompanyAdmin() {
   const handleRefresh = () => {
     pendingRefreshToast.current = true
     setRevision((r) => r + 1)
+  }
+
+  const handleLicensesMutated = () => {
+    setRevision((r) => r + 1)
+    setReportRevision((r) => r + 1)
   }
 
   const sector = tenant?.sector === 'university' ? 'universidades' : 'empresas'
@@ -453,7 +1034,7 @@ export default function CompanyAdmin() {
             <p>{error.message}</p>
             {error.code === 'MFA_REQUIRED' && <Link className="underline" to={login}>{t('states.completeVerification')}</Link>}
           </div>
-        ) : data && section === 'licencias' ? <Licenses token={session?.access_token} revision={revision} /> : data && section === 'indicador' ? <IndicadorElviaPanel token={session?.access_token} companyName={tenant?.name || 'ELVIA'} revision={revision} /> : data && section !== 'resumen' ? <Report section={section} token={session?.access_token} companyName={tenant?.name || 'ELVIA'} externalRevision={revision} /> : data ? (
+        ) : data && section === 'licencias' ? <Licenses token={session?.access_token} revision={revision} onDataMutated={handleLicensesMutated} initialTab={licensesInitialTab} /> : data && section === 'indicador' ? <IndicadorElviaPanel token={session?.access_token} companyName={tenant?.name || 'ELVIA'} revision={revision} /> : data && section !== 'resumen' ? <Report section={section} token={session?.access_token} companyName={tenant?.name || 'ELVIA'} externalRevision={revision} /> : data ? (
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-xl font-semibold text-slate-900">{t('sections.resumen')}</h2>
@@ -464,7 +1045,10 @@ export default function CompanyAdmin() {
                 <button
                   key={id}
                   type="button"
-                  onClick={() => setSection('licencias')}
+                  onClick={() => {
+                    setLicensesInitialTab(id === 'expired' ? 'reassignable' : 'all')
+                    setSection('licencias')
+                  }}
                   className={`group rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${borderClass}`}
                 >
                   <div className="flex items-center justify-between gap-2">

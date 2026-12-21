@@ -290,6 +290,33 @@ async function enrichTicketsWithThreadAndRequester(db, rows, { includeFallbackRe
     }
   })
 }
+function hasNonEmptyObject(val) {
+  if (!val || typeof val !== 'object') return false
+  if (Array.isArray(val)) return val.length > 0
+  return Object.keys(val).length > 0
+}
+function hasAnyProfileKey(obj, keys) {
+  if (!obj || typeof obj !== 'object') return false
+  return keys.some((k) => hasNonEmptyObject(obj[k]) || (typeof obj[k] === 'string' && obj[k].trim().length > 0))
+}
+async function collectUserIdsByChunks(ids, queryChunk) {
+  const found = new Set()
+  if (!Array.isArray(ids) || ids.length === 0) return found
+  const chunkSize = 200
+  for (let i = 0; i < ids.length; i += chunkSize) {
+    const chunk = ids.slice(i, i + chunkSize)
+    try {
+      const { data, error } = await queryChunk(chunk)
+      if (error || !Array.isArray(data)) continue
+      for (const row of data) {
+        if (row?.user_id) found.add(row.user_id)
+      }
+    } catch {
+      // Fallbacks silenciosos para mocks simples o tablas opcionales en tests
+    }
+  }
+  return found
+}
 async function report(db, req) {
   const companyId = req.companyId
   const month = req.query.period || new Date().toISOString().slice(0,7)
@@ -318,31 +345,165 @@ async function report(db, req) {
     req.user?.id
       ? read(tq('company_feedback').select('score,created_at').eq('user_id', req.user.id).eq('period', currentPeriod).maybeSingle())
       : Promise.resolve(null),
-    readAllPages((from, to) => tq('participant_placements').select('outcome_type,days_in_program').order('created_at').range(from, to)),
+    readAllPages((from, to) => tq('participant_placements').select('user_id,outcome_type,work_modality,days_in_program,share_company_with_hr,new_company').order('created_at').range(from, to)),
   ])
   const progressByUser = new Map((progressRows || []).map(r => [r.user_id, r]))
+  const areaByUser = new Map()
+  const activeUserIds = []
+  for (const row of (allowlistRows || [])) {
+    if (row.activated_at && row.activated_user_id) {
+      const areaName = (row.area && row.area.trim()) ? row.area.trim() : 'General'
+      areaByUser.set(row.activated_user_id, areaName)
+      activeUserIds.push(row.activated_user_id)
+    }
+  }
+  const uniqueActiveUserIds = Array.from(new Set(activeUserIds))
+
+  // Señales agregadas booleanas de adopción (0 contenido privado ni montos personales)
+  const [compUsers, interviewCvUsers, interviewAiUsers, savedJobUsers, salaryReportUsers, profileAdoptionRows] = await Promise.all([
+    collectUserIdsByChunks(uniqueActiveUserIds, (chunk) => db.from('competency_assessments').select('user_id').in('user_id', chunk).range(0, 999)),
+    collectUserIdsByChunks(uniqueActiveUserIds, (chunk) => tq('cv_results').select('user_id').in('user_id', chunk).eq('metadata->>subtipo', 'entrevista_simulada').range(0, 999)),
+    collectUserIdsByChunks(uniqueActiveUserIds, (chunk) => tq('ai_usage').select('user_id').in('user_id', chunk).ilike('task', 'interview.%').range(0, 999)),
+    collectUserIdsByChunks(uniqueActiveUserIds, (chunk) => tq('saved_jobs').select('user_id').in('user_id', chunk).range(0, 999)),
+    collectUserIdsByChunks(uniqueActiveUserIds, (chunk) => tq('salary_comparison_reports').select('user_id').in('user_id', chunk).range(0, 999)),
+    (async () => {
+      const rows = []
+      const chunkSize = 200
+      for (let i = 0; i < uniqueActiveUserIds.length; i += chunkSize) {
+        const chunk = uniqueActiveUserIds.slice(i, i + chunkSize)
+        try {
+          const { data, error } = await db.from('profiles')
+            .select('id,job_search_profile,bienestar_data')
+            .eq('company_id', companyId)
+            .in('id', chunk)
+            .range(0, chunkSize - 1)
+          if (!error && Array.isArray(data)) rows.push(...data)
+        } catch {
+          // Fallback silencioso para mocks simples
+        }
+      }
+      return rows
+    })(),
+  ])
+
+  const brechasSet = new Set(compUsers)
+  const interviewSet = new Set([...interviewCvUsers, ...interviewAiUsers])
+  const vacantesSet = new Set(savedJobUsers)
+  const finanzasSet = new Set(salaryReportUsers)
+  const bienestarSet = new Set()
+
+  for (const prof of profileAdoptionRows) {
+    if (!prof?.id) continue
+    const jsp = prof.job_search_profile
+    if (hasAnyProfileKey(jsp, ['semana', 'plan_semanal', 'horario', 'bloques'])) {
+      brechasSet.add(prof.id)
+    }
+    if (hasAnyProfileKey(jsp, ['finanzas', 'gastos', 'presupuesto'])) {
+      finanzasSet.add(prof.id)
+    }
+    if (hasNonEmptyObject(prof.bienestar_data) || hasAnyProfileKey(jsp, ['emprendimiento', 'consultoria', 'bienestar'])) {
+      bienestarSet.add(prof.id)
+    }
+  }
+
+  const macroModules = {
+    total,
+    autoconocimiento: auto,
+    brechas_plan: brechasSet.size,
+    cv,
+    linkedin,
+    entrevista: interviewSet.size,
+    vacantes_pipeline: vacantesSet.size,
+    finanzas_salario: finanzasSet.size,
+    bienestar_emprendimiento: bienestarSet.size,
+  }
+
   const areaMap = new Map()
   for (const row of (allowlistRows || [])) {
     const areaName = (row.area && row.area.trim()) ? row.area.trim() : 'General'
     if (!areaMap.has(areaName)) {
-      areaMap.set(areaName, { area: areaName, invited: 0, activated: 0, autoconocimiento: 0, cv: 0, linkedin: 0 })
+      areaMap.set(areaName, {
+        area: areaName,
+        invited: 0,
+        activated: 0,
+        placed: 0,
+        autoconocimiento: 0,
+        cv: 0,
+        linkedin: 0,
+        macroModules: {
+          autoconocimiento: 0,
+          brechas_plan: 0,
+          cv: 0,
+          linkedin: 0,
+          entrevista: 0,
+          vacantes_pipeline: 0,
+          finanzas_salario: 0,
+          bienestar_emprendimiento: 0,
+        },
+      })
     }
     const bucket = areaMap.get(areaName)
     bucket.invited += 1
     if (row.activated_at) {
       bucket.activated += 1
-      const prog = row.activated_user_id ? progressByUser.get(row.activated_user_id) : null
-      if (prog?.autoconocimiento === 100) bucket.autoconocimiento += 1
-      if (prog?.cv === 100) bucket.cv += 1
-      if (prog?.linkedin === 100) bucket.linkedin += 1
+      const uid = row.activated_user_id
+      const prog = uid ? progressByUser.get(uid) : null
+      if (prog?.autoconocimiento === 100) {
+        bucket.autoconocimiento += 1
+        bucket.macroModules.autoconocimiento += 1
+      }
+      if (prog?.cv === 100) {
+        bucket.cv += 1
+        bucket.macroModules.cv += 1
+      }
+      if (prog?.linkedin === 100) {
+        bucket.linkedin += 1
+        bucket.macroModules.linkedin += 1
+      }
+      if (uid && brechasSet.has(uid)) bucket.macroModules.brechas_plan += 1
+      if (uid && interviewSet.has(uid)) bucket.macroModules.entrevista += 1
+      if (uid && vacantesSet.has(uid)) bucket.macroModules.vacantes_pipeline += 1
+      if (uid && finanzasSet.has(uid)) bucket.macroModules.finanzas_salario += 1
+      if (uid && bienestarSet.has(uid)) bucket.macroModules.bienestar_emprendimiento += 1
     }
   }
-  const byArea = Array.from(areaMap.values()).sort((a, b) => b.invited - a.invited)
-  const placementDays = (placementRows || []).map(r => r.days_in_program).filter(n => Number.isFinite(n))
+
+  const placementDays = []
   const byOutcome = { employment: 0, consulting: 0, entrepreneurship: 0 }
+  const byModality = { onsite: 0, hybrid: 0, remote: 0 }
+  const placementsByAreaMap = new Map()
+  const destCompanyMap = new Map()
+  let optInCompaniesCount = 0
+
   for (const r of (placementRows || [])) {
+    if (Number.isFinite(r.days_in_program)) placementDays.push(r.days_in_program)
     if (r.outcome_type in byOutcome) byOutcome[r.outcome_type] += 1
+    if (r.work_modality in byModality) byModality[r.work_modality] += 1
+    if (r.user_id && areaByUser.has(r.user_id)) {
+      const pArea = areaByUser.get(r.user_id)
+      const areaBucket = areaMap.get(pArea)
+      if (areaBucket) areaBucket.placed += 1
+      placementsByAreaMap.set(pArea, (placementsByAreaMap.get(pArea) || 0) + 1)
+    }
+    // Privacidad estricta opt-in: solo agregar nombre de empresa cuando el participante lo autorizó
+    if (r.share_company_with_hr === true && typeof r.new_company === 'string') {
+      const cleanName = r.new_company.replace(/\s+/g, ' ').trim()
+      if (cleanName) {
+        optInCompaniesCount += 1
+        destCompanyMap.set(cleanName, (destCompanyMap.get(cleanName) || 0) + 1)
+      }
+    }
   }
+
+  const byArea = Array.from(areaMap.values()).sort((a, b) => b.invited - a.invited)
+  const placementsByArea = Array.from(placementsByAreaMap.entries())
+    .map(([area, count]) => ({ area, count }))
+    .sort((a, b) => b.count - a.count || a.area.localeCompare(b.area, 'es'))
+  const destinationCompanies = Array.from(destCompanyMap.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'es'))
+    .slice(0, 25)
+
   return {
     period: month,
     summary,
@@ -351,11 +512,16 @@ async function report(db, req) {
     ai,
     activated,
     modules: { autoconocimiento: auto, cv, linkedin, total },
+    macroModules,
     byArea,
     placementsSummary: {
       totalPlaced: (placementRows || []).length,
       avgDaysInProgram: placementDays.length ? Math.round(placementDays.reduce((a, b) => a + b, 0) / placementDays.length) : null,
       byOutcome,
+      byModality,
+      byArea: placementsByArea,
+      optInCompaniesCount,
+      destinationCompanies,
     },
     myFeedbackSubmitted: Boolean(ownFeedback),
   }
@@ -1105,8 +1271,8 @@ router.post('/hr/assistant',...hr,chatLimit,validate(assistantSchema),dailyCap,r
   const locale = normalizeAiLocale(Array.isArray(rawLocale) ? rawLocale[0] : rawLocale)
   const prior = normalizeAssistantHistory(req.body.history)
   const system = locale === 'en'
-    ? 'You are ELVIA, executive advisor for the client company\'s Human Resources team. IMPORTANT ABOUT USER ROLE: The person speaking with you is a corporate client HR leader or manager (NEVER an internal ELVIA administrator or "Super Admin"). FORBIDDEN: Never use the term "Super Admin" or instruct them to send invitations from an administrative panel. If there are available seats to assign or they want to add participants or departments, warmly advise them to send the participant list to their ELVIA Key Account Manager (KAM) or open a Support ticket so our team can schedule and send the invitations. MANDATORY LANGUAGE: Clear, natural, neutral international corporate English. FORMATTING RULES: Never use Markdown headings (#, ##), horizontal dividers (---), or robotic footers. Reply in 1 or 2 short paragraphs (and simple "- " bullet points only when listing numbers). Rely solely on the company\'s real indicators and the guide; never invent figures or claim you executed changes. Guide: ELVIA supports employee career transitions with Self-Discovery, Harvard ATS Executive Resume, LinkedIn® Pro, Interview Simulator, and Search Manager. Participant uploads, invitation dispatch, and expired-invitation reassignments are handled directly by the Key Account Manager (KAM) and ELVIA operations team once HR shares the participant roster. Each invited participant has the contract\'s calendar days to activate their invitation, and usage validity starts on the date they complete onboarding. In this portal the HR leader reviews Summary, Licenses & Activations, Usage & Adoption (with area filter and PDF report), Satisfaction, Employability, and Support. Current indicators: '+JSON.stringify(data)
-    : 'Eres ELVIA, asesora ejecutiva para el equipo de Recursos Humanos de la empresa cliente. IMPORTANTE SOBRE EL ROL DEL USUARIO: Quien conversa contigo es un líder o gestor de RR. HH. del cliente corporativo (NUNCA es un administrador interno ni "Super Admin" de ELVIA). PROHIBIDO usar el término "Super Admin" o pedirle que él envíe invitaciones desde un panel administrativo. Si hay cupos disponibles por asignar o desea sumar participantes / áreas, indícale con calidez que envíe el listado de colaboradores a su Ejecutivo de Cuenta (KAM) de ELVIA o levante una solicitud en Soporte para que nuestro equipo programe y envíe las invitaciones. IDIOMA OBLIGATORIO: Español neutro con tuteo estándar ("tú": tienes, cuentas, necesitas, puedes). PROHIBIDO usar voseo ("vos", "contás", "necesitás", "podés", "tenés"). REGLAS DE FORMATO: Nunca uses encabezados Markdown (#, ##), líneas divisoras (---) ni pies robóticos. Responde en 1 o 2 párrafos cortos (y viñetas simples con "- " solo si listas cifras). Usa únicamente los indicadores reales de la empresa y la guía; nunca inventes cifras ni afirmes haber ejecutado cambios. Guía: ELVIA acompaña la transición laboral de los colaboradores de la empresa con Autoconocimiento, CV Ejecutivo Harvard ATS, LinkedIn® Pro, Simulador de Entrevistas y Gerente de Búsqueda. La carga de participantes, el envío de invitaciones y la reasignación de invitaciones vencidas los ejecuta directamente el Ejecutivo de Cuenta (KAM) y el equipo operativo de ELVIA cuando RR. HH. comparte el listado de colaboradores. Cada colaborador invitado cuenta con los días calendario del contrato para activar su invitación, y su vigencia de uso corre a partir de la fecha en que completa su alta. En este portal el líder de RR. HH. consulta Resumen, Licencias y activaciones, Uso y adopción (con filtro por área y reporte PDF), Satisfacción, Empleabilidad y Soporte. Indicadores actuales: '+JSON.stringify(data)
+    ? 'You are ELVIA, executive advisor for the client company\'s Human Resources team. IMPORTANT ABOUT USER ROLE: The person speaking with you is a corporate client HR leader or manager (NEVER an internal ELVIA administrator or "Super Admin"). FORBIDDEN: Never use the term "Super Admin" or instruct them to send invitations from an administrative panel. If there are available seats to assign or they want to add participants or departments, warmly advise them to send the participant list to their ELVIA Key Account Manager (KAM) or open a Support ticket so our team can schedule and send the invitations. HR can also reassign or release expired pending invitations directly in Licenses & Activations → To Reassign. MANDATORY LANGUAGE: Clear, natural, neutral international corporate English. FORMATTING RULES: Never use Markdown headings (#, ##), horizontal dividers (---), or robotic footers. Reply in 1 or 2 short paragraphs (and simple "- " bullet points only when listing numbers). Rely solely on the company\'s real indicators and the guide; never invent figures or claim you executed changes. Guide: ELVIA supports employee career transitions with Self-Discovery, Skills & Weekly Plan, Harvard ATS Executive Resume, LinkedIn® Pro, Interview Simulator, Jobs & Pipeline, Finance & Salary Guide, and Wellbeing & Entrepreneurship. Each invited participant has the contract\'s calendar days to activate their invitation, and usage validity starts on the date they complete onboarding. In this portal the HR leader reviews Summary, Licenses & Activations (with filters, pagination, and expired-license reassignment), Usage & Adoption (with 8 aggregated macro-modules, area filter, and PDF report), Satisfaction, Employability (with opt-in anonymous destination companies), and Support. Current indicators: '+JSON.stringify(data)
+    : 'Eres ELVIA, asesora ejecutiva para el equipo de Recursos Humanos de la empresa cliente. IMPORTANTE SOBRE EL ROL DEL USUARIO: Quien conversa contigo es un líder o gestor de RR. HH. del cliente corporativo (NUNCA es un administrador interno ni "Super Admin" de ELVIA). PROHIBIDO usar el término "Super Admin" o pedirle que él envíe invitaciones desde un panel administrativo. Si hay cupos disponibles por asignar o desea sumar participantes / áreas, indícale con calidez que envíe el listado de colaboradores a su Ejecutivo de Cuenta (KAM) de ELVIA o levante una solicitud en Soporte para que nuestro equipo programe y envíe las invitaciones. Para invitaciones vencidas pendientes de activación, RR. HH. sí puede reasignarlas o liberarlas directamente en Licencias y activaciones → Por reasignar. IDIOMA OBLIGATORIO: Español neutro con tuteo estándar ("tú": tienes, cuentas, necesitas, puedes). PROHIBIDO usar voseo ("vos", "contás", "necesitás", "podés", "tenés"). REGLAS DE FORMATO: Nunca uses encabezados Markdown (#, ##), líneas divisoras (---) ni pies robóticos. Responde en 1 o 2 párrafos cortos (y viñetas simples con "- " solo si listas cifras). Usa únicamente los indicadores reales de la empresa y la guía; nunca inventes cifras ni afirmes haber ejecutado cambios. Guía: ELVIA acompaña la transición laboral de los colaboradores de la empresa con Autoconocimiento, Competencias y Plan Semanal, CV Ejecutivo Harvard ATS, LinkedIn® Pro, Simulador de Entrevistas, Vacantes y Pipeline, Finanzas y Guía Salarial, y Bienestar y Emprendimiento. Cada colaborador invitado cuenta con los días calendario del contrato para activar su invitación, y su vigencia de uso corre a partir de la fecha en que completa su alta. En este portal el líder de RR. HH. consulta Resumen, Licencias y activaciones (con filtros, paginación y reasignación de licencias vencidas), Uso y adopción (con 8 macro-módulos agregados, filtro por área y reporte PDF), Satisfacción, Empleabilidad (con empresas destino anónimas opt-in) y Soporte. Indicadores actuales: '+JSON.stringify(data)
   const reply=await complete({task:TASKS.HR_ASSISTANT,tenant:req.companyId,maxTokens:400,locale,
     system,
     messages:[...prior,{role:'user',content:req.body.question}]})

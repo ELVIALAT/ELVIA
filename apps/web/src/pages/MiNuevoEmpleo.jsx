@@ -34,6 +34,7 @@ const DEFAULT_FORM = {
   benefits_summary: '',
   discovery_channel: 'elvia',
   share_name_with_hr: true,
+  share_company_with_hr: false,
   source_saved_job_id: null,
 }
 
@@ -111,6 +112,7 @@ export default function MiNuevoEmpleo() {
             benefits_summary: data.placement.benefits_summary || '',
             discovery_channel: data.placement.discovery_channel || 'elvia',
             share_name_with_hr: data.placement.share_name_with_hr ?? true,
+            share_company_with_hr: data.placement.share_company_with_hr ?? false,
             source_saved_job_id: data.placement.source_saved_job_id || null,
           })
           if (data.placement.satisfaction_score) setSatScore(data.placement.satisfaction_score)
@@ -472,20 +474,37 @@ export default function MiNuevoEmpleo() {
 
           {/* Consentimiento explícito sobre qué recibe RR. HH. */}
           {profileSummary?.hasCompany && (
-            <label className="flex items-start gap-3 rounded-xl bg-[#F4F8FB] border border-[#0B1F36]/10 p-4 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.share_name_with_hr}
-                onChange={(e) => setForm((f) => ({ ...f, share_name_with_hr: e.target.checked }))}
-                className="mt-1 h-4 w-4 rounded border-[#0B1F36]/30 text-[#007A7D]"
-              />
-              <span className="text-xs sm:text-sm text-[#0B1F36] leading-relaxed">
-                <strong className="block">{t('placement.form.shareNameLabel')}</strong>
-                <span className="text-[#4A5B6D]">
-                  {t('placement.form.shareNameHelp', { company: profileSummary.companyName })}
+            <div className="space-y-3">
+              <label className="flex items-start gap-3 rounded-xl bg-[#F4F8FB] border border-[#0B1F36]/10 p-4 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.share_name_with_hr}
+                  onChange={(e) => setForm((f) => ({ ...f, share_name_with_hr: e.target.checked }))}
+                  className="mt-1 h-4 w-4 rounded border-[#0B1F36]/30 text-[#007A7D]"
+                />
+                <span className="text-xs sm:text-sm text-[#0B1F36] leading-relaxed">
+                  <strong className="block">{t('placement.form.shareNameLabel')}</strong>
+                  <span className="text-[#4A5B6D]">
+                    {t('placement.form.shareNameHelp', { company: profileSummary.companyName })}
+                  </span>
                 </span>
-              </span>
-            </label>
+              </label>
+
+              <label className="flex items-start gap-3 rounded-xl bg-[#F4F8FB] border border-[#0B1F36]/10 p-4 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.share_company_with_hr)}
+                  onChange={(e) => setForm((f) => ({ ...f, share_company_with_hr: e.target.checked }))}
+                  className="mt-1 h-4 w-4 rounded border-[#0B1F36]/30 text-[#007A7D]"
+                />
+                <span className="text-xs sm:text-sm text-[#0B1F36] leading-relaxed">
+                  <strong className="block">{t('placement.form.shareCompanyLabel')}</strong>
+                  <span className="text-[#4A5B6D]">
+                    {t('placement.form.shareCompanyHelp', { company: profileSummary.companyName })}
+                  </span>
+                </span>
+              </label>
+            </div>
           )}
 
           <div className="flex flex-wrap items-center justify-end gap-3">

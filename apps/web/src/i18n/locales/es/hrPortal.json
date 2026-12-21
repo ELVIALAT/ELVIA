@@ -24,8 +24,18 @@
   },
   "modules": {
     "autoconocimiento": "Autoconocimiento",
+    "brechas_plan": "Competencias y Plan Semanal",
     "cv": "CV Ejecutivo Harvard",
-    "linkedin": "LinkedIn® Pro"
+    "linkedin": "LinkedIn® Pro",
+    "entrevista": "Simulador de Entrevistas",
+    "vacantes_pipeline": "Vacantes y Pipeline",
+    "finanzas_salario": "Finanzas y Guía Salarial",
+    "bienestar_emprendimiento": "Bienestar y Emprendimiento"
+  },
+  "modulesShort": {
+    "autoconocimiento": "Auto",
+    "cv": "CV",
+    "linkedin": "LI"
   },
   "sidebar": {
     "portalSubtitle": "Portal Corporativo de RR. HH.",
@@ -70,10 +80,10 @@
     },
     "moduleProgress": {
       "title": "Avance por Módulo de Transición",
-      "subtitle": "Progreso consolidado de participantes con módulos registrados ({{total}})",
+      "subtitle": "Adopción agregada sobre {{total}} participantes activos (selecciona los módulos que deseas ver)",
       "aiOperations": "{{count}} operaciones IA del mes",
       "countOfTotal": "{{count}} de {{total}}",
-      "openDashboardCta": "Ver dashboard por áreas y descargar PDF"
+      "openDashboardCta": "Ver dashboard interactivo por áreas y descargar PDF"
     }
   },
   "admins": {
@@ -87,8 +97,27 @@
   },
   "licenses": {
     "title": "Licencias y activaciones",
-    "subtitle": "Detalle de participantes invitados, estado de activación y progreso general por módulo.",
+    "subtitle": "Detalle de participantes invitados, filtros dinámicos, avance por módulo y reasignación de invitaciones vencidas.",
     "loading": "Cargando licencias…",
+    "tabs": {
+      "all": "Todas",
+      "reassignable": "Por reasignar"
+    },
+    "reassignAlert": "Tienes {{count}} invitación(es) vencida(s) lista(s) para reasignar a otro colaborador o liberar el cupo.",
+    "viewReassignableCta": "Ver por reasignar",
+    "filters": {
+      "searchLabel": "Buscar participante",
+      "searchPlaceholder": "Buscar por nombre, correo o código…",
+      "statusLabel": "Estado",
+      "statusAll": "Todos los estados",
+      "areaLabel": "Área / Depto.",
+      "areaAll": "Todas las áreas",
+      "pageSizeLabel": "Mostrar",
+      "pageSizeOption": "{{count}} por página",
+      "showing": "Mostrando {{from}}–{{to}} de {{total}} registros",
+      "pageIndicator": "Página {{page}} de {{totalPages}}",
+      "clear": "Limpiar filtros"
+    },
     "columns": {
       "participant": "Participante",
       "area": "Área / Depto.",
@@ -97,19 +126,54 @@
       "activatedAt": "Activación",
       "expiresAt": "Vigencia",
       "remaining": "Tiempo restante",
-      "modules": "Avance por módulo"
+      "modules": "Avance por módulo",
+      "actions": "Acciones"
     },
     "status": {
       "revoked": "Revocada",
       "completed": "Concluida",
       "active": "Activa",
-      "pending": "Pendiente"
+      "pending": "Pendiente",
+      "reassignable": "Por reasignar"
+    },
+    "actions": {
+      "reassign": "Reasignar",
+      "release": "Liberar cupo",
+      "releasing": "Liberando…"
+    },
+    "deadlineExpired": "Venció el {{date}}",
+    "reassignModal": {
+      "title": "Reasignar licencia vencida",
+      "previousUser": "Invitación anterior: {{name}} ({{email}})",
+      "warning": "Al confirmar, la invitación anterior quedará bloqueada de forma definitiva, el mismo cupo se asignará a la nueva persona con su invitación por correo y todos los reportes se actualizarán automáticamente.",
+      "firstName": "Nombre",
+      "firstNamePlaceholder": "Ej. Laura",
+      "lastName": "Apellido",
+      "lastNamePlaceholder": "Ej. Mendoza",
+      "email": "Correo electrónico",
+      "emailPlaceholder": "nombre@empresa.com",
+      "area": "Área / Departamento",
+      "areaPlaceholder": "Ej. Operaciones",
+      "cancel": "Cancelar",
+      "confirm": "Confirmar reasignación",
+      "submitting": "Reasignando…",
+      "success": "Licencia reasignada e invitación enviada a {{email}}.",
+      "error": "No se pudo reasignar la licencia."
+    },
+    "releaseConfirm": {
+      "title": "¿Liberar este cupo?",
+      "message": "Se bloqueará definitivamente la invitación vencida de {{email}} y el cupo volverá a estar disponible para tu empresa.",
+      "cancel": "Cancelar",
+      "confirm": "Sí, liberar cupo",
+      "success": "Cupo liberado correctamente. La invitación anterior fue bloqueada.",
+      "error": "No se pudo liberar el cupo."
     },
     "defaultParticipant": "Participante",
     "daysRemaining_one": "{{count}} día",
     "daysRemaining_other": "{{count}} días",
     "noModuleRecord": "Sin registro",
-    "empty": "Aún no hay licencias asignadas.",
+    "empty": "No se encontraron licencias con los filtros seleccionados.",
+    "emptyReassignable": "No hay invitaciones vencidas pendientes por reasignar.",
     "paginationAria": "Páginas de licencias"
   },
   "assistant": {
@@ -255,7 +319,13 @@
       "activeFilter": "Filtro activo: {{area}}",
       "allActiveSummary": "Consolidado general de participantes activos",
       "viewAllAreas": "Ver todas las áreas",
-      "ofActiveParticipants": "{{count}} de {{total}} participantes activos"
+      "ofActiveParticipants": "{{count}} de {{total}} participantes activos",
+      "privacyBadge": "Datos agregados de adopción · Cero contenido privado ni montos personales",
+      "selectAll": "Todos (8)",
+      "selectCore": "Esenciales (3)",
+      "viewBars": "Barras",
+      "viewColumns": "Comparativo",
+      "emptySelection": "Selecciona al menos un módulo para visualizar su adopción."
     },
     "areaComparison": {
       "title": "Comparativo por Área / Departamento",
@@ -266,7 +336,8 @@
         "active": "Activos",
         "selfDiscovery": "Autoconocimiento",
         "cv": "CV",
-        "linkedin": "LinkedIn® Pro"
+        "linkedin": "LinkedIn® Pro",
+        "placed": "Recolocados"
       },
       "empty": "Aún no hay áreas registradas para este período."
     },
@@ -279,9 +350,43 @@
       "empty": "Aún no se registran respuestas en este período"
     },
     "employability": {
-      "title": "Empleabilidad reportada en la encuesta",
+      "title": "Resultados de empleabilidad",
+      "subtitle": "Seguimiento consolidado de encuesta mensual y colocaciones registradas en el programa.",
       "summary": "{{searching}} en búsqueda activa · {{placed}} recolocaciones · Tasa de recolocación {{rate}}% sobre {{total}} respuestas del mes.",
-      "empty": "Sin respuestas sobre situación laboral en este período."
+      "empty": "Sin respuestas sobre situación laboral en este período.",
+      "kpiResponses": "Respuestas del mes",
+      "kpiResponsesHint": "Encuesta mensual",
+      "kpiSearching": "En búsqueda activa",
+      "kpiSearchingHint": "Según encuesta del mes",
+      "kpiPlaced": "Recolocaciones",
+      "kpiPlacedRate": "{{rate}}% sobre respuestas del mes",
+      "kpiPlacedRegistered": "{{count}} registradas en el programa",
+      "kpiAvgDays": "Tiempo promedio",
+      "daysUnit": "{{count}} días",
+      "kpiAvgDaysHint": "Desde activación a colocación",
+      "outcomeTitle": "Tipo de salida",
+      "outcomes": {
+        "employment": "Empleo formal",
+        "consulting": "Consultoría",
+        "entrepreneurship": "Emprendimiento"
+      },
+      "modalityTitle": "Modalidad de trabajo",
+      "modalities": {
+        "remote": "Remoto",
+        "hybrid": "Híbrido",
+        "onsite": "Presencial"
+      },
+      "byAreaTitle": "Recolocaciones por área",
+      "noBreakdownData": "Aún no hay colocaciones registradas para mostrar este desglose.",
+      "destinationCompanies": {
+        "title": "Empresas destino",
+        "subtitle": "Organizaciones reportadas voluntariamente por participantes recolocados",
+        "optInBadge": "{{count}} con autorización anónima",
+        "privacyNote": "Solo se muestran empresas donde el participante autorizó compartir el nombre. Nunca se vincula a identidades ni salarios.",
+        "participantsCount_one": "1 persona",
+        "participantsCount_other": "{{count}} personas",
+        "empty": "Aún no hay empresas destino autorizadas para mostrar. Aparecerán cuando los participantes marquen la opción anónima al registrar su nuevo empleo."
+      }
     }
   },
   "kam": {
