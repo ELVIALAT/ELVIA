@@ -46,3 +46,53 @@ describe('jobs.service.checkCompatibility', () => {
       .rejects.toMatchObject({ status: 413 });
   });
 });
+
+describe('jobs.service.findSimilar — caché 12h y ahorro SerpAPI', () => {
+  const providers = require('../../src/modules/jobs/jobs.providers');
+
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    providers.clearProviderCache();
+    svc.clearSimilarCache();
+  });
+
+  test('llama searchGoogleJobs 1 sola vez aunque expanda cargo y sirve 2da búsqueda desde caché', async () => {
+    const gSpy = jest.spyOn(providers, 'searchGoogleJobs').mockResolvedValue([
+      { id: 'serp-1', title: 'Director General', company: 'StubHub', location: 'Ciudad de México', fuente: 'Google Jobs' },
+    ]);
+    const jSpy = jest.spyOn(providers, 'searchJooble').mockResolvedValue([
+      { id: 'j-1', title: 'Country Manager', company: 'Acme', location: 'Mexico', fuente: 'Jooble' },
+    ]);
+    jest.spyOn(providers, 'searchAdzuna').mockResolvedValue([]);
+    jest.spyOn(providers, 'searchJSearch').mockResolvedValue([]);
+
+    const r1 = await svc.findSimilar({ keywords: 'Director General', location: 'Ciudad de México', companies: [] });
+    expect(gSpy).toHaveBeenCalledTimes(1);
+    expect(jSpy).toHaveBeenCalledTimes(2);
+    expect(r1.vacantes).toHaveLength(2);
+    expect(r1.fromCache).toBeUndefined();
+
+    const r2 = await svc.findSimilar({ keywords: 'Director General', location: 'Ciudad de México', companies: [] });
+    expect(r2.fromCache).toBe(true);
+    expect(r2.vacantes).toHaveLength(2);
+    expect(gSpy).toHaveBeenCalledTimes(1);
+    expect(jSpy).toHaveBeenCalledTimes(2);
+  });
+
+  test('en modoEmpresas con 3 empresas invoca searchGoogleJobs 1 sola vez', async () => {
+    const gSpy = jest.spyOn(providers, 'searchGoogleJobs').mockResolvedValue([
+      { id: 'serp-2', title: 'Director General', company: 'BBVA', location: 'Ciudad de México', fuente: 'Google Jobs' },
+    ]);
+    const jSpy = jest.spyOn(providers, 'searchJooble').mockResolvedValue([]);
+    jest.spyOn(providers, 'searchAdzuna').mockResolvedValue([]);
+    jest.spyOn(providers, 'searchJSearch').mockResolvedValue([]);
+
+    await svc.findSimilar({
+      keywords: 'Director General',
+      location: 'Ciudad de México',
+      companies: ['BBVA', 'Amazon', 'Mercado Libre'],
+    });
+    expect(gSpy).toHaveBeenCalledTimes(1);
+    expect(jSpy).toHaveBeenCalledTimes(3);
+  });
+});

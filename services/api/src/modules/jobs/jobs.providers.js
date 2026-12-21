@@ -28,6 +28,53 @@ function clearRemoteCache() {
   remoteCache.clear();
 }
 
+// Caché LRU/TTL de 12 horas para proveedores de vacantes (ahorra créditos SerpAPI/Adzuna/JSearch).
+const PROVIDER_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const PROVIDER_CACHE_MAX = 300;
+const providerCache = new Map();
+let warnedMissingSerpApi = false;
+
+function cleanEnvKey(raw) {
+  return String(raw || '').trim().replace(/^['"]|['"]$/g, '');
+}
+
+function normalizeCachePart(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getCachedProvider(key) {
+  const entry = providerCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    providerCache.delete(key);
+    return null;
+  }
+  // LRU: mover al final para conservar las entradas más usadas.
+  providerCache.delete(key);
+  providerCache.set(key, entry);
+  return entry.data.slice();
+}
+
+function setCachedProvider(key, data) {
+  // Solo cachear respuestas no vacías para no envenenar caché ante errores transitorios.
+  if (!Array.isArray(data) || data.length === 0) return;
+  if (providerCache.size >= PROVIDER_CACHE_MAX) {
+    const oldestKey = providerCache.keys().next().value;
+    if (oldestKey) providerCache.delete(oldestKey);
+  }
+  providerCache.set(key, { data: data.slice(), expiresAt: Date.now() + PROVIDER_CACHE_TTL_MS });
+}
+
+function clearProviderCache() {
+  providerCache.clear();
+  warnedMissingSerpApi = false;
+}
+
 async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -235,11 +282,15 @@ function esResultadoUSA(v) {
 }
 
 async function searchJooble({ title, location, datecreated, employment_type, experience, radius, salary, page }) {
-  const apiKey = process.env.JOOBLE_API_KEY;
+  const apiKey = cleanEnvKey(process.env.JOOBLE_API_KEY);
   if (!apiKey) return [];
+  const locNorm = normalizarUbicacionProvider(location);
+  const pageNum = parseInt(page) || 1;
+  const cacheKey = `jooble|${normalizeCachePart(title)}|${normalizeCachePart(locNorm)}|${datecreated || ''}|${employment_type || ''}|${experience || ''}|${radius || ''}|${salary || ''}|${pageNum}`;
+  const cached = getCachedProvider(cacheKey);
+  if (cached) return cached;
   try {
-    const locNorm = normalizarUbicacionProvider(location);
-    const body = { keywords: title, location: locNorm, resultsOnPage: 15, page: parseInt(page) || 1 };
+    const body = { keywords: title, location: locNorm, resultsOnPage: 15, page: pageNum };
     if (datecreated) body.datecreated = datecreated;
     if (employment_type) body.employment_type = employment_type;
     if (experience) body.experience = experience;
@@ -250,10 +301,12 @@ async function searchJooble({ title, location, datecreated, employment_type, exp
     });
     if (!res.ok) return [];
     const data = await res.json();
-    return (data.jobs || []).map(j => ({
+    const results = (data.jobs || []).map(j => ({
       id: `jooble-${j.id}`, title: j.title, company: j.company, location: j.location,
       salary: j.salary || null, snippet: j.snippet, link: j.link, updated: j.updated, fuente: 'Jooble',
     }));
+    setCachedProvider(cacheKey, results);
+    return results;
   } catch { return []; }
 }
 
@@ -269,19 +322,28 @@ function normalizarUbicacionGoogleJobs(location) {
 }
 
 async function searchGoogleJobs({ title, location, datecreated }) {
-  const apiKey = process.env.SERPAPI_KEY;
-  if (!apiKey) return [];
+  const apiKey = cleanEnvKey(process.env.SERPAPI_KEY);
+  if (!apiKey) {
+    if (!warnedMissingSerpApi) {
+      warnedMissingSerpApi = true;
+      console.warn('[jobs:google_jobs] SERPAPI_KEY no configurada');
+    }
+    return [];
+  }
+  const gl = detectarGL(location);
+  // Normaliza abreviaturas (ej. CDMX → Ciudad de México) para mejorar resultados en Google Jobs.
+  const locSimple = normalizarUbicacionGoogleJobs(location);
+  const queryConUbicacion = locSimple ? `${title} ${locSimple}` : title;
+  const cacheKey = `gjobs|${normalizeCachePart(queryConUbicacion)}|${gl}|${datecreated || ''}`;
+  const cached = getCachedProvider(cacheKey);
+  if (cached) return cached;
   try {
-    const gl = detectarGL(location);
-    // Normaliza abreviaturas (ej. CDMX → Ciudad de México) para mejorar resultados en Google Jobs.
-    const locSimple = normalizarUbicacionGoogleJobs(location);
-    const queryConUbicacion = locSimple ? `${title} ${locSimple}` : title;
     const params = new URLSearchParams({ engine: 'google_jobs', q: queryConUbicacion, hl: 'es', gl, api_key: apiKey });
     if (datecreated) {
       const chipMap = { '1': 'date_posted:today', '3': 'date_posted:3days', '7': 'date_posted:week', '30': 'date_posted:month' };
       if (chipMap[datecreated]) params.set('chips', chipMap[datecreated]);
     }
-    const res = await fetch(`https://serpapi.com/search.json?${params}`);
+    const res = await fetchWithTimeout(`https://serpapi.com/search.json?${params}`, {}, 8000);
     if (!res.ok) {
       console.warn('[jobs:google_jobs] HTTP', res.status);
       return [];
@@ -291,12 +353,14 @@ async function searchGoogleJobs({ title, location, datecreated }) {
       console.warn('[jobs:google_jobs] provider error:', String(data.error).slice(0, 120));
       return [];
     }
-    return (data.jobs_results || []).map((j, i) => ({
+    const results = (data.jobs_results || []).map((j, i) => ({
       id: `serp-${i}-${j.title}`, title: j.title, company: j.company_name, location: j.location,
       salary: j.detected_extensions?.salary_range || null, snippet: j.description?.slice(0, 300) || '',
       link: j.apply_options?.[0]?.link || j.related_links?.[0]?.link || j.share_link || '',
       via: j.apply_options?.[0]?.title || null, updated: j.detected_extensions?.posted_at || null, fuente: 'Google Jobs',
     }));
+    setCachedProvider(cacheKey, results);
+    return results;
   } catch (err) {
     console.warn('[jobs:google_jobs] error:', err?.name || 'fetch_error');
     return [];
@@ -305,11 +369,15 @@ async function searchGoogleJobs({ title, location, datecreated }) {
 
 const ADZUNA_COUNTRY_MAP = { mx: 'mx', co: 'co', ar: 'ar', cl: 'cl', pe: 'pe', es: 'es', br: 'br', us: 'us' };
 async function searchAdzuna({ title, location, datecreated, employment_type }) {
-  const appId = process.env.ADZUNA_APP_ID, appKey = process.env.ADZUNA_APP_KEY;
+  const appId = cleanEnvKey(process.env.ADZUNA_APP_ID);
+  const appKey = cleanEnvKey(process.env.ADZUNA_APP_KEY);
   if (!appId || !appKey) return [];
+  const country = ADZUNA_COUNTRY_MAP[detectarGL(location)] || 'mx';
+  const where = normalizarUbicacionProvider(location).split(',')[0].trim();
+  const cacheKey = `adzuna|${normalizeCachePart(title)}|${normalizeCachePart(where)}|${country}|${datecreated || ''}|${employment_type || ''}`;
+  const cached = getCachedProvider(cacheKey);
+  if (cached) return cached;
   try {
-    const country = ADZUNA_COUNTRY_MAP[detectarGL(location)] || 'mx';
-    const where = normalizarUbicacionProvider(location).split(',')[0].trim();
     const params = new URLSearchParams({ app_id: appId, app_key: appKey, results_per_page: '15', what: title, where, content_type: 'application/json' });
     if (employment_type) params.set('full_time', employment_type === 'Full-time' ? '1' : '0');
     if (datecreated && ['1', '3', '7', '30'].includes(datecreated)) params.set('max_days_old', datecreated);
@@ -319,19 +387,24 @@ async function searchAdzuna({ title, location, datecreated, employment_type }) {
       return [];
     }
     const data = await res.json();
-    return (data.results || []).map((j, i) => ({
+    const results = (data.results || []).map((j, i) => ({
       id: `adzuna-${j.id || i}`, title: j.title, company: j.company?.display_name || '', location: j.location?.display_name || '',
       salary: j.salary_min ? `${Math.round(j.salary_min).toLocaleString()} - ${Math.round(j.salary_max || j.salary_min).toLocaleString()}` : null,
       snippet: (j.description || '').slice(0, 300), link: j.redirect_url || '', updated: j.created || null, fuente: 'Adzuna',
     }));
+    setCachedProvider(cacheKey, results);
+    return results;
   } catch { return []; }
 }
 
 async function searchJSearch({ title, location, employment_type }) {
-  const apiKey = process.env.JSEARCH_API_KEY;
+  const apiKey = cleanEnvKey(process.env.JSEARCH_API_KEY);
   if (!apiKey) return [];
+  const locNorm = normalizarUbicacionProvider(location);
+  const cacheKey = `jsearch|${normalizeCachePart(title)}|${normalizeCachePart(locNorm)}|${employment_type || ''}`;
+  const cached = getCachedProvider(cacheKey);
+  if (cached) return cached;
   try {
-    const locNorm = normalizarUbicacionProvider(location);
     const query = locNorm ? `${title} in ${locNorm}` : title;
     const params = new URLSearchParams({ query, page: '1', num_pages: '1' });
     if (employment_type) {
@@ -343,13 +416,15 @@ async function searchJSearch({ title, location, employment_type }) {
     });
     if (!res.ok) return [];
     const data = await res.json();
-    return (data.data || []).map((j, i) => ({
+    const results = (data.data || []).map((j, i) => ({
       id: `jsearch-${j.job_id || i}`, title: j.job_title, company: j.employer_name || '',
       location: [j.job_city, j.job_state, j.job_country].filter(Boolean).join(', '),
       salary: j.job_min_salary ? `${j.job_min_salary.toLocaleString()} - ${(j.job_max_salary || j.job_min_salary).toLocaleString()} ${j.job_salary_currency || ''}`.trim() : null,
       snippet: (j.job_description || '').slice(0, 300), link: j.job_apply_link || j.job_google_link || '',
       updated: j.job_posted_at_datetime_utc || null, fuente: 'LinkedIn',
     }));
+    setCachedProvider(cacheKey, results);
+    return results;
   } catch { return []; }
 }
 
@@ -597,7 +672,9 @@ module.exports = {
   traducirCargoRemotoEN,
   matchesRemoteQuery,
   esResultadoUSA,
+  cleanEnvKey,
   clearRemoteCache,
+  clearProviderCache,
   searchJooble,
   searchGoogleJobs,
   searchAdzuna,
