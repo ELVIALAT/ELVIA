@@ -14,12 +14,18 @@ const mockTenantState = {
   tenantResolved: true,
 }
 
+const mockProfileState = {
+  perfil: { nombre1: 'Alejandro', apellido1: 'QA' },
+  onboardingPendiente: false,
+  featuresDesbloqueadas: true,
+}
+
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u-1', email: 'alejandro@empresa.com' }, logout: vi.fn() }),
 }))
 
 vi.mock('../../context/ProfileContext', () => ({
-  useProfile: () => ({ perfil: { nombre1: 'Alejandro', apellido1: 'QA' } }),
+  useProfile: () => mockProfileState,
 }))
 
 vi.mock('../../context/TenantContext', () => ({
@@ -39,11 +45,16 @@ beforeEach(() => {
     programBadgeText: '',
     tenantResolved: true,
   })
+  Object.assign(mockProfileState, {
+    perfil: { nombre1: 'Alejandro', apellido1: 'QA' },
+    onboardingPendiente: false,
+    featuresDesbloqueadas: true,
+  })
 })
 
 afterEach(() => cleanup())
 
-describe('Header — Acceso a /perfil y contraste móvil', () => {
+describe('Header — Acceso a /perfil, CTA ¡Ya conseguí empleo! y contraste móvil', () => {
   test('enlaza avatar y nombre del usuario directamente a /perfil', () => {
     render(
       <MemoryRouter>
@@ -54,6 +65,40 @@ describe('Header — Acceso a /perfil y contraste móvil', () => {
     const perfilLink = screen.getByRole('link', { name: /Ir a Mi Perfil/i })
     expect(perfilLink.getAttribute('href')).toBe('/perfil')
     expect(perfilLink.textContent).toContain('Alejandro QA')
+  })
+
+  test('muestra ¡Ya conseguí empleo! centrado solo en escritorio cuando las features están desbloqueadas', () => {
+    render(
+      <MemoryRouter>
+        <Header onMenuToggle={vi.fn()} />
+      </MemoryRouter>,
+    )
+
+    const cta = screen.getByTestId('header-new-job-cta')
+    expect(cta.getAttribute('href')).toBe('/mi-nuevo-empleo')
+    expect(cta.className).toContain('hidden')
+    expect(cta.className).toContain('md:inline-flex')
+    expect(cta.textContent).toContain('¡Ya conseguí empleo!')
+  })
+
+  test('oculta ¡Ya conseguí empleo! durante onboarding o con features bloqueadas', () => {
+    mockProfileState.featuresDesbloqueadas = false
+    const { unmount } = render(
+      <MemoryRouter>
+        <Header onMenuToggle={vi.fn()} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByTestId('header-new-job-cta')).toBeNull()
+    unmount()
+
+    mockProfileState.featuresDesbloqueadas = true
+    mockProfileState.onboardingPendiente = true
+    render(
+      <MemoryRouter>
+        <Header onMenuToggle={vi.fn()} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByTestId('header-new-job-cta')).toBeNull()
   })
 
   test('renderiza el logo SVG vectorial ELVIA para fondo oscuro sin invertir colores', () => {

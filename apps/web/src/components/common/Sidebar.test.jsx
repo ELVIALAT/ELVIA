@@ -54,26 +54,30 @@ beforeEach(() => {
   mockProfile.progresoLaboral = 100
 })
 
-describe('Sidebar — Nueva Jerarquía por Fases de Carrera', () => {
-  test('muestra Autoconocimiento, caja celebratoria ¡Ya conseguí empleo! y los 4 acordeones + Emprendimiento solo', () => {
+describe('Sidebar — Nueva Arquitectura de 4 Grupos (Fase 2)', () => {
+  test('muestra Inicio, Autoconocimiento, ¡Ya conseguí empleo! solo en móvil y los 4 acordeones aprobados', () => {
     renderSidebar('/dashboard')
 
+    expect(screen.getByRole('link', { name: /^Inicio$/i }).getAttribute('href')).toBe('/dashboard')
     expect(screen.getByText('Autoconocimiento')).toBeTruthy()
     expect(screen.getByRole('tooltip').textContent).toContain('Tu punto de partida en ELVIA')
     expect(screen.getByText('100%')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /¡Ya conseguí empleo!/i }).getAttribute('href')).toBe('/mi-nuevo-empleo')
-    expect(screen.getByText('Dashboard')).toBeTruthy()
-    expect(screen.getByText('Bienestar')).toBeTruthy()
+
+    const newJobLink = screen.getByRole('link', { name: /¡Ya conseguí empleo!/i })
+    expect(newJobLink.getAttribute('href')).toBe('/mi-nuevo-empleo')
+    expect(newJobLink.parentElement?.className).toContain('md:hidden')
+
+    expect(screen.getByRole('button', { name: /Mi Perfil y Preparación/i }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: /Mi Búsqueda Activa/i }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('button', { name: /Mi Plan y Progreso/i }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('button', { name: /Rutas y Apoyo/i }).getAttribute('aria-expanded')).toBe('false')
+
+    expect(screen.getByRole('link', { name: /CV vs Vacante/i }).getAttribute('href')).toBe('/cv-vs-job')
+    expect(screen.getByRole('link', { name: /Mis Documentos/i }).getAttribute('href')).toBe('/mis-cvs')
+    expect(screen.getByRole('link', { name: /LinkedIn® Pro/i }).getAttribute('href')).toBe('/linkedin-pro')
+    expect(screen.getByRole('link', { name: /Simulador de Entrevistas/i }).getAttribute('href')).toBe('/entrevista')
     expect(screen.getByRole('link', { name: /Finanzas Personales/i }).getAttribute('href')).toBe('/finanzas')
-    expect(screen.getByRole('link', { name: /Emprendimiento/i }).getAttribute('href')).toBe('/emprendimiento')
 
-    expect(screen.getByRole('button', { name: /Preparación y Búsqueda/i }).getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('button', { name: /Seguimiento/i }).getAttribute('aria-expanded')).toBe('false')
-    expect(screen.getByRole('button', { name: /Acompañamiento/i }).getAttribute('aria-expanded')).toBe('false')
-    expect(screen.getByRole('button', { name: /Aprendizaje/i }).getAttribute('aria-expanded')).toBe('false')
-
-    expect(screen.getByText('LinkedIn® Pro')).toBeTruthy()
-    expect(screen.getByText('Buscar Vacantes')).toBeTruthy()
     expect(screen.queryByText('Pipeline')).toBeNull()
     expect(screen.queryByText(/Indicador ELVIA/i)).toBeNull()
   })
@@ -81,33 +85,42 @@ describe('Sidebar — Nueva Jerarquía por Fases de Carrera', () => {
   test('auto-expande automáticamente el grupo que contiene la ruta actual', () => {
     renderSidebar('/pipeline')
 
-    expect(screen.getByRole('button', { name: /Seguimiento/i }).getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('Pipeline')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Brechas y Horario/i }).getAttribute('href')).toBe('/plan-semanal')
+    expect(screen.getByRole('button', { name: /Mi Búsqueda Activa/i }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('link', { name: /Buscar Vacantes/i }).getAttribute('href')).toBe('/jobs')
+    expect(screen.getByRole('link', { name: /Mis Vacantes/i }).getAttribute('href')).toBe('/mis-vacantes')
+    expect(screen.getByRole('link', { name: /Pipeline/i }).getAttribute('href')).toBe('/pipeline')
+    expect(screen.getByRole('link', { name: /Guía Salarial/i }).getAttribute('href')).toBe('/guia-salarial')
   })
 
-  test('persiste el estado expandido/colapsado en localStorage y dispara elvia:open-mentor en Pregúntale a ELVIA', () => {
+  test('persiste el estado expandido/colapsado en elvia_sidebar_groups_v3 y dispara elvia:open-mentor', () => {
     const listener = vi.fn()
     window.addEventListener('elvia:open-mentor', listener)
 
     renderSidebar('/dashboard')
 
-    const btnSeguimiento = screen.getByRole('button', { name: /Seguimiento/i })
-    fireEvent.click(btnSeguimiento)
-    expect(btnSeguimiento.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('Pipeline')).toBeTruthy()
+    const btnPlan = screen.getByRole('button', { name: /Mi Plan y Progreso/i })
+    fireEvent.click(btnPlan)
+    expect(btnPlan.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('link', { name: /Brechas y Horario/i }).getAttribute('href')).toBe('/plan-semanal')
+    expect(screen.getByRole('link', { name: /Mis Métricas/i }).getAttribute('href')).toBe('/mis-metricas')
+    expect(screen.getByRole('link', { name: /Bienestar/i }).getAttribute('href')).toBe('/bienestar')
 
-    const saved = JSON.parse(localStorage.getItem('elvia_sidebar_groups_v2'))
-    expect(saved.seguimiento).toBe(true)
+    const saved = JSON.parse(localStorage.getItem('elvia_sidebar_groups_v3'))
+    expect(saved.plan_progreso).toBe(true)
 
-    fireEvent.click(screen.getByRole('button', { name: /Acompañamiento/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Rutas y Apoyo/i }))
+    expect(screen.getByRole('link', { name: /Emprendimiento/i }).getAttribute('href')).toBe('/emprendimiento')
+    expect(screen.getByRole('link', { name: /Mentor Experto/i }).getAttribute('href')).toBe('/expertos')
+    expect(screen.getByRole('link', { name: /Biblioteca/i }).getAttribute('href')).toBe('/biblioteca')
+    expect(screen.getByRole('link', { name: /Manual de uso/i }).getAttribute('href')).toBe('/ayuda')
+
     fireEvent.click(screen.getByRole('button', { name: /Pregúntale a ELVIA/i }))
     expect(listener).toHaveBeenCalledTimes(1)
 
     window.removeEventListener('elvia:open-mentor', listener)
   })
 
-  test('en modo featureLocked muestra Autoconocimiento en verde, bloquea Brechas/Nuevo Empleo/Emprendimiento y notifica al clic', () => {
+  test('en modo featureLocked bloquea herramientas, Finanzas y Emprendimiento y notifica al clic', () => {
     mockProfile.featuresDesbloqueadas = false
     mockProfile.finanzasDesbloqueadas = false
     mockProfile.progresoLaboral = 60
@@ -118,23 +131,22 @@ describe('Sidebar — Nueva Jerarquía por Fases de Carrera', () => {
     expect(screen.getByText(/Complétalo al 100% para habilitar toda la suite\./i)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Manual de uso/i }).getAttribute('href')).toBe('/ayuda')
 
-    // Menús bloqueados no deben navegar aún
     expect(screen.queryByRole('link', { name: /¡Ya conseguí empleo!/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /Emprendimiento/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /Finanzas Personales/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /LinkedIn® Pro/i })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: /Seguimiento/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Mi Plan y Progreso/i }))
     expect(screen.queryByRole('link', { name: /Brechas y Horario/i })).toBeNull()
 
-    // Clic en menú inactivo despliega el aviso
     fireEvent.click(screen.getByRole('button', { name: /Brechas y Horario/i }))
     expect(mockToast).toHaveBeenCalledWith(
       'Se habilitarán al terminar la sección de Autoconocimiento.',
-      expect.objectContaining({ id: 'sidebar-locked-notice' })
+      expect.objectContaining({ id: 'sidebar-locked-notice' }),
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /Acompañamiento/i }))
+    // Bienestar y Pregúntale a ELVIA siguen accesibles
+    expect(screen.getByRole('link', { name: /Bienestar/i }).getAttribute('href')).toBe('/bienestar')
     expect(screen.getByRole('button', { name: /Pregúntale a ELVIA/i })).toBeTruthy()
   })
 
@@ -151,16 +163,15 @@ describe('Sidebar — Nueva Jerarquía por Fases de Carrera', () => {
 
     renderSidebar('/dashboard')
 
+    expect(screen.getByRole('link', { name: /^Home$/i }).getAttribute('href')).toBe('/dashboard')
     expect(screen.getByText('Self-Discovery')).toBeTruthy()
     expect(screen.getByRole('tooltip').textContent).toContain('Your starting point in ELVIA')
-    expect(screen.getByText('Dashboard')).toBeTruthy()
-    expect(screen.getByText('Wellbeing')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /My Profile & Prep/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /My Active Search/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /My Plan & Progress/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Paths & Support/i })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Personal Finances/i }).getAttribute('href')).toBe('/finanzas')
-    expect(screen.getByRole('link', { name: /Entrepreneurship/i }).getAttribute('href')).toBe('/emprendimiento')
-    expect(screen.getByRole('button', { name: /Preparation & Search/i })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Tracking/i })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Coaching/i })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Learning/i })).toBeTruthy()
+    expect(screen.getByText('Interview Simulator')).toBeTruthy()
     expect(screen.getByText('LinkedIn® Pro')).toBeTruthy()
   })
 })

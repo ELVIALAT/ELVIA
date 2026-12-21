@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import { dashboardApi } from '../features/dashboard/api'
+import { competenciesApi } from '../features/competencies/api'
 import { useAuth } from '../context/AuthContext'
+import { useProfile } from '../context/ProfileContext'
 import {
-  ChartBar, Kanban, Target, TrendUp, CalendarCheck, ArrowRight
+  ChartBar, Kanban, Target, TrendUp, CalendarCheck, ArrowRight, Clock, CheckCircle,
 } from '@phosphor-icons/react'
 import HelpBadge from '../components/common/HelpBadge'
 
@@ -81,26 +83,50 @@ function BarChart({ data, max, colorFn }) {
   )
 }
 
+function formatActiveMinutes(totalMinutes, t) {
+  const mins = Math.max(0, Math.round(Number(totalMinutes) || 0))
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  if (h === 0) return t('metrics.dedication.minutesOnly', { m })
+  if (m === 0) return t('metrics.dedication.hoursExact', { h })
+  return t('metrics.dedication.hoursShort', { h, m })
+}
+
 export default function MisMetricas() {
-  const { t } = useTranslation('jobs')
+  const { t, i18n } = useTranslation('jobs')
   const { user } = useAuth()
+  const { jpData } = useProfile()
   const [loading, setLoading] = useState(true)
   const [jobs, setJobs] = useState([])
   const [matches, setMatches] = useState([])
+  const [activity, setActivity] = useState({ active_minutes_total: 0, last_active_at: null })
+  const [weeklyPlan, setWeeklyPlan] = useState(null)
 
   useEffect(() => {
     if (!user) return
+    let active = true
     const load = async () => {
-      const [jobsRes, matchesRes] = await Promise.all([
+      const [jobsRes, matchesRes, actRes, planRes] = await Promise.all([
         dashboardApi.getMetricsJobs(user.id),
         dashboardApi.getMetricsMatches(user.id),
+        dashboardApi.getProfileActivity(user.id).catch(() => ({ data: null })),
+        competenciesApi.getWeeklyPlan().catch(() => null),
       ])
+      if (!active) return
       setJobs(jobsRes.data || [])
       setMatches(matchesRes.data || [])
+      if (actRes?.data) {
+        setActivity({
+          active_minutes_total: Number(actRes.data.active_minutes_total) || 0,
+          last_active_at: actRes.data.last_active_at || null,
+        })
+      }
+      setWeeklyPlan(planRes && Array.isArray(planRes.slots) ? planRes : null)
       setLoading(false)
     }
     load()
-  }, [user])
+    return () => { active = false }
+  }, [user, i18n.language])
 
   if (loading) return (
     <div className="flex items-center justify-center min-h-[60vh]">
@@ -189,20 +215,100 @@ export default function MisMetricas() {
   }
 
   const tieneData = jobs.length > 0 || matches.length > 0
+  const dateLocale = String(i18n.language || '').startsWith('en') ? 'en-US' : 'es-MX'
+  const activeMinutes = activity.active_minutes_total || 0
+  const lastActiveLabel = activity.last_active_at
+    ? new Date(activity.last_active_at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })
+    : null
+  const weeklyHours = weeklyPlan?.totalHoursConfigured
+    ?? (jpData?.semana?.horasPorDia ? Object.values(jpData.semana.horasPorDia).reduce((a, b) => a + (Number(b) || 0), 0) : null)
+  const weeklyDone = weeklyPlan?.completedCount ?? 0
+  const weeklyTotal = weeklyPlan?.totalCount ?? 0
+  const weeklyPct = weeklyTotal > 0 ? Math.round((weeklyDone / weeklyTotal) * 100) : 0
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
+    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
 
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2">
+        <h1 className="text-2xl font-black text-[#0B1F36] flex items-center gap-2">
           {t('metrics.title')}
           <HelpBadge id="metricas.main" />
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-[#64748B] mt-1">
           {t('metrics.subtitle')}
         </p>
       </div>
+
+      {/* Dedicación: Tiempo activo en ELVIA ($0) + Horario semanal */}
+      <section className="bg-white rounded-2xl border border-[#0B1F36]/10 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#007A7D]">
+              {t('metrics.dedication.eyebrow')}
+            </p>
+            <h2 className="text-base font-bold text-[#0B1F36]">{t('metrics.dedication.title')}</h2>
+          </div>
+          <Link
+            to="/plan-semanal"
+            className="text-xs font-semibold text-[#007A7D] hover:text-[#0B1F36] inline-flex items-center gap-1"
+          >
+            {t('metrics.dedication.openGapsCta')} <ArrowRight size={12} weight="bold" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/10 p-4 space-y-1.5">
+            <div className="flex items-center gap-2 text-[#007A7D]">
+              <Clock size={17} weight="duotone" />
+              <span className="text-xs font-semibold text-[#64748B]">{t('metrics.dedication.activeTimeLabel')}</span>
+            </div>
+            <p className="text-2xl font-black text-[#0B1F36] tabular-nums">
+              {formatActiveMinutes(activeMinutes, t)}
+            </p>
+            <p className="text-[11px] text-[#64748B]">
+              {lastActiveLabel
+                ? t('metrics.dedication.lastActive', { date: lastActiveLabel })
+                : t('metrics.dedication.activeTimeSub')}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/10 p-4 space-y-1.5">
+            <div className="flex items-center gap-2 text-[#0B1F36]">
+              <CalendarCheck size={17} weight="duotone" />
+              <span className="text-xs font-semibold text-[#64748B]">{t('metrics.dedication.weeklyScheduleLabel')}</span>
+            </div>
+            <p className="text-2xl font-black text-[#0B1F36] tabular-nums">
+              {weeklyHours && weeklyHours > 0
+                ? t('metrics.dedication.weeklyHoursValue', { hours: weeklyHours })
+                : t('metrics.dedication.noScheduleYet')}
+            </p>
+            <Link to="/plan-semanal" className="text-[11px] font-semibold text-[#007A7D] hover:underline inline-block">
+              {t('metrics.dedication.configureSchedule')}
+            </Link>
+          </div>
+
+          <div className="rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/10 p-4 space-y-2">
+            <div className="flex items-center gap-2 text-emerald-700">
+              <CheckCircle size={17} weight="duotone" />
+              <span className="text-xs font-semibold text-[#64748B]">{t('metrics.dedication.weeklyCompletionLabel')}</span>
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-2xl font-black text-[#0B1F36] tabular-nums">
+                {weeklyTotal > 0 ? `${weeklyPct}%` : '—'}
+              </p>
+              {weeklyTotal > 0 && (
+                <span className="text-xs font-semibold text-[#64748B] tabular-nums">
+                  {t('metrics.dedication.blocksCompleted', { done: weeklyDone, total: weeklyTotal })}
+                </span>
+              )}
+            </div>
+            <div className="w-full h-1.5 bg-[#0B1F36]/10 rounded-full overflow-hidden">
+              <div className="h-full bg-[#00B4B8] transition-all duration-300" style={{ width: `${weeklyPct}%` }} />
+            </div>
+          </div>
+        </div>
+      </section>
 
       {!tieneData ? (
         <div className="bg-gray-50 rounded-2xl border border-gray-100 p-10 text-center">

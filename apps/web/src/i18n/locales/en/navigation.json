@@ -21,7 +21,7 @@
       "tooltipDesc": "Everything starts here: define your purpose, strengths, personal finances, and weekly plan. Reach 100% to unlock your full methodology."
     },
     "shortcuts": {
-      "dashboard": "Dashboard",
+      "dashboard": "Home",
       "wellbeing": "Wellbeing",
       "finances": "Personal Finances",
       "financesTooltip": "Complete Personal Finances inside Self-Discovery to activate your monthly tracker",
@@ -33,37 +33,41 @@
       "newJobSubtitle": "Celebrate your milestone and claim your Diploma"
     },
     "groups": {
-      "preparacion": {
-        "label": "Preparation & Search",
+      "perfil_preparacion": {
+        "label": "My Profile & Prep",
         "items": {
-          "linkedinPro": "LinkedIn® Pro",
           "cvVsJob": "CV vs Job",
-          "interviewPrep": "Interview Prep",
-          "searchJobs": "Search Jobs"
+          "myDocuments": "My Documents",
+          "linkedinPro": "LinkedIn® Pro",
+          "interviewPrep": "Interview Simulator",
+          "finances": "Personal Finances"
         }
       },
-      "seguimiento": {
-        "label": "Tracking",
+      "busqueda_activa": {
+        "label": "My Active Search",
         "items": {
-          "myDocuments": "My Documents",
+          "searchJobs": "Search Jobs",
           "myJobs": "Saved Jobs",
           "pipeline": "Pipeline",
+          "salaryGuide": "Salary Guide"
+        }
+      },
+      "plan_progreso": {
+        "label": "My Plan & Progress",
+        "items": {
+          "gapsAndSchedule": "Gaps & Schedule",
           "myMetrics": "My Metrics",
-          "gapsAndSchedule": "Gaps & Schedule"
+          "wellbeing": "Wellbeing"
         }
       },
-      "acompanamiento": {
-        "label": "Coaching",
+      "rutas_apoyo": {
+        "label": "Paths & Support",
         "items": {
+          "entrepreneurship": "Entrepreneurship",
           "expertMentor": "Expert Mentor",
-          "askElvia": "Ask ELVIA"
-        }
-      },
-      "aprendizaje": {
-        "label": "Learning",
-        "items": {
           "library": "Library",
-          "userGuide": "User Guide"
+          "userGuide": "User Guide",
+          "askElvia": "Ask ELVIA"
         }
       }
     },

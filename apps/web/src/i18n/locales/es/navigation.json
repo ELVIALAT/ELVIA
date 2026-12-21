@@ -21,7 +21,7 @@
       "tooltipDesc": "Todo inicia aquí: define tu propósito, fortalezas, finanzas personales y plan semanal. Al completarlo al 100% desbloqueas toda tu metodología."
     },
     "shortcuts": {
-      "dashboard": "Dashboard",
+      "dashboard": "Inicio",
       "wellbeing": "Bienestar",
       "finances": "Finanzas Personales",
       "financesTooltip": "Completa Finanzas Personales dentro de Autoconocimiento para activar tu control mensual",
@@ -33,37 +33,41 @@
       "newJobSubtitle": "Celebra tu logro y obtén tu Diploma"
     },
     "groups": {
-      "preparacion": {
-        "label": "Preparación y Búsqueda",
+      "perfil_preparacion": {
+        "label": "Mi Perfil y Preparación",
         "items": {
-          "linkedinPro": "LinkedIn® Pro",
           "cvVsJob": "CV vs Vacante",
-          "interviewPrep": "Prepara tu Entrevista",
-          "searchJobs": "Buscar Vacantes"
+          "myDocuments": "Mis Documentos",
+          "linkedinPro": "LinkedIn® Pro",
+          "interviewPrep": "Simulador de Entrevistas",
+          "finances": "Finanzas Personales"
         }
       },
-      "seguimiento": {
-        "label": "Seguimiento",
+      "busqueda_activa": {
+        "label": "Mi Búsqueda Activa",
         "items": {
-          "myDocuments": "Mis documentos",
+          "searchJobs": "Buscar Vacantes",
           "myJobs": "Mis Vacantes",
           "pipeline": "Pipeline",
+          "salaryGuide": "Guía Salarial"
+        }
+      },
+      "plan_progreso": {
+        "label": "Mi Plan y Progreso",
+        "items": {
+          "gapsAndSchedule": "Brechas y Horario",
           "myMetrics": "Mis Métricas",
-          "gapsAndSchedule": "Brechas y Horario"
+          "wellbeing": "Bienestar"
         }
       },
-      "acompanamiento": {
-        "label": "Acompañamiento",
+      "rutas_apoyo": {
+        "label": "Rutas y Apoyo",
         "items": {
+          "entrepreneurship": "Emprendimiento",
           "expertMentor": "Mentor Experto",
-          "askElvia": "Pregúntale a ELVIA"
-        }
-      },
-      "aprendizaje": {
-        "label": "Aprendizaje",
-        "items": {
           "library": "Biblioteca",
-          "userGuide": "Manual de uso"
+          "userGuide": "Manual de uso",
+          "askElvia": "Pregúntale a ELVIA"
         }
       }
     },

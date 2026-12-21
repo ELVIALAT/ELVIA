@@ -5,13 +5,14 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../context/AuthContext'
 import { useProfile } from '../../context/ProfileContext'
 import { useTenant } from '../../context/TenantContext'
-import { List, SignOut, Crown } from '@phosphor-icons/react'
+import { List, SignOut, Crown, Trophy } from '@phosphor-icons/react'
 import LanguageSwitch from './LanguageSwitch'
 
 export default function Header({ onMenuToggle }) {
   const { t } = useTranslation('common')
   const { user, logout } = useAuth()
-  const { perfil } = useProfile()
+  const { perfil, onboardingPendiente, featuresDesbloqueadas } = useProfile()
+  const canShowNewJobCta = Boolean(user) && !onboardingPendiente && featuresDesbloqueadas !== false
   const { tenant, isB2B, showTenantLogo, showElviaLogo, elviaProminent, showProgramBadge, programBadgeText, tenantResolved } = useTenant()
   const navigate = useNavigate()
 
@@ -71,7 +72,18 @@ export default function Header({ onMenuToggle }) {
         )}
       </Link>
 
-      <div className="flex-1" />
+      <div className="flex-1 flex items-center justify-center min-w-0 px-2">
+        {canShowNewJobCta && (
+          <Link
+            to="/mi-nuevo-empleo"
+            data-testid="header-new-job-cta"
+            className="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold bg-[#00B4B8]/15 hover:bg-[#00B4B8]/25 text-[#EBF8F8] border border-[#00B4B8]/45 transition-all shrink-0 shadow-xs"
+          >
+            <Trophy size={15} weight="duotone" className="text-[#5EEAD4] shrink-0" />
+            <span>{t('nav.newJobCta')}</span>
+          </Link>
+        )}
+      </div>
 
       {/* Info usuario — móvil + desktop */}
       {user ? (
