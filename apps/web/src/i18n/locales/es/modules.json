@@ -40,7 +40,43 @@
       "videos": {
         "label": "Videos",
         "subtitle": "Guías audiovisuales de meditación, resiliencia y motivación"
+      },
+      "pulso": {
+        "label": "Mi Pulso de Hoy",
+        "subtitle": "Registra tu ánimo diario y tu radar semanal en un solo lugar"
+      },
+      "recursos": {
+        "label": "Respiración y Recursos",
+        "subtitle": "Ejercicios guiados de 2 minutos y micro-lecturas de apoyo"
       }
+    },
+    "unified": {
+      "savePulse": "Guardar mi pulso de hoy",
+      "savedPulse": "Pulso de hoy guardado",
+      "lowStateTitle": "Hoy te conviene una pausa breve de recarga",
+      "lowStateDesc": "Detectamos una carga emocional más alta o energía baja. Prueba una respiración guiada de 2 minutos o una lectura rápida.",
+      "startBreathingCta": "Hacer respiración guiada (2 min)",
+      "openReadingCta": "Abrir micro-lectura recomendada"
+    },
+    "proactiveBot": {
+      "ariaLabel": "Pulso diario de bienestar",
+      "headerTitle": "ELVIA · Pulso diario",
+      "closeAria": "Cerrar",
+      "moodQuestion": "¿Cómo te sientes hoy?",
+      "moodHint": "Te toma menos de 30 segundos y te ayuda a cuidar tu energía.",
+      "notNow": "Ahora no",
+      "radarQuestion": "¿Cómo vas esta semana (1 a 5)?",
+      "savePulse": "Guardar mi pulso",
+      "saveMoodOnly": "Guardar solo mi ánimo",
+      "lowSupportMsg": "Gracias por registrarlo. Tómate 2 minutos para recargar antes de seguir con tu búsqueda.",
+      "readHere": "Leer",
+      "hideReading": "Ocultar",
+      "breathingCta": "Respiración guiada (2 min)",
+      "chatCta": "Conversar con ELVIA",
+      "chatSupportPrompt": "Hoy me siento {{mood}}. Dame un ejercicio breve o perspectiva práctica para recuperar calma y foco en mi búsqueda laboral.",
+      "goodSavedMsg": "¡Excelente! Tu pulso de hoy ya quedó reflejado en tu Dashboard y en Bienestar.",
+      "viewWellbeingCta": "Ver Bienestar",
+      "doneBtn": "Listo"
     },
     "emotions": {
       "confiado": "Confiado",

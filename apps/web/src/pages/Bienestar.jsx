@@ -1,5 +1,6 @@
-// Bienestar.jsx — Bienestar Emocional durante la Búsqueda Laboral
+// Bienestar.jsx — Bienestar Emocional unificado en 2 pestañas (Mi Pulso de Hoy + Respiración y Recursos)
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
@@ -7,17 +8,21 @@ import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
 import { wellbeingApi } from '../features/wellbeing/api'
 import {
-  Heart, Wind, ChartBar, BookOpen, Play,
+  getTodayKey,
+  getCurrentWeekKey,
+  isLowWellbeing,
+  getSupportSuggestion,
+} from '../features/wellbeing/wellbeingHelpers'
+import {
+  Heart, Wind, BookOpen,
   CheckCircle, Smiley, SmileyMeh, SmileySad,
   SmileyAngry, SmileyBlank, SmileyNervous,
-  ArrowRight, Lightbulb, SpinnerGap
+  ArrowRight, Lightbulb, SpinnerGap,
 } from '@phosphor-icons/react'
-
-// ─── Constantes ───────────────────────────────────────────────────────────────
 
 const EMOCIONES = [
   { id: 'confiado',   bg: 'bg-emerald-100', text: 'text-emerald-700', border: 'border-emerald-300', Icon: Smiley        },
-  { id: 'motivado',   bg: 'bg-blue-100',    text: 'text-blue-700',    border: 'border-blue-300',    Icon: Smiley        },
+  { id: 'motivado',   bg: 'bg-[#EBF8F8]',   text: 'text-[#007A7D]',   border: 'border-[#00B4B8]/40',Icon: Smiley        },
   { id: 'tranquilo',  bg: 'bg-teal-100',    text: 'text-teal-700',    border: 'border-teal-300',    Icon: SmileyBlank   },
   { id: 'cansado',    bg: 'bg-slate-100',   text: 'text-slate-600',   border: 'border-slate-300',   Icon: SmileyMeh     },
   { id: 'ansioso',    bg: 'bg-amber-100',   text: 'text-amber-700',   border: 'border-amber-300',   Icon: SmileyNervous },
@@ -26,91 +31,137 @@ const EMOCIONES = [
 ]
 
 const RADAR_EJES = [
-  { id: 'energia',     color: 'text-amber-600',  bar: 'bg-amber-400'  },
-  { id: 'confianza',   color: 'text-emerald-600',bar: 'bg-emerald-400'},
-  { id: 'enfoque',     color: 'text-blue-600',   bar: 'bg-blue-400'   },
-  { id: 'ansiedad',    color: 'text-orange-600', bar: 'bg-orange-400' },
-  { id: 'resiliencia', color: 'text-violet-600', bar: 'bg-violet-400' },
+  { id: 'energia',     color: 'text-amber-700',   bar: 'bg-amber-500'   },
+  { id: 'confianza',   color: 'text-emerald-700', bar: 'bg-emerald-500' },
+  { id: 'enfoque',     color: 'text-[#0B1F36]',   bar: 'bg-[#0B1F36]'   },
+  { id: 'ansiedad',    color: 'text-orange-700',  bar: 'bg-orange-500'  },
+  { id: 'resiliencia', color: 'text-[#007A7D]',   bar: 'bg-[#00B4B8]'   },
 ]
 
 const RESPIRACIONES = [
   {
     id: '478',
-    color: 'bg-blue-600',
-    softBg: 'bg-blue-50',
+    softBg: 'bg-[#F4F8FB]',
     secuencia: [
-      { phase: 'inhale', ms: 4000, color: 'bg-blue-400' },
-      { phase: 'hold',   ms: 7000, color: 'bg-violet-400' },
-      { phase: 'exhale', ms: 8000, color: 'bg-teal-400' },
+      { phase: 'inhale', ms: 4000, color: 'bg-[#0B1F36]' },
+      { phase: 'hold',   ms: 7000, color: 'bg-[#007A7D]' },
+      { phase: 'exhale', ms: 8000, color: 'bg-[#00B4B8]' },
     ],
   },
   {
     id: 'box',
-    color: 'bg-teal-600',
-    softBg: 'bg-teal-50',
+    softBg: 'bg-[#EBF8F8]',
     secuencia: [
-      { phase: 'inhale', ms: 4000, color: 'bg-teal-400' },
-      { phase: 'hold',   ms: 4000, color: 'bg-slate-400' },
-      { phase: 'exhale', ms: 4000, color: 'bg-teal-300' },
-      { phase: 'pause',  ms: 4000, color: 'bg-slate-300' },
+      { phase: 'inhale', ms: 4000, color: 'bg-[#007A7D]' },
+      { phase: 'hold',   ms: 4000, color: 'bg-slate-500' },
+      { phase: 'exhale', ms: 4000, color: 'bg-[#00B4B8]' },
+      { phase: 'pause',  ms: 4000, color: 'bg-slate-400' },
     ],
   },
   {
     id: 'cardiaca',
-    color: 'bg-rose-600',
-    softBg: 'bg-rose-50',
+    softBg: 'bg-emerald-50/70',
     secuencia: [
-      { phase: 'inhale', ms: 5000, color: 'bg-rose-400' },
-      { phase: 'exhale', ms: 5000, color: 'bg-rose-300' },
+      { phase: 'inhale', ms: 5000, color: 'bg-emerald-600' },
+      { phase: 'exhale', ms: 5000, color: 'bg-[#00B4B8]' },
     ],
   },
 ]
 
-// ─── Sección 1: Check-in Diario ──────────────────────────────────────────────
+const TABS = [
+  { id: 'pulso',    Icon: Heart },
+  { id: 'recursos', Icon: Wind  },
+]
 
-function CheckinDiario({ perfil, onSave }) {
+// ─── Pestaña 1: Mi Pulso de Hoy (Check-in + Radar unificados) ───────────────
+
+function MiPulsoDeHoy({ perfil, onSave, onOpenSupport }) {
   const { t, i18n } = useTranslation('modules')
-  const today = new Date().toISOString().slice(0, 10)
+  const today = getTodayKey()
+  const week = getCurrentWeekKey()
   const checkins = perfil?.checkins || {}
   const todayCheckin = checkins[today] || null
+  const currentRadar = perfil?.radar?.[week] || {}
 
-  const [emocion, setEmocion]   = useState(todayCheckin?.emocion || '')
-  const [nota, setNota]         = useState(todayCheckin?.nota    || '')
-  const [saving, setSaving]     = useState(false)
-  const [saved, setSaved]       = useState(false)
+  const [emocion, setEmocion] = useState(todayCheckin?.emocion || '')
+  const [nota, setNota] = useState(todayCheckin?.nota || '')
+  const [radarVals, setRadarVals] = useState(currentRadar)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    setEmocion(perfil?.checkins?.[today]?.emocion || '')
+    setNota(perfil?.checkins?.[today]?.nota || '')
+    setRadarVals(perfil?.radar?.[week] || {})
+  }, [perfil, today, week])
+
+  const hasAnyValue = Boolean(emocion) || Object.keys(radarVals).some((k) => Number(radarVals[k]) > 0)
 
   const handleSave = async () => {
-    if (!emocion) return
+    if (!hasAnyValue || saving) return
     setSaving(true)
-    const nuevos = { ...checkins, [today]: { emocion, nota, hora: new Date().toISOString() } }
-    await onSave({ checkins: nuevos })
+    const patch = {}
+    if (emocion) {
+      patch.checkins = {
+        ...checkins,
+        [today]: { emocion, nota, hora: new Date().toISOString() },
+      }
+    }
+    if (Object.keys(radarVals).some((k) => Number(radarVals[k]) > 0)) {
+      patch.radar = {
+        ...(perfil?.radar || {}),
+        [week]: radarVals,
+      }
+    }
+    await onSave(patch)
     setSaving(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 2500)
   }
 
-  // Últimos 7 días
+  const avg = RADAR_EJES.reduce((s, e) => s + (Number(radarVals[e.id]) || 0), 0) / RADAR_EJES.length
+  const lowState = isLowWellbeing({ emocion, radar: radarVals })
+  const suggestion = getSupportSuggestion({ emocion, radar: radarVals })
+
   const dateLocale = i18n.language === 'en' ? 'en-US' : 'es'
   const ultimos7 = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(); d.setDate(d.getDate() - i)
-    const key = d.toISOString().slice(0, 10)
-    const label = i === 0 ? t('wellbeing.checkin.today') : i === 1 ? t('wellbeing.checkin.yesterday') : d.toLocaleDateString(dateLocale, { weekday: 'short' })
+    const d = new Date()
+    d.setDate(d.getDate() - i)
+    const key = getTodayKey(d)
+    const label = i === 0
+      ? t('wellbeing.checkin.today')
+      : i === 1
+        ? t('wellbeing.checkin.yesterday')
+        : d.toLocaleDateString(dateLocale, { weekday: 'short' }).replace('.', '')
     return { key, label, data: checkins[key] || null }
   }).reverse()
 
   return (
     <div className="space-y-6">
-      <div>
-        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-widest mb-1">{t('wellbeing.checkin.title')}</h3>
-        <p className="text-xs text-slate-400 mb-4">{t('wellbeing.checkin.subtitle')}</p>
-        <div className="flex flex-wrap gap-2 mb-4">
-          {EMOCIONES.map(e => {
+      {/* Check-in diario */}
+      <div className="space-y-3">
+        <div>
+          <h3 className="text-xs font-bold text-[#007A7D] uppercase tracking-wider">
+            {t('wellbeing.checkin.title')}
+          </h3>
+          <p className="text-xs text-[#64748B] mt-0.5">{t('wellbeing.checkin.subtitle')}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {EMOCIONES.map((e) => {
             const Icon = e.Icon
             const sel = emocion === e.id
             return (
-              <button key={e.id} onClick={() => setEmocion(e.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 text-sm font-semibold transition-all cursor-pointer ${sel ? e.bg + ' ' + e.text + ' ' + e.border : 'border-slate-200 text-slate-500 hover:border-slate-300'}`}>
-                <Icon size={16} weight={sel ? 'fill' : 'regular'} />
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => setEmocion(e.id)}
+                className={`min-h-[44px] flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-semibold transition-all cursor-pointer ${
+                  sel
+                    ? `${e.bg} ${e.text} ${e.border} ring-1 ring-current/20`
+                    : 'bg-[#FAF9F6] border-[#0B1F36]/12 text-[#4A5B6D] hover:border-[#00B4B8]'
+                }`}
+              >
+                <Icon size={17} weight={sel ? 'fill' : 'regular'} />
                 {t(`wellbeing.emotions.${e.id}`)}
               </button>
             )
@@ -118,34 +169,129 @@ function CheckinDiario({ perfil, onSave }) {
         </div>
         <textarea
           value={nota}
-          onChange={e => setNota(e.target.value)}
+          onChange={(e) => setNota(e.target.value)}
           placeholder={t('wellbeing.checkin.notePlaceholder')}
           rows={2}
-          className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-200 focus:border-rose-300 resize-none"
+          className="w-full border border-[#0B1F36]/15 bg-[#FAF9F6] rounded-xl px-4 py-3 text-sm text-[#0B1F36] focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/40 resize-none"
         />
-        <button onClick={handleSave} disabled={!emocion || saving}
-          className="mt-3 flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-40 transition-colors cursor-pointer">
-          {saving
-            ? <><SpinnerGap size={14} className="animate-spin" /> {t('wellbeing.checkin.saving')}</>
-            : saved
-            ? <><CheckCircle size={14} weight="fill" /> {t('wellbeing.checkin.saved')}</>
-            : t('wellbeing.checkin.saveButton')}
-        </button>
       </div>
 
+      {/* Radar emocional de la semana */}
+      <div className="bg-[#FAF9F6] border border-[#0B1F36]/10 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-bold text-[#007A7D] uppercase tracking-wider">
+              {t('wellbeing.radar.eyebrow')}
+            </p>
+            <p className="text-base font-bold text-[#0B1F36]">{t('wellbeing.radar.title')}</p>
+          </div>
+          {avg > 0 && (
+            <div className="text-right shrink-0">
+              <p className="text-2xl font-black text-[#0B1F36] tabular-nums">{avg.toFixed(1)}</p>
+              <p className="text-[10px] text-[#64748B]">{t('wellbeing.radar.avgSuffix')}</p>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          {RADAR_EJES.map((eje) => (
+            <div key={eje.id}>
+              <div className="flex items-center justify-between mb-1">
+                <span className={`text-sm font-semibold ${eje.color}`}>{t(`wellbeing.radar.axes.${eje.id}`)}</span>
+                <span className="text-xs text-[#64748B] font-semibold tabular-nums">{radarVals[eje.id] || 0}/5</span>
+              </div>
+              <div className="flex gap-2">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setRadarVals({ ...radarVals, [eje.id]: n })}
+                    className={`min-h-[38px] flex-1 rounded-lg font-bold text-xs border transition-all cursor-pointer ${
+                      (Number(radarVals[eje.id]) || 0) >= n
+                        ? `${eje.bar} text-white border-transparent`
+                        : 'bg-white border-[#0B1F36]/12 text-[#64748B] hover:border-[#00B4B8]'
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Botón unificado de guardado */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={!hasAnyValue || saving}
+          className="w-full sm:w-auto min-h-[48px] flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-[#0B1F36] text-white hover:bg-[#133252] disabled:opacity-40 transition-colors cursor-pointer"
+        >
+          {saving ? (
+            <><SpinnerGap size={15} className="animate-spin" /> {t('wellbeing.checkin.saving')}</>
+          ) : saved ? (
+            <><CheckCircle size={15} weight="fill" /> {t('wellbeing.unified.savedPulse', 'Pulso de hoy guardado')}</>
+          ) : (
+            t('wellbeing.unified.savePulse', 'Guardar mi pulso de hoy')
+          )}
+        </button>
+        <p className="text-xs text-[#64748B]">{t('wellbeing.radar.footer')}</p>
+      </div>
+
+      {/* Tarjeta empática inline cuando el pulso sale bajo */}
+      {lowState && (
+        <div className="rounded-2xl border border-[#00B4B8]/35 bg-[#EBF8F8] p-4 sm:p-5 space-y-3">
+          <div className="flex items-start gap-2.5">
+            <Heart size={20} weight="fill" className="text-[#007A7D] shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-[#0B1F36]">
+                {t('wellbeing.unified.lowStateTitle', 'Hoy te conviene una pausa breve de recarga')}
+              </p>
+              <p className="text-xs text-[#4A5B6D] mt-0.5 leading-relaxed">
+                {t('wellbeing.unified.lowStateDesc', 'Detectamos una carga emocional más alta o energía baja. Prueba una respiración guiada de 2 minutos o una lectura rápida.')}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenSupport({ breathingId: suggestion.breathingId })}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#007A7D] hover:bg-[#006265] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Wind size={15} weight="duotone" />
+              {t('wellbeing.unified.startBreathingCta', 'Hacer respiración guiada (2 min)')}
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenSupport({ readingIndex: suggestion.readingIndex })}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-white border border-[#0B1F36]/15 hover:bg-[#FAF9F6] text-[#0B1F36] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <BookOpen size={15} weight="duotone" className="text-[#007A7D]" />
+              {t('wellbeing.unified.openReadingCta', 'Abrir micro-lectura recomendada')}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Historial 7 días */}
-      <div>
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">{t('wellbeing.checkin.last7Days')}</p>
-        <div className="flex gap-2">
-          {ultimos7.map(d => {
-            const em = d.data ? EMOCIONES.find(e => e.id === d.data.emocion) : null
+      <div className="pt-2 border-t border-[#0B1F36]/10">
+        <p className="text-xs font-bold text-[#64748B] uppercase tracking-wider mb-3">
+          {t('wellbeing.checkin.last7Days')}
+        </p>
+        <div className="grid grid-cols-7 gap-1.5">
+          {ultimos7.map((d) => {
+            const em = d.data ? EMOCIONES.find((e) => e.id === d.data.emocion) : null
             const Icon = em ? em.Icon : null
             return (
-              <div key={d.key} className="flex-1 flex flex-col items-center gap-1.5">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center border-2 ${em ? em.bg + ' ' + em.border : 'bg-slate-100 border-slate-200'}`}>
+              <div key={d.key} className="flex flex-col items-center gap-1">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${
+                  em ? `${em.bg} ${em.border}` : 'bg-[#FAF9F6] border-[#0B1F36]/12'
+                }`}>
                   {Icon ? <Icon size={18} weight="fill" className={em.text} /> : <span className="text-slate-300 text-lg">·</span>}
                 </div>
-                <span className="text-[10px] text-slate-400 font-medium capitalize">{d.label}</span>
+                <span className="text-[10px] text-[#64748B] font-medium capitalize truncate max-w-full">{d.label}</span>
               </div>
             )
           })}
@@ -155,228 +301,154 @@ function CheckinDiario({ perfil, onSave }) {
   )
 }
 
-// ─── Sección 2: Respiración (con selector de técnica) ─────────────────────────
+// ─── Pestaña 2: Respiración y Recursos ───────────────────────────────────────
 
-function Respiracion() {
+function Respiracion({ initialTechniqueId = null }) {
   const { t: tr } = useTranslation('modules')
-  const [tecnica, setTecnica]  = useState(0)
-  const [activa, setActiva]   = useState(false)
-  const [fase, setFase]        = useState(0)
-  const [seg, setSeg]          = useState(0)
-  const t = RESPIRACIONES[tecnica]
+  const initialIdx = Math.max(0, RESPIRACIONES.findIndex((r) => r.id === initialTechniqueId))
+  const [tecnica, setTecnica] = useState(initialIdx)
+  const [activa, setActiva] = useState(false)
+  const [fase, setFase] = useState(0)
+  const [seg, setSeg] = useState(0)
+  const tech = RESPIRACIONES[tecnica]
+
+  useEffect(() => {
+    if (!initialTechniqueId) return
+    const idx = RESPIRACIONES.findIndex((r) => r.id === initialTechniqueId)
+    if (idx >= 0) {
+      setTecnica(idx)
+      setActiva(false)
+    }
+  }, [initialTechniqueId])
 
   useEffect(() => {
     if (!activa) { setFase(0); setSeg(0); return }
-    const duracion = t.secuencia[fase].ms
+    const duracion = tech.secuencia[fase].ms
     const tick = setInterval(() => {
-      setSeg(s => {
+      setSeg((s) => {
         if (s + 100 >= duracion) {
-          setFase(f => (f + 1) % t.secuencia.length)
+          setFase((f) => (f + 1) % tech.secuencia.length)
           return 0
         }
         return s + 100
       })
     }, 100)
     return () => clearInterval(tick)
-  }, [activa, fase, t])
+  }, [activa, fase, tech])
 
-  const fasActual = t.secuencia[fase]
+  const fasActual = tech.secuencia[fase]
   const progreso = seg / fasActual.ms
 
   return (
     <div className="space-y-5">
-      {/* Selector de técnica */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {RESPIRACIONES.map((r, i) => (
-          <button key={r.id} onClick={() => { setTecnica(i); setActiva(false) }}
-            className={`text-left p-4 rounded-2xl border-2 transition-all cursor-pointer ${tecnica === i ? r.softBg + ' border-rose-200' : 'bg-white border-slate-200 hover:border-slate-300'}`}>
-            <p className="text-xs font-black text-slate-800 leading-snug mb-1">{tr(`wellbeing.breathing.techniques.${r.id}.name`)}</p>
-            <p className="text-[11px] text-slate-500 leading-snug">{tr(`wellbeing.breathing.techniques.${r.id}.description`)}</p>
+          <button
+            key={r.id}
+            type="button"
+            onClick={() => { setTecnica(i); setActiva(false) }}
+            className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+              tecnica === i
+                ? `${r.softBg} border-[#00B4B8] ring-1 ring-[#00B4B8]/25`
+                : 'bg-white border-[#0B1F36]/12 hover:border-[#00B4B8]/50'
+            }`}
+          >
+            <p className="text-xs font-bold text-[#0B1F36] leading-snug mb-1">
+              {tr(`wellbeing.breathing.techniques.${r.id}.name`)}
+            </p>
+            <p className="text-[11px] text-[#4A5B6D] leading-snug">
+              {tr(`wellbeing.breathing.techniques.${r.id}.description`)}
+            </p>
           </button>
         ))}
       </div>
 
-      {/* Visualizador */}
-      <div className={`rounded-3xl p-8 text-center ${t.softBg} border border-rose-100`}>
-        <div className="relative w-32 h-32 mx-auto mb-6">
-          {/* Anillo de progreso */}
+      <div className={`rounded-2xl p-6 sm:p-8 text-center ${tech.softBg} border border-[#0B1F36]/10`}>
+        <div className="relative w-32 h-32 mx-auto mb-5">
           <svg className="w-full h-full -rotate-90" viewBox="0 0 128 128">
-            <circle cx="64" cy="64" r="54" strokeWidth="8" stroke="rgba(0,0,0,0.05)" fill="none"/>
-            <circle cx="64" cy="64" r="54" strokeWidth="8"
-              stroke={activa ? '#fb7185' : 'transparent'}
+            <circle cx="64" cy="64" r="54" strokeWidth="8" stroke="rgba(11,31,54,0.08)" fill="none" />
+            <circle
+              cx="64" cy="64" r="54" strokeWidth="8"
+              stroke={activa ? '#00B4B8' : 'transparent'}
               strokeLinecap="round" fill="none"
               strokeDasharray={`${2 * Math.PI * 54}`}
               strokeDashoffset={`${2 * Math.PI * 54 * (1 - progreso)}`}
-              style={{ transition: 'stroke-dashoffset 0.1s linear' }}/>
+              style={{ transition: 'stroke-dashoffset 0.1s linear' }}
+            />
           </svg>
-          {/* Bola pulsante */}
-          <div className={`absolute inset-3 rounded-full flex flex-col items-center justify-center transition-all duration-1000
-            ${activa ? fasActual.color : 'bg-white border-2 border-slate-200'}`}
-            style={{ transform: activa ? (fasActual.phase === 'inhale' ? 'scale(1.08)' : fasActual.phase === 'exhale' ? 'scale(0.92)' : 'scale(1)') : 'scale(1)' }}>
-            <span className={`text-xs font-black uppercase tracking-widest ${activa ? 'text-white' : 'text-slate-400'}`}>
+          <div
+            className={`absolute inset-3 rounded-full flex flex-col items-center justify-center transition-all duration-1000 ${
+              activa ? fasActual.color : 'bg-white border border-[#0B1F36]/15'
+            }`}
+            style={{
+              transform: activa
+                ? (fasActual.phase === 'inhale' ? 'scale(1.08)' : fasActual.phase === 'exhale' ? 'scale(0.92)' : 'scale(1)')
+                : 'scale(1)',
+            }}
+          >
+            <span className={`text-xs font-bold uppercase tracking-widest ${activa ? 'text-white' : 'text-[#64748B]'}`}>
               {activa ? tr(`wellbeing.breathing.phases.${fasActual.phase}`) : '●'}
             </span>
           </div>
         </div>
 
-        <p className="text-sm font-semibold text-slate-600 mb-2 h-5">
-          {activa ? tr(`wellbeing.breathing.techniques.${t.id}.steps.${fasActual.phase}`) : tr('wellbeing.breathing.ready')}
+        <p className="text-sm font-semibold text-[#0B1F36] mb-3 min-h-[1.25rem]">
+          {activa ? tr(`wellbeing.breathing.techniques.${tech.id}.steps.${fasActual.phase}`) : tr('wellbeing.breathing.ready')}
         </p>
 
-        <button onClick={() => setActiva(!activa)}
-          className={`px-8 py-3 rounded-xl font-bold text-sm transition-colors cursor-pointer mt-2 ${activa ? 'bg-white border-2 border-rose-200 text-rose-600 hover:bg-rose-50' : 'bg-rose-600 text-white hover:bg-rose-700 shadow-sm'}`}>
-          {activa ? tr('wellbeing.breathing.stop') : tr('wellbeing.breathing.start', { name: tr(`wellbeing.breathing.techniques.${t.id}.shortName`) })}
+        <button
+          type="button"
+          onClick={() => setActiva(!activa)}
+          className={`min-h-[46px] px-7 py-2.5 rounded-xl font-bold text-sm transition-colors cursor-pointer ${
+            activa
+              ? 'bg-white border border-[#0B1F36]/20 text-[#0B1F36] hover:bg-[#FAF9F6]'
+              : 'bg-[#0B1F36] text-white hover:bg-[#133252]'
+          }`}
+        >
+          {activa
+            ? tr('wellbeing.breathing.stop')
+            : tr('wellbeing.breathing.start', { name: tr(`wellbeing.breathing.techniques.${tech.id}.shortName`) })}
         </button>
       </div>
     </div>
   )
 }
 
-// ─── Sección 3: Radar de Bienestar ───────────────────────────────────────────
-
-function RadarBienestar({ perfil, onSave }) {
+function LecturasApoyo({ initialExpandedIndex = null }) {
   const { t } = useTranslation('modules')
-  const week = `semana_${getWeekId()}`
-  const radar = perfil?.radar?.[week] || {}
-  const [vals, setVals] = useState(radar)
-  const [saved, setSaved] = useState(false)
-
-  function getWeekId() {
-    const d = new Date(); const jan1 = new Date(d.getFullYear(), 0, 1)
-    return Math.ceil(((d - jan1) / 86400000 + jan1.getDay() + 1) / 7) + '_' + d.getFullYear()
-  }
-
-  const handleSave = async () => {
-    const nuevo = { ...(perfil?.radar || {}), [week]: vals }
-    await onSave({ radar: nuevo })
-    setSaved(true); setTimeout(() => setSaved(false), 2000)
-  }
-
-  const avg = RADAR_EJES.reduce((s, e) => s + (vals[e.id] || 0), 0) / RADAR_EJES.length
-
-  return (
-    <div className="space-y-5">
-      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t('wellbeing.radar.eyebrow')}</p>
-            <p className="text-lg font-black text-slate-800">{t('wellbeing.radar.title')}</p>
-          </div>
-          {avg > 0 && (
-            <div className="text-right">
-              <p className="text-3xl font-black text-rose-500">{avg.toFixed(1)}</p>
-              <p className="text-[10px] text-slate-400">{t('wellbeing.radar.avgSuffix')}</p>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-4">
-          {RADAR_EJES.map(eje => (
-            <div key={eje.id}>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className={`text-sm font-bold ${eje.color}`}>{t(`wellbeing.radar.axes.${eje.id}`)}</span>
-                <span className="text-xs text-slate-500 font-semibold">{vals[eje.id] || 0}/5</span>
-              </div>
-              <div className="flex gap-2">
-                {[1, 2, 3, 4, 5].map(n => (
-                  <button key={n} onClick={() => setVals({ ...vals, [eje.id]: n })}
-                    className={`h-8 flex-1 rounded-lg font-bold text-xs border-2 transition-all cursor-pointer ${(vals[eje.id] || 0) >= n ? eje.bar + ' text-white border-transparent' : 'border-slate-200 text-slate-400 hover:border-slate-300'}`}>
-                    {n}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <button onClick={handleSave} disabled={Object.keys(vals).length === 0}
-          className="mt-5 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700 disabled:opacity-40 transition-colors cursor-pointer">
-          {saved ? <><CheckCircle size={14} weight="fill" /> {t('wellbeing.radar.saved')}</> : t('wellbeing.radar.saveButton')}
-        </button>
-      </div>
-
-      <p className="text-xs text-slate-400 text-center">
-        {t('wellbeing.radar.footer')}
-      </p>
-    </div>
-  )
-}
-
-// ─── Sección 4: Lecturas ─────────────────────────────────────────────────────
-
-function LecturasApoyo() {
-  const { t } = useTranslation('modules')
-  const [expanded, setExpanded] = useState(null)
+  const [expanded, setExpanded] = useState(initialExpandedIndex)
   const rawReadings = t('wellbeing.readings', { returnObjects: true })
   const readings = Array.isArray(rawReadings) ? rawReadings : []
+
+  useEffect(() => {
+    if (initialExpandedIndex !== null && initialExpandedIndex !== undefined) {
+      setExpanded(initialExpandedIndex)
+    }
+  }, [initialExpandedIndex])
+
   return (
     <div className="space-y-2.5">
       {readings.map((l, i) => (
-        <div key={i}
-          className={`border-l-4 ${l.color} bg-white border border-slate-200 rounded-r-2xl p-4 cursor-pointer hover:shadow-sm transition-all`}
-          onClick={() => setExpanded(expanded === i ? null : i)}>
-          <div className="flex items-center justify-between">
-            <h4 className="font-bold text-slate-800 text-sm">{l.titulo}</h4>
-            <div className="flex items-center gap-2 shrink-0 ml-3">
-              <span className="text-[10px] font-bold text-slate-400 bg-slate-100 rounded-full px-2 py-0.5">{l.tag}</span>
-              <ArrowRight size={13} className={`text-slate-400 transition-transform ${expanded === i ? 'rotate-90' : ''}`} />
+        <div
+          key={i}
+          className={`border-l-4 ${l.color} bg-[#FAF9F6] border border-[#0B1F36]/10 rounded-r-2xl p-4 cursor-pointer hover:bg-white transition-all`}
+          onClick={() => setExpanded(expanded === i ? null : i)}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h4 className="font-bold text-[#0B1F36] text-sm">{l.titulo}</h4>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[10px] font-bold text-[#007A7D] bg-[#EBF8F8] rounded-full px-2 py-0.5">{l.tag}</span>
+              <ArrowRight size={13} className={`text-[#64748B] transition-transform ${expanded === i ? 'rotate-90' : ''}`} />
             </div>
           </div>
           {expanded === i && (
-            <p className="text-sm text-slate-500 leading-relaxed mt-2">{l.desc}</p>
+            <p className="text-sm text-[#4A5B6D] leading-relaxed mt-2">{l.desc}</p>
           )}
         </div>
       ))}
     </div>
   )
 }
-
-// ─── Sección 5: Videos ───────────────────────────────────────────────────────
-
-function Videos() {
-  const { t } = useTranslation('modules')
-  const [activo, setActivo] = useState(null)
-  const rawVideos = t('wellbeing.videos', { returnObjects: true })
-  const videos = Array.isArray(rawVideos) ? rawVideos : []
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-      {videos.map((v, i) => (
-        <div key={i}>
-          <span className="inline-flex mb-2 text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 bg-rose-100 text-rose-600 rounded-full border border-rose-200">
-            {v.tag}
-          </span>
-          {activo === i ? (
-            <div className="rounded-2xl overflow-hidden aspect-video shadow-md">
-              <iframe width="100%" height="100%" src={v.url + '?autoplay=1'} title={v.titulo}
-                allow="autoplay; encrypted-media" allowFullScreen className="w-full h-full" />
-            </div>
-          ) : (
-            <div onClick={() => setActivo(i)}
-              className="aspect-video rounded-2xl bg-rose-50 border-2 border-rose-100 flex flex-col items-center justify-center gap-3 cursor-pointer hover:border-rose-300 hover:bg-rose-100/50 transition-colors group">
-              <div className="w-14 h-14 rounded-full bg-rose-100 flex items-center justify-center group-hover:scale-105 transition-transform border-2 border-rose-200">
-                <Play size={22} weight="fill" className="text-rose-500 ml-1" />
-              </div>
-              <div className="text-center px-3">
-                <p className="text-sm font-bold text-slate-700 leading-snug">{v.titulo}</p>
-                <p className="text-xs text-slate-400 mt-0.5">{v.duracion}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// ─── Tab nav ─────────────────────────────────────────────────────────────────
-
-const TABS = [
-  { id: 'checkin',    Icon: Smiley    },
-  { id: 'respiracion',Icon: Wind      },
-  { id: 'radar',      Icon: ChartBar  },
-  { id: 'lecturas',   Icon: BookOpen  },
-  // videos ocultos temporalmente
-]
 
 // ─── Componente Principal ────────────────────────────────────────────────────
 
@@ -384,22 +456,59 @@ export default function Bienestar() {
   const { t } = useTranslation('modules')
   const { user, loading } = useAuth()
   const { featuresDesbloqueadas } = useProfile()
-  const [tab, setTab]     = useState('checkin')
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const qpTab = searchParams.get('tab') === 'recursos' ? 'recursos' : 'pulso'
+  const qpBreath = searchParams.get('breath') || null
+  const qpReadRaw = searchParams.get('read')
+  const qpRead = qpReadRaw !== null && Number.isFinite(Number(qpReadRaw)) ? Number(qpReadRaw) : null
+
+  const [tab, setTab] = useState(qpTab)
+  const [selectedBreath, setSelectedBreath] = useState(qpBreath)
+  const [selectedRead, setSelectedRead] = useState(qpRead)
   const [perfil, setPerfil] = useState({})
-  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (!user) return
-    wellbeingApi.getBienestarData(user.id)
-      .then(res => { if (res.data?.bienestar_data) setPerfil(res.data.bienestar_data) })
-  }, [user])
+    setTab(qpTab)
+    if (qpBreath) setSelectedBreath(qpBreath)
+    if (qpRead !== null) setSelectedRead(qpRead)
+  }, [qpTab, qpBreath, qpRead])
+
+  useEffect(() => {
+    if (!user?.id) return
+    Promise.resolve(wellbeingApi.getBienestarData(user.id))
+      .then((res) => { if (res?.data?.bienestar_data) setPerfil(res.data.bienestar_data) })
+      .catch(() => {})
+  }, [user?.id])
+
+  useEffect(() => {
+    const onUpdated = (e) => {
+      if (e?.detail) setPerfil(e.detail)
+    }
+    window.addEventListener('elvia:wellbeing-updated', onUpdated)
+    return () => window.removeEventListener('elvia:wellbeing-updated', onUpdated)
+  }, [])
 
   const savePerfil = async (patch) => {
     const nuevo = { ...perfil, ...patch }
     setPerfil(nuevo)
-    setSaving(true)
-    await wellbeingApi.saveBienestarData(user.id, nuevo)
-    setSaving(false)
+    await Promise.resolve(wellbeingApi.saveBienestarData(user.id, nuevo)).catch(() => null)
+    window.dispatchEvent(new CustomEvent('elvia:wellbeing-updated', { detail: nuevo }))
+  }
+
+  const handleOpenSupport = ({ breathingId = null, readingIndex = null }) => {
+    const next = new URLSearchParams()
+    next.set('tab', 'recursos')
+    if (breathingId) {
+      next.set('breath', breathingId)
+      setSelectedBreath(breathingId)
+    }
+    if (readingIndex !== null && readingIndex !== undefined) {
+      next.set('read', String(readingIndex))
+      setSelectedRead(readingIndex)
+    }
+    setTab('recursos')
+    setSearchParams(next, { replace: true })
   }
 
   if (loading) return null
@@ -415,53 +524,34 @@ export default function Bienestar() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20" style={{ fontFamily: "'Elms Sans', sans-serif" }}>
-
+    <div className="min-h-screen bg-[#FAF9F6] pb-16">
       {/* Hero */}
-      <div className="bg-white border-b border-slate-200">
-        <div className="max-w-4xl mx-auto px-6 md:px-10 py-10">
+      <div className="bg-white border-b border-[#0B1F36]/10">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 md:px-10 py-8 sm:py-10">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-400 to-pink-600 flex items-center justify-center shadow-md shrink-0">
-              <Heart size={24} weight="fill" className="text-white" />
+            <div className="w-12 h-12 rounded-2xl bg-[#0B1F36] flex items-center justify-center shrink-0">
+              <Heart size={24} weight="duotone" className="text-[#00B4B8]" />
             </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-bold text-rose-500 uppercase tracking-widest">{t('wellbeing.hero.eyebrow')}</span>
-                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">{t('wellbeing.hero.badge')}</span>
-              </div>
-              <h1 className="text-3xl font-black text-slate-900 leading-tight mb-3">
+            <div className="flex-1 min-w-0">
+              <span className="text-xs font-bold text-[#007A7D] uppercase tracking-wider">
+                {t('wellbeing.hero.eyebrow')}
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#0B1F36] leading-tight mt-1 mb-2">
                 {t('wellbeing.hero.title')}
               </h1>
-              <p className="text-slate-500 text-base leading-relaxed max-w-2xl">
+              <p className="text-[#4A5B6D] text-sm sm:text-base leading-relaxed max-w-2xl">
                 <Trans
                   i18nKey="wellbeing.hero.subtitle"
                   ns="modules"
-                  components={{ b: <span className="font-semibold text-slate-700" /> }}
+                  components={{ b: <span className="font-semibold text-[#0B1F36]" /> }}
                 />
               </p>
 
-              {/* Stat chips */}
-              <div className="flex flex-wrap gap-2 mt-5">
-                {[
-                  { v: t('wellbeing.hero.stats.techniquesValue'), l: t('wellbeing.hero.stats.techniquesLabel') },
-                  { v: t('wellbeing.hero.stats.readingsValue'), l: t('wellbeing.hero.stats.readingsLabel') },
-                  { v: t('wellbeing.hero.stats.radarValue'), l: t('wellbeing.hero.stats.radarLabel') },
-                ].map(s => (
-                  <div key={s.l} className="flex items-baseline gap-1.5 bg-rose-50 border border-rose-100 rounded-xl px-3 py-1.5">
-                    <span className="text-sm font-black text-rose-600">{s.v}</span>
-                    <span className="text-xs text-rose-400">{s.l}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Tip destacado — en el hero */}
-              <div className="mt-5 p-4 rounded-2xl bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 flex gap-3">
-                <Lightbulb size={18} weight="fill" className="text-rose-400 shrink-0 mt-0.5" />
+              <div className="mt-4 p-3.5 rounded-xl bg-[#EBF8F8] border border-[#00B4B8]/25 flex gap-2.5">
+                <Lightbulb size={17} weight="fill" className="text-[#007A7D] shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-bold text-slate-700 mb-0.5">{t('wellbeing.hero.tipTitle')}</p>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    {t('wellbeing.hero.tipBody')}
-                  </p>
+                  <p className="text-xs font-bold text-[#0B1F36]">{t('wellbeing.hero.tipTitle')}</p>
+                  <p className="text-xs text-[#4A5B6D] leading-relaxed mt-0.5">{t('wellbeing.hero.tipBody')}</p>
                 </div>
               </div>
             </div>
@@ -470,51 +560,77 @@ export default function Bienestar() {
       </div>
 
       {/* Body */}
-      <div className="max-w-4xl mx-auto px-4 md:px-10 mt-8">
-
-        {/* Tab nav */}
-        <div className="flex gap-2 flex-wrap mb-6">
-          {TABS.map(tb => {
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 md:px-10 mt-6 space-y-5">
+        {/* EXACTAMENTE 2 pestañas (labels visibles también en 390px) */}
+        <div className="flex gap-2 flex-wrap">
+          {TABS.map((tb) => {
             const isAct = tab === tb.id
             const Icon = tb.Icon
             return (
-              <button key={tb.id} onClick={() => setTab(tb.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border-2 transition-all cursor-pointer ${isAct ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-200 hover:border-rose-300 hover:text-rose-600'}`}>
+              <button
+                key={tb.id}
+                type="button"
+                onClick={() => {
+                  setTab(tb.id)
+                  setSearchParams(tb.id === 'recursos' ? { tab: 'recursos' } : {}, { replace: true })
+                }}
+                className={`min-h-[44px] flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
+                  isAct
+                    ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
+                    : 'bg-white text-[#4A5B6D] border-[#0B1F36]/15 hover:border-[#00B4B8] hover:text-[#0B1F36]'
+                }`}
+              >
                 <Icon size={16} weight={isAct ? 'fill' : 'regular'} />
-                <span className="hidden sm:inline">{t(`wellbeing.tabs.${tb.id}.label`)}</span>
+                <span>{t(`wellbeing.tabs.${tb.id}.label`)}</span>
               </button>
             )
           })}
         </div>
 
-        {/* Content card */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-100 bg-rose-50">
+        <div className="bg-white rounded-2xl border border-[#0B1F36]/10 overflow-hidden">
+          <div className="flex items-center gap-3 px-5 sm:px-6 py-4 border-b border-[#0B1F36]/10 bg-[#F4F8FB]">
             {(() => {
-              const tb = TABS.find(item => item.id === tab)
+              const tb = TABS.find((item) => item.id === tab)
               const Icon = tb.Icon
-              return <Icon size={20} weight="duotone" className="text-rose-500" />
+              return <Icon size={20} weight="duotone" className="text-[#007A7D]" />
             })()}
             <div>
-              <h2 className="font-black text-slate-800 text-base flex items-center gap-2">
+              <h2 className="font-bold text-[#0B1F36] text-base flex items-center gap-2">
                 {t(`wellbeing.tabs.${tab}.label`)}
-                <HelpBadge id={`bienestar.${tab}`} />
+                <HelpBadge id={tab === 'pulso' ? 'bienestar.checkin' : 'bienestar.respiracion'} />
               </h2>
-              <p className="text-xs text-slate-500">
-                {t(`wellbeing.tabs.${tab}.subtitle`)}
-              </p>
+              <p className="text-xs text-[#64748B]">{t(`wellbeing.tabs.${tab}.subtitle`)}</p>
             </div>
           </div>
 
-          <div className="p-6 md:p-8">
-            {tab === 'checkin'    && <CheckinDiario  perfil={perfil}  onSave={savePerfil} />}
-            {tab === 'respiracion'&& <Respiracion />}
-            {tab === 'radar'      && <RadarBienestar perfil={perfil}  onSave={savePerfil} />}
-            {tab === 'lecturas'   && <LecturasApoyo />}
-            {tab === 'videos'     && <Videos />}
+          <div className="p-5 sm:p-6 md:p-8">
+            {tab === 'pulso' && (
+              <MiPulsoDeHoy
+                perfil={perfil}
+                onSave={savePerfil}
+                onOpenSupport={handleOpenSupport}
+              />
+            )}
+            {tab === 'recursos' && (
+              <div className="space-y-8">
+                <section className="space-y-3">
+                  <h3 className="text-sm font-bold text-[#0B1F36] flex items-center gap-2">
+                    <Wind size={17} weight="duotone" className="text-[#007A7D]" />
+                    {t('wellbeing.tabs.respiracion.label')}
+                  </h3>
+                  <Respiracion initialTechniqueId={selectedBreath} />
+                </section>
+                <section className="space-y-3 pt-6 border-t border-[#0B1F36]/10">
+                  <h3 className="text-sm font-bold text-[#0B1F36] flex items-center gap-2">
+                    <BookOpen size={17} weight="duotone" className="text-[#007A7D]" />
+                    {t('wellbeing.tabs.lecturas.label')}
+                  </h3>
+                  <LecturasApoyo initialExpandedIndex={selectedRead} />
+                </section>
+              </div>
+            )}
           </div>
         </div>
-
       </div>
     </div>
   )

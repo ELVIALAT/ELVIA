@@ -1071,7 +1071,13 @@
       "prefillBand": "Banda evaluada",
       "prefillScore": "Puntaje",
       "prefillFocus": "Foco",
-      "prefillQuestions": "Preguntas STAR recomendadas"
+      "prefillQuestions": "Preguntas STAR recomendadas",
+      "closureProgressLabel": "Avance de cierre: {{done}}/{{total}} ({{pct}}%)",
+      "projectedScoreLabel": "+{{gain}} pts → {{score}}/10",
+      "planCompleteTitle": "Plan 4/4 completado",
+      "planCompleteDesc": "Confirma el cierre y re-evalúa esta competencia sin salir de Brechas y Horario.",
+      "confirmClosureCta": "Confirmar cierre y re-evaluar aquí",
+      "closureConfirmedToast": "Cierre de brecha registrado."
     },
     "names": {
       "analytical_thinking": "Pensamiento Crítico y Analítico",
@@ -1114,6 +1120,14 @@
     "noAssessmentTitle": "Aún no has completado Competencias 2.0",
     "noAssessmentBody": "Realiza tu evaluación objetiva en Autoconocimiento para personalizar tus brechas y horas recomendadas.",
     "noAssessmentCta": "Ir a Competencias 2.0",
+    "evalHereCta": "Evaluar Competencias 2.0 aquí",
+    "reassessHereCta": "Re-evaluar aquí",
+    "hideAssessmentCta": "Ocultar evaluación",
+    "inlineAssessmentTitle": "Evaluación Competencias 2.0 (sin salir de Brechas y Horario)",
+    "closureSummary": "{{closed}}/{{total}} brechas cerradas · avance proyectado prom. +{{gain}} pts",
+    "projectedGainChip": "→ {{score}}/10 (+{{gain}})",
+    "gapClosedBadge": "Cerrada (4/4)",
+    "viewGapPlanCta": "Ver plan de brecha",
     "scheduleTitle": "Configura tu horario semanal",
     "scheduleSubtitle": "Selecciona tus bloques de 2 horas disponibles y ELVIA actualizará automáticamente tu rutina de Mi Semana.",
     "locked": {

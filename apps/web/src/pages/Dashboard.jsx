@@ -101,6 +101,14 @@ export default function Dashboard() {
   }, [])
 
   useEffect(() => {
+    const onUpdated = (e) => {
+      if (e?.detail) setBienestar(e.detail)
+    }
+    window.addEventListener('elvia:wellbeing-updated', onUpdated)
+    return () => window.removeEventListener('elvia:wellbeing-updated', onUpdated)
+  }, [])
+
+  useEffect(() => {
     if (!user?.id) return
     let active = true
     const cargarMetricas = async () => {
