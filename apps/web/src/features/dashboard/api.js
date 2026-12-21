@@ -63,6 +63,19 @@ export const dashboardApi = {
   },
 
   /**
+   * Tiempo activo acumulado y última actividad del usuario (costo $0, actualizado cada 5m).
+   * @param {string} userId
+   * @returns {Promise<{ data: { active_minutes_total: number, last_active_at: string|null }|null, error: any }>}
+   */
+  getProfileActivity(userId) {
+    return supabase
+      .from('profiles')
+      .select('active_minutes_total, last_active_at')
+      .eq('id', userId)
+      .maybeSingle()
+  },
+
+  /**
    * Vacantes del usuario para MisMetricas (funnel de pipeline + actividad semanal).
    * @param {string} userId
    * @returns {Promise<{ data: any[]|null, error: any }>} respuesta CRUDA de supabase.

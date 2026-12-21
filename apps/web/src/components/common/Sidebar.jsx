@@ -28,48 +28,52 @@ import {
   IconVacantes,
 } from '../icons/ElviaIcons'
 
-const STORAGE_KEY = 'elvia_sidebar_groups_v2'
+const STORAGE_KEY = 'elvia_sidebar_groups_v3'
 
 export const SIDEBAR_GROUPS = [
   {
-    id: 'preparacion',
-    label: 'Preparación y Búsqueda',
-    labelKey: 'sidebar.groups.preparacion.label',
+    id: 'perfil_preparacion',
+    label: 'Mi Perfil y Preparación',
+    labelKey: 'sidebar.groups.perfil_preparacion.label',
     items: [
-      { to: '/linkedin-pro', label: 'LinkedIn® Pro', labelKey: 'sidebar.groups.preparacion.items.linkedinPro', Icon: IconLinkedinPro },
-      { to: '/cv-vs-job', label: 'CV vs Vacante', labelKey: 'sidebar.groups.preparacion.items.cvVsJob', Icon: IconCvHarvard },
-      { to: '/entrevista', label: 'Prepara tu Entrevista', labelKey: 'sidebar.groups.preparacion.items.interviewPrep', Icon: IconEntrevista },
-      { to: '/jobs', label: 'Buscar Vacantes', labelKey: 'sidebar.groups.preparacion.items.searchJobs', Icon: IconVacantes },
+      { to: '/cv-vs-job', label: 'CV vs Vacante', labelKey: 'sidebar.groups.perfil_preparacion.items.cvVsJob', Icon: IconCvHarvard },
+      { to: '/mis-cvs', label: 'Mis Documentos', labelKey: 'sidebar.groups.perfil_preparacion.items.myDocuments', Icon: Folders, requiresUser: true },
+      { to: '/linkedin-pro', label: 'LinkedIn® Pro', labelKey: 'sidebar.groups.perfil_preparacion.items.linkedinPro', Icon: IconLinkedinPro },
+      { to: '/entrevista', label: 'Simulador de Entrevistas', labelKey: 'sidebar.groups.perfil_preparacion.items.interviewPrep', Icon: IconEntrevista },
+      { to: '/finanzas', label: 'Finanzas Personales', labelKey: 'sidebar.groups.perfil_preparacion.items.finances', Icon: IconFinanzas, requiresUser: true, customLock: 'finanzas' },
     ],
   },
   {
-    id: 'seguimiento',
-    label: 'Seguimiento',
-    labelKey: 'sidebar.groups.seguimiento.label',
+    id: 'busqueda_activa',
+    label: 'Mi Búsqueda Activa',
+    labelKey: 'sidebar.groups.busqueda_activa.label',
     items: [
-      { to: '/mis-cvs', label: 'Mis documentos', labelKey: 'sidebar.groups.seguimiento.items.myDocuments', Icon: Folders, requiresUser: true },
-      { to: '/mis-vacantes', label: 'Mis Vacantes', labelKey: 'sidebar.groups.seguimiento.items.myJobs', Icon: BookmarkSimple, requiresUser: true },
-      { to: '/pipeline', label: 'Pipeline', labelKey: 'sidebar.groups.seguimiento.items.pipeline', Icon: IconPipeline, requiresUser: true },
-      { to: '/mis-metricas', label: 'Mis Métricas', labelKey: 'sidebar.groups.seguimiento.items.myMetrics', Icon: IconMetricas, requiresUser: true },
-      { to: '/plan-semanal', label: 'Brechas y Horario', labelKey: 'sidebar.groups.seguimiento.items.gapsAndSchedule', Icon: CalendarCheck, requiresUser: true },
+      { to: '/jobs', label: 'Buscar Vacantes', labelKey: 'sidebar.groups.busqueda_activa.items.searchJobs', Icon: IconVacantes },
+      { to: '/mis-vacantes', label: 'Mis Vacantes', labelKey: 'sidebar.groups.busqueda_activa.items.myJobs', Icon: BookmarkSimple, requiresUser: true },
+      { to: '/pipeline', label: 'Pipeline', labelKey: 'sidebar.groups.busqueda_activa.items.pipeline', Icon: IconPipeline, requiresUser: true },
+      { to: '/guia-salarial', label: 'Guía Salarial', labelKey: 'sidebar.groups.busqueda_activa.items.salaryGuide', Icon: TrendUp, requiresUser: true, alwaysUnlocked: true, badgeKey: 'sidebar.shortcuts.newBadge' },
     ],
   },
   {
-    id: 'acompanamiento',
-    label: 'Acompañamiento',
-    labelKey: 'sidebar.groups.acompanamiento.label',
+    id: 'plan_progreso',
+    label: 'Mi Plan y Progreso',
+    labelKey: 'sidebar.groups.plan_progreso.label',
     items: [
-      { to: '/expertos', label: 'Mentor Experto', labelKey: 'sidebar.groups.acompanamiento.items.expertMentor', Icon: IconMentores, requiresUser: true },
-      { action: 'open-elvia-bot', label: 'Pregúntale a ELVIA', labelKey: 'sidebar.groups.acompanamiento.items.askElvia', Icon: ChatCircleDots, requiresUser: true, alwaysUnlocked: true },
+      { to: '/plan-semanal', label: 'Brechas y Horario', labelKey: 'sidebar.groups.plan_progreso.items.gapsAndSchedule', Icon: CalendarCheck, requiresUser: true },
+      { to: '/mis-metricas', label: 'Mis Métricas', labelKey: 'sidebar.groups.plan_progreso.items.myMetrics', Icon: IconMetricas, requiresUser: true },
+      { to: '/bienestar', label: 'Bienestar', labelKey: 'sidebar.groups.plan_progreso.items.wellbeing', Icon: IconBienestar, requiresUser: true, alwaysUnlocked: true },
     ],
   },
   {
-    id: 'aprendizaje',
-    label: 'Aprendizaje',
-    labelKey: 'sidebar.groups.aprendizaje.label',
+    id: 'rutas_apoyo',
+    label: 'Rutas y Apoyo',
+    labelKey: 'sidebar.groups.rutas_apoyo.label',
     items: [
-      { to: '/biblioteca', label: 'Biblioteca', labelKey: 'sidebar.groups.aprendizaje.items.library', Icon: IconBiblioteca },
-      { to: '/ayuda', label: 'Manual de uso', labelKey: 'sidebar.groups.aprendizaje.items.userGuide', Icon: Question, alwaysUnlocked: true },
+      { to: '/emprendimiento', label: 'Emprendimiento', labelKey: 'sidebar.groups.rutas_apoyo.items.entrepreneurship', Icon: IconEmprendimiento, requiresUser: true },
+      { to: '/expertos', label: 'Mentor Experto', labelKey: 'sidebar.groups.rutas_apoyo.items.expertMentor', Icon: IconMentores, requiresUser: true },
+      { to: '/biblioteca', label: 'Biblioteca', labelKey: 'sidebar.groups.rutas_apoyo.items.library', Icon: IconBiblioteca },
+      { to: '/ayuda', label: 'Manual de uso', labelKey: 'sidebar.groups.rutas_apoyo.items.userGuide', Icon: Question, alwaysUnlocked: true },
+      { action: 'open-elvia-bot', label: 'Pregúntale a ELVIA', labelKey: 'sidebar.groups.rutas_apoyo.items.askElvia', Icon: ChatCircleDots, requiresUser: true, alwaysUnlocked: true },
     ],
   },
 ]
@@ -77,13 +81,13 @@ export const SIDEBAR_GROUPS = [
 function loadSavedGroups() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { preparacion: true, seguimiento: false, acompanamiento: false, aprendizaje: false }
+    if (!raw) return { perfil_preparacion: true, busqueda_activa: false, plan_progreso: false, rutas_apoyo: false }
     const parsed = JSON.parse(raw)
     if (parsed && typeof parsed === 'object') return parsed
   } catch {
     // storage bloqueado o corrupto
   }
-  return { preparacion: true, seguimiento: false, acompanamiento: false, aprendizaje: false }
+  return { perfil_preparacion: true, busqueda_activa: false, plan_progreso: false, rutas_apoyo: false }
 }
 
 function saveGroups(state) {
@@ -337,46 +341,7 @@ function NewJobHighlightItem({ onClick, locked }) {
   )
 }
 
-// Acceso directo compacto para Bienestar
-function BienestarItem({ onClick, locked }) {
-  const { t } = useTranslation('navigation')
-  if (locked) {
-    return (
-      <button
-        type="button"
-        aria-disabled="true"
-        onClick={() => notifyLocked(t('sidebar.lockedClickNotice', 'Se habilitarán al terminar la sección de Autoconocimiento.'))}
-        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-semibold cursor-not-allowed opacity-45 bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 select-none text-left transition-colors"
-      >
-        <IconBienestar size={18} accent="#fda4af" className="text-rose-300 shrink-0" />
-        <span className="flex-1 text-rose-400">{t('sidebar.shortcuts.wellbeing')}</span>
-        <Lock size={12} weight="bold" className="text-slate-400 shrink-0" />
-      </button>
-    )
-  }
-  return (
-    <NavLink
-      to="/bienestar"
-      onClick={onClick}
-      className={({ isActive }) =>
-        `flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-semibold transition-all duration-150 group
-         ${isActive
-          ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-md'
-          : 'bg-gradient-to-r from-rose-50 to-pink-50 text-rose-600 border border-rose-200/80 hover:from-rose-100 hover:to-pink-100'
-        }`
-      }
-    >
-      {({ isActive }) => (
-        <>
-          <IconBienestar size={18} accent={isActive ? '#ffffff' : '#f43f5e'} className={`shrink-0 transition-transform group-hover:scale-110 ${isActive ? 'text-white' : 'text-rose-500'}`} />
-          <span className="flex-1">{t('sidebar.shortcuts.wellbeing')}</span>
-        </>
-      )}
-    </NavLink>
-  )
-}
-
-function AccordionGroup({ group, items, isOpen, hasActiveRoute, onToggle, locked, featureLocked, onClose }) {
+function AccordionGroup({ group, items, isOpen, hasActiveRoute, onToggle, locked, featureLocked, finanzasDesbloqueadas, onClose }) {
   const { t } = useTranslation('navigation')
   return (
     <div>
@@ -408,6 +373,38 @@ function AccordionGroup({ group, items, isOpen, hasActiveRoute, onToggle, locked
           {items.map((item) => {
             const label = t(item.labelKey)
             const key = item.to || item.action
+            if (item.customLock === 'finanzas') {
+              if (locked) {
+                return <LockedNavItem key={key} label={label} Icon={item.Icon} />
+              }
+              if (!finanzasDesbloqueadas) {
+                return (
+                  <div key={key} className="relative group">
+                    <button
+                      type="button"
+                      aria-disabled="true"
+                      onClick={() => notifyLocked(
+                        featureLocked
+                          ? t('sidebar.lockedClickNotice', 'Se habilitarán al terminar la sección de Autoconocimiento.')
+                          : t('sidebar.shortcuts.financesTooltip')
+                      )}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/45 hover:bg-surface-container-low/50 cursor-not-allowed select-none text-left transition-colors"
+                    >
+                      <item.Icon size={18} className="opacity-45 shrink-0" />
+                      <span className="flex-1 truncate opacity-45">{label}</span>
+                      <Lock size={12} weight="bold" className="text-slate-400/70 shrink-0" />
+                    </button>
+                    <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 z-50 hidden md:group-hover:block pointer-events-none">
+                      <div className="bg-slate-800 text-white text-[11px] leading-snug font-medium rounded-lg px-3 py-2 w-56 shadow-lg">
+                        {t('sidebar.shortcuts.financesTooltip')}
+                        <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-800" />
+                      </div>
+                    </div>
+                  </div>
+                )
+              }
+              return <NavItem key={key} to={item.to} label={label} Icon={item.Icon} onClick={onClose} />
+            }
             if (!item.alwaysUnlocked && locked) {
               return <LockedNavItem key={key} label={label} Icon={item.Icon} />
             }
@@ -430,7 +427,16 @@ function AccordionGroup({ group, items, isOpen, hasActiveRoute, onToggle, locked
                 </button>
               )
             }
-            return <NavItem key={key} to={item.to} label={label} Icon={item.Icon} onClick={onClose} />
+            return (
+              <NavItem
+                key={key}
+                to={item.to}
+                label={label}
+                Icon={item.Icon}
+                onClick={onClose}
+                badge={item.badgeKey ? t(item.badgeKey) : undefined}
+              />
+            )
           })}
         </div>
       )}
@@ -527,68 +533,32 @@ export default function Sidebar({ open, onClose }) {
         {/* Nav scrollable */}
         <nav aria-label={t('sidebar.mainNavAria')} className="flex-1 overflow-y-auto px-3 py-3.5 space-y-3.5">
 
-          {/* CTA principal: Autoconocimiento (en verde cuando falta completar) + Box celebratorio "¡Ya conseguí empleo!" */}
-          {user && (
-            <div className="space-y-2">
-              <GerenciaItem
-                onClick={onClose}
-                locked={locked}
-                featureLocked={featureLocked}
-                progreso={progresoLaboral}
-                jpLoaded={jpLoaded}
-              />
-              <NewJobHighlightItem onClick={onClose} locked={locked || featureLocked} />
-            </div>
-          )}
-
-          {/* Accesos directos permanentes: Dashboard + Bienestar + Finanzas */}
-          <div className="space-y-1">
+          {/* Zona superior fija: Inicio + Autoconocimiento (+ ¡Ya conseguí empleo! solo en móvil dentro del drawer) */}
+          <div className="space-y-2">
             {locked
               ? <LockedNavItem label={t('sidebar.shortcuts.dashboard')} Icon={IconDashboard} />
               : featureLocked
                 ? <FeatureLockedNavItem label={t('sidebar.shortcuts.dashboard')} Icon={IconDashboard} />
                 : <NavItem to="/dashboard" label={t('sidebar.shortcuts.dashboard')} Icon={IconDashboard} onClick={onClose} />
             }
-            <BienestarItem onClick={onClose} locked={locked || featureLocked} />
             {user && (
-              locked
-                ? <LockedNavItem label={t('sidebar.shortcuts.finances')} Icon={IconFinanzas} />
-                : !finanzasDesbloqueadas
-                  ? (
-                    <div className="relative group">
-                      <button
-                        type="button"
-                        aria-disabled="true"
-                        onClick={() => notifyLocked(
-                          featureLocked
-                            ? t('sidebar.lockedClickNotice', 'Se habilitarán al terminar la sección de Autoconocimiento.')
-                            : t('sidebar.shortcuts.financesTooltip')
-                        )}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-medium text-on-surface-variant/45 hover:bg-surface-container-low/50 cursor-not-allowed select-none text-left transition-colors"
-                      >
-                        <IconFinanzas size={18} className="opacity-45 shrink-0" />
-                        <span className="flex-1 truncate opacity-45">{t('sidebar.shortcuts.finances')}</span>
-                        <Lock size={12} weight="bold" className="text-slate-400/70 shrink-0" />
-                      </button>
-                      <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 z-50 hidden md:group-hover:block pointer-events-none">
-                        <div className="bg-slate-800 text-white text-[11px] leading-snug font-medium rounded-lg px-3 py-2 w-56 shadow-lg">
-                          {t('sidebar.shortcuts.financesTooltip')}
-                          <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-slate-800" />
-                        </div>
-                      </div>
-                    </div>
-                  )
-                  : <NavItem to="/finanzas" label={t('sidebar.shortcuts.finances')} Icon={IconFinanzas} onClick={onClose} />
-            )}
-            {user && (
-              locked
-                ? <LockedNavItem label={t('sidebar.shortcuts.salaryGuide')} Icon={TrendUp} />
-                : <NavItem to="/guia-salarial" label={t('sidebar.shortcuts.salaryGuide')} Icon={TrendUp} onClick={onClose} badge={t('sidebar.shortcuts.newBadge')} />
+              <>
+                <GerenciaItem
+                  onClick={onClose}
+                  locked={locked}
+                  featureLocked={featureLocked}
+                  progreso={progresoLaboral}
+                  jpLoaded={jpLoaded}
+                />
+                <div className="md:hidden">
+                  <NewJobHighlightItem onClick={onClose} locked={locked || featureLocked} />
+                </div>
+              </>
             )}
           </div>
 
           <div className="border-t border-outline-variant/15 pt-2.5 space-y-2">
-            {SIDEBAR_GROUPS.slice(0, 3).map((group) => {
+            {SIDEBAR_GROUPS.map((group) => {
               const visibleItems = group.items.filter((item) => !item.requiresUser || Boolean(user))
               if (visibleItems.length === 0) return null
               return (
@@ -601,39 +571,7 @@ export default function Sidebar({ open, onClose }) {
                   onToggle={() => toggleGroup(group.id)}
                   locked={locked}
                   featureLocked={featureLocked}
-                  onClose={onClose}
-                />
-              )
-            })}
-          </div>
-
-          {/* Emprendimiento solo (desbloqueado únicamente al 100%) */}
-          {user && (
-            <div className="border-t border-outline-variant/15 pt-2">
-              {locked
-                ? <LockedNavItem label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} />
-                : featureLocked
-                  ? <FeatureLockedNavItem label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} />
-                  : <NavItem to="/emprendimiento" label={t('sidebar.shortcuts.entrepreneurship')} Icon={IconEmprendimiento} onClick={onClose} badge={t('sidebar.shortcuts.newBadge')} />
-              }
-            </div>
-          )}
-
-          {/* Aprendizaje */}
-          <div className="border-t border-outline-variant/15 pt-2">
-            {SIDEBAR_GROUPS.slice(3).map((group) => {
-              const visibleItems = group.items.filter((item) => !item.requiresUser || Boolean(user))
-              if (visibleItems.length === 0) return null
-              return (
-                <AccordionGroup
-                  key={group.id}
-                  group={group}
-                  items={visibleItems}
-                  isOpen={Boolean(openGroups[group.id])}
-                  hasActiveRoute={activeGroupId === group.id}
-                  onToggle={() => toggleGroup(group.id)}
-                  locked={locked}
-                  featureLocked={featureLocked}
+                  finanzasDesbloqueadas={finanzasDesbloqueadas}
                   onClose={onClose}
                 />
               )

@@ -119,5 +119,78 @@
       "cv_linkedin": "Resume & LinkedIn® Pro",
       "job_search": "Roles & Network"
     }
+  },
+  "overview": {
+    "activeTools": "{{done}}/{{total}} active tools",
+    "viewMetrics": "View My Metrics",
+    "avgMatchLabel": "Avg. match"
+  },
+  "nextSteps": {
+    "eyebrow": "Quick Activation",
+    "title": "Your next steps",
+    "subtitle": "Activate pending tools to accelerate your transition.",
+    "allActiveTitle": "All your core tools are active!",
+    "allActiveDesc": "Keep refining your applications and track your progress in My Metrics.",
+    "activeRowLabel": "Already active",
+    "pendingBadge": "Pending",
+    "items": {
+      "cv": {
+        "title": "Optimize CV",
+        "emptyStatus": "0 CVs ready",
+        "emptyDesc": "Build or tailor your CV to the Harvard ATS standard.",
+        "cta": "Create my CV",
+        "activeCount_one": "1 CV",
+        "activeCount_other": "{{count}} CVs"
+      },
+      "match": {
+        "title": "CV vs Job",
+        "emptyStatus": "0 analyses",
+        "emptyDesc": "Measure your compatibility before applying.",
+        "cta": "Analyze match",
+        "activeCount_one": "1 analysis",
+        "activeCount_other": "{{count}} analyses"
+      },
+      "linkedin": {
+        "title": "LinkedIn® Pro",
+        "emptyStatus": "Not analyzed",
+        "emptyDesc": "Strengthen your headline, summary, and visibility.",
+        "cta": "Optimize LinkedIn",
+        "activeCount_one": "1 review",
+        "activeCount_other": "{{count}} reviews"
+      },
+      "interview": {
+        "title": "Interview Simulator",
+        "emptyStatus": "0 simulations",
+        "emptyDesc": "Practice key questions and get instant feedback.",
+        "cta": "Start simulation",
+        "activeCount_one": "1 simulation",
+        "activeCount_other": "{{count}} simulations"
+      },
+      "jobs": {
+        "title": "Jobs & Pipeline",
+        "emptyStatus": "0 jobs",
+        "emptyDesc": "Find opportunities and organize your follow-ups.",
+        "cta": "Search jobs",
+        "activeCount_one": "1 job",
+        "activeCount_other": "{{count}} jobs"
+      },
+      "wellbeing": {
+        "title": "Wellbeing Pulse",
+        "emptyStatus": "No check-in today",
+        "emptyDesc": "Log how you are feeling today in under 1 minute.",
+        "cta": "Check in now",
+        "activeCount": "Checked in today"
+      }
+    }
+  },
+  "weeklyCompact": {
+    "eyebrow": "Weekly plan",
+    "title": "My Week",
+    "progress": "{{done}}/{{total}} blocks",
+    "nextPrefix": "Next:",
+    "allDone": "You completed every block for this week.",
+    "emptyTitle": "Set up your weekly schedule",
+    "emptyDesc": "Assign weekly hours and turn skill gaps into actionable blocks.",
+    "cta": "Go to Gaps & Schedule"
   }
 }

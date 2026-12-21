@@ -119,5 +119,78 @@
       "cv_linkedin": "CV y LinkedIn® Pro",
       "job_search": "Vacantes y Red"
     }
+  },
+  "overview": {
+    "activeTools": "{{done}}/{{total}} herramientas activas",
+    "viewMetrics": "Ver Mis Métricas",
+    "avgMatchLabel": "Match prom."
+  },
+  "nextSteps": {
+    "eyebrow": "Activación Rápida",
+    "title": "Tus siguientes pasos",
+    "subtitle": "Activa las herramientas pendientes para acelerar tu transición.",
+    "allActiveTitle": "¡Todas tus herramientas principales están activas!",
+    "allActiveDesc": "Sigue afinando tus postulaciones y revisa tu evolución en Mis Métricas.",
+    "activeRowLabel": "Ya en marcha",
+    "pendingBadge": "Pendiente",
+    "items": {
+      "cv": {
+        "title": "Optimizar CV",
+        "emptyStatus": "0 CVs listos",
+        "emptyDesc": "Crea o adapta tu CV en estándar Harvard ATS.",
+        "cta": "Crear mi CV",
+        "activeCount_one": "1 CV",
+        "activeCount_other": "{{count}} CVs"
+      },
+      "match": {
+        "title": "CV vs Vacante",
+        "emptyStatus": "0 análisis",
+        "emptyDesc": "Mide tu compatibilidad antes de postularte.",
+        "cta": "Analizar match",
+        "activeCount_one": "1 análisis",
+        "activeCount_other": "{{count}} análisis"
+      },
+      "linkedin": {
+        "title": "LinkedIn® Pro",
+        "emptyStatus": "Sin análisis",
+        "emptyDesc": "Potencia tu titular, extracto y visibilidad.",
+        "cta": "Optimizar LinkedIn",
+        "activeCount_one": "1 revisión",
+        "activeCount_other": "{{count}} revisiones"
+      },
+      "interview": {
+        "title": "Simulador de Entrevistas",
+        "emptyStatus": "0 simulaciones",
+        "emptyDesc": "Practica respuestas clave y recibe feedback inmediato.",
+        "cta": "Iniciar simulación",
+        "activeCount_one": "1 simulación",
+        "activeCount_other": "{{count}} simulaciones"
+      },
+      "jobs": {
+        "title": "Vacantes y Pipeline",
+        "emptyStatus": "0 vacantes",
+        "emptyDesc": "Busca oportunidades y dales seguimiento ordenado.",
+        "cta": "Buscar vacantes",
+        "activeCount_one": "1 vacante",
+        "activeCount_other": "{{count}} vacantes"
+      },
+      "wellbeing": {
+        "title": "Pulso de Bienestar",
+        "emptyStatus": "Sin check-in hoy",
+        "emptyDesc": "Registra cómo te sientes hoy en menos de 1 minuto.",
+        "cta": "Hacer check-in",
+        "activeCount": "Check-in hoy"
+      }
+    }
+  },
+  "weeklyCompact": {
+    "eyebrow": "Plan de la semana",
+    "title": "Mi Semana",
+    "progress": "{{done}}/{{total}} bloques",
+    "nextPrefix": "Siguiente:",
+    "allDone": "Completaste todos tus bloques de la semana.",
+    "emptyTitle": "Configura tu horario semanal",
+    "emptyDesc": "Asigna horas semanales y convierte tus brechas en bloques accionables.",
+    "cta": "Ir a Brechas y Horario"
   }
 }

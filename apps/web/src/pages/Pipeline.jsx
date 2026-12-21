@@ -7,8 +7,22 @@ import { jobsApi } from '../features/jobs/api'
 import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
 import DetalleVacanteDrawer from '../components/common/DetalleVacanteDrawer'
-import { Kanban, Headphones, Trash, Trophy } from '@phosphor-icons/react'
+import { Kanban, Headphones, Trash, Trophy, Plus, PencilSimple, UserPlus } from '@phosphor-icons/react'
 import BarraEtapas, { ETAPAS, ETAPA_PERDIDA, colorEtapa, formatFechaCorta, getStageLabel } from '../components/pipeline/BarraEtapas'
+import {
+  parseNotes,
+  serializeNotes,
+  createNote,
+  updateNote,
+  formatNotesForCsv,
+  parseContacts,
+  serializeContacts,
+  createContact,
+  updateContact,
+  validateContact,
+  formatContactsForCsv,
+  formatDateTime,
+} from '../features/pipeline/pipelineData'
 
 const badgeScore = (score) => {
   if (score >= 75) return 'bg-green-100 text-green-700 border-green-200'
@@ -23,28 +37,82 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
   const estado  = item.estado || 'Descubierto'
   const perdida = estado === ETAPA_PERDIDA
   const etapasFechas = item.etapas_fechas || {}
-  const contactoInicial = item.contacto || {}
+  const notasLista = parseNotes(item.notas, item.updated_at || item.created_at)
+  const contactosLista = parseContacts(item.contacto)
 
-  const [nota, setNota]             = useState(item.notas || '')
-  const [editandoNota, setEditando] = useState(false)
-  const [guardando, setGuardando]   = useState(false)
-  const [mostrarContacto, setMostrarContacto] = useState(false)
-  const [contacto, setContacto]     = useState(contactoInicial)
+  const [agregandoNota, setAgregandoNota] = useState(false)
+  const [nuevaNotaTexto, setNuevaNotaTexto] = useState('')
+  const [editandoNotaId, setEditandoNotaId] = useState(null)
+  const [editNotaTexto, setEditNotaTexto] = useState('')
+  const [guardando, setGuardando] = useState(false)
+
+  const [editandoContactoId, setEditandoContactoId] = useState(null) // 'new' | contact.id | null
+  const [contactoForm, setContactoForm] = useState({ nombre: '', cargo: '', empresa: '', email: '', telefono: '' })
+  const [contactoErrors, setContactoErrors] = useState({})
   const [guardandoContacto, setGuardandoContacto] = useState(false)
   const [mostrarMenu, setMostrarMenu] = useState(false)
 
-  const guardarNota = async () => {
+  const errorText = (code) => {
+    if (code === 'nameRequired') return t('pipeline.card.validationNameRequired')
+    if (code === 'invalidEmail') return t('pipeline.card.validationInvalidEmail')
+    if (code === 'invalidPhone') return t('pipeline.card.validationInvalidPhone')
+    return ''
+  }
+
+  const crearNotaHandler = async () => {
+    const trimmed = nuevaNotaTexto.trim()
+    if (!trimmed) return
     setGuardando(true)
-    await onGuardarNota(item, nota)
+    const next = [createNote(trimmed), ...notasLista]
+    await onGuardarNota(item, serializeNotes(next))
     setGuardando(false)
-    setEditando(false)
+    setNuevaNotaTexto('')
+    setAgregandoNota(false)
+  }
+
+  const actualizarNotaHandler = async (noteId) => {
+    const trimmed = editNotaTexto.trim()
+    if (!trimmed) return
+    setGuardando(true)
+    const next = updateNote(notasLista, noteId, trimmed)
+    await onGuardarNota(item, serializeNotes(next))
+    setGuardando(false)
+    setEditandoNotaId(null)
+    setEditNotaTexto('')
+  }
+
+  const abrirNuevoContacto = () => {
+    setContactoForm({ nombre: '', cargo: '', empresa: job.company || '', email: '', telefono: '' })
+    setContactoErrors({})
+    setEditandoContactoId('new')
+  }
+
+  const abrirEditarContacto = (ct) => {
+    setContactoForm({
+      nombre: ct.nombre || '',
+      cargo: ct.cargo || '',
+      empresa: ct.empresa || '',
+      email: ct.email || '',
+      telefono: ct.telefono || '',
+    })
+    setContactoErrors({})
+    setEditandoContactoId(ct.id)
   }
 
   const guardarContactoHandler = async () => {
+    const { valid, errors } = validateContact(contactoForm)
+    if (!valid) {
+      setContactoErrors(errors)
+      return
+    }
     setGuardandoContacto(true)
-    await onGuardarContacto(item, contacto)
+    const next = editandoContactoId === 'new'
+      ? [...contactosLista, createContact(contactoForm)]
+      : updateContact(contactosLista, editandoContactoId, contactoForm)
+    await onGuardarContacto(item, serializeContacts(next))
     setGuardandoContacto(false)
-    setMostrarContacto(false)
+    setContactoErrors({})
+    setEditandoContactoId(null)
   }
 
   return (
@@ -165,71 +233,232 @@ function VacanteCard({ item, onMover, onEliminar, onGuardarNota, onGuardarContac
         )
       })()}
 
-      {/* Comentarios */}
-      <div className="mt-4 pt-4 border-t border-gray-100">
-        {editandoNota ? (
-          <div className="space-y-2">
-            <textarea value={nota} onChange={e => setNota(e.target.value)}
-              placeholder={t('pipeline.card.notesPlaceholder')}
-              rows={3}
-              className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary resize-none"
-              autoFocus />
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => { setNota(item.notas || ''); setEditando(false) }}
-                className="text-xs text-gray-400 hover:text-gray-600 px-3 py-1.5">{t('pipeline.card.cancel')}</button>
-              <button onClick={guardarNota} disabled={guardando}
-                className="text-xs bg-primary text-white rounded-lg px-3 py-1.5 hover:bg-primary-dark disabled:opacity-50 transition-colors">
-                {guardando ? t('pipeline.card.saving') : t('pipeline.card.saveNote')}
+      {/* Notas acumulativas (editables, sin eliminar) y múltiples contactos validados */}
+      <div className="mt-4 pt-4 border-t border-gray-100 space-y-4">
+        {/* Notas */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+              {notasLista.length > 0 ? t('pipeline.card.notesCount', { count: notasLista.length }) : t('drawer.notes')}
+            </span>
+            {!agregandoNota && (
+              <button
+                type="button"
+                onClick={() => { setAgregandoNota(true); setEditandoNotaId(null) }}
+                className="text-xs font-semibold text-[#007A7D] hover:text-[#0B1F36] inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg hover:bg-[#EBF8F8] transition-colors cursor-pointer"
+              >
+                <Plus size={13} weight="bold" /> {t('pipeline.card.addComment')}
               </button>
-            </div>
-          </div>
-        ) : (
-          <button onClick={() => setEditando(true)} className="w-full text-left group">
-            {nota ? (
-              <div className="flex items-start gap-2">
-                <svg className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                </svg>
-                <p className="text-sm text-gray-600 group-hover:text-gray-900 transition-colors">{nota}</p>
-              </div>
-            ) : (
-              <span className="text-xs text-gray-300 group-hover:text-gray-500 transition-colors flex items-center gap-1.5">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/>
-                </svg>
-                {t('pipeline.card.addComment')}
-              </span>
             )}
-          </button>
-        )}
+          </div>
 
-        {/* Contacto de la vacante */}
-        <div className="mt-3">
-          <button onClick={() => setMostrarContacto(!mostrarContacto)}
-            className="text-xs text-gray-400 hover:text-primary transition-colors flex items-center gap-1">
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-            </svg>
-            {contacto.nombre ? t('pipeline.card.contactLabel', { name: `${contacto.nombre} ${contacto.apellido || ''}`.trim() }) : t('pipeline.card.addContact')}
-          </button>
+          {agregandoNota && (
+            <div className="space-y-2 bg-[#FAF9F6] border border-[#0B1F36]/12 rounded-xl p-3">
+              <textarea
+                value={nuevaNotaTexto}
+                onChange={e => setNuevaNotaTexto(e.target.value)}
+                placeholder={t('pipeline.card.notesPlaceholder')}
+                rows={3}
+                className="w-full text-sm border border-gray-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#00B4B8] resize-none"
+                autoFocus
+              />
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-[10.5px] text-gray-400">{t('pipeline.card.notesNoDeleteHint')}</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setNuevaNotaTexto(''); setAgregandoNota(false) }}
+                    className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 min-h-[34px]"
+                  >
+                    {t('pipeline.card.cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={crearNotaHandler}
+                    disabled={guardando || !nuevaNotaTexto.trim()}
+                    className="text-xs font-semibold bg-[#0B1F36] text-white rounded-lg px-3.5 py-1.5 hover:bg-[#133252] disabled:opacity-50 transition-colors min-h-[34px]"
+                  >
+                    {guardando ? t('pipeline.card.saving') : t('pipeline.card.saveNote')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
-          {mostrarContacto && (
-            <div className="mt-2 p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('pipeline.card.contactInfoTitle')}</p>
-              <div className="grid grid-cols-2 gap-2">
-                <input value={contacto.nombre || ''} onChange={e => setContacto(c => ({...c, nombre: e.target.value}))}
-                  placeholder={t('pipeline.card.contactFirstName')} className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
-                <input value={contacto.apellido || ''} onChange={e => setContacto(c => ({...c, apellido: e.target.value}))}
-                  placeholder={t('pipeline.card.contactLastName')} className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
-                <input value={contacto.email || ''} onChange={e => setContacto(c => ({...c, email: e.target.value}))}
-                  placeholder={t('pipeline.card.contactEmail')} type="email" className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
-                <input value={contacto.telefono || ''} onChange={e => setContacto(c => ({...c, telefono: e.target.value}))}
-                  placeholder={t('pipeline.card.contactPhone')} className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary" />
+          {notasLista.length > 0 && (
+            <div className="space-y-2">
+              {notasLista.map((n) => (
+                <div key={n.id} className="bg-[#FAF9F6] border border-[#0B1F36]/10 rounded-xl p-3 space-y-1.5">
+                  {editandoNotaId === n.id ? (
+                    <div className="space-y-2">
+                      <textarea
+                        value={editNotaTexto}
+                        onChange={e => setEditNotaTexto(e.target.value)}
+                        rows={3}
+                        className="w-full text-sm border border-gray-300 bg-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#00B4B8] resize-none"
+                        autoFocus
+                      />
+                      <div className="flex gap-2 justify-end">
+                        <button
+                          type="button"
+                          onClick={() => { setEditandoNotaId(null); setEditNotaTexto('') }}
+                          className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 min-h-[32px]"
+                        >
+                          {t('pipeline.card.cancel')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => actualizarNotaHandler(n.id)}
+                          disabled={guardando || !editNotaTexto.trim()}
+                          className="text-xs font-semibold bg-[#0B1F36] text-white rounded-lg px-3 py-1.5 disabled:opacity-50 min-h-[32px]"
+                        >
+                          {guardando ? t('pipeline.card.saving') : t('pipeline.card.save')}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-sm text-[#0B1F36] whitespace-pre-wrap leading-relaxed">{n.text}</p>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-gray-400">
+                        <div className="flex flex-wrap items-center gap-x-2">
+                          {n.createdAt && <span>{formatDateTime(n.createdAt, i18n.language)}</span>}
+                          {n.updatedAt && (
+                            <span className="italic text-[#007A7D]">
+                              · {t('pipeline.card.noteEdited', { date: formatDateTime(n.updatedAt, i18n.language) })}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setEditandoNotaId(n.id); setEditNotaTexto(n.text); setAgregandoNota(false) }}
+                          className="text-[11px] font-semibold text-[#64748B] hover:text-[#0B1F36] inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-white cursor-pointer shrink-0"
+                        >
+                          <PencilSimple size={12} /> {t('pipeline.card.editNote')}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Contactos múltiples validados */}
+        <div className="space-y-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+              {contactosLista.length > 0 ? t('pipeline.card.contactsCount', { count: contactosLista.length }) : t('drawer.contact')}
+            </span>
+            {editandoContactoId === null && (
+              <button
+                type="button"
+                onClick={abrirNuevoContacto}
+                className="text-xs font-semibold text-[#007A7D] hover:text-[#0B1F36] inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg hover:bg-[#EBF8F8] transition-colors cursor-pointer"
+              >
+                <UserPlus size={13} weight="bold" /> {contactosLista.length > 0 ? t('pipeline.card.newContact') : t('pipeline.card.addContact')}
+              </button>
+            )}
+          </div>
+
+          {contactosLista.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {contactosLista.map((ct) => (
+                <div key={ct.id} className="bg-[#FAF9F6] border border-[#0B1F36]/10 rounded-xl p-3 flex items-start justify-between gap-2">
+                  <div className="min-w-0 text-xs space-y-0.5">
+                    <p className="font-bold text-[#0B1F36] truncate">{ct.nombre}</p>
+                    {(ct.cargo || ct.empresa) && (
+                      <p className="text-[#4A5B6D] truncate">
+                        {[ct.cargo, ct.empresa].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    {ct.email && <p className="text-[#007A7D] truncate">{ct.email}</p>}
+                    {ct.telefono && <p className="text-gray-500 tabular-nums truncate">{ct.telefono}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => abrirEditarContacto(ct)}
+                    className="text-[11px] font-semibold text-[#64748B] hover:text-[#0B1F36] inline-flex items-center gap-1 px-1.5 py-1 rounded hover:bg-white cursor-pointer shrink-0"
+                  >
+                    <PencilSimple size={12} /> {t('pipeline.card.editContact')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {editandoContactoId !== null && (
+            <div className="p-3 bg-[#FAF9F6] rounded-xl border border-[#0B1F36]/15 space-y-2.5">
+              <p className="text-xs font-bold text-[#0B1F36] uppercase tracking-wide">
+                {t('pipeline.card.contactInfoTitle')}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="sm:col-span-2">
+                  <input
+                    value={contactoForm.nombre}
+                    onChange={e => {
+                      setContactoForm(c => ({ ...c, nombre: e.target.value }))
+                      if (contactoErrors.nombre) setContactoErrors(er => ({ ...er, nombre: undefined }))
+                    }}
+                    placeholder={t('pipeline.card.contactFullName')}
+                    className={`w-full text-xs border bg-white rounded-lg px-3 py-2 min-h-[38px] focus:outline-none focus:ring-1 focus:ring-[#00B4B8] ${contactoErrors.nombre ? 'border-red-400' : 'border-gray-200'}`}
+                  />
+                  {contactoErrors.nombre && <p className="text-[11px] text-red-600 mt-1">{errorText(contactoErrors.nombre)}</p>}
+                </div>
+                <input
+                  value={contactoForm.cargo}
+                  onChange={e => setContactoForm(c => ({ ...c, cargo: e.target.value }))}
+                  placeholder={t('pipeline.card.contactRole')}
+                  className="text-xs border border-gray-200 bg-white rounded-lg px-3 py-2 min-h-[38px] focus:outline-none focus:ring-1 focus:ring-[#00B4B8]"
+                />
+                <input
+                  value={contactoForm.empresa}
+                  onChange={e => setContactoForm(c => ({ ...c, empresa: e.target.value }))}
+                  placeholder={t('pipeline.card.contactCompany')}
+                  className="text-xs border border-gray-200 bg-white rounded-lg px-3 py-2 min-h-[38px] focus:outline-none focus:ring-1 focus:ring-[#00B4B8]"
+                />
+                <div>
+                  <input
+                    value={contactoForm.email}
+                    onChange={e => {
+                      setContactoForm(c => ({ ...c, email: e.target.value }))
+                      if (contactoErrors.email) setContactoErrors(er => ({ ...er, email: undefined }))
+                    }}
+                    placeholder={t('pipeline.card.contactEmail')}
+                    type="email"
+                    className={`w-full text-xs border bg-white rounded-lg px-3 py-2 min-h-[38px] focus:outline-none focus:ring-1 focus:ring-[#00B4B8] ${contactoErrors.email ? 'border-red-400' : 'border-gray-200'}`}
+                  />
+                  {contactoErrors.email && <p className="text-[11px] text-red-600 mt-1">{errorText(contactoErrors.email)}</p>}
+                </div>
+                <div>
+                  <input
+                    value={contactoForm.telefono}
+                    onChange={e => {
+                      setContactoForm(c => ({ ...c, telefono: e.target.value }))
+                      if (contactoErrors.telefono) setContactoErrors(er => ({ ...er, telefono: undefined }))
+                    }}
+                    placeholder={t('pipeline.card.contactPhone')}
+                    type="tel"
+                    inputMode="tel"
+                    className={`w-full text-xs border bg-white rounded-lg px-3 py-2 min-h-[38px] focus:outline-none focus:ring-1 focus:ring-[#00B4B8] ${contactoErrors.telefono ? 'border-red-400' : 'border-gray-200'}`}
+                  />
+                  {contactoErrors.telefono && <p className="text-[11px] text-red-600 mt-1">{errorText(contactoErrors.telefono)}</p>}
+                </div>
               </div>
               <div className="flex gap-2 justify-end">
-                <button onClick={() => setMostrarContacto(false)} className="text-xs text-gray-400 px-2 py-1">{t('pipeline.card.cancel')}</button>
-                <button onClick={guardarContactoHandler} disabled={guardandoContacto}
-                  className="text-xs bg-primary text-white rounded-lg px-3 py-1.5 disabled:opacity-50 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => { setEditandoContactoId(null); setContactoErrors({}) }}
+                  className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 min-h-[34px]"
+                >
+                  {t('pipeline.card.cancel')}
+                </button>
+                <button
+                  type="button"
+                  onClick={guardarContactoHandler}
+                  disabled={guardandoContacto}
+                  className="text-xs font-semibold bg-[#0B1F36] text-white rounded-lg px-3.5 py-1.5 hover:bg-[#133252] disabled:opacity-50 transition-colors min-h-[34px]"
+                >
                   {guardandoContacto ? t('pipeline.card.saving') : t('pipeline.card.save')}
                 </button>
               </div>
@@ -257,13 +486,15 @@ const exportarExcel = (vacantes, t, lang = 'es') => {
     t('pipeline.csvHeaders.dateOffer'),
     t('pipeline.csvHeaders.notes'),
     t('pipeline.csvHeaders.contactName'),
+    t('pipeline.csvHeaders.contactRole'),
+    t('pipeline.csvHeaders.contactCompany'),
     t('pipeline.csvHeaders.contactEmail'),
     t('pipeline.csvHeaders.contactPhone'),
   ]
   const rows = vacantes.map(v => {
     const job = v.job_data || {}
     const ef  = v.etapas_fechas || {}
-    const ct  = v.contacto || {}
+    const ct  = formatContactsForCsv(v.contacto)
     return [
       job.title || '',
       job.company || '',
@@ -275,10 +506,12 @@ const exportarExcel = (vacantes, t, lang = 'es') => {
       ef['Pruebas/Assessment'] ? new Date(ef['Pruebas/Assessment']).toLocaleDateString(dateLocale) : '',
       ef['En entrevistas'] ? new Date(ef['En entrevistas']).toLocaleDateString(dateLocale) : '',
       ef['Ofertado'] ? new Date(ef['Ofertado']).toLocaleDateString(dateLocale) : '',
-      v.notas || '',
-      ct.nombre || '',
-      ct.email || '',
-      ct.telefono || '',
+      formatNotesForCsv(v.notas, lang),
+      ct.names,
+      ct.roles,
+      ct.companies,
+      ct.emails,
+      ct.phones,
     ]
   })
 
