@@ -1,12 +1,11 @@
 // pages/PlanSemanalBrechas.jsx — Menú "Brechas y Horario":
 // Centraliza horario semanal, horas recomendadas según brechas de Competencias 2.0,
 // "Mi Semana" accionable y checklist 30d por competencia.
-import { useState, useEffect, useCallback } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
 import {
-  CalendarCheck, Clock, Target, ArrowRight, CheckCircle, SlidersHorizontal,
+  CalendarCheck, Clock, Target, ArrowRight, CheckCircle, SlidersHorizontal, ArrowsClockwise,
 } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
@@ -16,8 +15,10 @@ import {
   formatGap,
   getLevelBadgeStyle,
 } from '../features/competencies/bandUtils'
+import { computeGapClosure, summarizeGapClosures } from '../features/competencies/gapClosure'
 import WeeklyFocusCard from '../features/competencies/WeeklyFocusCard'
 import CompetencyDetailModal from '../features/competencies/CompetencyDetailModal'
+import CompetenciesSection from '../features/competencies/CompetenciesSection'
 import PilarSemana from '../features/career-project/components/PilarSemana'
 import { careerProjectApi } from '../features/career-project/api'
 import FeatureLocked from '../components/common/FeatureLocked'
@@ -34,6 +35,8 @@ export default function PlanSemanalBrechas() {
   const [semanaData, setSemanaData] = useState(() => jpData?.semana || {})
   const [justSaved, setJustSaved] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [showInlineAssessment, setShowInlineAssessment] = useState(false)
+  const assessmentSectionRef = useRef(null)
 
   useEffect(() => {
     if (jpData?.semana) setSemanaData(jpData.semana)
@@ -60,6 +63,28 @@ export default function PlanSemanalBrechas() {
       })
     return () => { active = false }
   }, [i18n.language, featuresDesbloqueadas])
+
+  const reloadAssessment = useCallback(async () => {
+    setLoadingComp(true)
+    try {
+      const res = await competenciesApi.getLatest()
+      setAssessment(res?.assessment || null)
+      setActionProgress(Array.isArray(res?.actionProgress) ? res.actionProgress : [])
+      await refreshJpData?.()
+      setRefreshKey((k) => k + 1)
+    } catch {
+      // mantener estado previo si falla recarga puntual
+    } finally {
+      setLoadingComp(false)
+    }
+  }, [refreshJpData])
+
+  const openInlineAssessment = useCallback(() => {
+    setShowInlineAssessment(true)
+    setTimeout(() => {
+      assessmentSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 50)
+  }, [])
 
   const handleToggleAction = useCallback(async (payload) => {
     const res = await competenciesApi.toggleAction(payload)
@@ -121,6 +146,7 @@ export default function PlanSemanalBrechas() {
   const sortedScores = [...scores].sort(
     (a, b) => Number(a.gap) - Number(b.gap) || Number(a.score) - Number(b.score)
   )
+  const closureSummary = summarizeGapClosures(scores, actionProgress)
   const recHours = computeRecommendedWeeklyHours(scores)
   const configuredHours = Object.values(semanaData?.bloques || {}).filter(Boolean).length * 2
   const hoursUnit = t('competencies.results.recommendedHours.hoursUnit', 'h/sem')
@@ -175,11 +201,19 @@ export default function PlanSemanalBrechas() {
       </header>
 
       {/* Mi Semana accionable */}
-      <WeeklyFocusCard embeddedInSchedule refreshKey={refreshKey} />
+      <WeeklyFocusCard
+        embeddedInSchedule
+        refreshKey={refreshKey}
+        onSelectCompetency={(compId) => {
+          const found = scores.find((s) => s.id === compId)
+          if (found) setSelectedComp(found)
+        }}
+        onOpenAssessment={openInlineAssessment}
+      />
 
       {/* Planes de acción por brecha */}
       <section className="bg-[#FFFFFF] border border-[#0B1F36]/10 rounded-2xl p-5 sm:p-6 space-y-4">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-[#EBF8F8] border border-[#00B4B8]/25 flex items-center justify-center shrink-0">
               <Target size={18} weight="duotone" className="text-[#007A7D]" />
@@ -191,8 +225,31 @@ export default function PlanSemanalBrechas() {
               <p className="text-xs text-[#64748B]">
                 {t('weeklyHub.gapsSubtitle', 'Abre cualquier competencia para marcar acciones completadas, agregar evidencias o practicar preguntas STAR.')}
               </p>
+              {sortedScores.length > 0 && closureSummary.gapCompetencies > 0 && (
+                <p className="text-xs font-semibold text-[#007A7D] mt-1 tabular-nums">
+                  {t('weeklyHub.closureSummary', {
+                    closed: closureSummary.closedGaps,
+                    total: closureSummary.gapCompetencies,
+                    gain: closureSummary.avgProjectedGain.toFixed(1),
+                    defaultValue: `${closureSummary.closedGaps}/${closureSummary.gapCompetencies} brechas cerradas · avance proyectado prom. +${closureSummary.avgProjectedGain.toFixed(1)} pts`,
+                  })}
+                </p>
+              )}
             </div>
           </div>
+
+          {sortedScores.length > 0 && (
+            <button
+              type="button"
+              onClick={() => (showInlineAssessment ? setShowInlineAssessment(false) : openInlineAssessment())}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#0B1F36]/15 bg-[#FAF9F6] hover:bg-[#EBF8F8] text-xs font-semibold text-[#0B1F36] inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+            >
+              <ArrowsClockwise size={14} weight="bold" className="text-[#007A7D]" />
+              {showInlineAssessment
+                ? t('weeklyHub.hideAssessmentCta', 'Ocultar evaluación')
+                : t('weeklyHub.reassessHereCta', 'Re-evaluar aquí')}
+            </button>
+          )}
         </div>
 
         {loadingComp ? (
@@ -204,28 +261,34 @@ export default function PlanSemanalBrechas() {
                 {t('weeklyHub.noAssessmentTitle', 'Aún no has completado Competencias 2.0')}
               </p>
               <p className="text-xs text-[#4A5B6D] mt-0.5">
-                {t('weeklyHub.noAssessmentBody', 'Realiza tu evaluación objetiva en Autoconocimiento para personalizar tus brechas y horas recomendadas.')}
+                {t('weeklyHub.noAssessmentBody', 'Realiza tu evaluación objetiva aquí mismo para personalizar tus brechas y horas recomendadas.')}
               </p>
             </div>
-            <Link
-              to="/proyecto-laboral?pilar=autoconocimiento"
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0B1F36] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
+            <button
+              type="button"
+              onClick={openInlineAssessment}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0B1F36] hover:bg-[#133252] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors"
             >
-              {t('weeklyHub.noAssessmentCta', 'Ir a Competencias 2.0')}
+              {t('weeklyHub.evalHereCta', 'Evaluar Competencias 2.0 aquí')}
               <ArrowRight size={14} weight="bold" />
-            </Link>
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {sortedScores.map((item) => {
               const badge = getLevelBadgeStyle(item.level)
-              const compProgress = actionProgress.filter((r) => r.competency_id === item.id && r.completed).length
+              const closure = computeGapClosure(item, actionProgress)
+              const compClosed = closure.completedCount >= 4
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedComp(item)}
-                  className="text-left rounded-xl border border-[#0B1F36]/10 bg-[#FAF9F6] hover:bg-[#F4F8FB] hover:border-[#00B4B8] p-4 transition-colors flex flex-col justify-between gap-3 cursor-pointer"
+                  className={`text-left rounded-xl border p-4 transition-colors flex flex-col justify-between gap-3 cursor-pointer ${
+                    compClosed
+                      ? 'border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50/70'
+                      : 'border-[#0B1F36]/10 bg-[#FAF9F6] hover:bg-[#F4F8FB] hover:border-[#00B4B8]'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -233,15 +296,38 @@ export default function PlanSemanalBrechas() {
                       <p className="text-xs text-[#64748B] mt-0.5 tabular-nums">
                         {Number(item.score).toFixed(1)}/10 vs {Number(item.expected).toFixed(1)}/10 ({formatGap(item.gap)})
                       </p>
+                      {closure.projectedGain > 0 && (
+                        <p className="text-[11px] font-semibold text-[#007A7D] mt-0.5 tabular-nums">
+                          {t('weeklyHub.projectedGainChip', {
+                            score: closure.projectedScore.toFixed(1),
+                            gain: closure.projectedGain.toFixed(1),
+                            defaultValue: `→ ${closure.projectedScore.toFixed(1)}/10 (+${closure.projectedGain.toFixed(1)})`,
+                          })}
+                        </p>
+                      )}
                     </div>
-                    <span className={`shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${badge.bg} ${badge.text} ${badge.border}`}>
-                      {t(`competencies.levels.${item.level}`, item.level)}
-                    </span>
+                    {compClosed ? (
+                      <span className="shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-emerald-100 text-emerald-800 border-emerald-200">
+                        {t('weeklyHub.gapClosedBadge', 'Cerrada (4/4)')}
+                      </span>
+                    ) : (
+                      <span className={`shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${badge.bg} ${badge.text} ${badge.border}`}>
+                        {t(`competencies.levels.${item.level}`, item.level)}
+                      </span>
+                    )}
                   </div>
-                  <div className="flex items-center justify-between text-xs pt-2 border-t border-[#0B1F36]/10">
-                    <span className="inline-flex items-center gap-1 text-[#007A7D] font-medium tabular-nums">
-                      <CheckCircle size={14} weight="duotone" />
-                      {compProgress}/4
+
+                  <div className="w-full h-1.5 bg-[#0B1F36]/10 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${compClosed ? 'bg-emerald-500' : 'bg-[#00B4B8]'}`}
+                      style={{ width: `${closure.pct}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs pt-1 border-t border-[#0B1F36]/10">
+                    <span className={`inline-flex items-center gap-1 font-medium tabular-nums ${compClosed ? 'text-emerald-700' : 'text-[#007A7D]'}`}>
+                      <CheckCircle size={14} weight={compClosed ? 'fill' : 'duotone'} />
+                      {closure.completedCount}/4
                     </span>
                     <span className="text-[#0B1F36] font-semibold inline-flex items-center gap-1">
                       {t('competencies.table.detailsBtn', 'Detalles')}
@@ -251,6 +337,33 @@ export default function PlanSemanalBrechas() {
                 </button>
               )
             })}
+          </div>
+        )}
+
+        {showInlineAssessment && (
+          <div ref={assessmentSectionRef} className="pt-4 mt-2 border-t border-[#0B1F36]/10 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#0B1F36]">
+                {t('weeklyHub.inlineAssessmentTitle', 'Evaluación Competencias 2.0 (sin salir de Brechas y Horario)')}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowInlineAssessment(false)}
+                className="text-xs font-semibold text-[#64748B] hover:text-[#0B1F36] px-2.5 py-1 rounded-lg hover:bg-[#FAF9F6] cursor-pointer"
+              >
+                {t('weeklyHub.hideAssessmentCta', 'Ocultar evaluación')}
+              </button>
+            </div>
+            <CompetenciesSection
+              data={jpData?.autoconocimiento || {}}
+              perfilData={jpData?.perfil || {}}
+              userId={user?.id}
+              canOpenWeeklyHub={false}
+              onAssessmentComplete={async () => {
+                await reloadAssessment()
+                setShowInlineAssessment(false)
+              }}
+            />
           </div>
         )}
       </section>
@@ -287,6 +400,7 @@ export default function PlanSemanalBrechas() {
           actionProgress={actionProgress}
           onToggleAction={handleToggleAction}
           bandLabel={assessment?.bandMeta?.label || ''}
+          onRequestReassessment={openInlineAssessment}
           onClose={() => setSelectedComp(null)}
         />
       )}

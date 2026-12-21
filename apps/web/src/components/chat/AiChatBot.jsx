@@ -7,6 +7,7 @@ import { Sparkle, X, PaperPlaneRight, Robot, User, CornersOut, CornersIn, Briefc
 import { useChat } from '../../hooks/useChat';
 import { shouldShowCandidateChat } from '../../routes/decisions';
 import ReactMarkdown from 'react-markdown';
+import WellbeingProactivePrompt from '../../features/wellbeing/WellbeingProactivePrompt';
 
 const TIP_STYLES_BY_ROUTE = {
   '/cv-optimizer': [
@@ -109,6 +110,15 @@ export default function AiChatBot() {
 
   return (
     <>
+      <WellbeingProactivePrompt
+        chatOpen={isOpen}
+        onOpenChat={(prompt) => {
+          setMode('general');
+          setIsOpen(true);
+          if (prompt) setInputVal(String(prompt));
+        }}
+      />
+
       {/* Botón Flotante FAB */}
       <button
         onClick={() => setIsOpen(true)}

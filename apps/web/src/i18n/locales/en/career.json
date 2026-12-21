@@ -1071,7 +1071,13 @@
       "prefillBand": "Assessed band",
       "prefillScore": "Score",
       "prefillFocus": "Focus",
-      "prefillQuestions": "Recommended STAR questions"
+      "prefillQuestions": "Recommended STAR questions",
+      "closureProgressLabel": "Closure progress: {{done}}/{{total}} ({{pct}}%)",
+      "projectedScoreLabel": "+{{gain}} pts → {{score}}/10",
+      "planCompleteTitle": "4/4 plan completed",
+      "planCompleteDesc": "Confirm closure and re-assess this competency without leaving Gaps & Schedule.",
+      "confirmClosureCta": "Confirm closure and re-assess here",
+      "closureConfirmedToast": "Gap closure recorded."
     },
     "names": {
       "analytical_thinking": "Critical & Analytical Thinking",
@@ -1114,6 +1120,14 @@
     "noAssessmentTitle": "You have not completed Competencies 2.0 yet",
     "noAssessmentBody": "Complete your objective assessment in Self-Discovery to unlock tailored gaps and weekly hour targets.",
     "noAssessmentCta": "Go to Competencies 2.0",
+    "evalHereCta": "Take Competencies 2.0 here",
+    "reassessHereCta": "Re-assess here",
+    "hideAssessmentCta": "Hide assessment",
+    "inlineAssessmentTitle": "Competencies 2.0 assessment (right inside Gaps & Schedule)",
+    "closureSummary": "{{closed}}/{{total}} gaps closed · avg projected gain +{{gain}} pts",
+    "projectedGainChip": "→ {{score}}/10 (+{{gain}})",
+    "gapClosedBadge": "Closed (4/4)",
+    "viewGapPlanCta": "View gap plan",
     "scheduleTitle": "Configure your weekly schedule",
     "scheduleSubtitle": "Select your available 2-hour blocks and ELVIA will automatically update your My Week routine.",
     "locked": {

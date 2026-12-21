@@ -11,7 +11,12 @@ import {
 } from '@phosphor-icons/react'
 import { competenciesApi } from './api'
 
-export default function WeeklyFocusCard({ embeddedInSchedule = false, refreshKey = 0 } = {}) {
+export default function WeeklyFocusCard({
+  embeddedInSchedule = false,
+  refreshKey = 0,
+  onSelectCompetency = null,
+  onOpenAssessment = null,
+} = {}) {
   const { t, i18n } = useTranslation('dashboard')
   const navigate = useNavigate()
   const [plan, setPlan] = useState(null)
@@ -150,7 +155,7 @@ export default function WeeklyFocusCard({ embeddedInSchedule = false, refreshKey
 
         {!embeddedInSchedule && (
           <Link
-            to="/proyecto-laboral?pilar=semana"
+            to="/plan-semanal"
             className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-[#0B1F36]/15 bg-[#FAF9F6] hover:bg-[#F4F8FB] text-xs font-semibold text-[#0B1F36] inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
           >
             <SlidersHorizontal size={15} weight="duotone" className="text-[#007A7D]" />
@@ -233,6 +238,16 @@ export default function WeeklyFocusCard({ embeddedInSchedule = false, refreshKey
                     )}
                     {isGap && slot.competencyId && (
                       <>
+                        {embeddedInSchedule && onSelectCompetency && (
+                          <button
+                            type="button"
+                            onClick={() => onSelectCompetency(slot.competencyId)}
+                            className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#00B4B8]/40 bg-[#EBF8F8] hover:bg-[#d8f3f3] text-xs font-semibold text-[#007A7D] inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {t('weeklyFocus.viewGapPlanCta', 'Ver plan de brecha')}
+                            <ArrowRight size={13} weight="bold" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleOpenStar(slot)}
@@ -252,13 +267,24 @@ export default function WeeklyFocusCard({ embeddedInSchedule = false, refreshKey
                       </>
                     )}
                     {(!isGap || !slot.competencyId) && slot.route && (
-                      <Link
-                        to={slot.route}
-                        className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#0B1F36]/15 bg-[#FAF9F6] hover:bg-[#F4F8FB] text-xs font-medium text-[#0B1F36] inline-flex items-center gap-1.5"
-                      >
-                        {t('weeklyFocus.openToolCta', 'Abrir herramienta')}
-                        <ArrowRight size={13} weight="bold" />
-                      </Link>
+                      embeddedInSchedule && onOpenAssessment && slot.route === '/proyecto-laboral?pilar=autoconocimiento' ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenAssessment()}
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#0B1F36]/15 bg-[#0B1F36] hover:bg-[#133252] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          {t('weeklyFocus.openToolCta', 'Abrir herramienta')}
+                          <ArrowRight size={13} weight="bold" />
+                        </button>
+                      ) : (
+                        <Link
+                          to={slot.route}
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#0B1F36]/15 bg-[#FAF9F6] hover:bg-[#F4F8FB] text-xs font-medium text-[#0B1F36] inline-flex items-center gap-1.5"
+                        >
+                          {t('weeklyFocus.openToolCta', 'Abrir herramienta')}
+                          <ArrowRight size={13} weight="bold" />
+                        </Link>
+                      )
                     )}
                   </div>
                 </div>

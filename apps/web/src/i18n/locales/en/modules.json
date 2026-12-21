@@ -40,7 +40,43 @@
       "videos": {
         "label": "Videos",
         "subtitle": "Audiovisual guides on meditation, resilience, and motivation"
+      },
+      "pulso": {
+        "label": "My Pulse Today",
+        "subtitle": "Log your daily mood and weekly radar in one place"
+      },
+      "recursos": {
+        "label": "Breathing & Resources",
+        "subtitle": "2-minute guided exercises and short support readings"
       }
+    },
+    "unified": {
+      "savePulse": "Save my pulse today",
+      "savedPulse": "Today's pulse saved",
+      "lowStateTitle": "A quick recharge pause may help today",
+      "lowStateDesc": "We noticed higher emotional load or lower energy. Try a 2-minute guided breathing exercise or a quick reading.",
+      "startBreathingCta": "Start guided breathing (2 min)",
+      "openReadingCta": "Open recommended micro-reading"
+    },
+    "proactiveBot": {
+      "ariaLabel": "Daily wellbeing pulse",
+      "headerTitle": "ELVIA · Daily pulse",
+      "closeAria": "Close",
+      "moodQuestion": "How are you feeling today?",
+      "moodHint": "Takes under 30 seconds and helps protect your energy.",
+      "notNow": "Not now",
+      "radarQuestion": "How is your week going (1 to 5)?",
+      "savePulse": "Save my pulse",
+      "saveMoodOnly": "Save mood only",
+      "lowSupportMsg": "Thanks for checking in. Take 2 minutes to recharge before continuing your search.",
+      "readHere": "Read",
+      "hideReading": "Hide",
+      "breathingCta": "Guided breathing (2 min)",
+      "chatCta": "Chat with ELVIA",
+      "chatSupportPrompt": "Today I feel {{mood}}. Give me a short exercise or practical perspective to regain calm and focus in my job search.",
+      "goodSavedMsg": "Great! Today's pulse is now reflected on your Dashboard and Wellbeing page.",
+      "viewWellbeingCta": "View Wellbeing",
+      "doneBtn": "Done"
     },
     "emotions": {
       "confiado": "Confident",

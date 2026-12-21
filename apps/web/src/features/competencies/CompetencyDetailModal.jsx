@@ -9,6 +9,7 @@ import {
 } from '@phosphor-icons/react'
 import { formatGap, getLevelBadgeStyle } from './bandUtils'
 import { COMPETENCY_GUIDE_MAP } from './competencyGuides'
+import { computeGapClosure } from './gapClosure'
 
 export default function CompetencyDetailModal({
   competency,
@@ -17,6 +18,7 @@ export default function CompetencyDetailModal({
   onToggleAction,
   bandLabel = '',
   targetRole = '',
+  onRequestReassessment = null,
   onClose,
 }) {
   const { t } = useTranslation('career')
@@ -47,6 +49,7 @@ export default function CompetencyDetailModal({
   if (!competency) return null
 
   const badge = getLevelBadgeStyle(competency.level)
+  const closure = computeGapClosure(competency, actionProgress)
   const actions = Array.isArray(competency.actions30Days) ? competency.actions30Days : []
   const starQuestions = Array.isArray(competency.starQuestions) ? competency.starQuestions : []
   const guideId = COMPETENCY_GUIDE_MAP[competency.id] || 'guide-analytical-systems'
@@ -180,6 +183,62 @@ export default function CompetencyDetailModal({
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* Avance de cierre (0/4 -> 4/4) y proyección */}
+          <div className="bg-[#FFFFFF] border border-[#0B1F36]/10 rounded-xl p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#0B1F36]">
+                {t('competencies.modal.closureProgressLabel', {
+                  done: closure.completedCount,
+                  total: closure.totalActions,
+                  pct: closure.pct,
+                  defaultValue: `Avance de cierre: ${closure.completedCount}/${closure.totalActions} (${closure.pct}%)`,
+                })}
+              </span>
+              {closure.projectedGain > 0 && (
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EBF8F8] text-[#007A7D] border border-[#00B4B8]/30 tabular-nums">
+                  {t('competencies.modal.projectedScoreLabel', {
+                    gain: closure.projectedGain.toFixed(1),
+                    score: closure.projectedScore.toFixed(1),
+                    defaultValue: `+${closure.projectedGain.toFixed(1)} pts → ${closure.projectedScore.toFixed(1)}/10`,
+                  })}
+                </span>
+              )}
+            </div>
+            <div className="w-full h-2 bg-[#0B1F36]/10 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${closure.completedCount >= 4 ? 'bg-emerald-500' : 'bg-[#00B4B8]'}`}
+                style={{ width: `${closure.pct}%` }}
+              />
+            </div>
+
+            {closure.completedCount >= 4 && (
+              <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/90 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-emerald-900">
+                    {t('competencies.modal.planCompleteTitle', 'Plan 4/4 completado')}
+                  </p>
+                  <p className="text-[11.5px] text-emerald-800 mt-0.5">
+                    {t('competencies.modal.planCompleteDesc', 'Confirma el cierre y re-evalúa esta competencia sin salir de Brechas y Horario.')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onRequestReassessment) {
+                      onRequestReassessment(competency)
+                    } else {
+                      toast.success(t('competencies.modal.closureConfirmedToast', 'Cierre de brecha registrado.'))
+                    }
+                    onClose?.()
+                  }}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shrink-0 cursor-pointer transition-colors"
+                >
+                  {t('competencies.modal.confirmClosureCta', 'Confirmar cierre y re-evaluar aquí')}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Definición e interpretación */}
