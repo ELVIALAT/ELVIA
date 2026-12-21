@@ -16,6 +16,7 @@ describe('jobs — 6 fuentes remotas gratuitas, geo multi-región y SSRF whiteli
 
   beforeEach(() => {
     providers.clearRemoteCache();
+    providers.clearProviderCache();
     jest.clearAllMocks();
   });
 
@@ -67,6 +68,38 @@ describe('jobs — 6 fuentes remotas gratuitas, geo multi-región y SSRF whiteli
       expect(JSON.stringify(warnSpy.mock.calls)).not.toContain('secret-test-key');
     } finally {
       warnSpy.mockRestore();
+      if (prevKey === undefined) delete process.env.SERPAPI_KEY;
+      else process.env.SERPAPI_KEY = prevKey;
+    }
+  });
+
+  test('cleanEnvKey y caché 12h en searchGoogleJobs ahorran créditos y no cachean errores', async () => {
+    const prevKey = process.env.SERPAPI_KEY;
+    process.env.SERPAPI_KEY = '  "abc123key"  ';
+    try {
+      expect(providers.cleanEnvKey('  "abc123key"  ')).toBe('abc123key');
+
+      // Primer intento falla con 429 -> NO debe cachearse
+      global.fetch = jest.fn(async () => ({ ok: false, status: 429 }));
+      expect(await providers.searchGoogleJobs({ title: 'Director General', location: 'CDMX, México' })).toEqual([]);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+
+      // Segundo intento exitoso -> SÍ se cachea (12h)
+      global.fetch = jest.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          jobs_results: [{ title: 'Director General MX', company_name: 'Acme', location: 'Ciudad de México' }],
+        }),
+      }));
+      const r1 = await providers.searchGoogleJobs({ title: 'Director General', location: 'CDMX, México' });
+      expect(r1).toHaveLength(1);
+      expect(new URL(global.fetch.mock.calls[0][0]).searchParams.get('api_key')).toBe('abc123key');
+
+      // Tercera llamada equivalente ("Ciudad de México") -> HIT de caché (sin nuevo fetch)
+      const r2 = await providers.searchGoogleJobs({ title: 'Director General', location: 'Ciudad de México' });
+      expect(r2).toEqual(r1);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    } finally {
       if (prevKey === undefined) delete process.env.SERPAPI_KEY;
       else process.env.SERPAPI_KEY = prevKey;
     }

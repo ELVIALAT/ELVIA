@@ -79,6 +79,64 @@ function dedupe(vacantes) {
   });
 }
 
+// Caché LRU/TTL de 12 horas para resultados completos de findSimilar (ahorra SerpAPI + filtro IA).
+const SIMILAR_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const SIMILAR_CACHE_MAX = 200;
+const similarCache = new Map();
+
+function normPart(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildSimilarCacheKey({
+  queryOriginal, location, datecreated, employment_type,
+  experience, radius, salary, page, remoteOnly, companies,
+}) {
+  const companiesKey = (companies || []).map(normPart).filter(Boolean).sort().join(',');
+  return [
+    normPart(queryOriginal),
+    normPart(location),
+    datecreated || '',
+    employment_type || '',
+    experience || '',
+    radius || '',
+    salary || '',
+    parseInt(page) || 1,
+    remoteOnly ? '1' : '0',
+    companiesKey,
+  ].join('|');
+}
+
+function getCachedSimilar(key) {
+  const entry = similarCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    similarCache.delete(key);
+    return null;
+  }
+  similarCache.delete(key);
+  similarCache.set(key, entry);
+  return { ...entry.data, fromCache: true };
+}
+
+function setCachedSimilar(key, data) {
+  if (!data || !Array.isArray(data.vacantes) || data.vacantes.length === 0) return;
+  if (similarCache.size >= SIMILAR_CACHE_MAX) {
+    const oldestKey = similarCache.keys().next().value;
+    if (oldestKey) similarCache.delete(oldestKey);
+  }
+  similarCache.set(key, { data, expiresAt: Date.now() + SIMILAR_CACHE_TTL_MS });
+}
+
+function clearSimilarCache() {
+  similarCache.clear();
+}
+
 async function findSimilar(query) {
   const { keywords, title, location, datecreated, employment_type, experience, radius, salary, page, companies = [], remoteOnly: rawRemoteOnly } = query;
   const queryOriginal = (keywords || title || '').trim();
@@ -86,17 +144,28 @@ async function findSimilar(query) {
 
   const remoteOnly = rawRemoteOnly === true || rawRemoteOnly === 'true';
   const modoEmpresas = companies.length > 0;
+  const cacheKey = buildSimilarCacheKey({
+    queryOriginal, location, datecreated, employment_type,
+    experience, radius, salary, page, remoteOnly, companies,
+  });
+  const cached = getCachedSimilar(cacheKey);
+  if (cached) return cached;
+
   const gl = providers.detectarGL(location);
   const queries = providers.expandirConsultasCargo(queryOriginal);
   const primaryQuery = queries[0] || queryOriginal;
 
   if (modoEmpresas) {
-    const searchPromises = companies.flatMap(empresa => [
-      providers.searchJooble({ title: `${primaryQuery} ${empresa}`, location, datecreated, employment_type, experience, radius, salary, page }),
-      providers.searchGoogleJobs({ title: `${primaryQuery} ${empresa}`, location, datecreated }),
-      providers.searchAdzuna({ title: `${primaryQuery} ${empresa}`, location, datecreated, employment_type }),
-      providers.searchJSearch({ title: `${primaryQuery} ${empresa}`, location, employment_type }),
-    ]);
+    // Ahorro SerpAPI (hasta 80%): 1 sola llamada a Google Jobs compartida con caché 12h;
+    // Jooble / Adzuna / JSearch sí consultan cada empresa objetivo.
+    const searchPromises = [
+      providers.searchGoogleJobs({ title: primaryQuery, location, datecreated }),
+      ...companies.flatMap(empresa => [
+        providers.searchJooble({ title: `${primaryQuery} ${empresa}`, location, datecreated, employment_type, experience, radius, salary, page }),
+        providers.searchAdzuna({ title: `${primaryQuery} ${empresa}`, location, datecreated, employment_type }),
+        providers.searchJSearch({ title: `${primaryQuery} ${empresa}`, location, employment_type }),
+      ]),
+    ];
     const flat = (await Promise.all(searchPromises)).flat();
     let resultados = dedupe(flat);
     if (gl !== 'us') {
@@ -105,7 +174,9 @@ async function findSimilar(query) {
     const norm = s => (s || '').toLowerCase().trim();
     const enObjetivo = v => companies.some(e => norm(v.company).includes(norm(e)));
     resultados.sort((a, b) => (enObjetivo(b) ? 1 : 0) - (enObjetivo(a) ? 1 : 0));
-    return { vacantes: resultados, total: resultados.length, modoEmpresas: true, remoteMode: remoteOnly };
+    const payload = { vacantes: resultados, total: resultados.length, modoEmpresas: true, remoteMode: remoteOnly };
+    setCachedSimilar(cacheKey, payload);
+    return payload;
   }
 
   const esRemoto = remoteOnly || /remot|remote/i.test(location || '') || /remot|remote/i.test(queryOriginal);
@@ -114,12 +185,16 @@ async function findSimilar(query) {
     : '';
   const providerLoc = remoteSearchTitle ? `${location || ''} ${remoteSearchTitle}`.trim() : location;
 
-  const providerCalls = queries.flatMap((qTitle) => [
-    providers.searchGoogleJobs({ title: remoteSearchTitle ? `${qTitle} ${remoteSearchTitle}` : qTitle, location, datecreated }),
-    providers.searchJooble({ title: remoteSearchTitle ? `${qTitle} ${remoteSearchTitle}` : qTitle, location, datecreated, employment_type, experience, radius, salary, page }),
-    providers.searchAdzuna({ title: qTitle, location, datecreated, employment_type }),
-    providers.searchJSearch({ title: qTitle, location: providerLoc, employment_type }),
-  ]);
+  // Ahorro SerpAPI (50%): 1 sola llamada a Google Jobs con primaryQuery;
+  // las variantes expandidas corren sobre Jooble / Adzuna / JSearch.
+  const providerCalls = [
+    providers.searchGoogleJobs({ title: remoteSearchTitle ? `${primaryQuery} ${remoteSearchTitle}` : primaryQuery, location, datecreated }),
+    ...queries.flatMap((qTitle) => [
+      providers.searchJooble({ title: remoteSearchTitle ? `${qTitle} ${remoteSearchTitle}` : qTitle, location, datecreated, employment_type, experience, radius, salary, page }),
+      providers.searchAdzuna({ title: qTitle, location, datecreated, employment_type }),
+      providers.searchJSearch({ title: qTitle, location: providerLoc, employment_type }),
+    ]),
+  ];
 
   if (esRemoto) {
     const remoteTitle = providers.traducirCargoRemotoEN(primaryQuery);
@@ -142,7 +217,11 @@ async function findSimilar(query) {
   }
   if (vacantes.length === 0) return { vacantes: [], total: 0, remoteMode: esRemoto };
 
-  if (!isProviderReady(TASKS.JOBS_FILTER)) return { vacantes, total: vacantes.length, sinFiltroIA: true, remoteMode: esRemoto };
+  if (!isProviderReady(TASKS.JOBS_FILTER)) {
+    const payload = { vacantes, total: vacantes.length, sinFiltroIA: true, remoteMode: esRemoto };
+    setCachedSimilar(cacheKey, payload);
+    return payload;
+  }
 
   // Filtro IA: relevancia real de cargo, seniority y ubicación
   const ubicacionCtx = esRemoto ? `${location || 'LATAM'} (Remoto internacional permitido)` : (location || 'LATAM');
@@ -157,7 +236,9 @@ async function findSimilar(query) {
   } catch (e) {
     console.warn('[jobs.service] filtro IA falló:', e.message);
   }
-  return { vacantes, total: vacantes.length, remoteMode: esRemoto };
+  const payload = { vacantes, total: vacantes.length, remoteMode: esRemoto };
+  setCachedSimilar(cacheKey, payload);
+  return payload;
 }
 
 const { consumeDailyCap } = require('../../middleware/dailyCap');
@@ -189,4 +270,4 @@ async function checkCompatibility(db, userId, body) {
   return { score, motivos, fromCache: false };
 }
 
-module.exports = { fetchJobUrl, findSimilar, checkCompatibility, generarJobKey, DomainError };
+module.exports = { fetchJobUrl, findSimilar, checkCompatibility, generarJobKey, clearSimilarCache, DomainError };
