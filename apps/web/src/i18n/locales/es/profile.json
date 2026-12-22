@@ -32,6 +32,10 @@
     "validUntil": "Vigente hasta:",
     "daysRemaining_one": "({{count}} día restante)",
     "daysRemaining_other": "({{count}} días restantes)",
+    "cohortLabel": "Cohorte:",
+    "areaLabel": "Área:",
+    "summaryTitle": "Mi Programa",
+    "viewDetails": "Ver detalle →",
     "description": "Tu acceso incluye la suite completa de acompañamiento en transición laboral de <b>ELVIA</b>: Gerente de Proyecto Laboral, Factoría de CV Harvard ATS-Friendly, LinkedIn® Pro, Simulador de Entrevistas y herramientas de carrera.",
     "supportNotice": "¿Necesitas extender la vigencia de tu licencia o soporte técnico? Contacta al responsable de tu programa de transición laboral o escríbenos desde el centro de ayuda."
   },

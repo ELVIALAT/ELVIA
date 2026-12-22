@@ -38,9 +38,9 @@
         "items": {
           "cvVsJob": "CV vs Job",
           "myDocuments": "My Documents",
-          "linkedinPro": "LinkedIn® Pro",
-          "interviewPrep": "Interview Simulator",
-          "finances": "Personal Finances"
+          "finances": "Personal Finances",
+          "salaryGuide": "Salary Guide",
+          "entrepreneurship": "Entrepreneurship"
         }
       },
       "busqueda_activa": {
@@ -49,7 +49,8 @@
           "searchJobs": "Search Jobs",
           "myJobs": "Saved Jobs",
           "pipeline": "Pipeline",
-          "salaryGuide": "Salary Guide"
+          "linkedinPro": "LinkedIn® Pro",
+          "interviewPrep": "Interview Simulator"
         }
       },
       "plan_progreso": {
@@ -63,7 +64,6 @@
       "rutas_apoyo": {
         "label": "Paths & Support",
         "items": {
-          "entrepreneurship": "Entrepreneurship",
           "expertMentor": "Expert Mentor",
           "library": "Library",
           "userGuide": "User Guide",

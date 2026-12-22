@@ -77,9 +77,9 @@ export default function Header({ onMenuToggle }) {
           <Link
             to="/mi-nuevo-empleo"
             data-testid="header-new-job-cta"
-            className="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold bg-[#00B4B8]/15 hover:bg-[#00B4B8]/25 text-[#EBF8F8] border border-[#00B4B8]/45 transition-all shrink-0 shadow-xs"
+            className="hidden md:inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-bold bg-gradient-to-r from-[#00B4B8] to-[#059669] text-white shadow-md shadow-[#00B4B8]/25 ring-1 ring-white/25 hover:brightness-105 hover:-translate-y-0.5 transition-all shrink-0"
           >
-            <Trophy size={15} weight="duotone" className="text-[#5EEAD4] shrink-0" />
+            <Trophy size={16} weight="fill" className="text-amber-200 shrink-0" />
             <span>{t('nav.newJobCta')}</span>
           </Link>
         )}

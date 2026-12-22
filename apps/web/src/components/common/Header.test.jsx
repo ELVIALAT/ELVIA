@@ -78,6 +78,8 @@ describe('Header — Acceso a /perfil, CTA ¡Ya conseguí empleo! y contraste m�
     expect(cta.getAttribute('href')).toBe('/mi-nuevo-empleo')
     expect(cta.className).toContain('hidden')
     expect(cta.className).toContain('md:inline-flex')
+    expect(cta.className).toContain('from-[#00B4B8]')
+    expect(cta.className).toContain('to-[#059669]')
     expect(cta.textContent).toContain('¡Ya conseguí empleo!')
   })
 

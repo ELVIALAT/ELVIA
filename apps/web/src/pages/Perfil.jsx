@@ -6,6 +6,8 @@ import '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { usePlan } from '../context/usePlan'
+import { useTenant } from '../context/TenantContext'
+import { Crown } from '@phosphor-icons/react'
 import { profileApi } from '../features/profile/api'
 import { competenciesApi } from '../features/competencies/api'
 import HelpBadge from '../components/common/HelpBadge'
@@ -21,6 +23,7 @@ export default function Perfil() {
   const { user, loading: authLoading } = useAuth()
   const { perfil, refreshPerfil } = useProfile()
   const { isPaidPlan } = usePlan()
+  const { tenant, isB2B, programBadgeText } = useTenant()
   const navigate = useNavigate()
 
   const bloqueado = !!(perfil?.nombre1 && perfil?.apellido1)
@@ -60,7 +63,7 @@ export default function Perfil() {
   useEffect(() => {
     if (!perfil) return
     setDigestOptOut(Boolean(perfil.weekly_digest_opt_out))
-    const [monto, monedaSaved] = (perfil.salario_esperado || '').split(' ')
+    const [monto, monedaSaved] = String(perfil.salario_esperado ?? '').trim().split(/\s+/)
     setForm({
       nombre1:            perfil.nombre1 || '',
       nombre2:            perfil.nombre2 || '',
@@ -92,7 +95,7 @@ export default function Perfil() {
       industrias_deseadas: perfil.industrias_deseadas || [],
       tipo_trabajo:       perfil.tipo_trabajo || '',
       area:               perfil.area || '',
-      areas:              perfil.area ? perfil.area.split(', ').filter(Boolean) : [],
+      areas:              String(perfil.area || '').split(', ').filter(Boolean),
       idiomas:            Array.isArray(perfil.idiomas)   ? perfil.idiomas   : [],
       educacion:          Array.isArray(perfil.educacion) ? perfil.educacion : [],
       cargo_actual:       perfil.cargo_actual || '',
@@ -223,6 +226,68 @@ export default function Perfil() {
         <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
         <p className="mt-0.5 text-gray-500 text-sm">{user?.email}</p>
       </div>
+
+      {/* Tarjeta resumen destacada de Mi Programa */}
+      {(() => {
+        const expiresAt = perfil?.plan_expires_at ? new Date(perfil.plan_expires_at) : null
+        const validExpiry = expiresAt && !Number.isNaN(expiresAt.getTime()) ? expiresAt : null
+        const diasRest = validExpiry ? Math.max(0, Math.ceil((validExpiry - new Date()) / (1000 * 60 * 60 * 24))) : null
+        const dateLocale = i18n.language === 'en' ? 'en-US' : 'es-MX'
+        const orgLabel = (isB2B && tenant?.name) ? tenant.name : (programBadgeText || (perfil?.company_id ? t('plan.corporateLabel') : t('plan.programLabel')))
+        return (
+          <section
+            data-testid="perfil-program-summary"
+            className="mb-6 bg-[#FFFFFF] rounded-2xl border border-[#0B1F36]/10 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+          >
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#EBF8F8] border border-[#00B4B8]/30 text-[#007A7D] flex items-center justify-center shrink-0">
+                <Crown size={20} weight="duotone" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#007A7D]">
+                    {t('plan.summaryTitle', 'Mi Programa')}
+                  </span>
+                  <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2 py-0.5 rounded-full">
+                    {isPaidPlan || perfil?.company_id ? t('plan.statusActive') : t('plan.statusEnabled')}
+                  </span>
+                </div>
+                <p className="text-base font-bold text-[#0B1F36] truncate">{orgLabel}</p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                  {perfil?.cohort && (
+                    <span>
+                      <strong className="font-semibold text-[#0B1F36]">{t('plan.cohortLabel', 'Cohorte:')}</strong> {perfil.cohort}
+                    </span>
+                  )}
+                  {perfil?.area && (
+                    <span>
+                      <strong className="font-semibold text-[#0B1F36]">{t('plan.areaLabel', 'Área:')}</strong> {perfil.area}
+                    </span>
+                  )}
+                  {validExpiry && (
+                    <span className={diasRest <= 7 ? 'text-amber-700 font-medium' : ''}>
+                      {t('plan.validUntil')}{' '}
+                      <strong className="font-semibold text-[#0B1F36]">
+                        {validExpiry.toLocaleDateString(dateLocale, { day: '2-digit', month: 'long', year: 'numeric' })}
+                      </strong>
+                      {diasRest !== null && <span className="ml-1 text-slate-400">{t('plan.daysRemaining', { count: diasRest })}</span>}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+            {tab !== 'plan' && (
+              <button
+                type="button"
+                onClick={() => setTab('plan')}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#FAF9F6] hover:bg-[#EBF8F8] text-[#0B1F36] hover:text-[#007A7D] border border-[#0B1F36]/12 hover:border-[#00B4B8]/40 text-xs font-bold transition-colors shrink-0 cursor-pointer"
+              >
+                {t('plan.viewDetails', 'Ver detalle →')}
+              </button>
+            )}
+          </section>
+        )
+      })()}
 
       {/* Alerta onboarding */}
       {!perfil?.nombre1 && (
