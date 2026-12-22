@@ -3,11 +3,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { RocketLaunch, Sparkle, Briefcase, GlobeHemisphereWest, Storefront, Wallet, ArrowRight } from '@phosphor-icons/react'
+import { RocketLaunch, Compass, Briefcase, GlobeHemisphereWest, Storefront, Wallet, ArrowRight } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { calcularResumenFinanciero, formatMoney } from '../features/finance/calculos'
 import { entrepreneurshipApi } from '../features/entrepreneurship/api'
+import { buildSuggestedRoles } from '../features/jobs/searchSuggestions'
 import ConsultingTab from '../features/entrepreneurship/components/ConsultingTab'
 import FractionalTab from '../features/entrepreneurship/components/FractionalTab'
 import RemoteJobsTab from '../features/entrepreneurship/components/RemoteJobsTab'
@@ -15,7 +16,7 @@ import FranchisesTabCandidate from '../features/entrepreneurship/components/Fran
 import FeatureLocked from '../components/common/FeatureLocked'
 
 const BASE_TABS = [
-  { id: 'consultoria', Icon: Sparkle },
+  { id: 'consultoria', Icon: Compass },
   { id: 'fractional', Icon: Briefcase },
   { id: 'remoto', Icon: GlobeHemisphereWest },
   { id: 'franquicias', Icon: Storefront },
@@ -32,6 +33,11 @@ export default function Emprendimiento() {
     if (!f || f.optOut || !f.completado) return null
     return calcularResumenFinanciero(f)
   }, [jpData])
+
+  const suggestedRoles = useMemo(
+    () => buildSuggestedRoles({ jobSearchProfile: jpData, max: 5 }),
+    [jpData]
+  )
 
   // Overview / Planes IA
   const [overview, setOverview] = useState(null)
@@ -312,6 +318,7 @@ export default function Emprendimiento() {
               setLatamOnly={setLatamOnly}
               onSearch={loadRemoteJobs}
               onSaveToPipeline={handleSaveRemoteJob}
+              suggestedRoles={suggestedRoles}
             />
           )}
 

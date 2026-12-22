@@ -96,6 +96,21 @@ async function createConsultingPlan(db, userId, { enfoque = '' } = {}) {
     // No perder el plan generado si la tabla aún no fue migrada en staging
     if (err?.code !== '42P01') throw err;
   }
+  // Best-effort: registrar copia en cv_results para que aparezca en Mis Documentos → Reportes
+  try {
+    await db.from('cv_results').insert({
+      user_id: userId,
+      tipo: 'optimize',
+      contenido: JSON.stringify(plan),
+      metadata: {
+        subtipo: 'plan_consultoria',
+        filename: `Plan de Consultoría ${new Date().toISOString().slice(0, 10)}.pdf`,
+        enfoque: String(enfoque || '').slice(0, 200),
+      },
+    });
+  } catch {
+    // no bloqueante si falla el registro en historial de documentos
+  }
   return plan;
 }
 

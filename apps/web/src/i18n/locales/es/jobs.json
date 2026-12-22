@@ -124,6 +124,7 @@
     },
     "resultsCount": "{{count}} vacantes relevantes encontradas",
     "noResults": "No se encontraron vacantes",
+    "externalDisclaimer": "ELVIA no tiene relación comercial ni responsabilidad sobre sitios o compañías externas; estos enlaces son informativos para tu transición laboral.",
     "checkCompatibilityLink": "Ver compatibilidad con mi CV →",
     "saveTooltipLocked": "Compatibilidad {{score}}% — se requiere mínimo 75% para guardar",
     "removeSaved": "Quitar de guardados",

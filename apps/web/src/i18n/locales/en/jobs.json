@@ -124,6 +124,7 @@
     },
     "resultsCount": "{{count}} relevant jobs found",
     "noResults": "No jobs found",
+    "externalDisclaimer": "ELVIA has no commercial relationship with or responsibility for external websites or companies; these links are provided for informational purposes for your career transition.",
     "checkCompatibilityLink": "Check compatibility with my CV →",
     "saveTooltipLocked": "{{score}}% match — minimum 75% required to save",
     "removeSaved": "Remove from saved",

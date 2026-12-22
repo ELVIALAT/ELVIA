@@ -36,7 +36,7 @@ export const GASTOS_BUSQUEDA_DEFAULT = [
 
 export const INGRESOS_DEFAULT = [
   { id: 'hogar',      nombre: 'Ingreso de pareja / hogar',     monto: 0 },
-  { id: 'freelance',  nombre: 'Consultoría / freelance',       monto: 0 },
+  { id: 'freelance',  nombre: 'Consultoría / asesoría externa', monto: 0 },
   { id: 'rentas',     nombre: 'Rentas / rendimientos',         monto: 0 },
   { id: 'otros_ing',  nombre: 'Otros ingresos mensuales',      monto: 0 },
 ]

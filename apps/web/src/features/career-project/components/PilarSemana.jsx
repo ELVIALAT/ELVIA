@@ -6,7 +6,7 @@ import { CheckCircle, CheckFat, WarningCircle } from '@phosphor-icons/react'
 import { DIAS, HORARIOS } from '../constants'
 import WeeklyFocusCard from '../../competencies/WeeklyFocusCard'
 
-export default function PilarSemana({ data, onChange, onSave, justSaved, refreshKey = 0, hideEmbeddedWeeklyPlan = false }) {
+export default function PilarSemana({ data, onChange, onSave, justSaved, refreshKey = 0, hideEmbeddedWeeklyPlan = false, onboardingNotice = null }) {
   const { t } = useTranslation('career')
   const daysDict = t('schedule.days', { returnObjects: true, defaultValue: {} })
   const dayLabel = (dia) => (daysDict && typeof daysDict === 'object' && daysDict[dia]) || dia
@@ -146,6 +146,11 @@ export default function PilarSemana({ data, onChange, onSave, justSaved, refresh
       </div>
 
       {/* Plan semanal conectado con brechas de Competencias 2.0 */}
+      {onboardingNotice && (
+        <div className="rounded-xl border border-[#00B4B8]/30 bg-[#EBF8F8]/60 px-4 py-3 text-xs text-[#0B1F36] leading-relaxed">
+          {onboardingNotice}
+        </div>
+      )}
       {!hideEmbeddedWeeklyPlan && (
         <div className="pt-6 border-t border-slate-200">
           <WeeklyFocusCard embeddedInSchedule refreshKey={refreshKey} />

@@ -256,6 +256,9 @@ export default function FranchisesTabCandidate({ franchises, loading, onFilter, 
               })}
             </p>
           )}
+          <p className="text-[11px] text-slate-500 pt-1">
+            {t('entrepreneurship.externalDisclaimer')}
+          </p>
         </>
       )}
     </div>

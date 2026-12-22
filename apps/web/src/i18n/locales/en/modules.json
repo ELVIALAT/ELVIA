@@ -255,9 +255,9 @@
       "steps": {
         "cushion": "Privacy & cushion",
         "budget": "Income & expenses",
-        "runway": "Runway & save",
+        "runway": "Analysis & save",
         "nextToBudget": "Continue to Income & expenses",
-        "nextToRunway": "View Runway & save",
+        "nextToRunway": "View analysis & save",
         "back": "Previous step"
       },
       "conceptPlaceholder": "Item...",
@@ -495,14 +495,15 @@
       "consultingPlan": "We could not generate the consulting plan.",
       "fractionalOffer": "We could not generate the Fractional offer."
     },
+    "externalDisclaimer": "ELVIA has no commercial relationship with or responsibility for external websites or companies; these links are provided for informational purposes for your career transition.",
     "consulting": {
-      "filename": "ELVIA_AI_Consulting_Plan.pdf",
+      "filename": "ELVIA_Consulting_Plan.pdf",
       "banner": {
         "title": "Enrich your plan with your Resume and Self-Discovery",
         "body": "You can generate your plan now by adding a focus area below, or complete your Career Project first for much sharper results.",
         "cta": "Go to Career Project →"
       },
-      "title": "Independent Consulting with AI",
+      "title": "Independent Consulting with ELVIA",
       "subtitle": "Turn your real experience and Self-Discovery into <b>3 monetizable consulting lines</b> with a 30-60-90 day mini business plan.",
       "generatingPdf": "Generating PDF...",
       "downloadPdf": "Download PDF",
@@ -510,6 +511,8 @@
       "generating": "Designing your plan...",
       "regenerate": "Regenerate Plan",
       "generate": "Generate Consulting Plan",
+      "oneTimeNote": "This plan is generated once as a starting-point suggestion so you can structure your consulting strategy. It is also saved under My Documents → Reports.",
+      "startingPointNote": "This proposal is a guiding starting point from ELVIA so you can plan and tailor your consulting strategy.",
       "badge": "ELVIA · Consulting Mini Business Plan",
       "lineLabel": "Line #{{index}} · {{industry}}",
       "criticalProblem": "Critical problem you solve",
@@ -519,7 +522,7 @@
       "days30": "First 30 days",
       "days60": "Days 31 – 60",
       "days90": "Days 61 – 90",
-      "retentionNote": "Note: pricing ranges are indicative and are stored for 180 days in accordance with ELVIA's retention policy."
+      "retentionNote": "This proposal is a guiding starting point from ELVIA."
     },
     "fractional": {
       "filename": "ELVIA_Fractional_Value_Offer.pdf",
@@ -541,6 +544,7 @@
       "generating": "Building offer...",
       "regenerate": "Regenerate Offer",
       "generate": "Generate Fractional Offer",
+      "oneTimeNote": "This offer is generated once as a starting-point suggestion from ELVIA so you can customize your commercial strategy.",
       "badge": "Fractional Positioning",
       "expectedKpis": "Expected KPIs",
       "pitchTitle": "60-second pitch",
@@ -614,6 +618,7 @@
       "officialInfo": "View official details"
     },
     "remote": {
+      "suggestedTitle": "Suggested from your profile",
       "languages": {
         "es": "Spanish",
         "en": "English",
@@ -1056,7 +1061,8 @@
       "sealBody": "Your data is protected under international privacy standards (GDPR · LFPDPPP). This session is <b>100% private and encrypted</b>. Information you share is strictly confidential and will never be disclosed to third parties.",
       "privacyLink": "Read full privacy and data protection policy",
       "sentButton": "Request sent! We will contact you soon",
-      "submitButton": "Schedule my mentoring session →",
+      "submitButton": "Coming soon",
+      "comingSoonHint": "We are activating our certified mentor scheduling calendar. Soon you will be able to book your session here.",
       "mailtoSubject": "Mentoring Request — {{service}}",
       "mailtoBody": "Advisory type: {{service}}\n\nRequest details:\n{{details}}"
     }

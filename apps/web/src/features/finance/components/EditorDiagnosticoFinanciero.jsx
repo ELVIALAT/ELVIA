@@ -124,7 +124,7 @@ export default function EditorDiagnosticoFinanciero({
   const stepLabels = [
     t('finance.editor.steps.cushion', 'Privacidad y colchón'),
     t('finance.editor.steps.budget', 'Ingresos y gastos'),
-    t('finance.editor.steps.runway', 'Runway y guardado'),
+    t('finance.editor.steps.runway', 'Análisis y guardado'),
   ]
 
   useEffect(() => {
@@ -442,7 +442,7 @@ export default function EditorDiagnosticoFinanciero({
                 onClick={() => setStep(2)}
                 className="min-h-[48px] inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0B1F36] hover:bg-[#133256] text-white text-sm font-bold transition-colors cursor-pointer"
               >
-                <span>{t('finance.editor.steps.nextToRunway', 'Ver Runway y guardar')}</span>
+                <span>{t('finance.editor.steps.nextToRunway', 'Ver análisis y guardar')}</span>
                 <ArrowRight size={16} weight="bold" className="text-[#00B4B8]" />
               </button>
             </div>

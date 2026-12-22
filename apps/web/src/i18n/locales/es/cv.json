@@ -393,6 +393,9 @@
       "compensationBadge": "Compensación",
       "compensationFallback": "Reporte de Compensacion.pdf",
       "compensationModalTitle": "Reporte de Compensación",
+      "consultingHeading": "Plan de Consultoría Independiente",
+      "consultingBadge": "Consultoría",
+      "consultingFallback": "Plan de Consultoría.pdf",
       "allEmptyMessage": "Aún no tienes reportes generados.",
       "allEmptyCta": "Ir al simulador de entrevista"
     },

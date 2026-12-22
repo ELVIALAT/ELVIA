@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import {
-  Briefcase, Sparkle, DownloadSimple, ArrowClockwise,
+  Briefcase, DownloadSimple, ArrowClockwise,
   ArrowSquareOut, Copy, Check, ShieldCheck,
 } from '@phosphor-icons/react'
 import { generarPdf } from '../../../utils/pdf'
@@ -75,34 +75,40 @@ export default function FractionalTab({
           )}
         </div>
 
-        <div className="mt-4 flex flex-col sm:flex-row gap-3">
-          <input
-            type="text"
-            value={rolObjetivo}
-            onChange={(e) => setRolObjetivo(e.target.value)}
-            maxLength={200}
-            placeholder={t('entrepreneurship.fractional.rolePlaceholder')}
-            className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <button
-            type="button"
-            onClick={() => onGenerate(rolObjetivo)}
-            disabled={generating}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors disabled:opacity-50 shrink-0"
-          >
-            {generating ? (
-              <>
-                <ArrowClockwise size={16} className="animate-spin" />
-                {t('entrepreneurship.fractional.generating')}
-              </>
-            ) : (
-              <>
-                <Sparkle size={16} weight="fill" />
-                {offer ? t('entrepreneurship.fractional.regenerate') : t('entrepreneurship.fractional.generate')}
-              </>
-            )}
-          </button>
-        </div>
+        {!offer ? (
+          <div className="mt-4 flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              value={rolObjetivo}
+              onChange={(e) => setRolObjetivo(e.target.value)}
+              maxLength={200}
+              placeholder={t('entrepreneurship.fractional.rolePlaceholder')}
+              className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              type="button"
+              onClick={() => onGenerate(rolObjetivo)}
+              disabled={generating}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
+            >
+              {generating ? (
+                <>
+                  <ArrowClockwise size={16} className="animate-spin" />
+                  {t('entrepreneurship.fractional.generating')}
+                </>
+              ) : (
+                <>
+                  <Briefcase size={16} weight="bold" />
+                  {t('entrepreneurship.fractional.generate')}
+                </>
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="mt-4 rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/10 px-4 py-3 text-xs text-[#4A5B6D] leading-relaxed">
+            {t('entrepreneurship.fractional.oneTimeNote')}
+          </div>
+        )}
 
         {error && (
           <p className="mt-3 text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
@@ -258,6 +264,10 @@ export default function FractionalTab({
             </div>
           ))}
         </div>
+
+        <p className="text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+          {t('entrepreneurship.externalDisclaimer')}
+        </p>
       </div>
     </div>
   )

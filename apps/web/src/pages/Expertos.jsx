@@ -300,17 +300,20 @@ export default function Expertos() {
                 {t('experts.form.privacyLink')}
               </button>
 
-              {/* Botón de envío */}
-              <button
-                onClick={handleEnviar}
-                disabled={!puedeEnviar}
-                className="w-full py-4 rounded-xl font-black text-base transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm hover:shadow-md flex items-center justify-center gap-2"
-              >
-                {enviado
-                  ? <><CheckCircle size={18} weight="fill" /> {t('experts.form.sentButton')}</>
-                  : <>{t('experts.form.submitButton')}</>
-                }
-              </button>
+              {/* Botón de envío deshabilitado — Próximamente */}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="w-full py-4 rounded-xl font-bold text-base bg-slate-200 text-slate-600 cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {t('experts.form.submitButton')}
+                </button>
+                <p className="text-xs text-center text-slate-500">
+                  {t('experts.form.comingSoonHint', 'Estamos habilitando nuestra agenda de mentores certificados. Muy pronto podrás reservar tu sesión aquí.')}
+                </p>
+              </div>
             </div>
           </div>
         </div>

@@ -13,6 +13,7 @@ import { careerProjectApi } from '../features/career-project/api'
 import { extractarPerfilCV, descargarCV } from '../services/cvService'
 import { generarPdf } from '../utils/pdf'
 import ReporteCompensacion from '../components/ReporteCompensacion'
+import ReporteLaboral from './ReporteLaboral'
 import { renderizarYGuardarReporteFinanzasPDF } from '../features/finance/components/ReporteFinanzasPDF'
 import { useTrackEvent } from '../hooks/useTrackEvent'
 import { calcPerfilPts, calcularProgreso as calcProgreso, calcularPorPilar } from '../utils/progresoLaboral'
@@ -155,6 +156,9 @@ export default function ProyectoLaboral() {
   const [errorCarga, setErrorCarga] = useState(null)  // error al cargar datos
   const [bannerCvCreada, setBannerCvCreada] = useState(false)  // banner tras guardar CV
   const [generandoPdf, setGenerandoPdf] = useState(false)
+  const [infografiaPreview, setInfografiaPreview] = useState(null) // { id, data }
+  const [descargandoInfografia, setDescargandoInfografia] = useState(false)
+  const infografiaSheetRef = useRef(null)
   const [generandoReporteComp, setGenerandoReporteComp] = useState(false)
   const pilarCardRef         = useRef(null)
   const saveTimeoutRef       = useRef(null)
@@ -174,12 +178,36 @@ export default function ProyectoLaboral() {
     setGenerandoPdf(true)
     try {
       const { id } = await careerProjectApi.generarInfografia(user.id)
-      navigate(`/reporte-visual/${id}`)
+      const { data: row, error: cvErr } = await careerProjectApi.getReporteLaboral(id)
+      if (!cvErr && row?.contenido) {
+        const parsed = typeof row.contenido === 'string' ? JSON.parse(row.contenido) : row.contenido
+        setInfografiaPreview({ id, data: parsed })
+        toast.success(t('page.toasts.infographicSaved', 'Infografía generada y guardada en Mis Documentos → Reportes.'))
+      } else {
+        navigate(`/reporte-visual/${id}`)
+      }
     } catch(e) {
       toast.error(e.message || t('page.errors.infographicFailed', 'No pudimos generar la infografía en este momento.'))
     } finally {
       setGenerandoPdf(false)
     }
+  }
+
+  const handleDescargarInfografiaPreview = () => {
+    const target = infografiaSheetRef.current?.firstChild || infografiaSheetRef.current
+    if (!target || descargandoInfografia) return
+    setDescargandoInfografia(true)
+    const nombre = (infografiaPreview?.data?.nombreCandidato || t('report.defaultName', 'Ejecutivo')).replace(/\s+/g, '_')
+    const prefix = t('report.pdfFilenamePrefix', 'Autoconocimiento')
+    generarPdf(target, {
+      filename: `${prefix}_${nombre}.pdf`,
+      margin: 0,
+      quality: 0.97,
+      format: 'a4',
+      unit: 'mm',
+      html2canvas: { scrollY: 0, windowWidth: 794 },
+      pagebreak: { mode: ['css', 'legacy'] },
+    }).finally(() => setDescargandoInfografia(false))
   }
 
   // Renderiza un snapshot determinista de ReporteCompensacion offscreen y lo guarda en cv_results
@@ -808,6 +836,8 @@ export default function ProyectoLaboral() {
             onSave={function(v){handlePilarSave('semana', v)}}
             justSaved={justSaved==='semana'}
             refreshKey={weeklyPlanRefreshKey}
+            hideEmbeddedWeeklyPlan
+            onboardingNotice={t('schedule.onboardingNotice', 'Más adelante podrás gestionar tu rutina y seguimiento de brechas directamente en la sección Brechas y Horario (los cambios se sincronizan automáticamente con tu perfil).')}
           />
         )}
         {pilarId==='oferta' && (
@@ -936,6 +966,65 @@ export default function ProyectoLaboral() {
                 className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition-colors cursor-pointer"
               >
                 {t('page.modals.unlocked.goTo', { label: modalSeccionDesbloqueda.nextPilarLabel, defaultValue: `Ir a ${modalSeccionDesbloqueda.nextPilarLabel} →` })}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Vista Previa de Infografía Ejecutiva (sin abandonar Proyecto Laboral) */}
+      {infografiaPreview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('page.modals.infographicPreview.title', 'Vista previa — Infografía Ejecutiva')}
+          onClick={() => setInfografiaPreview(null)}
+          className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+          >
+            <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-100 bg-slate-50/80">
+              <div>
+                <h2 className="text-base font-extrabold text-[#0B1F36]">
+                  {t('page.modals.infographicPreview.title', 'Vista previa — Infografía Ejecutiva')}
+                </h2>
+                <p className="text-xs text-[#4A5B6D] mt-0.5">
+                  {t('page.modals.infographicPreview.savedNote', 'Guardada automáticamente en Mis Documentos → Reportes para descargarla cuando la necesites.')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInfografiaPreview(null)}
+                aria-label={t('page.modals.infographicPreview.close', 'Cerrar vista previa')}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
+              >
+                <X size={18} weight="bold" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-100/80">
+              <div ref={infografiaSheetRef} className="mx-auto w-fit shadow-lg rounded-lg overflow-hidden bg-white">
+                <ReporteLaboral embeddedData={infografiaPreview.data} />
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-100 bg-white flex-wrap">
+              <button
+                type="button"
+                onClick={() => setInfografiaPreview(null)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-2 rounded-lg cursor-pointer"
+              >
+                {t('page.modals.infographicPreview.close', 'Cerrar')}
+              </button>
+              <button
+                type="button"
+                onClick={handleDescargarInfografiaPreview}
+                disabled={descargandoInfografia}
+                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-[#0B1F36] hover:bg-[#133252] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {descargandoInfografia
+                  ? t('report.generating', 'Generando…')
+                  : t('report.downloadPdf', 'Descargar PDF')}
               </button>
             </div>
           </div>
