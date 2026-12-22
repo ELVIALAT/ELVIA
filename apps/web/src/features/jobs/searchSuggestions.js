@@ -131,7 +131,12 @@ function cleanRoleCandidate(raw) {
 
   if (s.length < 3 || s.length > 60) return ''
   if (/@|https?:\/\/|www\.|\d{7,}/i.test(s)) return ''
-  if (SECTION_HEADER_RE.test(normalizeText(s))) return ''
+  const norm = normalizeText(s)
+  if (SECTION_HEADER_RE.test(norm)) return ''
+  // Descartar placeholders de CV anonimizados ("Empresa 1", "Company 2") y títulos sueltos genéricos ("Líder", "Gerente")
+  if (/^(empresa|company|cliente|client|compania|organizacion|puesto|cargo)\s*\d*$/i.test(norm)) return ''
+  const meaningful = norm.split(' ').filter((tok) => tok.length >= 3 && !STOPWORDS.has(tok))
+  if (meaningful.length === 0) return ''
   // Descartar líneas completamente en mayúsculas que parezcan encabezados largos o nombres sin señal de rol
   if (s === s.toUpperCase() && !ROLE_SIGNAL_RE.test(s)) return ''
   // Descartar frases con exceso de palabras (descripciones en vez de título)

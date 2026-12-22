@@ -28,6 +28,8 @@ describe('searchSuggestions — motor determinista ($0 IA)', () => {
       'Director de Operaciones y Cadena de Suministro',
       'CDMX, México',
       'EXPERIENCIA PROFESIONAL',
+      'Empresa 1 (Metal mecánica, Tier 2) | Celaya, Gto',
+      'Líder en Cadena de Suministro | Telecom MX',
       'Gerente de Logística | Telecom MX | 2020 - Actualidad',
       '- Reduje costos de transporte 18%',
       'Jefe de Compras Regional — Retail SA — 2016 - 2020',
@@ -39,6 +41,8 @@ describe('searchSuggestions — motor determinista ($0 IA)', () => {
     expect(roles.some((r) => /Director de Operaciones/i.test(r))).toBe(true)
     expect(roles.some((r) => /Gerente de Logística/i.test(r))).toBe(true)
     expect(roles.some((r) => /Jefe de Compras Regional/i.test(r))).toBe(true)
+    expect(roles.some((r) => /^Empresa\s*1$/i.test(r))).toBe(false)
+    expect(roles.some((r) => /^Líder$/i.test(r))).toBe(false)
   })
 
   test('buildSuggestedRoles combina Perfilador + CV + nivel x áreas sin duplicados y con tope 5', () => {

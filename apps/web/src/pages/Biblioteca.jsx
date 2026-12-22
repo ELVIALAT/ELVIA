@@ -203,25 +203,40 @@ export default function Biblioteca() {
 
       {/* Modal Infografía */}
       {infografiaAbierta && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto" onClick={() => setInfografiaAbierta(null)}>
-          <div className="relative max-w-3xl w-full my-8" onClick={e => e.stopPropagation()}>
-            <button onClick={() => setInfografiaAbierta(null)}
-              className="absolute -top-10 right-0 text-white/70 hover:text-white transition-colors flex items-center gap-1.5 text-sm font-semibold">
-              <X size={18} /> {t('library.close')}
-            </button>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={infografiaAbierta.titulo}
+          className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setInfografiaAbierta(null)}
+        >
+          <div className="relative max-w-3xl w-full max-h-[92vh] flex flex-col items-center" onClick={e => e.stopPropagation()}>
+            <div className="w-full flex items-center justify-between gap-3 mb-2.5 px-1">
+              <p className="text-white text-sm font-semibold truncate">{infografiaAbierta.titulo}</p>
+              <button
+                type="button"
+                onClick={() => setInfografiaAbierta(null)}
+                className="min-h-[40px] px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors flex items-center gap-1.5 text-xs font-semibold shrink-0 cursor-pointer"
+              >
+                <X size={16} /> {t('library.close')}
+              </button>
+            </div>
             {infografiaAbierta.infographic_spec && !infografiaAbierta.src ? (
-              <InfographicCardView
-                spec={infografiaAbierta.infographic_spec}
-                title={infografiaAbierta.titulo}
-                summary={infografiaAbierta.descripcion}
-                citations={infografiaAbierta.citations}
-                showPdfDownload
-              />
+              <div className="w-full overflow-y-auto rounded-2xl">
+                <InfographicCardView
+                  spec={infografiaAbierta.infographic_spec}
+                  title={infografiaAbierta.titulo}
+                  summary={infografiaAbierta.descripcion}
+                  citations={infografiaAbierta.citations}
+                  showPdfDownload
+                />
+              </div>
             ) : (
-              <>
-                <img src={infografiaAbierta.src} alt={infografiaAbierta.titulo} className="w-full rounded-2xl shadow-2xl" />
-                <p className="text-white/70 text-xs text-center mt-3">{infografiaAbierta.titulo}</p>
-              </>
+              <img
+                src={infografiaAbierta.src}
+                alt={infografiaAbierta.titulo}
+                className="max-h-[82vh] w-auto max-w-full object-contain rounded-2xl shadow-2xl bg-white"
+              />
             )}
           </div>
         </div>
