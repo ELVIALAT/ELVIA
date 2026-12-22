@@ -44,12 +44,23 @@ function extractJsonObject(rawText) {
 function buildFallbackStrategy({ benchmark, comparison, locale = 'es' }) {
   const isEn = locale === 'en'
   const cur = benchmark.currency
+  const p25 = comparison.benchmark.monthlyLocal.p25
   const p50 = comparison.benchmark.monthlyLocal.p50
   const p75 = comparison.benchmark.monthlyLocal.p75
   const pct = comparison.current?.percentile ?? 50
   const anchor = Math.round(pct >= 65 ? p75 : (p50 + p75) / 2)
-  const floor = Math.round(pct >= 50 ? p50 : (comparison.benchmark.monthlyLocal.p25 + p50) / 2)
+  const floor = Math.round(pct >= 50 ? p50 : (p25 + p50) / 2)
   const fmt = (n) => `${cur} ${Number(n).toLocaleString(isEn ? 'en-US' : 'es-MX')}`
+  const positionLabelEs = pct >= 70
+    ? 'en la parte alta del rango habitual del mercado'
+    : pct >= 45
+      ? 'en una zona media competitiva dentro del mercado'
+      : 'por debajo de la referencia habitual del mercado'
+  const positionLabelEn = pct >= 70
+    ? 'in the upper end of the typical market range'
+    : pct >= 45
+      ? 'in a solid mid-market range'
+      : 'below the typical market range'
 
   if (isEn) {
     return {
@@ -60,13 +71,13 @@ function buildFallbackStrategy({ benchmark, comparison, locale = 'es' }) {
         anchor_monthly: anchor,
         currency: cur,
       },
-      summary: `Based on the consolidated ${benchmark.country_code} band for ${benchmark.role_title_en}, anchoring between ${fmt(p50)} and ${fmt(anchor)} keeps your negotiation grounded in market medians.`,
+      summary: `Your current base compensation sits ${positionLabelEn} for ${benchmark.role_title_en} in ${benchmark.country_code}. Opening your conversation around ${fmt(anchor)} keeps expectations natural and aligned with your scope.`,
       arguments: [
-        `Reference the P50 median (${fmt(p50)}) as the baseline for a full-scope role and P75 (${fmt(p75)}) when bringing verifiable high-impact achievements.`,
-        'Tie your target directly to 2–3 quantified results from your recent roles (revenue, cost savings, SLA, or team scope).',
-        'Frame total compensation holistically (base salary, annual bonus, medical coverage, and flexibility) rather than base alone.',
+        `Recruiters weigh more than a title: frame your range around the sector, company size, budget or operational scope, and size of the team you lead.`,
+        `Separate monthly base salary from annual bonuses and benefits so both sides compare the exact same structure during the conversation.`,
+        `Anchor your value on 2–3 concrete business outcomes from your recent roles (growth, cost savings, service levels, or team execution).`,
       ],
-      expectation_script: `Based on current market benchmarks for this scope in ${benchmark.country_code} and my track record delivering measurable results, I am targeting a gross monthly package around ${fmt(anchor)}, with flexibility depending on the full variable and benefits structure.`,
+      expectation_script: `I am focused on roles where I can bring measurable impact with this scope in ${benchmark.country_code}. Considering the industry, company size, and leadership responsibilities of the position, I am targeting a gross monthly base salary around ${fmt(anchor)}, and I am open to evaluating the full package including variable bonus and benefits.`,
       non_salary_levers: [
         'Performance-linked annual bonus or sign-on adjustment',
         '6-month compensation review tied to agreed KPIs',
@@ -83,13 +94,13 @@ function buildFallbackStrategy({ benchmark, comparison, locale = 'es' }) {
       anchor_monthly: anchor,
       currency: cur,
     },
-    summary: `Con base en la banda consolidada de ${benchmark.country_code} para ${benchmark.role_title_es}, anclar tu conversación entre ${fmt(p50)} y ${fmt(anchor)} te posiciona con respaldo objetivo de mercado.`,
+    summary: `Tu sueldo base actual se ubica ${positionLabelEs} para ${benchmark.role_title_es} en ${benchmark.country_code}. Abrir la conversación cerca de ${fmt(anchor)} mensuales te mantiene competitivo y alineado al alcance del puesto.`,
     arguments: [
-      `Utiliza la mediana P50 (${fmt(p50)}) como referencia base para el alcance del puesto y el percentil P75 (${fmt(p75)}) si aportas resultados comprobables de alto impacto.`,
-      'Sustenta tu cifra en 2 o 3 logros cuantificados de tus últimos roles (ingresos, ahorros, eficiencia operativa o alcance de equipo).',
-      'Evalúa la compensación total anualizada (base, bono variable, prestaciones superiores y flexibilidad) y no solo el sueldo mensual.',
+      'Los reclutadores no solo miran el título del puesto: contextualiza tu rango según el sector, el tamaño de la empresa, el alcance operativo y el equipo que lideras.',
+      'Habla siempre del sueldo base mensual por separado del bono anual y las prestaciones superiores, para evitar confusiones al comparar ofertas.',
+      'Respalda tu expectativa con 2 o 3 logros concretos de tus últimos roles (ahorros, crecimiento, nivel de servicio o resultados del equipo a tu cargo).',
     ],
-    expectation_script: `De acuerdo con las referencias de mercado para este alcance en ${benchmark.country_code} y mi experiencia generando resultados medibles, estoy considerando un rango bruto mensual cercano a ${fmt(anchor)}, con apertura para revisarlo según la estructura completa de bono y prestaciones.`,
+    expectation_script: `Busco una posición donde pueda generar impacto real desde el primer trimestre. Considerando el sector, el tamaño de la compañía y la responsabilidad del equipo en ${benchmark.country_code}, mi referencia de sueldo base bruto mensual ronda los ${fmt(anchor)}, con apertura para revisarla según el paquete completo de bono y prestaciones.`,
     non_salary_levers: [
       'Bono anual por desempeño o bono de incorporación',
       'Revisión salarial a los 6 meses vinculada a metas claras',
@@ -334,8 +345,16 @@ async function generateNegotiationBrief(db, { userId, input, aiComplete = comple
   const locale = input.locale === 'en' ? 'en' : 'es'
 
   const systemPrompt = locale === 'en'
-    ? 'You are ELVIA executive compensation coach. Return ONLY a valid JSON object with no markdown fences. Use ONLY the verified numbers provided; never invent salary benchmarks.'
-    : 'Eres coach ejecutivo de compensación de ELVIA. Responde ÚNICAMENTE con un objeto JSON válido, sin bloques markdown ni texto extra. Usa español neutro con tuteo profesional (tú, nunca vos). Usa EXCLUSIVAMENTE las cifras verificadas entregadas; jamás inventes bandas salariales.'
+    ? 'You are ELVIA executive compensation coach. Return ONLY a valid JSON object with no markdown fences. Use ONLY the verified numbers provided; never invent salary benchmarks. Write in a warm, natural, human executive-interview tone as real recruiters expect: NEVER use statistical jargon such as "percentile", "P25", "P50", "P75", "top quartile", "upper quartile", or weird decimals like "12.61%". Say simply whether compensation is above, in line with, or below the market range, and always keep monthly BASE salary strictly separate from bonus/annualized equivalent. Frame the negotiation around sector, company size, scope of responsibility, and team size.'
+    : 'Eres coach ejecutivo de compensación de ELVIA. Responde ÚNICAMENTE con un objeto JSON válido, sin bloques markdown ni texto extra. Usa español neutro con tuteo profesional (tú, nunca vos). Usa EXCLUSIVAMENTE las cifras verificadas entregadas; jamás inventes bandas salariales. Redacta con tono humano, cercano y ejecutivo tal como negocian candidatos reales con reclutadores: PROHIBIDO usar jerga técnica o estadística como "percentil", "P25", "P50", "P75", "top quartile", "cuartil superior", "mediana estadística" o decimales exactos como "12.61%". Di de forma sencilla si está por encima, en línea o por debajo del rango del mercado. NUNCA mezcles ni presentes el equivalente mensual total (con bono/aguinaldo) como si fuera el sueldo base mensual: menciónalos siempre por separado. Enmarca la negociación en sector, tamaño de la compañía, alcance del puesto y equipo a cargo.'
+
+  const currentBaseMonthly = Math.round(Number(input.currentSalary || 0))
+  const currentAnnualizedMonthly = comparison.current?.monthlyLocal ?? null
+  const marketPositionPlain = (comparison.current?.percentile ?? 50) >= 70
+    ? (locale === 'en' ? 'above the typical market range (upper end)' : 'por encima del rango habitual del mercado (parte alta)')
+    : (comparison.current?.percentile ?? 50) >= 45
+      ? (locale === 'en' ? 'aligned with the middle of the market range' : 'en línea con la parte media del mercado')
+      : (locale === 'en' ? 'below the typical market range' : 'por debajo del rango habitual del mercado')
 
   const userPrompt = JSON.stringify({
     language: locale,
@@ -343,23 +362,37 @@ async function generateNegotiationBrief(db, { userId, input, aiComplete = comple
     area: benchmark.functional_area,
     country: benchmark.country_code,
     seniority: benchmark.seniority,
+    company_size: benchmark.company_size || 'all',
     target_industry: input.targetIndustry || null,
     currency: benchmark.currency,
-    market_monthly_gross: comparison.benchmark.monthlyLocal,
-    market_monthly_usd: comparison.benchmark.monthlyUsd,
+    comparison_basis_note: locale === 'en'
+      ? 'monthly_base_salary is the candidate base salary per month; annualized_total_equivalent divides annual base + extra payments + bonus by 12. NEVER quote annualized_total_equivalent as if it were the base monthly salary.'
+      : 'monthly_base_salary es el sueldo base mensual actual; annualized_total_equivalent divide base anual + pagos adicionales + bono entre 12. JAMÁS cites annualized_total_equivalent como si fuera el sueldo base mensual.',
+    monthly_base_salary: input.periodBasis === 'annual'
+      ? Math.round(currentBaseMonthly / Math.max(1, Number(input.paymentsPerYear || 12)))
+      : currentBaseMonthly,
+    annualized_total_equivalent: currentAnnualizedMonthly,
+    market_position_plain: marketPositionPlain,
+    market_monthly_gross_range: {
+      low: comparison.benchmark.monthlyLocal.p25,
+      mid: comparison.benchmark.monthlyLocal.p50,
+      high: comparison.benchmark.monthlyLocal.p75,
+    },
     variable_bonus_typical_pct: [benchmark.variable_bonus_pct_min, benchmark.variable_bonus_pct_max],
-    current_comp: comparison.current,
-    expected_comp: comparison.expected,
+    expected_monthly_base_salary: comparison.expected?.monthlyLocal ?? null,
+    scope_guidance: locale === 'en'
+      ? 'Mention how recruiters weigh sector, company size, role scope, and team size.'
+      : 'Menciona cómo los reclutadores consideran el sector, el tamaño de la empresa, el alcance del puesto y el equipo a cargo.',
     required_json_schema: {
       recommended_range: {
-        floor_monthly: 'number (integer)',
-        target_monthly: 'number (integer)',
-        anchor_monthly: 'number (integer)',
+        floor_monthly: 'number (integer, monthly base)',
+        target_monthly: 'number (integer, monthly base)',
+        anchor_monthly: 'number (integer, monthly base)',
         currency: benchmark.currency,
       },
-      summary: 'string (max 240 chars)',
-      arguments: ['3 concrete negotiation arguments referencing the verified numbers'],
-      expectation_script: 'string (ready-to-say answer to expected salary question)',
+      summary: 'string (max 240 chars, human tone, no statistical jargon, distinguish base vs bonus)',
+      arguments: ['3 practical negotiation arguments considering sector, company size, scope, and team size — zero jargon'],
+      expectation_script: 'string (natural ready-to-say answer to expected salary question — cite monthly base clearly, mention bonus/benefits separately, zero jargon)',
       non_salary_levers: ['3 realistic non-salary negotiation levers'],
     },
   })

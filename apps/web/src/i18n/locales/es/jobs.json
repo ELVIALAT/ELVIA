@@ -39,7 +39,10 @@
       "keywordsToSearch": "Palabras clave para buscar:",
       "unspecified": "sin especificar",
       "enterRoleBelow": "— escribe cargo o habilidades abajo",
-      "badge": "🎯 Empresa objetivo"
+      "badge": "🎯 Empresa objetivo",
+      "emptyTitle": "No encontramos vacantes activas en tus empresas objetivo",
+      "emptyDesc": "Por ahora no hay convocatorias abiertas para ese cargo en las compañías seleccionadas. Te sugerimos revisar la próxima semana o ampliar tu búsqueda a todo el mercado.",
+      "broadenBtn": "Ampliar búsqueda a todo el mercado"
     },
     "form": {
       "keywordsLabel": "Cargo, habilidades o palabras clave",
@@ -187,12 +190,18 @@
     "tabs": {
       "all": "Todas ({{count}})",
       "liked": "Guardadas ({{count}})",
-      "withAnalysis": "Con análisis ({{count}})"
+      "withAnalysis": "Con análisis ({{count}})",
+      "compatible": "Compatibles ≥75% ({{count}})",
+      "informative": "Informativas <75% ({{count}})"
     },
+    "informativeNote": "Estas vacantes tuvieron una compatibilidad menor al 75%. Se conservan con su información completa como referencia para tu búsqueda, pero no habilitan CV adaptado.",
+    "informativeBadge": "Solo informativa",
     "loading": "Cargando vacantes...",
     "empty": {
       "liked": "No has marcado vacantes como favoritas.",
       "withAnalysis": "No has verificado compatibilidades.",
+      "compatible": "Aún no tienes vacantes con compatibilidad ≥75%.",
+      "informative": "No tienes análisis informativos menores al 75%.",
       "all": "No tienes vacantes guardadas aún."
     },
     "discoveredDate": "Descubierta: {{date}}",

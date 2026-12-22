@@ -249,7 +249,9 @@
     "loadingSteps": {
       "reading": "Leyendo CV...",
       "matching": "Cruzando requerimientos de la vacante...",
-      "ats": "Cálculo de penalizaciones ATS..."
+      "ats": "Cálculo de penalizaciones ATS...",
+      "tailoring": "Preparando análisis y recomendaciones...",
+      "finishing": "Casi listo, afinando detalles..."
     },
     "errors": {
       "selectCv": "Selecciona un CV optimizado para continuar.",
@@ -320,6 +322,7 @@
     },
     "pipeline": {
       "savedSuccess": "✓ Vacante guardada en tu Pipeline",
+      "alreadyInPipeline": "✓ Ya está en tu Pipeline",
       "goToPipeline": "Ir al Pipeline →",
       "formTitle": "Guardar en Pipeline",
       "companyPlaceholder": "Empresa",
@@ -345,7 +348,7 @@
     },
     "tabs": {
       "optimized": "CV Optimizado ({{count}})",
-      "original": "CV Inicial ({{count}})",
+      "original": "CV Original ({{count}})",
       "reports": "Reportes ({{count}})",
       "quickChecks": "Análisis Rápidos ({{count}})",
       "match": "CV Adaptados ({{count}})"
@@ -394,10 +397,11 @@
       "allEmptyCta": "Ir al simulador de entrevista"
     },
     "originalTab": {
-      "heading": "CV Iniciales (Originales)",
+      "heading": "CV Original",
+      "note": "Este es el CV que cargaste inicialmente en la plataforma como punto de partida. Si creaste tu CV desde cero, esta pestaña no mostrará documentos.",
       "emptyMessage": "Aún no has creado tu CV base.",
       "emptyCta": "Crear mi CV ahora",
-      "badge": "Documento Inicial"
+      "badge": "Documento Original"
     },
     "checksTab": {
       "heading": "Compatibilidad con Ofertas",

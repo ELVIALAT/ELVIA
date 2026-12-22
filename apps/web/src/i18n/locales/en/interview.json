@@ -243,7 +243,8 @@
     "listenAudio": "Play my audio",
     "downloadClip": "Download",
     "newInterview": "New interview",
-    "viewInMyDocs": "View in My Documents →"
+    "viewInMyDocs": "View in My Documents →",
+    "reportSavedBanner": "Your interview report has been generated and is now available in My Documents (Reports tab) for 14 days."
   },
   "errors": {
     "turnOnCameraFirst": "Turn on your camera first to analyze your environment.",

@@ -671,6 +671,7 @@ export function useEntrevista() {
         empresa, cargo, entrevistador, preguntas,
         respuestas: resp,
         feedbackPorPregunta: tipoFeedback === 'pregunta',
+        esFinal: true,
         ...(cvBase ? { cv_base: cvBase.slice(0, 6000) } : {}),
       })
       setEvaluacion(resultado)

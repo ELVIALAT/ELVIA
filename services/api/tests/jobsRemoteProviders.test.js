@@ -295,6 +295,45 @@ describe('jobs — 6 fuentes remotas gratuitas, geo multi-región y SSRF whiteli
     jest.restoreAllMocks();
   });
 
+  test('jobs.service.findSimilar en modoEmpresas filtra estrictamente empresas objetivo y marca emptyTargetCompanies', async () => {
+    svc.clearSimilarCache();
+    jest.spyOn(providers, 'searchGoogleJobs').mockResolvedValue([
+      { id: 'g1', title: 'Gerente Logística', company: 'Hospital General', location: 'Ciudad de México', fuente: 'Google Jobs' },
+    ]);
+    jest.spyOn(providers, 'searchJooble').mockResolvedValue([
+      { id: 'j1', title: 'Enfermero Especialista', company: 'Clínica Norte', location: 'CDMX', fuente: 'Jooble' },
+    ]);
+    jest.spyOn(providers, 'searchAdzuna').mockResolvedValue([]);
+    jest.spyOn(providers, 'searchJSearch').mockResolvedValue([]);
+
+    const emptyRes = await svc.findSimilar({
+      keywords: 'Gerente Logística',
+      location: 'Ciudad de México, México',
+      companies: ['Bosch México', 'DHL Supply Chain'],
+    });
+    expect(emptyRes.modoEmpresas).toBe(true);
+    expect(emptyRes.emptyTargetCompanies).toBe(true);
+    expect(emptyRes.vacantes).toEqual([]);
+    expect(emptyRes.total).toBe(0);
+
+    // Ahora con coincidencia real en empresa objetivo (con/sin acentos)
+    jest.spyOn(providers, 'searchGoogleJobs').mockResolvedValue([
+      { id: 'g2', title: 'Gerente de Cadena de Suministro', company: 'Bosch Mexico', location: 'Ciudad de México', fuente: 'Google Jobs' },
+      { id: 'g3', title: 'Vendedor Retail', company: 'Otra Empresa SA', location: 'Ciudad de México', fuente: 'Google Jobs' },
+    ]);
+    const matchRes = await svc.findSimilar({
+      keywords: 'Gerente Logística',
+      location: 'Ciudad de México, México',
+      companies: ['Bosch México'],
+    });
+    expect(matchRes.modoEmpresas).toBe(true);
+    expect(matchRes.emptyTargetCompanies).toBe(false);
+    expect(matchRes.vacantes).toHaveLength(1);
+    expect(matchRes.vacantes[0].company).toBe('Bosch Mexico');
+
+    jest.restoreAllMocks();
+  });
+
   test('searchAdzuna envía content-type con guion, header Accept JSON y mapea fuente Adzuna', async () => {
     const prevId = process.env.ADZUNA_APP_ID;
     const prevKey = process.env.ADZUNA_APP_KEY;

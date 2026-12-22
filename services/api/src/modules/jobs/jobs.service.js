@@ -212,10 +212,35 @@ async function findSimilar(query) {
     if (gl !== 'us') {
       resultados = resultados.filter(v => !providers.esResultadoUSA(v));
     }
-    const norm = s => (s || '').toLowerCase().trim();
-    const enObjetivo = v => companies.some(e => norm(v.company).includes(norm(e)));
-    resultados.sort((a, b) => (enObjetivo(b) ? 1 : 0) - (enObjetivo(a) ? 1 : 0));
-    const payload = { vacantes: resultados, total: resultados.length, modoEmpresas: true, remoteMode: remoteOnly };
+    const norm = s => normPart(s);
+    const enObjetivo = v => companies.some(e => {
+      const target = norm(e);
+      if (!target) return false;
+      const comp = norm(v.company);
+      return comp.includes(target);
+    });
+    resultados = resultados.filter(enObjetivo);
+    if (resultados.length === 0) {
+      return { vacantes: [], total: 0, modoEmpresas: true, emptyTargetCompanies: true, remoteMode: remoteOnly };
+    }
+    if (isProviderReady(TASKS.JOBS_FILTER)) {
+      const ubicacionCtx = location || 'LATAM';
+      const lista = resultados.map((v, i) => `${i}. ${v.title} | ${v.company || ''} | ${v.location || ''}`).join('\n');
+      try {
+        const indices = await filtrarVacantesIndices({ queryOriginal, ubicacionCtx, lista });
+        if (indices.has(-1)) {
+          resultados = [];
+        } else if (indices.size > 0) {
+          resultados = [...indices].filter((i) => i >= 0 && i < resultados.length).map((i) => resultados[i]);
+        }
+      } catch (e) {
+        console.warn('[jobs.service] filtro IA (modoEmpresas) falló:', e.message);
+      }
+    }
+    if (resultados.length === 0) {
+      return { vacantes: [], total: 0, modoEmpresas: true, emptyTargetCompanies: true, remoteMode: remoteOnly };
+    }
+    const payload = { vacantes: resultados, total: resultados.length, modoEmpresas: true, emptyTargetCompanies: false, remoteMode: remoteOnly };
     setCachedSimilar(cacheKey, payload);
     return payload;
   }

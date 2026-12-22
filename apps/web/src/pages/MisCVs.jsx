@@ -14,6 +14,7 @@ import LinkedinReportePDF from '../components/LinkedinReportePDF'
 import ReporteCompensacion from '../components/ReporteCompensacion'
 import ReporteFinanzasPDF from '../features/finance/components/ReporteFinanzasPDF'
 import ReporteEntrevistaPDF from '../components/ReporteEntrevistaPDF'
+import ReporteLaboral from './ReporteLaboral'
 import BotonesDescarga from '../components/cv/BotonesDescarga'
 import InfoVacante from '../components/cv/InfoVacante'
 import { mergeCompensacionData } from '../features/career-project/compensacion'
@@ -109,9 +110,10 @@ export default function MisCVs() {
   const [checks, setChecks]                 = useState([])
   const [loading, setLoading]               = useState(true)
   const [descargando, setDescargando]       = useState({})
-  // Tab inicial desde query string (?tab=reportes lo usa Entrevista, ?tab=linkedin lo usa LinkedinPro)
-  const tabParam = searchParams.get('tab')
-  const tabInicial = ['linkedin','reportes','match','compatibilidades','original'].includes(tabParam) ? tabParam : 'optimizados'
+  // Tab inicial desde query string (?tab=reportes|entrevistas lo usa Entrevista, ?tab=linkedin lo usa LinkedinPro)
+  const rawTabParam = searchParams.get('tab')
+  const tabParam = rawTabParam === 'entrevistas' ? 'reportes' : rawTabParam
+  const tabInicial = ['linkedin','reportes','match','compatibilidades','original','optimizados'].includes(tabParam) ? tabParam : 'optimizados'
   const [tab, setTab]                       = useState(tabInicial)
   const [filtroCompatibilidad, setFiltroCompatibilidad] = useState('todos')
   const [seleccionados, setSeleccionados]   = useState(new Set())
@@ -173,7 +175,7 @@ export default function MisCVs() {
     setCvsOriginal(todos.filter(c => c.tipo === 'original'))
     // Reportes: infografías + LinkedIn + entrevistas + compensación (todo lo que no es CV)
     const ahora = new Date()
-    const entrevistas = todos.filter(c => c.subtipo === 'entrevista_simulada').map(c => ({
+    const entrevistas = todos.filter(c => c.subtipo === 'entrevista_simulada' || c.metadata?.subtipo === 'entrevista_simulada').map(c => ({
       ...c,
       expirado: c.metadata?.expires_at ? new Date(c.metadata.expires_at) < ahora : false,
       diasRestantes: c.metadata?.expires_at
@@ -381,6 +383,47 @@ export default function MisCVs() {
     }
   }
 
+  const descargarInfografiaPDF = async (item) => {
+    try {
+      const meta = item.metadata || {}
+      let payload = {}
+      try {
+        payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {})
+      } catch { /* usa vacío */ }
+      const nombreArchivo = (meta.filename || t('documents.reportsTab.infographicFallback', 'Plan de Carrera Ejecutivo.pdf')).replace(/\.pdf$/i, '')
+
+      const contenedor = document.createElement('div')
+      contenedor.style.position = 'fixed'
+      contenedor.style.left = '-9999px'
+      contenedor.style.top = '0'
+      document.body.appendChild(contenedor)
+
+      const root = createRoot(contenedor)
+      try {
+        await new Promise(resolve => {
+          root.render(<ReporteLaboral embeddedData={payload} />)
+          setTimeout(resolve, 450)
+        })
+
+        await generarPdf(contenedor.firstChild?.firstChild || contenedor.firstChild, {
+          filename: `${nombreArchivo}.pdf`,
+          margin: 0,
+          quality: 0.97,
+          format: 'a4',
+          unit: 'mm',
+          html2canvas: { scrollY: 0, windowWidth: 794 },
+          pagebreak: { mode: ['css', 'legacy'] },
+        })
+      } finally {
+        root.unmount()
+        if (contenedor.parentNode) document.body.removeChild(contenedor)
+      }
+    } catch (err) {
+      console.error('[descargarInfografiaPDF]', err)
+      alert(t('documents.pdfGenerationError', 'No se pudo generar el PDF. Intenta de nuevo.'))
+    }
+  }
+
   const eliminarCheck = async (id) => {
     await cvApi.deleteJobCheck(id)
     setChecks(prev => prev.filter(c => c.id !== id))
@@ -442,9 +485,9 @@ export default function MisCVs() {
 
   const totalReportes = cvsLinkedin.length + cvsEntrevistas.length + cvsReportes.length + cvsReporteComp.length + cvsFinanzas.length
   const tabs = [
+    // CV Original primero (solo si la persona subió un CV original; si lo creó desde cero no aparece)
+    ...(cvsOriginal.length > 0 ? [{ key: 'original', label: t('documents.tabs.original', { count: cvsOriginal.length, defaultValue: `CV Original (${cvsOriginal.length})` }) }] : []),
     { key: 'optimizados',      label: t('documents.tabs.optimized', { count: cvsOptimizados.length, defaultValue: `CV Optimizado (${cvsOptimizados.length})` }) },
-    // Mostrar tab CV Inicial solo si hay documentos originales guardados
-    ...(cvsOriginal.length > 0 ? [{ key: 'original', label: t('documents.tabs.original', { count: cvsOriginal.length, defaultValue: `CV Inicial (${cvsOriginal.length})` }) }] : []),
     { key: 'reportes',         label: t('documents.tabs.reports', { count: totalReportes, defaultValue: `Reportes (${totalReportes})` }) },
     { key: 'compatibilidades', label: t('documents.tabs.quickChecks', { count: checks.length, defaultValue: `Análisis Rápidos (${checks.length})` }) },
     { key: 'match',            label: t('documents.tabs.match', { count: cvsAdaptados.length, defaultValue: `CV Adaptados (${cvsAdaptados.length})` }) },
@@ -734,11 +777,33 @@ export default function MisCVs() {
                               {formatFecha(item.created_at, dateLocale)}
                             </p>
                           </div>
-                          <button onClick={() => navigate(`/reporte-visual/${item.id}`)}
-                            className="px-6 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-xl flex items-center justify-center gap-2 min-w-[160px] transition-all shadow-sm">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                            {t('documents.reportsTab.viewOrDownloadPdf', 'Ver / Descargar PDF')}
-                          </button>
+                          <div className="flex items-center gap-2 flex-wrap shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                let payload = {}
+                                try { payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {}) } catch { /* vacío */ }
+                                setVistaPreviaReporte({
+                                  tipo: 'infografia',
+                                  titulo: meta.filename || t('documents.reportsTab.infographicFallback', 'Plan de Carrera Ejecutivo.pdf'),
+                                  item,
+                                  payload,
+                                })
+                              }}
+                              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-xl transition-colors cursor-pointer"
+                            >
+                              <Eye size={15} weight="bold" />
+                              {t('common.preview', 'Vista previa')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => descargarInfografiaPDF(item)}
+                              className="px-5 py-2.5 text-xs font-bold text-white bg-primary hover:bg-primary/90 rounded-xl inline-flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                            >
+                              <DownloadSimple size={15} weight="bold" />
+                              {t('common.downloadPdf', 'Descargar PDF')}
+                            </button>
+                          </div>
                         </div>
                       )
                     })}
@@ -869,8 +934,11 @@ export default function MisCVs() {
           {tab === 'original' && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-2">
-                <h3 className="text-sm font-bold text-gray-800">{t('documents.originalTab.heading', 'CV Iniciales (Originales)')}</h3>
+                <h3 className="text-sm font-bold text-gray-800">{t('documents.originalTab.heading', 'CV Original')}</h3>
                 <HelpBadge id="miscvs.original" />
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-xs text-slate-600 leading-relaxed">
+                {t('documents.originalTab.note', 'Este es el CV que cargaste inicialmente en la plataforma como punto de partida. Si creaste tu CV desde cero, esta pestaña no mostrará documentos.')}
               </div>
               {cvsOriginal.length === 0
               ? <EmptyState
@@ -1330,6 +1398,9 @@ export default function MisCVs() {
                     original={vistaPreviaReporte.payload?.original || {}}
                   />
                 )}
+                {vistaPreviaReporte.tipo === 'infografia' && (
+                  <ReporteLaboral embeddedData={vistaPreviaReporte.payload} />
+                )}
               </div>
             </div>
 
@@ -1347,6 +1418,8 @@ export default function MisCVs() {
                   if (vistaPreviaReporte.tipo === 'compensacion') descargarReporteCompPDF(vistaPreviaReporte.item)
                   else if (vistaPreviaReporte.tipo === 'entrevista') descargarEntrevistaPDF(vistaPreviaReporte.item)
                   else if (vistaPreviaReporte.tipo === 'linkedin') descargarLinkedinPDF(vistaPreviaReporte.item)
+                  else if (vistaPreviaReporte.tipo === 'infografia') descargarInfografiaPDF(vistaPreviaReporte.item)
+                  else if (vistaPreviaReporte.tipo === 'finanzas') descargarReporteFinanzasPDF(vistaPreviaReporte.item)
                 }}
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-all shadow-sm"
               >

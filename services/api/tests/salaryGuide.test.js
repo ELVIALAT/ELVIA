@@ -194,7 +194,7 @@ describe('salaryGuide AI policy & negotiation brief (mocked)', () => {
     expect(updatedPayload.ai_strategy.source).toBe('ai')
   })
 
-  test('buildFallbackStrategy genera guion estructurado si IA falla', () => {
+  test('buildFallbackStrategy genera guion humano sin jerga estadística si IA falla', () => {
     const benchmark = {
       country_code: 'MX',
       currency: 'MXN',
@@ -210,5 +210,7 @@ describe('salaryGuide AI policy & negotiation brief (mocked)', () => {
     expect(fb.source).toBe('fallback')
     expect(fb.arguments).toHaveLength(3)
     expect(fb.expectation_script.length).toBeGreaterThan(20)
+    const blob = JSON.stringify(fb).toLowerCase()
+    expect(blob).not.toMatch(/percentil|\bp50\b|\bp75\b|top quartile|cuartil/)
   })
 })

@@ -26,7 +26,7 @@ async function generarPreguntas(body) {
 
 // Evalúa la entrevista y persiste el reporte final (no el feedback por pregunta).
 async function evaluar(db, userId, body) {
-  const { empresa, cargo, entrevistador, preguntas, respuestas, feedbackPorPregunta, cv_base } = body;
+  const { empresa, cargo, entrevistador, preguntas, respuestas, feedbackPorPregunta, esFinal, cv_base } = body;
   if (!preguntas?.length || !respuestas?.length) {
     throw new ValidationError('Faltan preguntas o respuestas');
   }
@@ -41,8 +41,8 @@ async function evaluar(db, userId, body) {
     cv_base: cv_base || '',
   });
 
-  // Solo guarda evaluaciones finales (no feedback por pregunta), best-effort.
-  if (!feedbackPorPregunta && db && userId) {
+  // Guarda evaluaciones finales (o cuando esFinal=true aunque el usuario haya elegido feedback por pregunta).
+  if ((esFinal === true || !feedbackPorPregunta) && db && userId) {
     await repo.saveReport(db, userId, { resultado, preguntas, respuestas, cargo, empresa, entrevistador });
   }
 
