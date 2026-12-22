@@ -59,7 +59,7 @@ describe('AdminSidebar & RBAC Fase 1', () => {
 
   it('support ve Dashboard, Empresas, Usuarios, Soporte y Plataforma, pero no FinOps ni Marketing', () => {
     const ids = getVisibleNavGroups('support').flatMap((g) => g.items.map((i) => i.id))
-    expect(ids).toEqual(['overview', 'b2b', 'users', 'soporte-b2b', 'sistema'])
+    expect(ids).toEqual(['overview', 'b2b', 'users', 'soporte-b2b', 'monitoreo', 'sistema'])
   })
 
   it('no contiene la marca legacy ELVIA® en AdminSidebar (solo ELVIA)', () => {

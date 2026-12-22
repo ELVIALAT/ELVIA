@@ -167,6 +167,25 @@ app.use((err, req, res, next) => {
   }
 
   const status = err.status || 500;
+  if (status >= 500) {
+    try {
+      const { supabaseAdmin } = require('./lib/supabase');
+      const { recordErrorEvent } = require('./modules/monitoring/errorEvents.service');
+      recordErrorEvent(supabaseAdmin, {
+        source: 'server',
+        severity: 'critical',
+        userId: req.user?.id || null,
+        companyId: req.companyId || null,
+        route: req.path || req.originalUrl || '/',
+        httpStatus: status,
+        errorCode: err.code || err.name || 'SERVER_5XX',
+        message: err.message || 'Error interno del servidor',
+        notifyTelegram: true,
+      }).catch(() => {});
+    } catch {
+      // Nunca interferir con la respuesta de error
+    }
+  }
   res.status(status).json({
     error: status < 500 ? (err.message || 'Solicitud inválida') : 'Error interno del servidor',
   });
