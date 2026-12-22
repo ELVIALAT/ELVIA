@@ -32,6 +32,10 @@
     "validUntil": "Valid until:",
     "daysRemaining_one": "({{count}} day remaining)",
     "daysRemaining_other": "({{count}} days remaining)",
+    "cohortLabel": "Cohort:",
+    "areaLabel": "Department:",
+    "summaryTitle": "My Program",
+    "viewDetails": "View details →",
     "description": "Your access includes the full <b>ELVIA</b> career transition suite: Career Project Manager, Harvard ATS-Friendly Resume Builder, LinkedIn® Pro, Interview Simulator, and career tools.",
     "supportNotice": "Need to extend your license or get technical support? Contact your career transition program coordinator or write to us from the help center."
   },

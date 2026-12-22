@@ -38,9 +38,9 @@ export const SIDEBAR_GROUPS = [
     items: [
       { to: '/cv-vs-job', label: 'CV vs Vacante', labelKey: 'sidebar.groups.perfil_preparacion.items.cvVsJob', Icon: IconCvHarvard },
       { to: '/mis-cvs', label: 'Mis Documentos', labelKey: 'sidebar.groups.perfil_preparacion.items.myDocuments', Icon: Folders, requiresUser: true },
-      { to: '/linkedin-pro', label: 'LinkedIn® Pro', labelKey: 'sidebar.groups.perfil_preparacion.items.linkedinPro', Icon: IconLinkedinPro },
-      { to: '/entrevista', label: 'Simulador de Entrevistas', labelKey: 'sidebar.groups.perfil_preparacion.items.interviewPrep', Icon: IconEntrevista },
       { to: '/finanzas', label: 'Finanzas Personales', labelKey: 'sidebar.groups.perfil_preparacion.items.finances', Icon: IconFinanzas, requiresUser: true, customLock: 'finanzas' },
+      { to: '/guia-salarial', label: 'Guía Salarial', labelKey: 'sidebar.groups.perfil_preparacion.items.salaryGuide', Icon: TrendUp, requiresUser: true, alwaysUnlocked: true, badgeKey: 'sidebar.shortcuts.newBadge' },
+      { to: '/emprendimiento', label: 'Emprendimiento', labelKey: 'sidebar.groups.perfil_preparacion.items.entrepreneurship', Icon: IconEmprendimiento, requiresUser: true },
     ],
   },
   {
@@ -51,7 +51,8 @@ export const SIDEBAR_GROUPS = [
       { to: '/jobs', label: 'Buscar Vacantes', labelKey: 'sidebar.groups.busqueda_activa.items.searchJobs', Icon: IconVacantes },
       { to: '/mis-vacantes', label: 'Mis Vacantes', labelKey: 'sidebar.groups.busqueda_activa.items.myJobs', Icon: BookmarkSimple, requiresUser: true },
       { to: '/pipeline', label: 'Pipeline', labelKey: 'sidebar.groups.busqueda_activa.items.pipeline', Icon: IconPipeline, requiresUser: true },
-      { to: '/guia-salarial', label: 'Guía Salarial', labelKey: 'sidebar.groups.busqueda_activa.items.salaryGuide', Icon: TrendUp, requiresUser: true, alwaysUnlocked: true, badgeKey: 'sidebar.shortcuts.newBadge' },
+      { to: '/linkedin-pro', label: 'LinkedIn® Pro', labelKey: 'sidebar.groups.busqueda_activa.items.linkedinPro', Icon: IconLinkedinPro },
+      { to: '/entrevista', label: 'Simulador de Entrevistas', labelKey: 'sidebar.groups.busqueda_activa.items.interviewPrep', Icon: IconEntrevista },
     ],
   },
   {
@@ -69,7 +70,6 @@ export const SIDEBAR_GROUPS = [
     label: 'Rutas y Apoyo',
     labelKey: 'sidebar.groups.rutas_apoyo.label',
     items: [
-      { to: '/emprendimiento', label: 'Emprendimiento', labelKey: 'sidebar.groups.rutas_apoyo.items.entrepreneurship', Icon: IconEmprendimiento, requiresUser: true },
       { to: '/expertos', label: 'Mentor Experto', labelKey: 'sidebar.groups.rutas_apoyo.items.expertMentor', Icon: IconMentores, requiresUser: true },
       { to: '/biblioteca', label: 'Biblioteca', labelKey: 'sidebar.groups.rutas_apoyo.items.library', Icon: IconBiblioteca },
       { to: '/ayuda', label: 'Manual de uso', labelKey: 'sidebar.groups.rutas_apoyo.items.userGuide', Icon: Question, alwaysUnlocked: true },
@@ -305,7 +305,7 @@ function NewJobHighlightItem({ onClick, locked }) {
         `block px-3 py-2.5 rounded-xl transition-all duration-150 group border ${
           isActive
             ? 'bg-gradient-to-r from-[#007A7D] to-[#0B1F36] text-white border-[#007A7D] shadow-md'
-            : 'bg-gradient-to-r from-emerald-50 via-[#EBF8F8] to-teal-50 text-[#0B1F36] border-[#00B4B8]/40 hover:border-[#007A7D] hover:shadow-sm'
+            : 'bg-gradient-to-r from-[#00B4B8] to-[#059669] text-white border-white/25 shadow-md shadow-[#00B4B8]/25 hover:brightness-105'
         }`
       }
     >
@@ -313,16 +313,19 @@ function NewJobHighlightItem({ onClick, locked }) {
         <div className="flex items-center gap-2.5">
           <span
             className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
-              isActive ? 'bg-white/15 text-amber-300' : 'bg-[#FFFFFF] border border-[#00B4B8]/30 text-[#007A7D]'
+              isActive ? 'bg-white/20 text-amber-200' : 'bg-white/20 text-amber-200 ring-1 ring-white/25'
             }`}
           >
-            <Trophy size={16} weight="duotone" />
+            <Trophy size={18} weight="fill" className="text-amber-200 shrink-0" />
           </span>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[12.5px] font-bold leading-snug">{t('sidebar.shortcuts.newJob')}</span>
+              <span className="text-[12.5px] font-bold leading-snug text-white">{t('sidebar.shortcuts.newJob')}</span>
+              <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-white/20 text-white shrink-0">
+                {t('sidebar.shortcuts.newJobBadge', '¡Logro!')}
+              </span>
             </div>
-            <p className={`text-[10.5px] leading-snug mt-0.5 ${isActive ? 'text-white/80' : 'text-[#007A7D]'}`}>
+            <p className="text-[10.5px] leading-snug mt-0.5 text-white/90">
               {t('sidebar.shortcuts.newJobSubtitle', 'Celebra tu logro y obtén tu Diploma')}
             </p>
           </div>

@@ -74,11 +74,13 @@ describe('Sidebar — Nueva Arquitectura de 4 Grupos (Fase 2)', () => {
 
     expect(screen.getByRole('link', { name: /CV vs Vacante/i }).getAttribute('href')).toBe('/cv-vs-job')
     expect(screen.getByRole('link', { name: /Mis Documentos/i }).getAttribute('href')).toBe('/mis-cvs')
-    expect(screen.getByRole('link', { name: /LinkedIn® Pro/i }).getAttribute('href')).toBe('/linkedin-pro')
-    expect(screen.getByRole('link', { name: /Simulador de Entrevistas/i }).getAttribute('href')).toBe('/entrevista')
     expect(screen.getByRole('link', { name: /Finanzas Personales/i }).getAttribute('href')).toBe('/finanzas')
+    expect(screen.getByRole('link', { name: /Guía Salarial/i }).getAttribute('href')).toBe('/guia-salarial')
+    expect(screen.getByRole('link', { name: /Emprendimiento/i }).getAttribute('href')).toBe('/emprendimiento')
 
     expect(screen.queryByText('Pipeline')).toBeNull()
+    expect(screen.queryByText(/LinkedIn® Pro/i)).toBeNull()
+    expect(screen.queryByText(/Simulador de Entrevistas/i)).toBeNull()
     expect(screen.queryByText(/Indicador ELVIA/i)).toBeNull()
   })
 
@@ -89,7 +91,8 @@ describe('Sidebar — Nueva Arquitectura de 4 Grupos (Fase 2)', () => {
     expect(screen.getByRole('link', { name: /Buscar Vacantes/i }).getAttribute('href')).toBe('/jobs')
     expect(screen.getByRole('link', { name: /Mis Vacantes/i }).getAttribute('href')).toBe('/mis-vacantes')
     expect(screen.getByRole('link', { name: /Pipeline/i }).getAttribute('href')).toBe('/pipeline')
-    expect(screen.getByRole('link', { name: /Guía Salarial/i }).getAttribute('href')).toBe('/guia-salarial')
+    expect(screen.getByRole('link', { name: /LinkedIn® Pro/i }).getAttribute('href')).toBe('/linkedin-pro')
+    expect(screen.getByRole('link', { name: /Simulador de Entrevistas/i }).getAttribute('href')).toBe('/entrevista')
   })
 
   test('persiste el estado expandido/colapsado en elvia_sidebar_groups_v3 y dispara elvia:open-mentor', () => {
@@ -109,7 +112,6 @@ describe('Sidebar — Nueva Arquitectura de 4 Grupos (Fase 2)', () => {
     expect(saved.plan_progreso).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: /Rutas y Apoyo/i }))
-    expect(screen.getByRole('link', { name: /Emprendimiento/i }).getAttribute('href')).toBe('/emprendimiento')
     expect(screen.getByRole('link', { name: /Mentor Experto/i }).getAttribute('href')).toBe('/expertos')
     expect(screen.getByRole('link', { name: /Biblioteca/i }).getAttribute('href')).toBe('/biblioteca')
     expect(screen.getByRole('link', { name: /Manual de uso/i }).getAttribute('href')).toBe('/ayuda')
@@ -171,6 +173,9 @@ describe('Sidebar — Nueva Arquitectura de 4 Grupos (Fase 2)', () => {
     expect(screen.getByRole('button', { name: /My Plan & Progress/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Paths & Support/i })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Personal Finances/i }).getAttribute('href')).toBe('/finanzas')
+    expect(screen.getByRole('link', { name: /Salary Guide/i }).getAttribute('href')).toBe('/guia-salarial')
+    expect(screen.getByRole('link', { name: /Entrepreneurship/i }).getAttribute('href')).toBe('/emprendimiento')
+    fireEvent.click(screen.getByRole('button', { name: /My Active Search/i }))
     expect(screen.getByText('Interview Simulator')).toBeTruthy()
     expect(screen.getByText('LinkedIn® Pro')).toBeTruthy()
   })
