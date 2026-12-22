@@ -343,7 +343,7 @@ async function searchGoogleJobs({ title, location, datecreated }) {
       const chipMap = { '1': 'date_posted:today', '3': 'date_posted:3days', '7': 'date_posted:week', '30': 'date_posted:month' };
       if (chipMap[datecreated]) params.set('chips', chipMap[datecreated]);
     }
-    const res = await fetchWithTimeout(`https://serpapi.com/search.json?${params}`, {}, 8000);
+    const res = await fetchWithTimeout(`https://serpapi.com/search.json?${params}`, {}, 18000);
     if (!res.ok) {
       console.warn('[jobs:google_jobs] HTTP', res.status);
       return [];

@@ -227,13 +227,13 @@ async function findSimilar(query) {
   const providerLoc = remoteSearchTitle ? `${location || ''} ${remoteSearchTitle}`.trim() : location;
 
   // Ahorro SerpAPI (50%): 1 sola llamada a Google Jobs con primaryQuery;
-  // las variantes expandidas corren sobre Jooble / Adzuna / JSearch.
+  // priorizamos fuentes directas (Google Jobs -> Adzuna -> JSearch -> Jooble) al deduplicar.
   const providerCalls = [
     providers.searchGoogleJobs({ title: remoteSearchTitle ? `${primaryQuery} ${remoteSearchTitle}` : primaryQuery, location, datecreated }),
     ...queries.flatMap((qTitle) => [
-      providers.searchJooble({ title: remoteSearchTitle ? `${qTitle} ${remoteSearchTitle}` : qTitle, location, datecreated, employment_type, experience, radius, salary, page }),
       providers.searchAdzuna({ title: qTitle, location, datecreated, employment_type }),
       providers.searchJSearch({ title: qTitle, location: providerLoc, employment_type }),
+      providers.searchJooble({ title: remoteSearchTitle ? `${qTitle} ${remoteSearchTitle}` : qTitle, location, datecreated, employment_type, experience, radius, salary, page }),
     ]),
   ];
 
