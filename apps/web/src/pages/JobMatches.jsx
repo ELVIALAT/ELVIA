@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import DOMPurify from 'dompurify'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -13,7 +13,13 @@ import JobActionPanel from '../components/common/JobActionPanel'
 import FeatureLocked from '../components/common/FeatureLocked'
 import HelpBadge from '../components/common/HelpBadge'
 import CuratedPortalsPanel from '../features/jobs/CuratedPortalsPanel'
-import { Briefcase, Globe } from '@phosphor-icons/react'
+import {
+  buildSuggestedRoles,
+  resolveDefaultLocation,
+  isDistantRoleSearch,
+  normalizeText,
+} from '../features/jobs/searchSuggestions'
+import { Briefcase, Globe, Compass } from '@phosphor-icons/react'
 
 const REMOTE_SOURCES = new Set([
   'Remotive',
@@ -141,8 +147,9 @@ export default function JobMatches() {
   // Cargar CVs base guardados (solo CVs reales — excluye reportes JSON, infografías, compensación, etc.)
   useEffect(() => {
     if (cvTextContexto || !user) return
-    jobsApi.getCvsBase(user.id)
-      .then(({ data }) => {
+    Promise.resolve(jobsApi.getCvsBase(user.id))
+      .then((res) => {
+        const data = res?.data
         if (!data?.length) return
         const cvBase = (data || [])
           .map(row => ({ ...row, _textoExtraido: extraerTextoDesdeCvRow(row) }))
@@ -155,6 +162,7 @@ export default function JobMatches() {
           contenido: cvBase[0]._textoExtraido,
         })
       })
+      .catch(() => {})
   }, [user, cvTextContexto])
 
   // --- Búsquedas guardadas en localStorage ---
@@ -179,6 +187,10 @@ export default function JobMatches() {
   const [remoteOnly, setRemoteOnly] = useState(false) // modo 100% remoto (6 fuentes gratuitas + filtro)
   const [empresasObjetivo, setEmpresasObjetivo] = useState([]) // top5 del perfilador
   const [empresasSeleccionadas, setEmpresasSeleccionadas] = useState([]) // subset para búsqueda
+  const [jobSearchProfile, setJobSearchProfile] = useState(null) // datos del perfilador para sugerencias y ubicación
+  const [distantAlert, setDistantAlert] = useState(null) // modal suave cuando el rol buscado está lejos del perfil
+  const userEditedLocationRef = useRef(false)
+  const confirmedDistantQueriesRef = useRef(new Set())
   const [keywords, setKeywords] = useState('')
   const [compatScores, setCompatScores] = useState({}) // jobKey → score calculado
   const [avisosPerfil, setAvisosPerfil] = useState([]) // mensajes contextuales de campos faltantes
@@ -228,20 +240,42 @@ export default function JobMatches() {
   const [savedKeys, setSavedKeys]           = useState(new Set()) // job_keys con liked=true
   const [busquedasGuardadas, setBusquedasGuardadas] = useState(cargarBusquedasGuardadas)
 
-  // Prioridad ubicación: perfil del usuario → default México (sin geo-IP)
+  const activeRawCvRow = useMemo(() => {
+    if (cvTextContexto) return null
+    return cvsSaved.find((row) => row.id === cvSeleccionado?.id) || cvsSaved[0] || null
+  }, [cvTextContexto, cvsSaved, cvSeleccionado])
+
+  const suggestedRoles = useMemo(
+    () => buildSuggestedRoles({ jobSearchProfile, cvText, rawCvRow: activeRawCvRow, max: 5 }),
+    [jobSearchProfile, cvText, activeRawCvRow]
+  )
+
+  const profileAreas = useMemo(() => {
+    const p = jobSearchProfile?.perfil || {}
+    if (Array.isArray(p.areas)) return p.areas
+    if (Array.isArray(p.areas_interes)) return p.areas_interes
+    return []
+  }, [jobSearchProfile])
+
+  const defaultLocation = useMemo(
+    () => resolveDefaultLocation({ perfil, jobSearchProfile, cvText, rawCvRow: activeRawCvRow, fallback: 'México' }),
+    [perfil, jobSearchProfile, cvText, activeRawCvRow]
+  )
+
+  // Prioridad ubicación: perfil → ciudades_preferidas → CV → default México (sin pisar edición manual)
   useEffect(() => {
-    if (!perfil) return
-    if (perfil.ciudad || perfil.pais) {
-      setUbicacion([perfil.ciudad, perfil.pais].filter(Boolean).join(', '))
-    }
-  }, [perfil])
+    if (userEditedLocationRef.current) return
+    if (defaultLocation) setUbicacion(defaultLocation)
+  }, [defaultLocation])
 
   // Cargar Perfilador: top5empresas + cargo_objetivo + avisos contextuales
   useEffect(() => {
     if (!user) return
-    jobsApi.getJobSearchProfileJobs(user.id)
-      .then(({ data: p }) => {
+    Promise.resolve(jobsApi.getJobSearchProfileJobs(user.id))
+      .then((res) => {
+        const p = res?.data
         const jp = p?.job_search_profile || {}
+        setJobSearchProfile(jp)
 
         // Detectar campos clave faltantes para mostrar avisos contextuales
         const avisos = []
@@ -322,25 +356,32 @@ export default function JobMatches() {
 
   // Al entrar a Buscar Vacantes el formulario inicia limpio (sin disparar búsqueda automática del último rol).
 
-  const buscar = async () => {
-    if (modoEmpresasActivo) return buscarEnEmpresas()
-    if (!keywords.trim()) return setError(t('jobMatches.errors.missingKeywords'))
+  const resolverErrorBusqueda = (data, fallbackKey) => {
+    if (data?.scope === 'jobs_daily_search') {
+      return t('jobMatches.errors.dailyCapReached')
+    }
+    return data?.error || t(fallbackKey)
+  }
+
+  const ejecutarBusqueda = async (kwOverride = keywords) => {
+    const query = String(kwOverride || '').trim()
+    if (!query) return setError(t('jobMatches.errors.missingKeywords'))
     setLoading(true)
     setError('')
     setBuscado(false)
     setPanelAbierto({})
     try {
-      const params = new URLSearchParams({ keywords })
+      const params = new URLSearchParams({ keywords: query })
       if (ubicacion) params.append('location', ubicacion)
       if (remoteOnly) params.append('remoteOnly', 'true')
       Object.entries(filtros).forEach(([k, v]) => { if (v) params.append(k, v) })
       const data = await api.get(`/api/jobs/similar?${params}`)
-      if (data.error) return setError(data.error)
+      if (data?.error) return setError(resolverErrorBusqueda(data, 'jobMatches.errors.searchFailed'))
       setVacantes(data.vacantes || [])
       setTotal(data.total || 0)
       setBuscado(true)
       setMostrarFiltros(false)
-      persistirBusqueda(keywords, ubicacion, filtros, remoteOnly)
+      persistirBusqueda(query, ubicacion, filtros, remoteOnly)
       recargarSavedKeys()
     } catch {
       setError(t('jobMatches.errors.searchFailed'))
@@ -349,8 +390,29 @@ export default function JobMatches() {
     }
   }
 
-  const buscarEnEmpresas = async () => {
-    const query = keywords.trim()
+  const buscar = async ({ skipDistanceCheck = false } = {}) => {
+    if (modoEmpresasActivo) return buscarEnEmpresas()
+    if (!keywords.trim()) return setError(t('jobMatches.errors.missingKeywords'))
+    if (!skipDistanceCheck) {
+      const normQ = normalizeText(keywords)
+      if (!confirmedDistantQueriesRef.current.has(normQ)) {
+        const check = isDistantRoleSearch({
+          query: keywords,
+          suggestedRoles,
+          areas: profileAreas,
+          cvText,
+        })
+        if (check.isDistant) {
+          setDistantAlert({ query: keywords.trim(), mode: 'normal' })
+          return
+        }
+      }
+    }
+    return ejecutarBusqueda(keywords)
+  }
+
+  const buscarEnEmpresas = async (kwOverride = keywords) => {
+    const query = String(kwOverride || '').trim()
     const empresas = empresasSeleccionadas.filter(e => e && String(e).trim())
     if (!query) return setError(t('jobMatches.errors.missingCompanyKeywords'))
     if (empresas.length === 0) return setError(t('jobMatches.errors.selectCompany'))
@@ -365,7 +427,7 @@ export default function JobMatches() {
       empresas.slice(0, 5).forEach(e => params.append('companies', e))
       Object.entries(filtros).forEach(([k, v]) => { if (v) params.append(k, v) })
       const data = await api.get(`/api/jobs/similar?${params}`)
-      if (data.error) return setError(data.error)
+      if (data?.error) return setError(resolverErrorBusqueda(data, 'jobMatches.errors.companySearchFailed'))
       setVacantes(data.vacantes || [])
       setTotal(data.total || 0)
       setBuscado(true)
@@ -378,7 +440,32 @@ export default function JobMatches() {
     }
   }
 
+  const seleccionarRolSugerido = (role) => {
+    setKeywords(role)
+    setError('')
+    setDistantAlert(null)
+    confirmedDistantQueriesRef.current.add(normalizeText(role))
+    if (modoEmpresasActivo) {
+      buscarEnEmpresas(role)
+    } else {
+      ejecutarBusqueda(role)
+    }
+  }
+
+  const confirmarBusquedaDistante = () => {
+    if (!distantAlert) return
+    const { query, mode } = distantAlert
+    confirmedDistantQueriesRef.current.add(normalizeText(query))
+    setDistantAlert(null)
+    if (mode === 'companies') {
+      buscarEnEmpresas(query)
+    } else {
+      ejecutarBusqueda(query)
+    }
+  }
+
   const aplicarBusquedaGuardada = (b) => {
+    userEditedLocationRef.current = true
     setKeywords(b.titulo)
     setUbicacion(b.ubicacion)
     setFiltros(b.filtros)
@@ -398,7 +485,7 @@ export default function JobMatches() {
       if (r) params.append('remoteOnly', 'true')
       Object.entries(f).forEach(([k, v]) => { if (v) params.append(k, v) })
       const data = await api.get(`/api/jobs/similar?${params}`)
-      if (data.error) return setError(data.error)
+      if (data?.error) return setError(resolverErrorBusqueda(data, 'jobMatches.errors.searchFailed'))
       setVacantes(data.vacantes || []); setTotal(data.total || 0); setBuscado(true)
     } catch { setError(t('jobMatches.errors.searchFailed')) }
     finally { setLoading(false) }
@@ -541,6 +628,47 @@ export default function JobMatches() {
           </div>
         )}
 
+        {/* Sugerencias inteligentes según perfil y CV ($0 IA) */}
+        {suggestedRoles.length > 0 && (
+          <div className="mb-4 rounded-xl bg-[#F4F8FB] border border-[#DDE7F0] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div className="flex items-center gap-2">
+                <Compass size={16} weight="duotone" className="text-[#007A7D] shrink-0" />
+                <span className="text-xs font-bold text-[#0B1F36]">
+                  {t('jobMatches.suggestions.title')}
+                </span>
+              </div>
+              {ubicacion && (
+                <span className="text-xs text-[#4A5B6D]">
+                  {t('jobMatches.suggestions.locationHint', { location: ubicacion })}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {suggestedRoles.map((role) => {
+                const isActive = normalizeText(keywords) === normalizeText(role)
+                return (
+                  <button
+                    key={role}
+                    type="button"
+                    onClick={() => seleccionarRolSugerido(role)}
+                    className={`min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0B1F36] text-white border-[#0B1F36]'
+                        : 'bg-white text-[#0B1F36] border-[#CBD8E4] hover:border-[#00B4B8] hover:text-[#007A7D]'
+                    }`}
+                  >
+                    {role}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-2 text-xs text-[#4A5B6D]">
+              {t('jobMatches.suggestions.helper')}
+            </p>
+          </div>
+        )}
+
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1">
             <>
@@ -559,7 +687,7 @@ export default function JobMatches() {
           <div className="sm:w-56 relative">
             <label className="block text-xs font-medium text-gray-500 mb-1">{t('jobMatches.form.locationLabel')}</label>
             <input type="text" value={ubicacion}
-              onChange={e => { setUbicacion(e.target.value); filtrarUbicaciones(e.target.value) }}
+              onChange={e => { userEditedLocationRef.current = true; setUbicacion(e.target.value); filtrarUbicaciones(e.target.value) }}
               onKeyDown={e => e.key === 'Enter' && buscar()}
               onBlur={() => setTimeout(() => setCiudadSugerencias([]), 150)}
               placeholder={t('jobMatches.form.locationPlaceholder')}
@@ -567,7 +695,7 @@ export default function JobMatches() {
             {ciudadSugerencias.length > 0 && (
               <div className="absolute left-0 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg z-20 overflow-hidden">
                 {ciudadSugerencias.map(c => (
-                  <button key={c} onMouseDown={() => { setUbicacion(c); setCiudadSugerencias([]) }}
+                  <button key={c} onMouseDown={() => { userEditedLocationRef.current = true; setUbicacion(c); setCiudadSugerencias([]) }}
                     className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
                     {c}
                   </button>
@@ -799,6 +927,69 @@ export default function JobMatches() {
       )}
 
       <CuratedPortalsPanel keywords={keywords} remoteOnly={remoteOnly} />
+
+      {/* Modal suave de enfoque cuando la búsqueda se aleja del perfil */}
+      {distantAlert && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F36]/40 backdrop-blur-[2px] px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="distant-role-alert-title"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#DDE7F0] p-6 shadow-xl">
+            <div className="flex items-start gap-3 mb-3">
+              <div className="w-10 h-10 rounded-xl bg-[#EBF8F8] text-[#007A7D] flex items-center justify-center shrink-0">
+                <Compass size={22} weight="duotone" />
+              </div>
+              <div>
+                <h2 id="distant-role-alert-title" className="text-base font-bold text-[#0B1F36]">
+                  {t('jobMatches.distantAlert.title')}
+                </h2>
+                <p className="mt-1 text-sm text-[#4A5B6D] leading-relaxed">
+                  {t('jobMatches.distantAlert.description', { query: distantAlert.query })}
+                </p>
+              </div>
+            </div>
+
+            {suggestedRoles.length > 0 && (
+              <div className="mb-5">
+                <p className="text-xs font-semibold text-[#4A5B6D] mb-2">
+                  {t('jobMatches.distantAlert.quickPickLabel')}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {suggestedRoles.slice(0, 3).map((role) => (
+                    <button
+                      key={role}
+                      type="button"
+                      onClick={() => seleccionarRolSugerido(role)}
+                      className="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-full text-xs font-semibold bg-[#F4F8FB] text-[#0B1F36] border border-[#CBD8E4] hover:border-[#00B4B8] hover:text-[#007A7D] transition-colors cursor-pointer"
+                    >
+                      {role}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row gap-2.5 sm:justify-end">
+              <button
+                type="button"
+                onClick={confirmarBusquedaDistante}
+                className="min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold border border-[#CBD8E4] bg-white text-[#4A5B6D] hover:bg-[#F4F8FB] transition-colors cursor-pointer"
+              >
+                {t('jobMatches.distantAlert.continueBtn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setDistantAlert(null); setKeywords('') }}
+                className="min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold bg-[#0B1F36] text-white hover:bg-[#132F4F] transition-colors cursor-pointer"
+              >
+                {t('jobMatches.distantAlert.useSuggestedBtn')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -29,7 +29,7 @@ async function similar(req, res, next) {
     const companies = companiesParam
       ? (Array.isArray(companiesParam) ? companiesParam : [companiesParam]).map(c => c.trim()).filter(Boolean).slice(0, 5)
       : [];
-    return res.json(await svc.findSimilar({ ...q, companies }));
+    return res.json(await svc.findSimilar({ ...q, companies, userId: req.user?.id }));
   } catch (err) {
     if (typeof err.status === 'number') return handleDomainError(err, res, next);
     console.error('[jobs/similar]', err.message);

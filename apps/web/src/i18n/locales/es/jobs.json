@@ -99,7 +99,20 @@
       "searchFailed": "Error al buscar vacantes",
       "missingCompanyKeywords": "Escribe un cargo o palabras clave para buscar en tus empresas objetivo",
       "selectCompany": "Selecciona al menos una empresa objetivo",
-      "companySearchFailed": "Error al buscar vacantes en empresas objetivo"
+      "companySearchFailed": "Error al buscar vacantes en empresas objetivo",
+      "dailyCapReached": "Alcanzaste tu límite diario de búsquedas nuevas para cuidar la calidad de tus recomendaciones. Puedes consultar tus búsquedas recientes o intentar de nuevo mañana."
+    },
+    "suggestions": {
+      "title": "Sugeridos según tu perfil y CV",
+      "locationHint": "Ubicación: {{location}}",
+      "helper": "Elige un rol sugerido para buscar en un clic con mayor compatibilidad."
+    },
+    "distantAlert": {
+      "title": "Este cargo se aleja de tu experiencia principal",
+      "description": "Buscar \"{{query}}\" puede reducir tu compatibilidad ATS y alargar tu transición. ¿Prefieres elegir uno de tus roles sugeridos o buscar de todas formas?",
+      "quickPickLabel": "Roles alineados a tu perfil:",
+      "useSuggestedBtn": "Usar mis roles sugeridos",
+      "continueBtn": "Buscar de todas formas"
     },
     "relativeDate": {
       "today": "Hoy",

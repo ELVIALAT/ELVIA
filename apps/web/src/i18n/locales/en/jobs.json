@@ -99,7 +99,20 @@
       "searchFailed": "Error searching for jobs",
       "missingCompanyKeywords": "Enter a role or keywords to search your target companies",
       "selectCompany": "Select at least one target company",
-      "companySearchFailed": "Error searching jobs at target companies"
+      "companySearchFailed": "Error searching jobs at target companies",
+      "dailyCapReached": "You reached your daily limit of new searches to keep your recommendations focused. You can revisit your recent searches or try again tomorrow."
+    },
+    "suggestions": {
+      "title": "Suggested from your profile & CV",
+      "locationHint": "Location: {{location}}",
+      "helper": "Pick a suggested role to search in one click with higher match potential."
+    },
+    "distantAlert": {
+      "title": "This role is outside your core experience",
+      "description": "Searching for \"{{query}}\" may lower your ATS match rate and extend your transition. Would you rather pick one of your suggested roles or search anyway?",
+      "quickPickLabel": "Roles aligned with your profile:",
+      "useSuggestedBtn": "Use my suggested roles",
+      "continueBtn": "Search anyway"
     },
     "relativeDate": {
       "today": "Today",

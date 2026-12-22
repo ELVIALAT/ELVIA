@@ -137,8 +137,40 @@ function clearSimilarCache() {
   similarCache.clear();
 }
 
+// Cuota diaria silenciosa por usuario para búsquedas NUEVAS (no cacheadas).
+// Las búsquedas servidas desde caché 12h son ilimitadas y no descuentan cuota.
+const DAILY_SEARCH_CAP = Math.max(1, parseInt(process.env.JOBS_DAILY_SEARCH_CAP || '15', 10) || 15);
+const dailySearchCounts = new Map();
+
+function secondsUntilUtcMidnight() {
+  const now = new Date();
+  const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return Math.max(60, Math.ceil((nextMidnight - now.getTime()) / 1000));
+}
+
+function consumeDailySearchCap(userId) {
+  if (!userId) return { allowed: true };
+  const today = new Date().toISOString().slice(0, 10);
+  if (dailySearchCounts.size > 500) {
+    for (const k of dailySearchCounts.keys()) {
+      if (!k.endsWith(`|${today}`)) dailySearchCounts.delete(k);
+    }
+  }
+  const key = `${userId}|${today}`;
+  const current = dailySearchCounts.get(key) || 0;
+  if (current >= DAILY_SEARCH_CAP) {
+    return { allowed: false, retryAfter: secondsUntilUtcMidnight(), limit: DAILY_SEARCH_CAP };
+  }
+  dailySearchCounts.set(key, current + 1);
+  return { allowed: true, remaining: DAILY_SEARCH_CAP - (current + 1) };
+}
+
+function clearDailySearchCap() {
+  dailySearchCounts.clear();
+}
+
 async function findSimilar(query) {
-  const { keywords, title, location, datecreated, employment_type, experience, radius, salary, page, companies = [], remoteOnly: rawRemoteOnly } = query;
+  const { keywords, title, location, datecreated, employment_type, experience, radius, salary, page, companies = [], remoteOnly: rawRemoteOnly, userId } = query;
   const queryOriginal = (keywords || title || '').trim();
   if (!queryOriginal) throw new DomainError('Se requiere el cargo o palabras clave', 400);
 
@@ -150,6 +182,15 @@ async function findSimilar(query) {
   });
   const cached = getCachedSimilar(cacheKey);
   if (cached) return cached;
+
+  const cap = consumeDailySearchCap(userId);
+  if (!cap.allowed) {
+    throw new DomainError(
+      'Has alcanzado tu límite diario de búsquedas nuevas para mantener recomendaciones de alta calidad. Puedes revisar tus búsquedas recientes o volver mañana.',
+      429,
+      { scope: 'jobs_daily_search', retryAfter: cap.retryAfter }
+    );
+  }
 
   const gl = providers.detectarGL(location);
   const queries = providers.expandirConsultasCargo(queryOriginal);
@@ -270,4 +311,4 @@ async function checkCompatibility(db, userId, body) {
   return { score, motivos, fromCache: false };
 }
 
-module.exports = { fetchJobUrl, findSimilar, checkCompatibility, generarJobKey, clearSimilarCache, DomainError };
+module.exports = { fetchJobUrl, findSimilar, checkCompatibility, generarJobKey, clearSimilarCache, clearDailySearchCap, DAILY_SEARCH_CAP, DomainError };
