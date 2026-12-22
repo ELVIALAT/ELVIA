@@ -378,12 +378,25 @@ async function searchAdzuna({ title, location, datecreated, employment_type }) {
   const cached = getCachedProvider(cacheKey);
   if (cached) return cached;
   try {
-    const params = new URLSearchParams({ app_id: appId, app_key: appKey, results_per_page: '15', what: title, where, content_type: 'application/json' });
+    const params = new URLSearchParams({
+      app_id: appId,
+      app_key: appKey,
+      results_per_page: '15',
+      what: title,
+      'content-type': 'application/json',
+    });
+    if (where) params.set('where', where);
     if (employment_type) params.set('full_time', employment_type === 'Full-time' ? '1' : '0');
     if (datecreated && ['1', '3', '7', '30'].includes(datecreated)) params.set('max_days_old', datecreated);
-    const res = await fetch(`https://api.adzuna.com/v1/api/jobs/${country}/search/1?${params}`);
+    const res = await fetchWithTimeout(
+      `https://api.adzuna.com/v1/api/jobs/${country}/search/1?${params}`,
+      { headers: { Accept: 'application/json' } },
+      8000,
+    );
     if (!res.ok) {
-      console.warn('[jobs:adzuna] HTTP', res.status);
+      let detail = '';
+      try { detail = String(await res.text()).replace(/\s+/g, ' ').slice(0, 120); } catch { /* noop */ }
+      console.warn('[jobs:adzuna] HTTP', res.status, detail);
       return [];
     }
     const data = await res.json();
@@ -394,7 +407,10 @@ async function searchAdzuna({ title, location, datecreated, employment_type }) {
     }));
     setCachedProvider(cacheKey, results);
     return results;
-  } catch { return []; }
+  } catch (err) {
+    console.warn('[jobs:adzuna] error:', err?.name || 'fetch_error');
+    return [];
+  }
 }
 
 async function searchJSearch({ title, location, employment_type }) {

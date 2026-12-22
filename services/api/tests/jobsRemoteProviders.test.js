@@ -294,4 +294,55 @@ describe('jobs — 6 fuentes remotas gratuitas, geo multi-región y SSRF whiteli
 
     jest.restoreAllMocks();
   });
+
+  test('searchAdzuna envía content-type con guion, header Accept JSON y mapea fuente Adzuna', async () => {
+    const prevId = process.env.ADZUNA_APP_ID;
+    const prevKey = process.env.ADZUNA_APP_KEY;
+    process.env.ADZUNA_APP_ID = 'app-id-test';
+    process.env.ADZUNA_APP_KEY = 'app-key-test';
+
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        results: [
+          {
+            id: '991',
+            title: 'Gerente de Logística',
+            company: { display_name: 'LogiMX' },
+            location: { display_name: 'Ciudad de México' },
+            description: 'Gestión de cadena de suministro y WMS.',
+            redirect_url: 'https://www.adzuna.com.mx/jobs/991',
+            created: '2026-12-20T10:00:00Z',
+          },
+        ],
+      }),
+    }));
+
+    try {
+      const results = await providers.searchAdzuna({
+        title: 'Gerente de Logística',
+        location: 'Ciudad de México, México',
+      });
+
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      const [rawUrl, opts] = global.fetch.mock.calls[0];
+      const parsed = new URL(rawUrl);
+      expect(parsed.origin + parsed.pathname).toBe('https://api.adzuna.com/v1/api/jobs/mx/search/1');
+      expect(parsed.searchParams.get('content-type')).toBe('application/json');
+      expect(parsed.searchParams.has('content_type')).toBe(false);
+      expect(opts?.headers?.Accept).toBe('application/json');
+      expect(results).toHaveLength(1);
+      expect(results[0]).toMatchObject({
+        title: 'Gerente de Logística',
+        company: 'LogiMX',
+        fuente: 'Adzuna',
+      });
+    } finally {
+      if (prevId === undefined) delete process.env.ADZUNA_APP_ID;
+      else process.env.ADZUNA_APP_ID = prevId;
+      if (prevKey === undefined) delete process.env.ADZUNA_APP_KEY;
+      else process.env.ADZUNA_APP_KEY = prevKey;
+    }
+  });
 });
