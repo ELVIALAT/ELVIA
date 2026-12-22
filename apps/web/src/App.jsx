@@ -196,7 +196,7 @@ function SessionTimeoutGuard() {
   })
 
   useEffect(() => {
-    const canHeartbeat = enabled && !isAdmin && !isCompanyAdmin && Boolean(session?.access_token)
+    const canHeartbeat = enabled && !isAdmin && Boolean(session?.access_token)
     if (!canHeartbeat) return undefined
     const rawBase = (import.meta.env.VITE_API_URL || 'http://localhost:3001').trim().replace(/\/+$/, '')
     const apiUrl = /^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`
@@ -225,6 +225,84 @@ function SessionTimeoutGuard() {
       onLogout={logoutNow}
     />
   )
+}
+
+function LiveTelemetryTracker() {
+  const { session } = useAuth()
+  const location = useLocation()
+
+  useEffect(() => {
+    const token = session?.access_token
+    const pathname = location.pathname || '/'
+    if (!token || pathname.startsWith('/admin')) return undefined
+    const rawBase = (import.meta.env.VITE_API_URL || 'http://localhost:3001').trim().replace(/\/+$/, '')
+    const apiUrl = /^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`
+
+    const now = Date.now()
+    if (
+      window.__elviaLastPvPath === pathname &&
+      window.__elviaLastPvAt &&
+      now - window.__elviaLastPvAt < 10000
+    ) {
+      return undefined
+    }
+    window.__elviaLastPvPath = pathname
+    window.__elviaLastPvAt = now
+
+    fetch(`${apiUrl}/api/events/page-view`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ page: pathname }),
+    }).catch(() => {})
+    return undefined
+  }, [location.pathname, session?.access_token])
+
+  useEffect(() => {
+    const rawBase = (import.meta.env.VITE_API_URL || 'http://localhost:3001').trim().replace(/\/+$/, '')
+    const apiUrl = /^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`
+    const seen = new Map()
+
+    const reportError = (message, errorCode) => {
+      const msg = String(message || '').trim()
+      if (!msg) return
+      if (/ResizeObserver loop|Script error\.|extension/i.test(msg)) return
+      const now = Date.now()
+      const key = msg.slice(0, 120)
+      if (seen.has(key) && now - seen.get(key) < 60000) return
+      seen.set(key, now)
+
+      const headers = { 'Content-Type': 'application/json' }
+      if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`
+      fetch(`${apiUrl}/api/events/client-error`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          route: window.location.pathname || '/',
+          message: msg.slice(0, 400),
+          errorCode: errorCode || 'JS_ERROR',
+        }),
+      }).catch(() => {})
+    }
+
+    const onError = (ev) => reportError(ev?.message || ev?.error?.message, ev?.error?.name || 'WINDOW_ERROR')
+    const onRejection = (ev) => {
+      const reason = ev?.reason
+      const msg = typeof reason === 'string' ? reason : reason?.message
+      reportError(msg, reason?.name || 'UNHANDLED_REJECTION')
+    }
+
+    window.addEventListener('error', onError)
+    window.addEventListener('unhandledrejection', onRejection)
+    return () => {
+      window.removeEventListener('error', onError)
+      window.removeEventListener('unhandledrejection', onRejection)
+    }
+  }, [session?.access_token])
+
+  return null
 }
 
 export default function App() {
@@ -287,6 +365,7 @@ export default function App() {
           />
           {isFullLayout ? <FullLayout>{routes}</FullLayout> : <AppLayout>{routes}</AppLayout>}
           <SessionTimeoutGuard />
+          <LiveTelemetryTracker />
           <CookieConsent />
         </>
       </ErrorBoundary>

@@ -10,6 +10,7 @@ const { runEmailTriggers, runPurgeExpiredCVs } = require('../../controllers/cron
 const aiCostRouter = require('./admin.aiCost')
 const { runWeeklyDigestJob } = require('../competencies/weeklyDigest.job')
 const { runMasterCron } = require('../mailings/mailings.service')
+const { runGuardianL1Cycle } = require('../monitoring/guardian.service')
 
 const router = express.Router()
 
@@ -89,6 +90,20 @@ router.post('/cron/run-mailings', requireCronSecret, async (req, res) => {
   } catch (err) {
     console.error('[Cron] run-mailings error:', err?.code || err?.name || 'Error')
     return res.status(500).json({ ok: false, error: 'Error ejecutando cron maestro de mailings' })
+  }
+})
+
+router.post('/cron/guardian-l1', requireCronSecret, async (_req, res) => {
+  res.set('Cache-Control', 'no-store')
+  if (!supabaseAdmin) {
+    return res.status(503).json({ ok: false, error: 'Supabase admin no configurado' })
+  }
+  try {
+    const result = await runGuardianL1Cycle(supabaseAdmin, { triggerType: 'cron' })
+    return res.json(result)
+  } catch (err) {
+    console.error('[Cron] guardian-l1 error:', err?.code || err?.name || 'Error')
+    return res.status(500).json({ ok: false, error: 'Error ejecutando Guardián L1' })
   }
 })
 

@@ -172,6 +172,33 @@ async function activate(db,token,userId,preferredLocale) {
       console.error('[managedLicenses] Locale update exception:', err.message)
     }
   }
+  try {
+    const { isTelegramConfigured, sendTelegramAlert } = require('../../platform/alerts/telegram.service')
+    if (isTelegramConfigured()) {
+      let companyName = 'Empresa B2B'
+      let allowlistArea = null
+      if (typeof db.from === 'function') {
+        try {
+          const { data: c } = await db.from('companies').select('name').eq('id', companyId).maybeSingle()
+          if (c?.name) companyName = c.name
+        } catch { /* no bloqueante */ }
+        try {
+          const { data: a } = await tenantQuery(db, companyId)('company_allowlist').select('area').eq('id', id).maybeSingle()
+          if (a?.area) allowlistArea = a.area
+        } catch { /* no bloqueante */ }
+      }
+      sendTelegramAlert({
+        title: 'Nueva licencia activada',
+        severity: 'success',
+        lines: [
+          `Empresa: ${companyName}`,
+          allowlistArea ? `Área: ${allowlistArea}` : null,
+        ],
+      }).catch(() => {})
+    }
+  } catch {
+    // no bloqueante
+  }
   return {ok:true}
 }
 

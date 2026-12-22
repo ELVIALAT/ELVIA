@@ -2,6 +2,13 @@
 // Cada provider degrada con gracia (devuelve [] si falta su API key o falla).
 // No tocan PII del usuario.
 
+const {
+  isProviderCircuitOpen,
+  recordProviderFailure,
+  recordProviderSuccess,
+  resetProviderCircuits,
+} = require('../monitoring/guardian.service');
+
 const REMOTE_CACHE_TTL_MS = 15 * 60 * 1000;
 const REMOTE_CACHE_MAX = 50;
 const remoteCache = new Map();
@@ -72,6 +79,7 @@ function setCachedProvider(key, data) {
 
 function clearProviderCache() {
   providerCache.clear();
+  resetProviderCircuits();
   warnedMissingSerpApi = false;
 }
 
@@ -289,6 +297,7 @@ async function searchJooble({ title, location, datecreated, employment_type, exp
   const cacheKey = `jooble|${normalizeCachePart(title)}|${normalizeCachePart(locNorm)}|${datecreated || ''}|${employment_type || ''}|${experience || ''}|${radius || ''}|${salary || ''}|${pageNum}`;
   const cached = getCachedProvider(cacheKey);
   if (cached) return cached;
+  if (isProviderCircuitOpen('jooble')) return [];
   try {
     const body = { keywords: title, location: locNorm, resultsOnPage: 15, page: pageNum };
     if (datecreated) body.datecreated = datecreated;
@@ -299,15 +308,22 @@ async function searchJooble({ title, location, datecreated, employment_type, exp
     const res = await fetch(`https://jooble.org/api/${apiKey}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      recordProviderFailure('jooble', `HTTP ${res.status}`);
+      return [];
+    }
     const data = await res.json();
     const results = (data.jobs || []).map(j => ({
       id: `jooble-${j.id}`, title: j.title, company: j.company, location: j.location,
       salary: j.salary || null, snippet: j.snippet, link: j.link, updated: j.updated, fuente: 'Jooble',
     }));
+    recordProviderSuccess('jooble');
     setCachedProvider(cacheKey, results);
     return results;
-  } catch { return []; }
+  } catch (err) {
+    recordProviderFailure('jooble', err?.name || 'fetch_error');
+    return [];
+  }
 }
 
 function normalizarUbicacionGoogleJobs(location) {
@@ -337,6 +353,7 @@ async function searchGoogleJobs({ title, location, datecreated }) {
   const cacheKey = `gjobs|${normalizeCachePart(queryConUbicacion)}|${gl}|${datecreated || ''}`;
   const cached = getCachedProvider(cacheKey);
   if (cached) return cached;
+  if (isProviderCircuitOpen('google_jobs')) return [];
   try {
     const params = new URLSearchParams({ engine: 'google_jobs', q: queryConUbicacion, hl: 'es', gl, api_key: apiKey });
     if (datecreated) {
@@ -346,11 +363,13 @@ async function searchGoogleJobs({ title, location, datecreated }) {
     const res = await fetchWithTimeout(`https://serpapi.com/search.json?${params}`, {}, 18000);
     if (!res.ok) {
       console.warn('[jobs:google_jobs] HTTP', res.status);
+      recordProviderFailure('google_jobs', `HTTP ${res.status}`);
       return [];
     }
     const data = await res.json();
     if (data?.error) {
       console.warn('[jobs:google_jobs] provider error:', String(data.error).slice(0, 120));
+      recordProviderFailure('google_jobs', String(data.error).slice(0, 80));
       return [];
     }
     const results = (data.jobs_results || []).map((j, i) => ({
@@ -359,10 +378,12 @@ async function searchGoogleJobs({ title, location, datecreated }) {
       link: j.apply_options?.[0]?.link || j.related_links?.[0]?.link || j.share_link || '',
       via: j.apply_options?.[0]?.title || null, updated: j.detected_extensions?.posted_at || null, fuente: 'Google Jobs',
     }));
+    recordProviderSuccess('google_jobs');
     setCachedProvider(cacheKey, results);
     return results;
   } catch (err) {
     console.warn('[jobs:google_jobs] error:', err?.name || 'fetch_error');
+    recordProviderFailure('google_jobs', err?.name || 'fetch_error');
     return [];
   }
 }
@@ -377,6 +398,7 @@ async function searchAdzuna({ title, location, datecreated, employment_type }) {
   const cacheKey = `adzuna|${normalizeCachePart(title)}|${normalizeCachePart(where)}|${country}|${datecreated || ''}|${employment_type || ''}`;
   const cached = getCachedProvider(cacheKey);
   if (cached) return cached;
+  if (isProviderCircuitOpen('adzuna')) return [];
   try {
     const params = new URLSearchParams({
       app_id: appId,
@@ -397,6 +419,7 @@ async function searchAdzuna({ title, location, datecreated, employment_type }) {
       let detail = '';
       try { detail = String(await res.text()).replace(/\s+/g, ' ').slice(0, 120); } catch { /* noop */ }
       console.warn('[jobs:adzuna] HTTP', res.status, detail);
+      recordProviderFailure('adzuna', `HTTP ${res.status}`);
       return [];
     }
     const data = await res.json();
@@ -405,10 +428,12 @@ async function searchAdzuna({ title, location, datecreated, employment_type }) {
       salary: j.salary_min ? `${Math.round(j.salary_min).toLocaleString()} - ${Math.round(j.salary_max || j.salary_min).toLocaleString()}` : null,
       snippet: (j.description || '').slice(0, 300), link: j.redirect_url || '', updated: j.created || null, fuente: 'Adzuna',
     }));
+    recordProviderSuccess('adzuna');
     setCachedProvider(cacheKey, results);
     return results;
   } catch (err) {
     console.warn('[jobs:adzuna] error:', err?.name || 'fetch_error');
+    recordProviderFailure('adzuna', err?.name || 'fetch_error');
     return [];
   }
 }

@@ -50,6 +50,7 @@ const TASKS = {
   COMPETENCY_SYNTHESIS: 'competency.synthesis',
   IKIGAI_SYNTHESIS: 'ikigai.synthesis',
   SALARY_NEGOTIATION_BRIEF: 'salary.negotiationBrief',
+  GUARDIAN_ERROR_TRIAGE: 'guardian.errorTriage',
 };
 
 // piiLock=true → Claude-lock (privacidad). claudeModel = tier en Claude.
@@ -92,6 +93,8 @@ const POLICY = {
   [TASKS.IKIGAI_SYNTHESIS]:     { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
   // ── Guía Salarial (estrategia de negociación sobre cifras ya calculadas → Haiku, PII-lock) ─
   [TASKS.SALARY_NEGOTIATION_BRIEF]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
+  // ── Guardián L1.5 (diagnóstico técnico de errores redactados sin PII → Haiku, tope $1/mes) ─
+  [TASKS.GUARDIAN_ERROR_TRIAGE]: { claudeModel: 'haiku', piiLock: true, neutralSpanish: true },
 };
 
 const ELIGIBLE_VOLUME_TASKS = new Set([

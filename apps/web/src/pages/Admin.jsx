@@ -31,6 +31,7 @@ import AiCostTab from '../components/admin/tabs/AiCostTab'
 import FranchisesTab from '../components/admin/tabs/FranchisesTab'
 import SalaryGuidesTab from '../components/admin/tabs/SalaryGuidesTab'
 import MailingsTab from '../components/admin/tabs/MailingsTab'
+import MonitoringTab from '../components/admin/tabs/MonitoringTab'
 import RevenueTab from '../components/admin/tabs/RevenueTab'
 import PlacementsTab from '../components/admin/tabs/PlacementsTab'
 
@@ -214,6 +215,8 @@ function Dashboard({ adminUser, onLogout }) {
         return <AuditTab {...commonProps} />
       case 'mailings':
         return <MailingsTab {...commonProps} />
+      case 'monitoreo':
+        return <MonitoringTab {...commonProps} onRefreshingChange={setTabRefreshing} />
       case 'sistema':
         return <SystemTab {...commonProps} />
       default:

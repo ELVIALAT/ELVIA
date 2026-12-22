@@ -240,6 +240,13 @@ export const ADMIN_NAV_GROUPS = [
         iconName: 'EnvelopeSimple',
       },
       {
+        id: 'monitoreo',
+        label: 'Monitoreo',
+        title: 'Monitoreo en Vivo, Telegram y Guardián L1',
+        permission: 'platform:health_view',
+        iconName: 'Pulse',
+      },
+      {
         id: 'sistema',
         label: 'Plataforma',
         title: 'Salud de Plataforma, Seguridad y Conocimiento IA',

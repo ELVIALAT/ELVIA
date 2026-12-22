@@ -9,6 +9,7 @@ import {
   Gear,
   Kanban,
   Lifebuoy,
+  Pulse,
   ShieldCheck,
   SignOut,
   Storefront,
@@ -38,6 +39,7 @@ const ICON_MAP = {
   ShieldCheck,
   ClockCounterClockwise,
   EnvelopeSimple,
+  Pulse,
   Gear,
 }
 
