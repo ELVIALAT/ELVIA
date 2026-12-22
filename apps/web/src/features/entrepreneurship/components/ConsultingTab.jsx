@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
-import { Sparkle, DownloadSimple, ArrowClockwise, CheckCircle, Lightbulb, Target } from '@phosphor-icons/react'
+import { DownloadSimple, ArrowClockwise, CheckCircle, Lightbulb, Target, Compass } from '@phosphor-icons/react'
 import { generarPdf } from '../../../utils/pdf'
 
 export default function ConsultingTab({ plan, readiness, onGenerate, generating, error }) {
@@ -52,7 +52,7 @@ export default function ConsultingTab({ plan, readiness, onGenerate, generating,
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Sparkle size={20} weight="duotone" className="text-teal-600" />
+              <Compass size={20} weight="duotone" className="text-teal-600" />
               {t('entrepreneurship.consulting.title')}
             </h2>
             <p className="text-sm text-slate-600">
@@ -72,34 +72,40 @@ export default function ConsultingTab({ plan, readiness, onGenerate, generating,
           )}
         </div>
 
-        <div className="mt-4 flex flex-col sm:flex-row gap-3">
-          <input
-            type="text"
-            value={enfoque}
-            onChange={(e) => setEnfoque(e.target.value)}
-            maxLength={500}
-            placeholder={t('entrepreneurship.consulting.focusPlaceholder')}
-            className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-          />
-          <button
-            type="button"
-            onClick={() => onGenerate(enfoque)}
-            disabled={generating}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-primary text-white hover:opacity-95 transition-opacity disabled:opacity-50 shrink-0"
-          >
-            {generating ? (
-              <>
-                <ArrowClockwise size={16} className="animate-spin" />
-                {t('entrepreneurship.consulting.generating')}
-              </>
-            ) : (
-              <>
-                <Sparkle size={16} weight="fill" />
-                {plan ? t('entrepreneurship.consulting.regenerate') : t('entrepreneurship.consulting.generate')}
-              </>
-            )}
-          </button>
-        </div>
+        {!plan ? (
+          <div className="mt-4 flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              value={enfoque}
+              onChange={(e) => setEnfoque(e.target.value)}
+              maxLength={500}
+              placeholder={t('entrepreneurship.consulting.focusPlaceholder')}
+              className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+            <button
+              type="button"
+              onClick={() => onGenerate(enfoque)}
+              disabled={generating}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-primary text-white hover:opacity-95 transition-opacity disabled:opacity-50 shrink-0 cursor-pointer"
+            >
+              {generating ? (
+                <>
+                  <ArrowClockwise size={16} className="animate-spin" />
+                  {t('entrepreneurship.consulting.generating')}
+                </>
+              ) : (
+                <>
+                  <Compass size={16} weight="bold" />
+                  {t('entrepreneurship.consulting.generate')}
+                </>
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="mt-4 rounded-xl bg-[#FAF9F6] border border-[#0B1F36]/10 px-4 py-3 text-xs text-[#4A5B6D] leading-relaxed">
+            {t('entrepreneurship.consulting.oneTimeNote')}
+          </div>
+        )}
 
         {error && (
           <p className="mt-3 text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
@@ -193,8 +199,8 @@ export default function ConsultingTab({ plan, readiness, onGenerate, generating,
             ))}
           </div>
 
-          <p className="text-[11px] text-slate-400">
-            {t('entrepreneurship.consulting.retentionNote')}
+          <p className="text-[11px] text-slate-500">
+            {t('entrepreneurship.consulting.startingPointNote')}
           </p>
         </div>
       )}

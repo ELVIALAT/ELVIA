@@ -121,6 +121,9 @@ export default function CuratedPortalsPanel({ keywords = '', remoteOnly = false 
               )
             })}
           </div>
+          <p className="text-[11px] text-[#64748B] pt-1">
+            {t('jobMatches.externalDisclaimer')}
+          </p>
         </div>
       )}
     </section>

@@ -224,7 +224,7 @@ describe('Sprint 2 — Hub Calma Ejecutiva, GerenteHero, Video Guía y PillarFoc
 
     expect(screen.getByText('1. Privacidad y colchón')).toBeTruthy()
     expect(screen.getByText('2. Ingresos y gastos')).toBeTruthy()
-    expect(screen.getByText('3. Runway y guardado')).toBeTruthy()
+    expect(screen.getByText('3. Análisis y guardado')).toBeTruthy()
     expect(onSubStepChange).toHaveBeenCalledWith({
       current: 1,
       total: 3,

@@ -255,9 +255,9 @@
       "steps": {
         "cushion": "Privacidad y colchón",
         "budget": "Ingresos y gastos",
-        "runway": "Runway y guardado",
+        "runway": "Análisis y guardado",
         "nextToBudget": "Continuar a Ingresos y gastos",
-        "nextToRunway": "Ver Runway y guardar",
+        "nextToRunway": "Ver análisis y guardar",
         "back": "Paso anterior"
       },
       "conceptPlaceholder": "Concepto...",
@@ -495,14 +495,15 @@
       "consultingPlan": "No pudimos generar el plan de consultoría.",
       "fractionalOffer": "No pudimos generar la oferta Fractional."
     },
+    "externalDisclaimer": "ELVIA no tiene relación comercial ni responsabilidad sobre sitios o compañías externas; estos enlaces son informativos para tu transición laboral.",
     "consulting": {
-      "filename": "ELVIA_Plan_Consultoria_IA.pdf",
+      "filename": "ELVIA_Plan_Consultoria.pdf",
       "banner": {
         "title": "Enriquece tu plan con tu CV y Autoconocimiento",
         "body": "Puedes generar tu plan ahora agregando un enfoque abajo, o completar primero tu Proyecto Laboral para resultados mucho más precisos.",
         "cta": "Ir a Proyecto Laboral →"
       },
-      "title": "Consultoría Independiente con IA",
+      "title": "Consultoría Independiente con ELVIA",
       "subtitle": "Convierte tu experiencia real y tu Autoconocimiento en <b>3 líneas de consultoría monetizables</b> con mini plan de negocio 30-60-90 días.",
       "generatingPdf": "Generando PDF...",
       "downloadPdf": "Descargar PDF",
@@ -510,6 +511,8 @@
       "generating": "Diseñando tu plan...",
       "regenerate": "Regenerar Plan",
       "generate": "Generar Plan de Consultoría",
+      "oneTimeNote": "Este plan se genera una sola vez como sugerencia inicial para que puedas estructurar tu estrategia de consultoría. También quedó disponible en Mis Documentos → Reportes.",
+      "startingPointNote": "Esta propuesta es un punto de partida orientativo de ELVIA para que planees y adaptes tu estrategia de consultoría.",
       "badge": "ELVIA · Mini Business Plan de Consultoría",
       "lineLabel": "Línea #{{index}} · {{industry}}",
       "criticalProblem": "Problema crítico que resuelves",
@@ -519,7 +522,7 @@
       "days30": "Primeros 30 días",
       "days60": "Días 31 – 60",
       "days90": "Días 61 – 90",
-      "retentionNote": "Nota: los rangos de precios son orientativos y se guardan durante 180 días conforme a la política de retención de ELVIA."
+      "retentionNote": "Esta propuesta es un punto de partida orientativo de ELVIA."
     },
     "fractional": {
       "filename": "ELVIA_Oferta_Valor_Fractional.pdf",
@@ -541,6 +544,7 @@
       "generating": "Construyendo oferta...",
       "regenerate": "Regenerar Oferta",
       "generate": "Generar Oferta Fractional",
+      "oneTimeNote": "Esta oferta se genera una sola vez como punto de partida sugerido por ELVIA para que puedas personalizar tu estrategia comercial.",
       "badge": "Posicionamiento Fractional",
       "expectedKpis": "KPIs esperados",
       "pitchTitle": "Pitch de 60 segundos",
@@ -614,6 +618,7 @@
       "officialInfo": "Ver información oficial"
     },
     "remote": {
+      "suggestedTitle": "Sugeridos según tu perfil",
       "languages": {
         "es": "Español",
         "en": "Inglés",
@@ -1056,7 +1061,8 @@
       "sealBody": "Tus datos están protegidos bajo las leyes internacionales de privacidad (GDPR · LFPDPPP). Esta sesión es <b>100% privada y encriptada</b>. La información que compartas es estrictamente confidencial y nunca será divulgada a terceros.",
       "privacyLink": "Leer política completa de privacidad y protección de datos",
       "sentButton": "¡Solicitud enviada! Te contactamos pronto",
-      "submitButton": "Agendar mi sesión de mentoría →",
+      "submitButton": "Próximamente",
+      "comingSoonHint": "Estamos habilitando nuestra agenda de mentores certificados. Muy pronto podrás reservar tu sesión aquí.",
       "mailtoSubject": "Solicitud de Mentoría — {{service}}",
       "mailtoBody": "Tipo de asesoría: {{service}}\n\nDetalle del requerimiento:\n{{details}}"
     }

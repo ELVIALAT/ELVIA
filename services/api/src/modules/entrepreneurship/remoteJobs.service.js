@@ -382,6 +382,86 @@ const PROVIDERS = [
   { name: 'WeWorkRemotely', fn: fetchWeWorkRemotely },
 ];
 
+const TYPO_MAP = {
+  suply: 'supply',
+  suplly: 'supply',
+  supplay: 'supply',
+  chian: 'chain',
+  chayn: 'chain',
+  logisitca: 'logistica',
+  logistca: 'logistica',
+  logstica: 'logistica',
+  mananger: 'manager',
+  manger: 'manager',
+  gernte: 'gerente',
+  desarollador: 'desarrollador',
+  finazas: 'finanzas',
+  compas: 'compras',
+  reclutamieto: 'reclutamiento',
+  operaciones: 'operations',
+};
+
+const ES_EN_TOKEN_SYNONYMS = {
+  logistica: ['logistics', 'supply', 'chain', 'warehouse', 'distribution', 'procurement'],
+  logístico: ['logistics', 'supply', 'chain'],
+  cadena: ['supply', 'chain'],
+  suministro: ['supply', 'chain', 'procurement', 'sourcing'],
+  compras: ['procurement', 'purchasing', 'sourcing', 'buyer'],
+  operaciones: ['operations', 'supply', 'logistics', 'coo'],
+  finanzas: ['finance', 'financial', 'cfo', 'accounting', 'fp&a'],
+  comercial: ['sales', 'commercial', 'business', 'revenue', 'account'],
+  ventas: ['sales', 'revenue', 'account', 'business'],
+  marketing: ['marketing', 'growth', 'brand', 'content'],
+  rrhh: ['hr', 'human', 'resources', 'people', 'talent'],
+  recursos: ['hr', 'human', 'resources', 'people', 'talent'],
+  humanos: ['hr', 'human', 'resources', 'people', 'talent'],
+  proyectos: ['project', 'program', 'pmo', 'delivery'],
+  proyecto: ['project', 'program', 'pmo'],
+  producto: ['product', 'produto'],
+  product: ['product', 'producto', 'produto'],
+  gerente: ['manager', 'head', 'lead', 'director'],
+  director: ['director', 'head', 'vp'],
+  lider: ['lead', 'head', 'manager'],
+  supply: ['supply', 'logistics', 'procurement', 'operations', 'sourcing'],
+  chain: ['chain', 'supply', 'logistics', 'procurement'],
+};
+
+const QUERY_STOPWORDS = new Set(['de', 'del', 'la', 'el', 'en', 'y', 'o', 'a', 'para', 'con', 'of', 'the', 'and', 'in', 'for']);
+
+function normalizeSearchQuery(raw) {
+  const norm = normalizeText(raw);
+  if (!norm) return '';
+  return norm
+    .split(/\s+/)
+    .map((tok) => TYPO_MAP[tok] || tok)
+    .join(' ');
+}
+
+function buildRelevanceTokens(cleanQuery) {
+  const rawTokens = normalizeSearchQuery(cleanQuery)
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 3 && !QUERY_STOPWORDS.has(t));
+  const groups = [];
+  for (const tok of rawTokens) {
+    const syns = ES_EN_TOKEN_SYNONYMS[tok];
+    if (syns) groups.push([tok, ...syns]);
+    else groups.push([tok]);
+  }
+  return groups;
+}
+
+function matchesQueryRelevance(job, tokenGroups) {
+  if (!tokenGroups || tokenGroups.length === 0) return true;
+  const hay = normalizeText(`${job.title || ''} ${(job.tags || []).join(' ')} ${job.snippet || ''}`);
+  // Para consultas específicas (ej. "supply chain"), exigir coincidencia en al menos un grupo principal
+  // o que el título coincida directamente con alguna palabra clave significativa.
+  const titleHay = normalizeText(`${job.title || ''} ${(job.tags || []).join(' ')}`);
+  const genericRoles = new Set(['manager', 'director', 'head', 'lead', 'gerente', 'lider', 'senior', 'sr', 'jr', 'specialist']);
+  const specificGroups = tokenGroups.filter((g) => !genericRoles.has(g[0]));
+  const activeGroups = specificGroups.length > 0 ? specificGroups : tokenGroups;
+  return activeGroups.some((syns) => syns.some((s) => titleHay.includes(s) || (s.length >= 5 && hay.includes(s))));
+}
+
 async function fetchRemoteJobs({
   query = '',
   candidateIdiomas = [],
@@ -393,7 +473,8 @@ async function fetchRemoteJobs({
 } = {}) {
   const { eligibleLanguages, b2Languages, activeCodes } = resolveCandidateLanguages(candidateIdiomas, { includeB2 });
 
-  const cleanQuery = String(query || '').trim().slice(0, 80);
+  const cleanQuery = normalizeSearchQuery(String(query || '').trim().slice(0, 80));
+  const tokenGroups = buildRelevanceTokens(cleanQuery);
   const cacheKey = `q:${normalizeText(cleanQuery)}`;
   const now = Date.now();
   let allJobs;
@@ -428,6 +509,7 @@ async function fetchRemoteJobs({
       if (!allowedSet.has(job.language)) return false;
       if (languageFilter && languageFilter !== 'all' && job.language !== languageFilter) return false;
       if (latamOnly && !job.latamFriendly) return false;
+      if (tokenGroups.length > 0 && !matchesQueryRelevance(job, tokenGroups)) return false;
       return true;
     })
     // Priorizar LATAM/Worldwide y luego más recientes
@@ -457,6 +539,9 @@ module.exports = {
   detectJobLanguage,
   stripHtml,
   truncateClean,
+  normalizeSearchQuery,
+  matchesQueryRelevance,
+  buildRelevanceTokens,
   fetchRemoteJobs,
   clearRemoteJobsCache,
 };

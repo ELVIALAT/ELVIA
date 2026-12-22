@@ -955,6 +955,10 @@ export default function JobMatches() {
 
       <CuratedPortalsPanel keywords={keywords} remoteOnly={remoteOnly} />
 
+      <p className="mt-4 text-[11px] text-[#64748B] text-center">
+        {t('jobMatches.externalDisclaimer')}
+      </p>
+
       {/* Modal suave de enfoque cuando la búsqueda se aleja del perfil */}
       {distantAlert && (
         <div

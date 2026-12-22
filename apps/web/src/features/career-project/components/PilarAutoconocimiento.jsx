@@ -169,6 +169,7 @@ export default function PilarAutoconocimiento({ data, perfilData, userId, onChan
           onAssessmentComplete={handleAssessmentSynced}
           onUpdateCurrentRoleLevel={onUpdateCurrentRoleLevel}
           canOpenWeeklyHub={canOpenWeeklyHub}
+          embedMode="autoconocimiento"
         />
 
       </div>

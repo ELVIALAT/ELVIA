@@ -8,7 +8,7 @@ import {
   Target, BookOpen, ChatCircle,
 } from '@phosphor-icons/react'
 import { formatGap, getLevelBadgeStyle } from './bandUtils'
-import { COMPETENCY_GUIDE_MAP } from './competencyGuides'
+import { COMPETENCY_GUIDE_MAP, getCompetencyGuides } from './competencyGuides'
 import { computeGapClosure } from './gapClosure'
 
 export default function CompetencyDetailModal({
@@ -19,12 +19,19 @@ export default function CompetencyDetailModal({
   bandLabel = '',
   targetRole = '',
   onRequestReassessment = null,
+  readOnlyAutoconocimiento = false,
+  stayInHub = false,
   onClose,
 }) {
-  const { t } = useTranslation('career')
+  const { t, i18n } = useTranslation('career')
   const navigate = useNavigate()
   const [savingKey, setSavingKey] = useState(null)
   const [notesByKey, setNotesByKey] = useState({})
+  const [showInlineGuide, setShowInlineGuide] = useState(false)
+
+  useEffect(() => {
+    setShowInlineGuide(false)
+  }, [competency?.id])
 
   useEffect(() => {
     if (!competency) return
@@ -53,6 +60,7 @@ export default function CompetencyDetailModal({
   const actions = Array.isArray(competency.actions30Days) ? competency.actions30Days : []
   const starQuestions = Array.isArray(competency.starQuestions) ? competency.starQuestions : []
   const guideId = COMPETENCY_GUIDE_MAP[competency.id] || 'guide-analytical-systems'
+  const inlineGuide = getCompetencyGuides(i18n.language).find((g) => g.id === guideId) || null
 
   const getProgressRow = (actionKey) => (
     (Array.isArray(actionProgress) ? actionProgress : []).find(
@@ -112,6 +120,10 @@ export default function CompetencyDetailModal({
   }
 
   const handleOpenGuide = () => {
+    if (stayInHub) {
+      setShowInlineGuide((v) => !v)
+      return
+    }
     onClose?.()
     navigate(`/biblioteca?guide=${encodeURIComponent(guideId)}`)
   }
@@ -256,6 +268,12 @@ export default function CompetencyDetailModal({
             </div>
           </div>
 
+          {readOnlyAutoconocimiento ? (
+            <div className="rounded-xl border border-[#00B4B8]/30 bg-[#EBF8F8]/60 px-4 py-3 text-xs text-[#0B1F36] leading-relaxed">
+              {t('competencies.modal.autoconocimientoNote', 'Esta vista resume tu resultado diagnóstico. El plan de acción de 30 días, guías y seguimiento detallado viven en la sección Brechas y Horario.')}
+            </div>
+          ) : (
+            <>
           {/* Checklist interactivo 30 días + Hito STAR */}
           {actions.length > 0 && (
             <div className="space-y-2.5">
@@ -342,15 +360,21 @@ export default function CompetencyDetailModal({
             </div>
           )}
 
-          {/* Recursos internos ELVIA (Guía 5 min + Mentor IA) */}
+          {/* Recursos internos ELVIA (Guía 5 min inline en hub + Mentor IA) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={handleOpenGuide}
-              className="min-h-[48px] px-4 py-2.5 rounded-xl border border-[#0B1F36]/15 bg-[#FAF9F6] hover:bg-[#EBF8F8] text-xs font-semibold text-[#0B1F36] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className={`min-h-[48px] px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                showInlineGuide && stayInHub
+                  ? 'bg-[#007A7D] text-white border-[#007A7D]'
+                  : 'border-[#0B1F36]/15 bg-[#FAF9F6] hover:bg-[#EBF8F8] text-[#0B1F36]'
+              }`}
             >
-              <BookOpen size={16} weight="duotone" className="text-[#007A7D]" />
-              {t('competencies.modal.readGuideCta', 'Leer micro-guía (5 min)')}
+              <BookOpen size={16} weight="duotone" className={showInlineGuide && stayInHub ? 'text-white' : 'text-[#007A7D]'} />
+              {showInlineGuide && stayInHub
+                ? t('competencies.modal.hideGuideCta', 'Ocultar micro-guía')
+                : t('competencies.modal.readGuideCta', 'Leer micro-guía (5 min)')}
             </button>
             <button
               type="button"
@@ -361,6 +385,39 @@ export default function CompetencyDetailModal({
               {t('competencies.modal.mentorCta', 'Sparring con Mentor IA')}
             </button>
           </div>
+
+          {/* Micro-guía desplegable inline dentro de Brechas y Horario (sin sacar al usuario) */}
+          {stayInHub && showInlineGuide && inlineGuide && (
+            <div className="rounded-xl border border-[#00B4B8]/30 bg-[#FAF9F6] p-4 space-y-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#007A7D]">{inlineGuide.fecha} · {inlineGuide.tiempo_lectura} min</p>
+                <h5 className="text-sm font-bold text-[#0B1F36] mt-0.5">{inlineGuide.titulo}</h5>
+                <p className="text-xs text-[#4A5B6D] mt-1">{inlineGuide.descripcion}</p>
+              </div>
+              <div className="space-y-2 text-xs text-[#0B1F36] leading-relaxed">
+                {(inlineGuide.secciones || []).map((sec, idx) => {
+                  if (sec.t === 'h2') return <p key={idx} className="font-bold text-[#0B1F36] pt-1">{sec.v}</p>
+                  if (sec.t === 'intro') return <p key={idx} className="text-[#4A5B6D]">{sec.v}</p>
+                  if (sec.t === 'ul' || sec.t === 'ol') {
+                    return (
+                      <ul key={idx} className="space-y-1 pl-4 list-disc text-[#4A5B6D]">
+                        {(sec.v || []).map((li, j) => <li key={j}>{li}</li>)}
+                      </ul>
+                    )
+                  }
+                  if (sec.t === 'tip') {
+                    return (
+                      <div key={idx} className="rounded-lg bg-[#EBF8F8] border border-[#00B4B8]/30 p-3 text-[#0B1F36]">
+                        <p className="font-bold text-[#007A7D] mb-0.5">{sec.title}</p>
+                        <p>{sec.v}</p>
+                      </div>
+                    )
+                  }
+                  return null
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Preguntas STAR */}
           {starQuestions.length > 0 && (
@@ -381,6 +438,8 @@ export default function CompetencyDetailModal({
               </ol>
             </div>
           )}
+            </>
+          )}
         </div>
 
         {/* Footer */}
@@ -392,15 +451,17 @@ export default function CompetencyDetailModal({
           >
             {t('competencies.modal.close', 'Cerrar')}
           </button>
-          <button
-            type="button"
-            onClick={handlePracticeInterview}
-            className="w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#0B1F36] hover:bg-[#031D48] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
-          >
-            <MicrophoneStage size={17} weight="duotone" />
-            {t('competencies.modal.practiceCta', 'Practicar en Simulador de Entrevistas')}
-            <ArrowRight size={15} weight="bold" />
-          </button>
+          {!readOnlyAutoconocimiento && !stayInHub && (
+            <button
+              type="button"
+              onClick={handlePracticeInterview}
+              className="w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#0B1F36] hover:bg-[#031D48] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <MicrophoneStage size={17} weight="duotone" />
+              {t('competencies.modal.practiceCta', 'Practicar en Simulador de Entrevistas')}
+              <ArrowRight size={15} weight="bold" />
+            </button>
+          )}
         </div>
       </div>
     </div>

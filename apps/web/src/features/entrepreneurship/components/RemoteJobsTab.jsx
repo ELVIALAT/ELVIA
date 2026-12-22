@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import {
   GlobeHemisphereWest, MagnifyingGlass, ArrowSquareOut,
-  BookmarkSimple, Check, Sparkle, Translate, ArrowClockwise,
+  BookmarkSimple, Check, Compass, Translate, ArrowClockwise,
 } from '@phosphor-icons/react'
 
 export default function RemoteJobsTab({
@@ -20,6 +20,7 @@ export default function RemoteJobsTab({
   setLatamOnly,
   onSearch,
   onSaveToPipeline,
+  suggestedRoles = [],
 }) {
   const { t } = useTranslation('modules')
   const navigate = useNavigate()
@@ -73,13 +74,29 @@ export default function RemoteJobsTab({
               <Trans i18nKey="entrepreneurship.remote.subtitle" ns="modules" components={{ b: <strong /> }} />
             </p>
           </div>
-          <Link
-            to="/proyecto-laboral"
-            className="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-xl hover:bg-teal-100 transition-colors shrink-0 self-start"
-          >
-            {t('entrepreneurship.remote.editLanguages')}
-          </Link>
         </div>
+
+        {/* Sugerencias rápidas del perfil */}
+        {suggestedRoles.length > 0 && (
+          <div className="rounded-xl bg-[#F4F8FB] border border-[#DDE7F0] px-4 py-3 space-y-2">
+            <p className="text-xs font-bold text-[#0B1F36] flex items-center gap-1.5">
+              <Compass size={15} weight="duotone" className="text-[#007A7D]" />
+              {t('entrepreneurship.remote.suggestedTitle')}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {suggestedRoles.map((role) => (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => { setQuery(role); onSearch({ q: role }) }}
+                  className="min-h-[38px] px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-[#CBD8E4] text-[#0B1F36] hover:border-[#00B4B8] hover:text-[#007A7D] transition-colors cursor-pointer"
+                >
+                  {role}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Idiomas detectados */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -258,9 +275,9 @@ export default function RemoteJobsTab({
                   <button
                     type="button"
                     onClick={() => handleCompareCv(job)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition-colors cursor-pointer"
                   >
-                    <Sparkle size={14} weight="duotone" />
+                    <Compass size={14} weight="duotone" />
                     {t('entrepreneurship.remote.compareCv')}
                   </button>
                   <button
@@ -279,6 +296,10 @@ export default function RemoteJobsTab({
               </div>
             ))}
           </div>
+
+          <p className="text-[11px] text-slate-500 pt-1">
+            {t('entrepreneurship.externalDisclaimer')}
+          </p>
         </div>
       )}
     </div>

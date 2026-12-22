@@ -107,6 +107,7 @@ export default function MisCVs() {
   const [cvsEntrevistas, setCvsEntrevistas] = useState([])
   const [cvsReporteComp, setCvsReporteComp] = useState([])
   const [cvsFinanzas,    setCvsFinanzas]    = useState([])
+  const [cvsConsultoria, setCvsConsultoria] = useState([])
   const [checks, setChecks]                 = useState([])
   const [loading, setLoading]               = useState(true)
   const [descargando, setDescargando]       = useState({})
@@ -170,7 +171,7 @@ export default function MisCVs() {
     // - Reportes: subtipo 'infografia' o tipo 'infografia_proyecto' (legacy)
     
     // Optimizados: excluir infografía, análisis LinkedIn, entrevistas y reportes financieros (que tienen su propia tab)
-    const SUBTIPOS_REPORTE = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'reporte_compensacion', 'reporte_gastos', 'reporte_finanzas']
+    const SUBTIPOS_REPORTE = ['infografia_proyecto', 'linkedin_analysis', 'entrevista_simulada', 'reporte_compensacion', 'reporte_gastos', 'reporte_finanzas', 'plan_consultoria']
     setCvsOptimizados(todos.filter(c => (c.tipo === 'optimize' || c.tipo === 'generar') && c.subtipo !== 'original' && !SUBTIPOS_REPORTE.includes(c.subtipo)))
     setCvsOriginal(todos.filter(c => c.tipo === 'original'))
     // Reportes: infografías + LinkedIn + entrevistas + compensación (todo lo que no es CV)
@@ -187,6 +188,7 @@ export default function MisCVs() {
     setCvsLinkedin(todos.filter(c => c.subtipo === 'linkedin_analysis'))
     setCvsReporteComp(todos.filter(c => c.subtipo === 'reporte_compensacion'))
     setCvsFinanzas(todos.filter(c => c.subtipo === 'reporte_finanzas'))
+    setCvsConsultoria(todos.filter(c => c.subtipo === 'plan_consultoria'))
     
     setCvsMatch(todos.filter(c => c.tipo === 'match').map(cv => {
       const jobTitle   = cv.metadata?.jobData?.title || ''
@@ -483,7 +485,7 @@ export default function MisCVs() {
   const cvsAdaptados = cvsMatch.filter(esCvAdaptado)
   const cvsNoAdaptados = cvsMatch.filter(item => !esCvAdaptado(item))
 
-  const totalReportes = cvsLinkedin.length + cvsEntrevistas.length + cvsReportes.length + cvsReporteComp.length + cvsFinanzas.length
+  const totalReportes = cvsLinkedin.length + cvsEntrevistas.length + cvsReportes.length + cvsReporteComp.length + cvsFinanzas.length + cvsConsultoria.length
   const tabs = [
     // CV Original primero (solo si la persona subió un CV original; si lo creó desde cero no aparece)
     ...(cvsOriginal.length > 0 ? [{ key: 'original', label: t('documents.tabs.original', { count: cvsOriginal.length, defaultValue: `CV Original (${cvsOriginal.length})` }) }] : []),
@@ -913,6 +915,51 @@ export default function MisCVs() {
                               {t('common.downloadPdf', 'Descargar PDF')}
                             </button>
                           </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Sección: Plan de Consultoría Independiente */}
+              {cvsConsultoria.length > 0 && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
+                    <h3 className="text-sm font-bold text-gray-800">{t('documents.reportsTab.consultingHeading', 'Plan de Consultoría Independiente')}</h3>
+                  </div>
+                  <div className="space-y-4">
+                    {cvsConsultoria.map(item => {
+                      const meta = item.metadata || {}
+                      let payload = {}
+                      try { payload = typeof item.contenido === 'string' ? JSON.parse(item.contenido) : (item.contenido || {}) } catch { /* vacío */ }
+                      return (
+                        <div key={item.id} className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white border border-gray-100 rounded-2xl hover:border-teal-300 hover:shadow-xl hover:shadow-teal-50 transition-all duration-300">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap mb-2">
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200">
+                                {t('documents.reportsTab.consultingBadge', 'Consultoría')}
+                              </span>
+                            </div>
+                            <p className="text-base font-bold text-gray-800 truncate">{meta.filename || t('documents.reportsTab.consultingFallback', 'Plan de Consultoría.pdf')}</p>
+                            {payload.resumen_posicionamiento && (
+                              <p className="text-xs text-gray-500 mt-1 line-clamp-2">{payload.resumen_posicionamiento}</p>
+                            )}
+                            <p className="text-sm text-gray-400 mt-1.5 font-medium">{formatFecha(item.created_at, dateLocale)}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setVistaPreviaReporte({
+                              tipo: 'consultoria',
+                              titulo: meta.filename || t('documents.reportsTab.consultingFallback', 'Plan de Consultoría.pdf'),
+                              item,
+                              payload,
+                            })}
+                            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-xl transition-colors cursor-pointer shrink-0"
+                          >
+                            <Eye size={15} weight="bold" />
+                            {t('common.preview', 'Vista previa')}
+                          </button>
                         </div>
                       )
                     })}
@@ -1401,6 +1448,21 @@ export default function MisCVs() {
                 {vistaPreviaReporte.tipo === 'infografia' && (
                   <ReporteLaboral embeddedData={vistaPreviaReporte.payload} />
                 )}
+                {vistaPreviaReporte.tipo === 'consultoria' && (
+                  <div className="p-6 max-w-3xl space-y-4">
+                    <p className="text-sm text-[#0B1F36] leading-relaxed font-medium">
+                      {vistaPreviaReporte.payload?.resumen_posicionamiento}
+                    </p>
+                    {(vistaPreviaReporte.payload?.temas || []).map((tema, idx) => (
+                      <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs text-slate-700">
+                        <p className="text-[11px] font-bold uppercase text-teal-700">#{idx + 1} · {tema.nicho_industria}</p>
+                        <h4 className="text-sm font-bold text-[#0B1F36]">{tema.titulo}</h4>
+                        <p>{tema.problema_critico}</p>
+                        <p className="text-slate-500">{tema.modelo_pricing}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1420,6 +1482,10 @@ export default function MisCVs() {
                   else if (vistaPreviaReporte.tipo === 'linkedin') descargarLinkedinPDF(vistaPreviaReporte.item)
                   else if (vistaPreviaReporte.tipo === 'infografia') descargarInfografiaPDF(vistaPreviaReporte.item)
                   else if (vistaPreviaReporte.tipo === 'finanzas') descargarReporteFinanzasPDF(vistaPreviaReporte.item)
+                  else if (vistaPreviaReporte.tipo === 'consultoria') {
+                    const el = document.querySelector('[role="dialog"] .overflow-auto > div')
+                    if (el) generarPdf(el, { filename: vistaPreviaReporte.titulo || 'Plan_Consultoria_ELVIA.pdf', margin: 10, format: 'a4' })
+                  }
                 }}
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-primary hover:bg-primary/90 rounded-xl transition-all shadow-sm"
               >

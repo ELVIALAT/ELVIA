@@ -1179,10 +1179,10 @@
       "routesTitle": "3 rutas concretas sugeridas",
       "reflectionStepTitle": "Paso final: haz tuyo tu Ikigai antes de guardar",
       "reflectionStepDesc": "Aplica este borrador en tus 4 cajas editables y respóndete las preguntas detonadoras con tus propias palabras.",
-      "applyDraftBtn": "Aplicar borrador a mis 4 reflexiones",
+      "applyDraftBtn": "Usar esta propuesta y editar con mis palabras",
       "applyEmptyOnlyBtn": "Solo cajas vacías",
       "applyReplaceBtn": "Reemplazar las 4",
-      "toValuePropBtn": "Ir a Oferta de Valor"
+      "toValuePropBtn": "Continuar a Oferta de Valor"
     },
     "routes": {
       "types": {

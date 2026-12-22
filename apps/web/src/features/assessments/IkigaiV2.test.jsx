@@ -219,7 +219,7 @@ describe('Ikigai 2.0 Frontend Components', () => {
     expect(screen.getByText('Cruzado con Competencias 2.0')).toBeTruthy()
 
     // Aplicar borrador a las 4 reflexiones
-    fireEvent.click(screen.getByText('Aplicar borrador a mis 4 reflexiones'))
+    fireEvent.click(screen.getByText('Usar esta propuesta y editar con mis palabras'))
     expect(onChange).toHaveBeenCalledTimes(1)
     const updatedPayload = onChange.mock.calls[0][0]
     expect(updatedPayload.ikigai_amas).toContain('Me energiza construir sistemas inteligentes')

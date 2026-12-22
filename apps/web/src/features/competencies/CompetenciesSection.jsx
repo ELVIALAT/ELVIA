@@ -73,7 +73,9 @@ export default function CompetenciesSection({
   onAssessmentComplete,
   onUpdateCurrentRoleLevel,
   canOpenWeeklyHub = true,
+  embedMode = 'full', // 'full' | 'autoconocimiento'
 }) {
+  const isAutoconocimiento = embedMode === 'autoconocimiento'
   const { t, i18n } = useTranslation('career')
   const navigate = useNavigate()
   const roleDict = t('catalogs.roleLevels', { returnObjects: true, defaultValue: {} })
@@ -818,16 +820,22 @@ export default function CompetenciesSection({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate(canOpenWeeklyHub ? '/plan-semanal' : '/proyecto-laboral?pilar=semana')}
-            className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-[#0B1F36] hover:bg-[#132C4E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
-          >
-            {canOpenWeeklyHub
-              ? t('competencies.results.recommendedHours.cta', 'Ir a Brechas y Horario')
-              : t('competencies.results.recommendedHours.ctaSchedule', 'Ir a Horario semanal')}
-            <ArrowRight size={14} weight="bold" />
-          </button>
+          {isAutoconocimiento ? (
+            <p className="text-xs font-medium text-[#007A7D] bg-white border border-[#00B4B8]/25 rounded-xl px-3.5 py-2.5 sm:max-w-[260px] shrink-0 leading-relaxed">
+              {t('competencies.results.recommendedHours.autoconocimientoNote', 'El detalle de tus brechas y seguimiento semanal se gestiona en la sección Brechas y Horario.')}
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate(canOpenWeeklyHub ? '/plan-semanal' : '/proyecto-laboral?pilar=semana')}
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-[#0B1F36] hover:bg-[#132C4E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+            >
+              {canOpenWeeklyHub
+                ? t('competencies.results.recommendedHours.cta', 'Ir a Brechas y Horario')
+                : t('competencies.results.recommendedHours.ctaSchedule', 'Ir a Horario semanal')}
+              <ArrowRight size={14} weight="bold" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -1018,6 +1026,7 @@ export default function CompetenciesSection({
         onToggleAction={handleToggleAction}
         bandLabel={bandLabel}
         targetRole={perfilData?.cargo_objetivo || ''}
+        readOnlyAutoconocimiento={isAutoconocimiento}
         onClose={() => setDetailComp(null)}
       />
     </div>
