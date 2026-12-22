@@ -249,7 +249,9 @@
     "loadingSteps": {
       "reading": "Reading resume...",
       "matching": "Cross-checking job requirements...",
-      "ats": "Calculating ATS penalties..."
+      "ats": "Calculating ATS penalties...",
+      "tailoring": "Preparing analysis and recommendations...",
+      "finishing": "Almost done, finalizing details..."
     },
     "errors": {
       "selectCv": "Select an optimized resume to continue.",
@@ -320,6 +322,7 @@
     },
     "pipeline": {
       "savedSuccess": "✓ Job saved to your Pipeline",
+      "alreadyInPipeline": "✓ Already in your Pipeline",
       "goToPipeline": "Go to Pipeline →",
       "formTitle": "Save to Pipeline",
       "companyPlaceholder": "Company",
@@ -345,7 +348,7 @@
     },
     "tabs": {
       "optimized": "Optimized Resume ({{count}})",
-      "original": "Initial Resume ({{count}})",
+      "original": "Original CV ({{count}})",
       "reports": "Reports ({{count}})",
       "quickChecks": "Quick Checks ({{count}})",
       "match": "Tailored Resumes ({{count}})"
@@ -394,10 +397,11 @@
       "allEmptyCta": "Go to interview simulator"
     },
     "originalTab": {
-      "heading": "Initial Resumes (Originals)",
+      "heading": "Original CV",
+      "note": "This is the original resume you initially uploaded as your starting point. If you built your resume from scratch, this tab will remain empty.",
       "emptyMessage": "You haven't created your base resume yet.",
       "emptyCta": "Create my resume now",
-      "badge": "Initial Document"
+      "badge": "Original Document"
     },
     "checksTab": {
       "heading": "Job Compatibility",

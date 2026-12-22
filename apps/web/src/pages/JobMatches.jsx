@@ -201,6 +201,7 @@ export default function JobMatches() {
   })
   const [vacantes, setVacantes]             = useState([])
   const [total, setTotal]                   = useState(0)
+  const [emptyTargetCompanies, setEmptyTargetCompanies] = useState(false)
   const [loading, setLoading]               = useState(false)
   const [error, setError]                   = useState('')
   const [buscado, setBuscado]               = useState(false)
@@ -379,6 +380,7 @@ export default function JobMatches() {
       if (data?.error) return setError(resolverErrorBusqueda(data, 'jobMatches.errors.searchFailed'))
       setVacantes(data.vacantes || [])
       setTotal(data.total || 0)
+      setEmptyTargetCompanies(false)
       setBuscado(true)
       setMostrarFiltros(false)
       persistirBusqueda(query, ubicacion, filtros, remoteOnly)
@@ -430,6 +432,7 @@ export default function JobMatches() {
       if (data?.error) return setError(resolverErrorBusqueda(data, 'jobMatches.errors.companySearchFailed'))
       setVacantes(data.vacantes || [])
       setTotal(data.total || 0)
+      setEmptyTargetCompanies(Boolean(data.emptyTargetCompanies) || (data.vacantes || []).length === 0)
       setBuscado(true)
       setMostrarFiltros(false)
       recargarSavedKeys()
@@ -669,29 +672,24 @@ export default function JobMatches() {
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex-1">
-            <>
-              <label className="block text-xs font-medium text-gray-500 mb-1">
-                {t('jobMatches.form.keywordsLabel')}
-              </label>
-              <input type="text" value={keywords} onChange={e => setKeywords(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && buscar()}
-                placeholder={t('jobMatches.form.keywordsPlaceholder')}
-                className={`w-full border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 ${modoEmpresasActivo ? 'border-indigo-300 focus:ring-indigo-400' : 'border-gray-300 focus:ring-primary'}`} />
-              <p className="text-xs text-gray-400 mt-1">
-                {modoEmpresasActivo ? t('jobMatches.form.keywordsHintCompanies') : t('jobMatches.form.keywordsHintDefault')}
-              </p>
-            </>
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div className="flex-1 min-w-0">
+            <label className="block text-xs font-medium text-gray-500 mb-1">
+              {t('jobMatches.form.keywordsLabel')}
+            </label>
+            <input type="text" value={keywords} onChange={e => setKeywords(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && buscar()}
+              placeholder={t('jobMatches.form.keywordsPlaceholder')}
+              className={`w-full min-h-[44px] border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 ${modoEmpresasActivo ? 'border-indigo-300 focus:ring-indigo-400' : 'border-gray-300 focus:ring-primary'}`} />
           </div>
-          <div className="sm:w-56 relative">
+          <div className="sm:w-56 relative shrink-0">
             <label className="block text-xs font-medium text-gray-500 mb-1">{t('jobMatches.form.locationLabel')}</label>
             <input type="text" value={ubicacion}
               onChange={e => { userEditedLocationRef.current = true; setUbicacion(e.target.value); filtrarUbicaciones(e.target.value) }}
               onKeyDown={e => e.key === 'Enter' && buscar()}
               onBlur={() => setTimeout(() => setCiudadSugerencias([]), 150)}
               placeholder={t('jobMatches.form.locationPlaceholder')}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+              className="w-full min-h-[44px] border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
             {ciudadSugerencias.length > 0 && (
               <div className="absolute left-0 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg z-20 overflow-hidden">
                 {ciudadSugerencias.map(c => (
@@ -703,7 +701,7 @@ export default function JobMatches() {
               </div>
             )}
           </div>
-          <div className="sm:self-end flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
             <button
               type="button"
               data-testid="remote-only-toggle"
@@ -724,12 +722,19 @@ export default function JobMatches() {
               <Globe size={16} weight="duotone" className={remoteOnly ? 'text-[#00B4B8]' : ''} />
               <span>{t('jobMatches.form.remoteOnlyBtn', '100% Remoto')}</span>
             </button>
-            <Button onClick={buscar} loading={loading}
-              disabled={modoEmpresasActivo ? empresasSeleccionadas.length === 0 : !keywords.trim()}>
+            <Button
+              onClick={buscar}
+              loading={loading}
+              className="min-h-[44px] whitespace-nowrap"
+              disabled={modoEmpresasActivo ? empresasSeleccionadas.length === 0 : !keywords.trim()}
+            >
               {modoEmpresasActivo ? t('jobMatches.form.searchInCompaniesBtn') : t('jobMatches.form.searchBtn')}
             </Button>
           </div>
         </div>
+        <p className="text-xs text-gray-400 mt-1.5">
+          {modoEmpresasActivo ? t('jobMatches.form.keywordsHintCompanies') : t('jobMatches.form.keywordsHintDefault')}
+        </p>
         {remoteOnly && !modoEmpresasActivo && (
           <p className="mt-2.5 text-xs text-[#007A7D] font-medium">
             {t('jobMatches.form.remoteOnlyHint', 'Modo 100% Remoto activo: consulta 6 bolsas remotas globales gratis (Himalayas, Jobicy, We Work Remotely, Remote OK, Remotive y Working Nomads) filtrando vacantes abiertas a tu región.')}
@@ -803,9 +808,31 @@ export default function JobMatches() {
       {/* Resultados */}
       {buscado && (
         <>
-          <p className="text-sm text-gray-500 mb-4">
-            {total > 0 ? t('jobMatches.resultsCount', { count: total }) : t('jobMatches.noResults')}
-          </p>
+          {total === 0 && emptyTargetCompanies ? (
+            <div className="bg-[#FAF9F6] border border-[#DDE7F0] rounded-2xl p-6 text-center mb-6">
+              <p className="text-sm font-bold text-[#0B1F36]">
+                {t('jobMatches.targetCompanies.emptyTitle')}
+              </p>
+              <p className="mt-1.5 text-sm text-[#4A5B6D] max-w-lg mx-auto leading-relaxed">
+                {t('jobMatches.targetCompanies.emptyDesc')}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setModoEmpresasActivo(false)
+                  setEmptyTargetCompanies(false)
+                  if (keywords.trim()) ejecutarBusqueda(keywords)
+                }}
+                className="mt-4 min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#0B1F36] text-white text-xs font-bold hover:bg-[#132F4F] transition-colors cursor-pointer"
+              >
+                {t('jobMatches.targetCompanies.broadenBtn')}
+              </button>
+            </div>
+          ) : (
+            <p className="text-sm text-gray-500 mb-4">
+              {total > 0 ? t('jobMatches.resultsCount', { count: total }) : t('jobMatches.noResults')}
+            </p>
+          )}
           <div className="space-y-3">
             {vacantes.map((v) => {
               const vid = v.id || v.link

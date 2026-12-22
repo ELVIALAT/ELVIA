@@ -326,6 +326,25 @@ export default function PasoFeedback() {
         </div>
       )}
 
+      {/* Confirmación visible de reporte guardado en Mis Documentos */}
+      {guardadoEnPipeline && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3.5">
+          <div className="flex items-start gap-2.5">
+            <CheckCircle size={20} weight="fill" className="text-emerald-600 shrink-0 mt-0.5" />
+            <p className="text-xs sm:text-sm font-medium text-emerald-900 leading-relaxed">
+              {t('feedback.reportSavedBanner')}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/mis-cvs?tab=reportes')}
+            className="text-xs font-bold text-emerald-800 underline hover:text-emerald-950 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {t('feedback.viewInMyDocs')}
+          </button>
+        </div>
+      )}
+
       {/* Acciones */}
       <div className="flex gap-3 flex-wrap">
         <button onClick={reiniciar}

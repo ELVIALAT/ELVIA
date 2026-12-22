@@ -15,11 +15,11 @@ import { supabase } from '../../services/authService'
 
 export const jobsApi = {
   // ── saved_jobs + job_checks (Pipeline / MisVacantes) ──────────────────────
-  /** Promise.all([saved_jobs.*, job_checks(job_key,score,motivos)]) del usuario. La página destructura. */
+  /** Promise.all([saved_jobs.*, job_checks(job_key,score,motivos,job_data,created_at)]) del usuario. La página destructura. */
   getVacantesYChecks(userId) {
     return Promise.all([
       supabase.from('saved_jobs').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
-      supabase.from('job_checks').select('job_key, score, motivos').eq('user_id', userId),
+      supabase.from('job_checks').select('id, job_key, score, motivos, job_data, created_at').eq('user_id', userId),
     ])
   },
   /** Cambia estado + etapas_fechas de una vacante. */
@@ -130,8 +130,10 @@ export const jobsApi = {
       .insert({ user_id: userId, company_id: companyId || null, job_key: jobKey, job_data: jobData, estado, notas })
       .select('id')
   },
-  /** Upsert del score en job_checks (preserva company_id || null; no bloqueante en la página). */
-  upsertJobCheck({ jobKey, userId, companyId, score, motivos }) {
-    return supabase.from('job_checks').upsert({ job_key: jobKey, user_id: userId, company_id: companyId || null, score, motivos })
+  /** Upsert del score en job_checks (preserva company_id || null y job_data para evitar huérfanas). */
+  upsertJobCheck({ jobKey, userId, companyId, score, motivos, jobData }) {
+    const payload = { job_key: jobKey, user_id: userId, company_id: companyId || null, score, motivos }
+    if (jobData) payload.job_data = jobData
+    return supabase.from('job_checks').upsert(payload)
   },
 }

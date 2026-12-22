@@ -96,8 +96,26 @@ export default function CVvsJob() {
   const [saveForm, setSaveForm] = useState({ empresa: '', posicion: '', etapa: 'Descubierto', link: '' })
   const [savingPipeline, setSavingPipeline] = useState(false)
   const [savedToPipeline, setSavedToPipeline] = useState(false)
+  const [existingJobKeys, setExistingJobKeys] = useState(new Set())
   const [historialAnalisis, setHistorialAnalisis] = useState([])
   const [mostrarHistorial, setMostrarHistorial] = useState(false)
+
+  const buildJobKey = (title, company) =>
+    `${String(title || '').toLowerCase().trim()}|${String(company || '').toLowerCase().trim()}`
+
+  const recargarExistingKeys = () => {
+    if (!user) return
+    Promise.resolve(jobsApi.getSavedJobsLiked())
+      .then((res) => {
+        const rows = res?.data || []
+        setExistingJobKeys(new Set(rows.map((r) => String(r.job_key || '').toLowerCase().trim()).filter(Boolean)))
+      })
+      .catch(() => {})
+  }
+
+  useEffect(() => {
+    recargarExistingKeys()
+  }, [user, savedToPipeline])
 
   const guardarEnPipeline = async () => {
     if (!resultadoMatch || !user) return
@@ -106,14 +124,19 @@ export default function CVvsJob() {
     try {
       const jobData = {
         title:            saveForm.posicion || resultadoMatch.jobData?.title || '',
-        company:          saveForm.empresa  || resultadoMatch.jobData?.company || '',
+        company:          saveForm.empresa  || resultadoMatch.jobData?.company || resultadoMatch.jobData?.empresa || '',
         full_description: jobText || '',
         link:             saveForm.link     || resultadoMatch.jobData?.link || '',
       }
 
       // job_key consistente (titulo|empresa en minúsculas)
-      const key = `${(jobData.title || '').toLowerCase().trim()}|${(jobData.company || '').toLowerCase().trim()}`
-      console.log('Guardando vacante — job_key:', key)
+      const key = buildJobKey(jobData.title, jobData.company)
+
+      if (existingJobKeys.has(key)) {
+        setSavedToPipeline(true)
+        setShowSaveForm(false)
+        return
+      }
 
       // Insert alineado al schema real de saved_jobs (sin columnas fantasma)
       const { data: savedRows, error: errJob } = await jobsApi.insertSavedJob({
@@ -121,6 +144,12 @@ export default function CVvsJob() {
       })
 
       if (errJob) {
+        if (errJob.code === '23505') {
+          setExistingJobKeys(prev => new Set([...prev, key]))
+          setSavedToPipeline(true)
+          setShowSaveForm(false)
+          return
+        }
         console.error('Error insertando en saved_jobs:', errJob)
         throw errJob
       }
@@ -128,19 +157,16 @@ export default function CVvsJob() {
       const saved = savedRows?.[0]
       if (!saved?.id) throw new Error(t('vsJob.errors.missingSavedId', 'No se recibió el ID de la vacante guardada'))
 
-      console.log('Vacante guardada en saved_jobs con ID:', saved.id)
-
-      // Upsert en job_checks para vincular el score
+      // Upsert en job_checks para vincular el score con metadata completa
       const { error: errCheck } = await jobsApi.upsertJobCheck({
-        jobKey: key, userId: user.id, companyId, score: resultadoMatch.matchScore, motivos: resultadoMatch.analisis?.fortalezas ?? [],
+        jobKey: key, userId: user.id, companyId, score: resultadoMatch.matchScore, motivos: resultadoMatch.analisis?.fortalezas ?? [], jobData,
       })
 
       if (errCheck) {
         console.warn('Error en job_checks (no bloquea):', errCheck)
-      } else {
-        console.log('Score guardado en job_checks')
       }
 
+      setExistingJobKeys(prev => new Set([...prev, key]))
       setSavedToPipeline(true)
       setShowSaveForm(false)
     } catch (err) {
@@ -187,6 +213,20 @@ export default function CVvsJob() {
       return
     }
 
+    const progressMessages = [
+      t('vsJob.loadingSteps.reading', 'Leyendo CV...'),
+      t('vsJob.loadingSteps.matching', 'Cruzando requerimientos de la vacante...'),
+      t('vsJob.loadingSteps.ats', 'Evaluando palabras clave y brechas ATS...'),
+      t('vsJob.loadingSteps.tailoring', 'Preparando análisis y recomendaciones...'),
+      t('vsJob.loadingSteps.finishing', 'Casi listo, afinando detalles...'),
+    ]
+    let stepIdx = 0
+    setLoadingText(progressMessages[0])
+    const stepTimer = window.setInterval(() => {
+      stepIdx = Math.min(stepIdx + 1, progressMessages.length - 1)
+      setLoadingText(progressMessages[stepIdx])
+    }, 5500)
+
     try {
       const data = await matchCVVacante(selectedCvId, jobText, language)
       if (data.error) {
@@ -206,7 +246,7 @@ export default function CVvsJob() {
         const jobCompany = String(data.jobData?.company || data.jobData?.empresa || '').trim()
         const fallbackSlug = jobText.trim().replace(/\s+/g, ' ').slice(0, 40)
         const syncKey = (jobTitle || jobCompany)
-          ? `${jobTitle.toLowerCase()}|${jobCompany.toLowerCase()}`
+          ? buildJobKey(jobTitle, jobCompany)
           : `${fallbackSlug.toLowerCase()}|analisis`
         const syncJobData = {
           title: jobTitle || fallbackSlug,
@@ -215,22 +255,33 @@ export default function CVvsJob() {
           link: data.jobData?.link || '',
           full_description: jobText,
         }
-        Promise.allSettled([
+        const tasks = [
           jobsApi.upsertJobCheck({
             jobKey: syncKey,
             userId: user.id,
             companyId,
             score: data.matchScore,
             motivos: data.analisis?.fortalezas ?? [],
-          }),
-          jobsApi.autoSaveJob({
-            userId: user.id,
-            companyId,
-            key: syncKey,
             jobData: syncJobData,
-            estado: 'Descubierto',
           }),
-        ]).then(() => {
+        ]
+        // Solo agregar automáticamente al Pipeline activo si alcanza el umbral de compatibilidad (>=75%).
+        // Las menores quedan preservadas con metadata completa en job_checks (sección Informativas en Mis Vacantes).
+        if (Number(data.matchScore) >= 75) {
+          tasks.push(
+            jobsApi.autoSaveJob({
+              userId: user.id,
+              companyId,
+              key: syncKey,
+              jobData: syncJobData,
+              estado: 'Descubierto',
+            })
+          )
+        }
+        Promise.allSettled(tasks).then(() => {
+          if (Number(data.matchScore) >= 75) {
+            setExistingJobKeys(prev => new Set([...prev, syncKey]))
+          }
           jobsApi.getHistorialMatch(user.id)
             .then(({ data: h }) => setHistorialAnalisis(h || []))
             .catch(() => {})
@@ -239,7 +290,9 @@ export default function CVvsJob() {
     } catch (err) {
       setError(err.message || t('vsJob.errors.serverConnection', 'Error al conectar con el servidor'))
     } finally {
+      window.clearInterval(stepTimer)
       setLoading(false)
+      setLoadingText('')
     }
   }
 
@@ -787,16 +840,19 @@ export default function CVvsJob() {
             )}
 
             {/* Guardar en Pipeline */}
-            {user && (
+            {user && (() => {
+              const matchKey = buildJobKey(resultadoMatch.jobData?.title || '', resultadoMatch.jobData?.company || resultadoMatch.jobData?.empresa || '')
+              const alreadyInPipeline = savedToPipeline || (matchKey !== '|' && existingJobKeys.has(matchKey))
+              return (
               <div className="mt-6 pt-5 border-t border-gray-100">
-                {savedToPipeline ? (
-                  <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
+                {alreadyInPipeline ? (
+                  <div className="flex items-center justify-between gap-3 flex-wrap bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3">
                     <p className="text-sm text-emerald-700 font-semibold flex items-center gap-2">
-                      {t('vsJob.pipeline.savedSuccess', '✓ Vacante guardada en tu Pipeline')}
+                      {t('vsJob.pipeline.alreadyInPipeline', '✓ Ya está en tu Pipeline')}
                     </p>
                     <button
                       onClick={() => navigate('/pipeline')}
-                      className="text-xs font-bold text-emerald-700 underline hover:text-emerald-900 transition-colors"
+                      className="text-xs font-bold text-emerald-700 underline hover:text-emerald-900 transition-colors cursor-pointer"
                     >
                       {t('vsJob.pipeline.goToPipeline', 'Ir al Pipeline →')}
                     </button>
@@ -848,7 +904,7 @@ export default function CVvsJob() {
                   </div>
                 ) : (
                   <button
-                    onClick={() => { if (!puedeAdaptar) return; setSaveForm({ empresa: resultadoMatch.jobData?.company || '', posicion: resultadoMatch.jobData?.title || '', etapa: 'Descubierto', link: resultadoMatch.jobData?.link || '' }); setShowSaveForm(true) }}
+                    onClick={() => { if (!puedeAdaptar) return; setSaveForm({ empresa: resultadoMatch.jobData?.company || resultadoMatch.jobData?.empresa || '', posicion: resultadoMatch.jobData?.title || '', etapa: 'Descubierto', link: resultadoMatch.jobData?.link || '' }); setShowSaveForm(true) }}
                     disabled={!puedeAdaptar}
                     title={!puedeAdaptar ? t('vsJob.pipeline.disabledTitle', 'Compatibilidad insuficiente para guardar en Pipeline (mínimo 75%)') : ''}
                     className={`flex items-center gap-2 text-sm font-semibold rounded-xl px-4 py-2.5 transition-colors ${
@@ -860,7 +916,8 @@ export default function CVvsJob() {
                   </button>
                 )}
               </div>
-            )}
+              )
+            })()}
           </div>
         )
       })()}

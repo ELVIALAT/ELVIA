@@ -243,7 +243,8 @@
     "listenAudio": "Ver mi audio",
     "downloadClip": "Descargar",
     "newInterview": "Nueva entrevista",
-    "viewInMyDocs": "Ver en Mis Documentos →"
+    "viewInMyDocs": "Ver en Mis Documentos →",
+    "reportSavedBanner": "Se ha generado el reporte de esta entrevista y ya está disponible en Mis Documentos (pestaña Reportes) durante 14 días."
   },
   "errors": {
     "turnOnCameraFirst": "Enciende primero tu cámara para analizar el entorno.",

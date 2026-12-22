@@ -97,12 +97,12 @@ function SecTitle({ children, color = C.blue }) {
   )
 }
 
-export default function ReporteLaboral() {
+export function ReporteLaboral({ embeddedData = null, onReady = null }) {
   const { t, i18n } = useTranslation('career')
   const { id }    = useParams()
   const navigate  = useNavigate()
-  const [data,    setData]        = useState(null)
-  const [loading, setLoading]     = useState(true)
+  const [data,    setData]        = useState(embeddedData)
+  const [loading, setLoading]     = useState(!embeddedData)
   const [error,   setError]       = useState('')
   const [descargando, setDescargando] = useState(false)
   const reporteRef = useRef(null)
@@ -117,7 +117,15 @@ export default function ReporteLaboral() {
   const dayShortsMap = t('report.dayShorts', { returnObjects: true, defaultValue: {} })
   const tr = (dict, k) => (dict && typeof dict === 'object' && dict[k]) || k
 
-  useEffect(() => { cargarTodo() }, [id])
+  useEffect(() => {
+    if (embeddedData) {
+      setData(embeddedData)
+      setLoading(false)
+      if (onReady && reporteRef.current) onReady(reporteRef.current)
+      return
+    }
+    cargarTodo()
+  }, [id, embeddedData])
 
   const cargarTodo = async () => {
     try {
@@ -235,39 +243,13 @@ export default function ReporteLaboral() {
   const fecha = new Date().toLocaleDateString(dateLocale, { day: '2-digit', month: 'long', year: 'numeric' })
 
   // ── Render ───────────────────────────────────────────────────────────────────
-  return (
-    <div style={{ background: '#e8edf2', minHeight: '100vh', fontFamily: FONT, paddingBottom: 80 }}>
-      <style>{`
-        @keyframes spin { to { transform: rotate(360deg) } }
-        @media print { .no-print { display: none !important } }
-      `}</style>
-
-      {/* Barra de acción */}
-      <div className="no-print" style={{ maxWidth: 860, margin: '0 auto', padding: '20px 16px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <button
-          onClick={() => navigate(-1)}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.white, border: `1px solid ${C.hairline}`, borderRadius: 10, padding: '9px 18px', fontSize: 13, fontWeight: 600, color: C.muted, cursor: 'pointer', fontFamily: FONT }}
-        >
-          <ArrowLeft size={15} weight="bold" /> {t('report.back', 'Volver')}
-        </button>
-        <button
-          onClick={handleDescargar}
-          disabled={descargando}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.navy, color: C.white, border: 'none', borderRadius: 10, padding: '10px 24px', fontSize: 13, fontWeight: 700, cursor: descargando ? 'not-allowed' : 'pointer', opacity: descargando ? 0.6 : 1, fontFamily: FONT }}
-        >
-          <DownloadSimple size={17} weight="bold" />
-          {descargando ? t('report.generating', 'Generando…') : t('report.downloadPdf', 'Descargar PDF')}
-        </button>
-      </div>
-
-      {/* ── SHEET A4 ──────────────────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', justifyContent: 'center', padding: '0 16px' }}>
+  const sheet = (
         <div
           ref={reporteRef}
           style={{
             width: '210mm',
             background: C.white,
-            boxShadow: '0 20px 60px rgba(0,0,0,0.12)',
+            boxShadow: embeddedData ? 'none' : '0 20px 60px rgba(0,0,0,0.12)',
             borderRadius: 4,
             overflow: 'hidden',
           }}
@@ -718,7 +700,43 @@ export default function ReporteLaboral() {
           </div>
 
         </div>
+  )
+
+  if (embeddedData) {
+    return <div style={{ fontFamily: FONT }}>{sheet}</div>
+  }
+
+  return (
+    <div style={{ background: '#e8edf2', minHeight: '100vh', fontFamily: FONT, paddingBottom: 80 }}>
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg) } }
+        @media print { .no-print { display: none !important } }
+      `}</style>
+
+      {/* Barra de acción */}
+      <div className="no-print" style={{ maxWidth: 860, margin: '0 auto', padding: '20px 16px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+        <button
+          onClick={() => navigate(-1)}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.white, border: `1px solid ${C.hairline}`, borderRadius: 10, padding: '9px 18px', fontSize: 13, fontWeight: 600, color: C.muted, cursor: 'pointer', fontFamily: FONT }}
+        >
+          <ArrowLeft size={15} weight="bold" /> {t('report.back', 'Volver')}
+        </button>
+        <button
+          onClick={handleDescargar}
+          disabled={descargando}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.navy, color: C.white, border: 'none', borderRadius: 10, padding: '10px 24px', fontSize: 13, fontWeight: 700, cursor: descargando ? 'not-allowed' : 'pointer', opacity: descargando ? 0.6 : 1, fontFamily: FONT }}
+        >
+          <DownloadSimple size={17} weight="bold" />
+          {descargando ? t('report.generating', 'Generando…') : t('report.downloadPdf', 'Descargar PDF')}
+        </button>
+      </div>
+
+      {/* ── SHEET A4 ──────────────────────────────────────────────────────────── */}
+      <div style={{ display: 'flex', justifyContent: 'center', padding: '0 16px' }}>
+        {sheet}
       </div>
     </div>
   )
 }
+
+export default ReporteLaboral

@@ -22,6 +22,7 @@ const evaluar = z.object({
   preguntas: z.array(preguntaItem).min(1, 'faltan preguntas'),
   respuestas: z.array(z.string().max(20000)).min(1, 'faltan respuestas'),
   feedbackPorPregunta: z.boolean().optional(),
+  esFinal: z.boolean().optional(),
   cv_base: z.string().max(15000).optional(),
 });
 

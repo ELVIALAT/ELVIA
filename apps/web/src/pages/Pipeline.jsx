@@ -624,11 +624,30 @@ export default function Pipeline() {
   const activas  = vacantes.filter(v => (v.estado || 'Descubierto') !== ETAPA_PERDIDA)
   const perdidas = vacantes.filter(v => (v.estado || 'Descubierto') === ETAPA_PERDIDA)
 
-  const visibles = filtroPerdidas
-    ? perdidas
-    : filtroEtapa
-      ? activas.filter(v => (v.estado || 'Descubierto') === filtroEtapa)
-      : activas
+  const STAGE_PROGRESS_RANK = {
+    'Ofertado': 4,
+    'En entrevistas': 3,
+    'Pruebas/Assessment': 2,
+    'Apliqué': 1,
+    'Descubierto': 0,
+    [ETAPA_PERDIDA]: -1,
+  }
+  const sortByProgress = (list) => [...list].sort((a, b) => {
+    const rankA = STAGE_PROGRESS_RANK[a.estado || 'Descubierto'] ?? 0
+    const rankB = STAGE_PROGRESS_RANK[b.estado || 'Descubierto'] ?? 0
+    if (rankB !== rankA) return rankB - rankA
+    const dateA = new Date(a.updated_at || a.created_at || 0).getTime()
+    const dateB = new Date(b.updated_at || b.created_at || 0).getTime()
+    return dateB - dateA
+  })
+
+  const visibles = sortByProgress(
+    filtroPerdidas
+      ? perdidas
+      : filtroEtapa
+        ? activas.filter(v => (v.estado || 'Descubierto') === filtroEtapa)
+        : activas
+  )
 
   const conteo = ETAPAS.reduce((acc, e) => {
     acc[e] = activas.filter(v => (v.estado || 'Descubierto') === e).length

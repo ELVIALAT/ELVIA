@@ -95,13 +95,38 @@ export default function MisVacantes() {
         }
       })
 
+      const seenKeys = new Set()
       const mappedVacantes = (saved || []).map(s => {
-        // Fallback robusto: buscar compatibilidad por job_key (consistente) o por id (UUID legacy)
+        if (s.job_key) seenKeys.add(s.job_key)
         const check = (s.job_key && checkMap[s.job_key]) || checkMap[s.id] || null
-        return { ...s, check }
+        return { ...s, check, sourceType: 'saved' }
       })
 
-      setVacantes(mappedVacantes)
+      // Incluir análisis informativos (<75% o guardados solo en job_checks) para que ninguna vacante quede huérfana.
+      const checkOnlyVacantes = (checks || [])
+        .filter(c => c.job_key && !seenKeys.has(c.job_key))
+        .map(c => {
+          const [rawTitle, rawCompany] = String(c.job_key || '').split('|')
+          const jd = c.job_data || {}
+          return {
+            id: `check-${c.id || c.job_key}`,
+            job_key: c.job_key,
+            liked: false,
+            created_at: c.created_at,
+            job_data: {
+              title: jd.title || rawTitle || '',
+              company: jd.company || rawCompany || '',
+              location: jd.location || '',
+              link: jd.link || '',
+              snippet: jd.snippet || (jd.full_description ? String(jd.full_description).slice(0, 220) : ''),
+              via: jd.via || '',
+            },
+            check: c,
+            sourceType: 'check_only',
+          }
+        })
+
+      setVacantes([...mappedVacantes, ...checkOnlyVacantes])
     } catch (err) {
       console.error('Error general en cargarTodo de MisVacantes:', err)
     } finally {
@@ -123,7 +148,8 @@ export default function MisVacantes() {
   const filtradas = vacantes
     .filter(v => {
       if (tab === 'liked')          return v.liked
-      if (tab === 'compatibilidad') return !!v.check
+      if (tab === 'compatibles')    return !!v.check && Number(v.check.score) >= 75
+      if (tab === 'informativas')   return !!v.check && Number(v.check.score) < 75
       return true
     })
     .sort((a, b) => {
@@ -197,18 +223,25 @@ export default function MisVacantes() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 bg-gray-100 rounded-xl p-1 w-fit">
+      <div className="flex flex-wrap gap-1 mb-6 bg-gray-100 rounded-xl p-1 w-fit">
         {[
-          { key: 'todas',          label: t('myJobs.tabs.all', { count: vacantes.length }) },
-          { key: 'liked',          label: t('myJobs.tabs.liked', { count: vacantes.filter(v => v.liked).length }) },
-          { key: 'compatibilidad', label: t('myJobs.tabs.withAnalysis', { count: vacantes.filter(v => v.check).length }) },
+          { key: 'todas',        label: t('myJobs.tabs.all', { count: vacantes.length }) },
+          { key: 'compatibles',  label: t('myJobs.tabs.compatible', { count: vacantes.filter(v => v.check && Number(v.check.score) >= 75).length }) },
+          { key: 'informativas', label: t('myJobs.tabs.informative', { count: vacantes.filter(v => v.check && Number(v.check.score) < 75).length }) },
+          { key: 'liked',        label: t('myJobs.tabs.liked', { count: vacantes.filter(v => v.liked).length }) },
         ].map(tb => (
           <button key={tb.key} onClick={() => setTab(tb.key)}
-            className={`text-sm font-medium py-2 px-4 rounded-lg transition-colors ${tab === tb.key ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
+            className={`text-sm font-medium py-2 px-4 rounded-lg transition-colors cursor-pointer ${tab === tb.key ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}>
             {tb.label}
           </button>
         ))}
       </div>
+
+      {tab === 'informativas' && (
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 leading-relaxed">
+          {t('myJobs.informativeNote')}
+        </div>
+      )}
 
       {loading ? (
         <div className="text-center py-16 text-gray-400 text-sm">{t('myJobs.loading')}</div>
@@ -219,7 +252,8 @@ export default function MisVacantes() {
           </svg>
           <p className="text-sm text-gray-400 mb-3">
             {tab === 'liked' ? t('myJobs.empty.liked') :
-             tab === 'compatibilidad' ? t('myJobs.empty.withAnalysis') :
+             tab === 'compatibles' ? t('myJobs.empty.compatible') :
+             tab === 'informativas' ? t('myJobs.empty.informative') :
              t('myJobs.empty.all')}
           </p>
           <button onClick={() => navigate('/jobs')} className="text-sm text-primary font-medium hover:underline">
@@ -269,14 +303,20 @@ export default function MisVacantes() {
                 </div>
 
                 <div className="shrink-0 flex flex-col gap-2 items-stretch min-w-[140px]">
-                  <button onClick={() => toggleLike(item)}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 border text-xs font-semibold transition-colors
-                      ${item.liked ? 'bg-red-50 border-red-200 text-red-500 hover:bg-red-100' : 'border-gray-200 text-gray-400 hover:border-red-200 hover:text-red-400'}`}>
-                    <svg className="w-3.5 h-3.5" fill={item.liked ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
-                    </svg>
-                    {item.liked ? t('myJobs.favorite') : t('myJobs.save')}
-                  </button>
+                  {item.sourceType === 'check_only' ? (
+                    <span className="text-[11px] font-semibold text-center px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
+                      {t('myJobs.informativeBadge')}
+                    </span>
+                  ) : (
+                    <button onClick={() => toggleLike(item)}
+                      className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 border text-xs font-semibold transition-colors
+                        ${item.liked ? 'bg-red-50 border-red-200 text-red-500 hover:bg-red-100' : 'border-gray-200 text-gray-400 hover:border-red-200 hover:text-red-400'}`}>
+                      <svg className="w-3.5 h-3.5" fill={item.liked ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                      </svg>
+                      {item.liked ? t('myJobs.favorite') : t('myJobs.save')}
+                    </button>
+                  )}
                   {item.job_data?.link && (
                     <a href={item.job_data.link} target="_blank" rel="noopener noreferrer"
                       className="flex items-center justify-center gap-1.5 text-xs font-semibold text-primary border border-primary rounded-lg px-3 py-2 hover:bg-primary hover:text-white transition-colors">
@@ -286,10 +326,12 @@ export default function MisVacantes() {
                       </svg>
                     </a>
                   )}
-                  <button onClick={() => eliminar(item)}
-                    className="text-xs text-gray-400 hover:text-red-500 transition-colors text-center py-2 border border-transparent hover:border-red-100 rounded-lg">
-                    {t('myJobs.removeFromList')}
-                  </button>
+                  {item.sourceType !== 'check_only' && (
+                    <button onClick={() => eliminar(item)}
+                      className="text-xs text-gray-400 hover:text-red-500 transition-colors text-center py-2 border border-transparent hover:border-red-100 rounded-lg">
+                      {t('myJobs.removeFromList')}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

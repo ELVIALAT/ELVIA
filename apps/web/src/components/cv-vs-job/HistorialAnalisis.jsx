@@ -31,7 +31,7 @@ export default function HistorialAnalisis({ historial, mostrar, onToggle, onSele
           {historial.slice(0, 10).map((item) => {
             const meta = item.metadata || {}
             const score = meta.matchScore ?? 0
-            const empresa = meta.jobData?.company || ''
+            const empresa = meta.jobData?.company || meta.jobData?.empresa || ''
             const titulo = meta.jobData?.title || t('vsJob.history.jobFallback', 'Vacante')
             const fecha = new Date(item.created_at).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })
             return (
@@ -44,8 +44,10 @@ export default function HistorialAnalisis({ historial, mostrar, onToggle, onSele
                   {score}%
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-xs font-semibold text-gray-800 truncate">{titulo}{empresa ? ` · ${empresa}` : ''}</div>
-                  <div className="text-[10px] text-gray-400 mt-0.5">{fecha}</div>
+                  <div className="text-xs font-semibold text-gray-800 truncate">{titulo}</div>
+                  <div className="text-[11px] text-gray-500 mt-0.5 truncate">
+                    {empresa ? `${empresa} · ${fecha}` : fecha}
+                  </div>
                 </div>
                 <ArrowRight size={13} className="text-gray-300 shrink-0" />
               </button>

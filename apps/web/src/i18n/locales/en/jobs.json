@@ -39,7 +39,10 @@
       "keywordsToSearch": "Keywords to search:",
       "unspecified": "not specified",
       "enterRoleBelow": "— enter a role or skills below",
-      "badge": "🎯 Target company"
+      "badge": "🎯 Target company",
+      "emptyTitle": "No active openings found at your target companies",
+      "emptyDesc": "There are no matching open roles at the selected companies right now. We recommend checking back next week or broadening your search across the full market.",
+      "broadenBtn": "Broaden search to full market"
     },
     "form": {
       "keywordsLabel": "Role, skills, or keywords",
@@ -187,12 +190,18 @@
     "tabs": {
       "all": "All ({{count}})",
       "liked": "Saved ({{count}})",
-      "withAnalysis": "With analysis ({{count}})"
+      "withAnalysis": "With analysis ({{count}})",
+      "compatible": "Compatible ≥75% ({{count}})",
+      "informative": "Informational <75% ({{count}})"
     },
+    "informativeNote": "These jobs scored below 75% compatibility. Their full details are preserved here as market reference, without enabling a tailored resume.",
+    "informativeBadge": "Informational only",
     "loading": "Loading jobs...",
     "empty": {
       "liked": "You haven't marked any jobs as favorites yet.",
       "withAnalysis": "You haven't run any compatibility checks yet.",
+      "compatible": "You don't have any jobs with ≥75% match yet.",
+      "informative": "You don't have any informational analyses below 75%.",
       "all": "You don't have any saved jobs yet."
     },
     "discoveredDate": "Discovered: {{date}}",
