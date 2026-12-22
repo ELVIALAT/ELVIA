@@ -702,6 +702,14 @@
         "src": "/info_ruta_carrera.png",
         "tags": ["transition", "strategy", "career"],
         "categoria": "Career"
+      },
+      {
+        "id": "entrevista-star",
+        "titulo": "STAR Method for Interviews",
+        "descripcion": "How to structure clear, measurable answers (Situation, Task, Action, and Result) in competency-based interviews.",
+        "src": "/info_entrevista_star.png",
+        "tags": ["interviews", "star", "competencies"],
+        "categoria": "Interviews"
       }
     ],
     "articles": [
@@ -961,7 +969,7 @@
       { "id": 1, "img": "/info_ats.png", "titulo": "How to Beat ATS Filters", "tag": "Resume & Format" },
       { "id": 2, "img": "/info_cv.png", "titulo": "The Ideal Resume Structure", "tag": "Resume & Format" },
       { "id": 3, "img": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=800&auto=format&fit=crop", "titulo": "Pre-Interview Preparation", "tag": "Interviews" },
-      { "id": 4, "img": "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=800&auto=format&fit=crop", "titulo": "Mastering the STAR Method", "tag": "Interviews" },
+      { "id": 4, "img": "/info_entrevista_star.png", "titulo": "Mastering the STAR Method", "tag": "Interviews" },
       { "id": 5, "img": "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=800&auto=format&fit=crop", "titulo": "Pro Salary Negotiation", "tag": "Offers" },
       { "id": 6, "img": "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop", "titulo": "Should You Accept a Counteroffer?", "tag": "Offers" },
       { "id": 7, "img": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=800&auto=format&fit=crop", "titulo": "Networking on LinkedIn", "tag": "Networking" },

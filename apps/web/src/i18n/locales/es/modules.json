@@ -702,6 +702,14 @@
         "src": "/info_ruta_carrera.png",
         "tags": ["transicion", "estrategia", "carrera"],
         "categoria": "Carrera"
+      },
+      {
+        "id": "entrevista-star",
+        "titulo": "Método STAR para Entrevistas",
+        "descripcion": "Cómo estructurar respuestas claras y medibles (Situación, Tarea, Acción y Resultado) en entrevistas por competencias.",
+        "src": "/info_entrevista_star.png",
+        "tags": ["entrevistas", "star", "competencias"],
+        "categoria": "Entrevistas"
       }
     ],
     "articles": [
@@ -961,7 +969,7 @@
       { "id": 1, "img": "/info_ats.png", "titulo": "Cómo Vencer los Filtros ATS", "tag": "CV & Formato" },
       { "id": 2, "img": "/info_cv.png", "titulo": "Estructura Perfecta del CV", "tag": "CV & Formato" },
       { "id": 3, "img": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=800&auto=format&fit=crop", "titulo": "Preparación Pre-Entrevista", "tag": "Entrevistas" },
-      { "id": 4, "img": "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=800&auto=format&fit=crop", "titulo": "Dominando el Método STAR", "tag": "Entrevistas" },
+      { "id": 4, "img": "/info_entrevista_star.png", "titulo": "Dominando el Método STAR", "tag": "Entrevistas" },
       { "id": 5, "img": "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=800&auto=format&fit=crop", "titulo": "Negociación Salarial Pro", "tag": "Ofertas" },
       { "id": 6, "img": "https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=800&auto=format&fit=crop", "titulo": "¿Aceptar la Contraoferta?", "tag": "Ofertas" },
       { "id": 7, "img": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=800&auto=format&fit=crop", "titulo": "Networking en LinkedIn", "tag": "Networking" },
