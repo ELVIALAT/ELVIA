@@ -381,8 +381,8 @@ describe('P0-6: app.js CORS — bloquea sitios ajenos en *.netlify.app', () => {
       .get('/')
       .set('Origin', 'https://evil-attacker.netlify.app');
 
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(403);
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
-    expect(res.body.error).toBe('Error interno del servidor');
+    expect(res.body.error).toBe('No permitido por CORS');
   });
 });
