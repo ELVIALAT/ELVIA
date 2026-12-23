@@ -78,7 +78,9 @@ app.use(cors({
     if (IS_DEV && LOCALHOST_REGEX.test(origin)) return callback(null, true);
 
     console.warn(`[CORS Blocked] Origin: ${origin}`);
-    callback(new Error('No permitido por CORS'));
+    const corsErr = new Error('No permitido por CORS');
+    corsErr.status = 403;
+    callback(corsErr);
   },
   credentials: true,
   exposedHeaders: ['Content-Disposition', 'X-Export-Truncated'],
@@ -152,12 +154,15 @@ app.use('/api/public',    publicRoutes)
 
 // --- Manejo global de errores ---
 app.use((err, req, res, next) => {
-  // Reportar a Sentry si está configurado (solo errores 5xx reales, no 4xx de negocio)
-  if (process.env.SENTRY_DSN && (!err.status || err.status >= 500)) {
-    const Sentry = require('@sentry/node');
-    Sentry.captureException(err);
+  const status = err.status || 500;
+  // Reportar a Sentry y logging crítico únicamente errores 5xx reales (no 4xx/CORS esperados)
+  if (status >= 500) {
+    if (process.env.SENTRY_DSN) {
+      const Sentry = require('@sentry/node');
+      Sentry.captureException(err);
+    }
+    console.error(err.stack);
   }
-  console.error(err.stack);
 
   // Asegurar que los errores mantengan headers CORS para que el browser los reciba
   const origin = req.headers.origin;
@@ -166,7 +171,6 @@ app.use((err, req, res, next) => {
     res.setHeader('Access-Control-Allow-Credentials', 'true');
   }
 
-  const status = err.status || 500;
   if (status >= 500) {
     try {
       const { supabaseAdmin } = require('./lib/supabase');
