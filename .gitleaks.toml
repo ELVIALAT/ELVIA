@@ -3,10 +3,8 @@ title = "ELVIA Gitleaks config"
 [extend]
 useDefault = true
 
-[[allowlists]]
+[allowlist]
 description = "Allow react-i18next JSX <Trans i18nKey=...> tags (false positive on generic-api-key)"
-condition = "AND"
-paths = ['''^apps/web/src/.*\.jsx$''']
 regexTarget = "line"
 regexes = [
   '''^\s*(?:<p>)?<Trans\s+i18nKey="[a-zA-Z0-9_.-]+"\s+ns="[a-zA-Z0-9_-]+"\s+components=\{\{[^}]+\}\}\s*/>(?:\{' '\}|</p>)?\s*$'''
