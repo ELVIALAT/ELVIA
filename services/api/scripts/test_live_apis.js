@@ -2,15 +2,21 @@
 // Uso: cd backend && node scripts/test_live_apis.js
 // Valida el servidor de producción: https://optima-backend-production.up.railway.app
 
+require('dotenv').config({ path: __dirname + '/../.env' })
 const { createClient } = require('@supabase/supabase-js')
 
-// Datos de producción obtenidos de frontend/.env
-const SUPABASE_URL = 'https://rmzcjvahdriunedyylbe.supabase.co'
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtemNqdmFoZHJpdW5lZHl5bGJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2OTYyMjUsImV4cCI6MjA4OTI3MjIyNX0.6Bk5YQEMtRyoQ3rvAaNCyKH1ngGWvdeOTruCKTPYm3A'
-const BACKEND_URL = 'https://cv-optimizer-pro-production.up.railway.app'
+// Configuración desde variables de entorno (sin llaves ni contraseñas hardcodeadas)
+const SUPABASE_URL = process.env.SUPABASE_URL
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY
+const BACKEND_URL = process.env.BACKEND_URL || 'https://elvia-production-3c91aa6d.up.railway.app'
 
-const TEST_EMAIL = 'miguel.ramirez@elvia.demo'
-const TEST_PASS = 'DemoElvia2026!'
+const TEST_EMAIL = process.env.TEST_EMAIL || 'miguel.ramirez@elvia.demo'
+const TEST_PASS = process.env.TEST_PASS
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !TEST_PASS) {
+  console.error('Faltan variables de entorno requeridas: SUPABASE_URL, SUPABASE_ANON_KEY y TEST_PASS')
+  process.exit(1)
+}
 
 async function runTests() {
   console.log('===============================================================')

@@ -85,7 +85,7 @@ jobs:
       - name: Escanear secretos en PR / repositorio
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            gitleaks detect --source . --redact --verbose --log-opts="origin/${{ github.base_ref }}..HEAD"
+            gitleaks detect --source . --config .gitleaks.toml --redact --verbose --log-opts="origin/${{ github.base_ref }}..HEAD"
           else
-            gitleaks detect --source . --redact --no-git
+            gitleaks detect --source . --config .gitleaks.toml --redact --verbose --no-git
           fi
