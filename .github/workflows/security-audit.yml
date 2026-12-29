@@ -87,5 +87,5 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             gitleaks detect --source . --redact --verbose --log-opts="origin/${{ github.base_ref }}..HEAD"
           else
-            gitleaks detect --source . --redact --no-git
+            gitleaks detect --source . --redact --verbose --no-git
           fi

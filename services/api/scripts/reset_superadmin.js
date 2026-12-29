@@ -7,8 +7,13 @@ const supabaseAdmin = createClient(
 );
 
 async function resetPassword() {
-  const email = 'Superadmin@elvia.lat';
-  const newPassword = 'ElviaAdmin2026!';
+  const email = process.env.SUPERADMIN_EMAIL || 'Superadmin@elvia.lat';
+  const newPassword = process.env.SUPERADMIN_NEW_PASSWORD;
+
+  if (!newPassword || newPassword.length < 12) {
+    console.error('Error: define SUPERADMIN_NEW_PASSWORD (mínimo 12 caracteres) en el entorno.');
+    process.exit(1);
+  }
 
   console.log(`Resetting password for: ${email}`);
 
@@ -20,7 +25,7 @@ async function resetPassword() {
       return;
   }
 
-  const { data, error } = await supabaseAdmin.auth.admin.updateUserById(
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(
     existingUser.id,
     { password: newPassword }
   );
@@ -29,7 +34,6 @@ async function resetPassword() {
       console.error('Error updating password:', error.message);
   } else {
       console.log('Password successfully updated!');
-      console.log(`New Password: ${newPassword}`);
   }
 }
 

@@ -7,10 +7,18 @@ const db = createClient(
 );
 
 async function testLogin() {
+  const email = process.env.SUPERADMIN_EMAIL || 'Superadmin@elvia.lat';
+  const password = process.env.SUPERADMIN_TEST_PASSWORD;
+
+  if (!password) {
+    console.error('Error: define SUPERADMIN_TEST_PASSWORD en el entorno.');
+    process.exit(1);
+  }
+
   console.log('Logging in...');
   const { data, error } = await db.auth.signInWithPassword({
-    email: 'Superadmin@elvia.lat',
-    password: 'ElviaAdmin2026!'
+    email,
+    password
   });
 
   if (error) {

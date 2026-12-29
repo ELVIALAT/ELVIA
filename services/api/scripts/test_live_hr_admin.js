@@ -1,14 +1,20 @@
 // Script de prueba para endpoints de Administración de RRHH en Producción
 // Uso: cd backend && node scripts/test_live_hr_admin.js
 
+require('dotenv').config({ path: __dirname + '/../.env' })
 const { createClient } = require('@supabase/supabase-js')
 
-const SUPABASE_URL = 'https://rmzcjvahdriunedyylbe.supabase.co'
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtemNqdmFoZHJpdW5lZHl5bGJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2OTYyMjUsImV4cCI6MjA4OTI3MjIyNX0.6Bk5YQEMtRyoQ3rvAaNCyKH1ngGWvdeOTruCKTPYm3A'
-const BACKEND_URL = 'https://cv-optimizer-pro-production.up.railway.app'
+const SUPABASE_URL = process.env.SUPABASE_URL
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY
+const BACKEND_URL = process.env.BACKEND_URL || 'https://elvia-production-3c91aa6d.up.railway.app'
 
-const ADMIN_EMAIL = 'hr.telefonica@elvia.demo'
-const ADMIN_PASS = 'Telefonica2026!'
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'hr.telefonica@elvia.demo'
+const ADMIN_PASS = process.env.ADMIN_PASS
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !ADMIN_PASS) {
+  console.error('Faltan variables de entorno requeridas: SUPABASE_URL, SUPABASE_ANON_KEY y ADMIN_PASS')
+  process.exit(1)
+}
 
 async function runAdminTests() {
   console.log('===============================================================')

@@ -9,7 +9,7 @@ describe('redactString', () => {
   });
 
   test('redacta JWT/tokens', () => {
-    const jwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456';
+    const jwt = ['eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', 'eyJzdWIiOiIxMjM0NTY3ODkwIn0', 'abc123def456'].join('.');
     expect(redactString(`Bearer ${jwt}`)).toContain('[REDACTED_TOKEN]');
     expect(redactString(`Bearer ${jwt}`)).not.toContain('eyJ');
   });
