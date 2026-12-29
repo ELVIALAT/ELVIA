@@ -278,8 +278,8 @@ function LegacyActivation() {
 
   if (tenantLoading || authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="w-8 h-8 border-2 border-gray-200 border-t-gray-600 rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F8FB]">
+        <div className="w-8 h-8 border-2 border-[#0B1F36]/15 border-t-[#0B1F36] rounded-full animate-spin" />
       </div>
     )
   }
@@ -296,19 +296,19 @@ function LegacyActivation() {
           ? '/dashboard'
           : '/proyecto-laboral'
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6 relative">
+      <div className="min-h-screen bg-[#F4F8FB] flex flex-col items-center justify-center px-6 relative">
         <div className="absolute top-4 right-6">
           <LanguageSwitch variant="light" />
         </div>
-        <div className="max-w-sm text-center">
+        <div className="w-full max-w-md bg-white rounded-[32px] border border-[#0B1F36]/[0.08] shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)] p-8 text-center">
           <CheckCircle size={52} className="mx-auto mb-4" style={{ color: primary }} weight="duotone" />
-          <h1 className="text-xl font-bold text-gray-900 mb-2">{c.alreadyActiveTitle}</h1>
-          <p className="text-sm text-gray-500 mb-6">
+          <h1 className="text-xl font-bold text-[#0B1F36] mb-2">{c.alreadyActiveTitle}</h1>
+          <p className="text-sm text-[#4A5B6D] mb-6 leading-relaxed">
             {c.alreadyActiveBody}
           </p>
           <button
             onClick={() => navigate(destino)}
-            className="px-6 py-2.5 text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity"
+            className="min-h-[48px] px-7 py-2.5 text-white text-sm font-semibold rounded-full hover:opacity-90 transition-opacity cursor-pointer"
             style={{ backgroundColor: primary }}
           >
             {c.goToDashboard}
@@ -321,19 +321,19 @@ function LegacyActivation() {
   // ── Token expirado ────────────────────────────────────────────────────────
   if (tokenExpirado) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6 relative">
+      <div className="min-h-screen bg-[#F4F8FB] flex flex-col items-center justify-center px-6 relative">
         <div className="absolute top-4 right-6">
           <LanguageSwitch variant="light" />
         </div>
-        <div className="max-w-sm text-center">
+        <div className="w-full max-w-md bg-white rounded-[32px] border border-[#0B1F36]/[0.08] shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)] p-8 text-center">
           <Warning size={52} className="text-amber-500 mx-auto mb-4" weight="duotone" />
-          <h1 className="text-xl font-bold text-gray-900 mb-2">{c.expiredTitle}</h1>
-          <p className="text-sm text-gray-500 mb-6">
+          <h1 className="text-xl font-bold text-[#0B1F36] mb-2">{c.expiredTitle}</h1>
+          <p className="text-sm text-[#4A5B6D] mb-6 leading-relaxed">
             {c.expiredBody}
           </p>
           <button
             onClick={() => navigate(`/${sectorPath}/${slug}`)}
-            className="px-6 py-2.5 text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-opacity"
+            className="min-h-[48px] px-7 py-2.5 text-white text-sm font-semibold rounded-full hover:opacity-90 transition-opacity cursor-pointer"
             style={{ backgroundColor: primary }}
           >
             {c.backHome}
@@ -346,14 +346,14 @@ function LegacyActivation() {
   // ── Éxito ─────────────────────────────────────────────────────────────────
   if (exito) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-6 relative">
+      <div className="min-h-screen bg-[#F4F8FB] flex flex-col items-center justify-center px-6 relative">
         <div className="absolute top-4 right-6">
           <LanguageSwitch variant="light" />
         </div>
-        <div className="max-w-sm text-center">
+        <div className="w-full max-w-md bg-white rounded-[32px] border border-[#0B1F36]/[0.08] shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)] p-8 text-center">
           <CheckCircle size={64} className="mx-auto mb-5" style={{ color: primary }} weight="duotone" />
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">{c.successTitle}</h1>
-          <p className="text-sm text-gray-500 mb-8 leading-relaxed">
+          <h1 className="text-2xl font-bold text-[#0B1F36] mb-2">{c.successTitle}</h1>
+          <p className="text-sm text-[#4A5B6D] mb-8 leading-relaxed">
             {c.successBody}
           </p>
           <button
@@ -363,7 +363,7 @@ function LegacyActivation() {
                 : `/${sectorPath}/${slug}/login?activated=1`,
               { replace: true }
             )}
-            className="w-full py-3.5 text-sm font-bold text-white rounded-xl shadow-sm hover:opacity-90 active:scale-[0.98] transition-all"
+            className="w-full min-h-[48px] py-3 px-6 text-sm font-semibold text-white rounded-full shadow-sm hover:opacity-90 transition-all cursor-pointer"
             style={{ backgroundColor: primary }}
           >
             {wasCompanyAdmin ? c.goToHrPortal : c.signIn}
@@ -374,35 +374,37 @@ function LegacyActivation() {
   }
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-screen bg-[#F4F8FB] text-[#0B1F36] flex flex-col">
       {/* Header minimal con logos */}
-      <header className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-        <div className="flex items-center gap-4">
-          {logo && (
-            <img src={logo} alt={tenant?.name || ''} className="h-20 object-contain max-w-[220px]" />
-          )}
-          {logo && (
-            <div className="h-6 w-px bg-gray-200" />
-          )}
-          <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-8 object-contain opacity-75" />
+      <header className="bg-white border-b border-[#0B1F36]/[0.08]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-h-[48px]">
+            {logo && (
+              <img src={logo} alt={tenant?.name || ''} className="h-10 sm:h-12 object-contain max-w-[180px]" />
+            )}
+            {logo && (
+              <div className="h-6 w-px bg-[#0B1F36]/12" />
+            )}
+            <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-8 object-contain opacity-85" />
+          </div>
+          <LanguageSwitch variant="light" />
         </div>
-        <LanguageSwitch variant="light" />
       </header>
 
       {/* Formulario */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md">
-          <div className="text-center mb-8">
+      <div className="flex-1 flex items-center justify-center px-5 py-12">
+        <div className="w-full max-w-md bg-white rounded-[32px] border border-[#0B1F36]/[0.08] shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)] p-7 sm:p-9">
+          <div className="text-center mb-7">
             <div
-              className="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-4"
+              className="inline-flex items-center justify-center w-14 h-14 rounded-[18px] mb-4"
               style={{ backgroundColor: `color-mix(in srgb, ${primary} 12%, transparent)` }}
             >
               <LockKey size={28} style={{ color: primary }} weight="duotone" />
             </div>
-            <h1 className="text-2xl font-black text-gray-900 mb-1">
+            <h1 className="text-2xl font-bold text-[#0B1F36] tracking-[-0.025em] mb-1">
               {candidateName ? c.greeting.replace('{{name}}', () => candidateName.split(' ')[0]) : c.activateAccountTitle}
             </h1>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-[#4A5B6D]">
               {candidateName
                 ? `${c.subtitleNamed}${tenant?.name ? ` ${c.subtitleProgram.replace('{{org}}', () => tenant.name)}` : ''}. ${c.subtitlePrompt}`
                 : `${tenant?.name ? c.subtitleAnonProgram.replace('{{org}}', () => tenant.name) : ''}${c.subtitleAnonPrompt}`}
@@ -410,17 +412,17 @@ function LegacyActivation() {
           </div>
 
           {sinEnlace && !tokenValido ? (
-            <div className="bg-gray-50 border border-gray-200 rounded-2xl p-6 text-center space-y-4">
-              <p className="text-sm text-gray-600 leading-relaxed">
-                {c.noLinkBodyPrefix} <strong>{c.noLinkBodyBold}</strong> {c.noLinkBodySuffix}
+            <div className="bg-[#F4F8FB] border border-[#0B1F36]/[0.08] rounded-[24px] p-6 text-center space-y-4">
+              <p className="text-sm text-[#4A5B6D] leading-relaxed">
+                {c.noLinkBodyPrefix} <strong className="text-[#0B1F36]">{c.noLinkBodyBold}</strong> {c.noLinkBodySuffix}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-[#64748B]">
                 {c.noLinkHint}
               </p>
               <button
                 type="button"
                 onClick={() => navigate(`/${sectorPath}/${slug}/login`)}
-                className="w-full py-3 text-sm font-bold text-white rounded-xl hover:opacity-90 transition-opacity"
+                className="w-full min-h-[48px] py-3 px-6 text-sm font-semibold text-white rounded-full hover:opacity-90 transition-opacity cursor-pointer"
                 style={{ backgroundColor: primary }}
               >
                 {c.noLinkCta}
@@ -428,15 +430,15 @@ function LegacyActivation() {
             </div>
           ) : !tokenValido ? (
             <div className="flex flex-col items-center gap-3 py-8 text-center">
-              <div className="w-7 h-7 border-2 border-gray-200 border-t-gray-500 rounded-full animate-spin" />
-              <p className="text-sm text-gray-400">{c.verifyingLink}</p>
+              <div className="w-7 h-7 border-2 border-[#0B1F36]/15 border-t-[#0B1F36] rounded-full animate-spin" />
+              <p className="text-sm text-[#64748B]">{c.verifyingLink}</p>
             </div>
           ) : (
             <form noValidate onSubmit={handleSubmit} className="space-y-5">
               <fieldset hidden={passwordSaved} disabled={passwordSaved} className="space-y-5">
               {/* Contraseña */}
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">
+                <label className="block text-xs font-semibold text-[#0B1F36] mb-1.5">
                   {c.newPasswordLabel}
                 </label>
                 <div className="relative">
@@ -446,14 +448,14 @@ function LegacyActivation() {
                     onChange={e => setPassword(e.target.value)}
                     required
                     placeholder={c.newPasswordPlaceholder}
-                    className="w-full px-4 py-3 pr-11 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:border-transparent transition-all"
-                    style={{ '--tw-ring-color': primary }}
+                    className="w-full min-h-[48px] px-4 py-2.5 pr-12 text-sm border border-[#0B1F36]/15 rounded-[16px] bg-white text-[#0B1F36] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:border-[#007A7D] transition-colors"
+                    style={{ '--tw-ring-color': `${primary}33` }}
                   />
                   <button
                     type="button"
                     onClick={() => setVerPass(v => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    tabIndex={-1}
+                    aria-label={c.newPasswordLabel}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-[#64748B] hover:text-[#0B1F36] cursor-pointer"
                   >
                     {verPass ? <EyeSlash size={18} /> : <Eye size={18} />}
                   </button>
@@ -463,7 +465,7 @@ function LegacyActivation() {
 
               {/* Confirmar */}
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">
+                <label className="block text-xs font-semibold text-[#0B1F36] mb-1.5">
                   {c.confirmLabel}
                 </label>
                 <div className="relative">
@@ -472,21 +474,20 @@ function LegacyActivation() {
                     value={confirmar}
                     onChange={e => setConfirmar(e.target.value)}
                     placeholder={c.confirmPlaceholder}
-                    className="w-full px-4 py-3 pr-11 text-sm border border-gray-200 rounded-xl bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:border-transparent transition-all"
-                    style={{ '--tw-ring-color': primary }}
+                    className="w-full min-h-[48px] px-4 py-2.5 pr-12 text-sm border border-[#0B1F36]/15 rounded-[16px] bg-white text-[#0B1F36] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:border-[#007A7D] transition-colors"
+                    style={{ '--tw-ring-color': `${primary}33` }}
                   />
                   <button
                     type="button"
                     onClick={() => setVerConfirmar(v => !v)}
                     aria-label={verConfirmar ? c.hideConfirm : c.showConfirm}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    tabIndex={-1}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-[#64748B] hover:text-[#0B1F36] cursor-pointer"
                   >
                     {verConfirmar ? <EyeSlash size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
                 {confirmar && password !== confirmar && (
-                  <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
+                  <p className="mt-1.5 text-xs text-rose-700 font-medium flex items-center gap-1">
                     <Warning size={12} />{c.errors.mismatch}
                   </p>
                 )}
@@ -494,13 +495,13 @@ function LegacyActivation() {
 
               </fieldset>
               {error && (
-                <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-100 text-red-700 text-sm">
+                <div className="flex items-start gap-2 p-3.5 rounded-[18px] bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
                   <Warning size={16} className="shrink-0 mt-0.5" />
                   {error}
                 </div>
               )}
 
-              {!passwordSaved && <div className="flex justify-center">
+              {!passwordSaved && <div className="min-h-[76px] py-2 flex justify-center items-center">
                 <Turnstile
                   ref={turnstileRef}
                   siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || '1x00000000000000000000AA'}
@@ -517,7 +518,7 @@ function LegacyActivation() {
               <button
                 type="submit"
                 disabled={loading || (!passwordSaved && (!pwdStrong || password !== confirmar || !turnstileToken))}
-                className="w-full py-3.5 text-sm font-bold text-white rounded-xl shadow-sm hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full min-h-[48px] py-3 px-6 text-sm font-semibold text-white rounded-full shadow-sm hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 style={{ backgroundColor: primary }}
               >
                 {loading ? (
@@ -528,8 +529,8 @@ function LegacyActivation() {
                 ) : passwordSaved ? c.confirmActivation : c.activateAccountBtn}
               </button>
 
-              <div className="flex items-center gap-2 text-xs text-gray-400 pt-1">
-                <ShieldCheck size={14} className="text-emerald-500 shrink-0" />
+              <div className="flex items-center gap-2 text-xs text-[#64748B] pt-1">
+                <ShieldCheck size={14} className="text-[#007A7D] shrink-0" />
                 <span>{c.confidentialityNote}</span>
               </div>
             </form>

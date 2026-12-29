@@ -2,7 +2,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
-import { ArrowLeft, ArrowRight, EnvelopeSimple, Eye, EyeSlash, LockKey, ShieldCheck, Sparkle, WarningCircle } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, EnvelopeSimple, Eye, EyeSlash, LockKey, ShieldCheck, WarningCircle } from '@phosphor-icons/react'
+import { IconAutoconocimiento } from '../components/icons/ElviaIcons'
 import { useAuth } from '../context/AuthContext'
 import { useProfile } from '../context/ProfileContext'
 import { supabase } from '../services/authService'
@@ -31,15 +32,15 @@ const checkPassword = (pwd) => ({
 
 function EmailStatusScreen({ icon, title, subtitle, email, hint, ctaLabel, onBack, backHomeLabel }) {
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#0B1F36] flex flex-col">
-      <header className="bg-white border-b border-slate-200/80">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-          <Link to="/" aria-label="ELVIA">
+    <div className="min-h-screen bg-[#F4F8FB] text-[#0B1F36] flex flex-col">
+      <header className="bg-white border-b border-[#0B1F36]/[0.08]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
+          <Link to="/" aria-label="ELVIA" className="min-h-[48px] inline-flex items-center">
             <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-9 object-contain" />
           </Link>
           <div className="flex items-center gap-3">
             <LanguageSwitch variant="light" />
-            <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36]">
+            <Link to="/" className="min-h-[48px] px-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A5B6D] hover:text-[#0B1F36] transition-colors">
               <ArrowLeft size={14} weight="bold" />
               <span>{backHomeLabel}</span>
             </Link>
@@ -47,22 +48,22 @@ function EmailStatusScreen({ icon, title, subtitle, email, hint, ctaLabel, onBac
         </div>
       </header>
       <div className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden text-center">
+        <div className="w-full max-w-md bg-white rounded-[32px] border border-[#0B1F36]/[0.08] shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)] overflow-hidden text-center">
           <div className="h-1 bg-[#00B4B8]" />
           <div className="p-8 sm:p-10">
-            <div className="w-16 h-16 bg-[#EBF8F8] text-[#007A7D] rounded-2xl border border-[#00B4B8]/25 flex items-center justify-center mx-auto mb-5">
+            <div className="w-16 h-16 bg-[#EBF8F8] text-[#007A7D] rounded-[20px] border border-[#00B4B8]/25 flex items-center justify-center mx-auto mb-5">
               {icon}
             </div>
-            <h2 className="text-xl font-extrabold text-[#0B1F36] mb-2">{title}</h2>
-            <p className="text-slate-600 text-sm mb-3 leading-relaxed">{subtitle}</p>
-            <p className="bg-[#F4F8FB] border border-slate-200/80 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#0B1F36] break-all mb-5">
+            <h2 className="text-xl font-bold text-[#0B1F36] tracking-[-0.02em] mb-2">{title}</h2>
+            <p className="text-[#4A5B6D] text-sm mb-3 leading-relaxed">{subtitle}</p>
+            <p className="bg-[#F4F8FB] border border-[#0B1F36]/[0.08] rounded-[16px] px-4 py-2.5 text-sm font-semibold text-[#0B1F36] break-all mb-5">
               {email}
             </p>
-            <p className="text-slate-500 text-xs mb-6 leading-relaxed">{hint}</p>
+            <p className="text-[#64748B] text-xs mb-6 leading-relaxed">{hint}</p>
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B1F36] hover:bg-[#123254] text-white font-semibold text-sm px-5 py-2.5 transition-colors cursor-pointer"
+              className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-[#0B1F36] hover:bg-[#132C4A] text-white font-semibold text-sm px-6 py-2.5 transition-colors cursor-pointer"
             >
               {ctaLabel}
             </button>
@@ -292,15 +293,15 @@ export default function Auth() {
   if (user && (isCompanyAdmin || isAdmin) && !verificando && !resetEnviado) {
     const emailActivo = perfil?.email_principal || user.email || ''
     return (
-      <div className="min-h-screen bg-[#F5F8FC] text-slate-900 flex flex-col">
-        <header className="bg-white border-b border-slate-200/80">
-          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-            <Link to="/" aria-label="ELVIA">
+      <div className="min-h-screen bg-[#F4F8FB] text-[#0B1F36] flex flex-col">
+        <header className="bg-white border-b border-[#0B1F36]/[0.08]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
+            <Link to="/" aria-label="ELVIA" className="min-h-[48px] inline-flex items-center">
               <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-9 object-contain" />
             </Link>
             <div className="flex items-center gap-3">
               <LanguageSwitch variant="light" />
-              <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36]">
+              <Link to="/" className="min-h-[48px] px-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A5B6D] hover:text-[#0B1F36] transition-colors">
                 <ArrowLeft size={14} weight="bold" />
                 <span>{t('nav.backHome')}</span>
               </Link>
@@ -308,13 +309,13 @@ export default function Auth() {
           </div>
         </header>
         <div className="flex-1 flex items-center justify-center px-4 py-12">
-          <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 p-8 shadow-sm text-center space-y-4">
+          <div className="w-full max-w-md bg-white rounded-[32px] border border-[#0B1F36]/[0.08] p-8 shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)] text-center space-y-4">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800">
               <ShieldCheck size={14} weight="duotone" />
               <span>{t('separation.badge')}</span>
             </div>
-            <h1 className="text-xl font-extrabold text-[#0B1F36]">{t('separation.title')}</h1>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <h1 className="text-xl font-bold text-[#0B1F36] tracking-[-0.02em]">{t('separation.title')}</h1>
+            <p className="text-sm text-[#4A5B6D] leading-relaxed">
               <Trans
                 i18nKey="auth:separation.authBody"
                 values={{ email: emailActivo }}
@@ -324,7 +325,7 @@ export default function Auth() {
             <div className="space-y-2.5 pt-2">
               <Link
                 to="/acceso-empresas"
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 bg-[#0B1F36] hover:bg-[#123254] text-white font-bold text-sm rounded-xl transition-all"
+                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 py-3 px-6 bg-[#0B1F36] hover:bg-[#132C4A] text-white font-semibold text-sm rounded-full transition-colors"
               >
                 <span>{t('separation.portalCta')}</span>
                 <ArrowRight size={15} weight="bold" />
@@ -332,7 +333,7 @@ export default function Auth() {
               <button
                 type="button"
                 onClick={async () => { await logout(); setLoginSuccess(false) }}
-                className="w-full py-2.5 px-6 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold rounded-xl transition-all text-sm cursor-pointer"
+                className="w-full min-h-[48px] py-2.5 px-6 border border-[#0B1F36]/15 hover:bg-[#F4F8FB] text-[#0B1F36] font-semibold rounded-full transition-colors text-sm cursor-pointer"
               >
                 {t('separation.logoutAndSwitch')}
               </button>
@@ -351,15 +352,15 @@ export default function Auth() {
     const handleCerrar = async () => { await logout(); setLoginSuccess(false) }
 
     return (
-      <div className="min-h-screen bg-[#F5F8FC] text-slate-900 flex flex-col">
-        <header className="bg-white border-b border-slate-200/80">
-          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-            <Link to="/" aria-label="ELVIA">
+      <div className="min-h-screen bg-[#F4F8FB] text-[#0B1F36] flex flex-col">
+        <header className="bg-white border-b border-[#0B1F36]/[0.08]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
+            <Link to="/" aria-label="ELVIA" className="min-h-[48px] inline-flex items-center">
               <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-9 object-contain" />
             </Link>
             <div className="flex items-center gap-3">
               <LanguageSwitch variant="light" />
-              <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36]">
+              <Link to="/" className="min-h-[48px] px-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A5B6D] hover:text-[#0B1F36] transition-colors">
                 <ArrowLeft size={14} weight="bold" />
                 <span>{t('nav.backHome')}</span>
               </Link>
@@ -368,24 +369,24 @@ export default function Auth() {
         </header>
         <div className="flex-1 flex items-center justify-center px-4 py-10">
           <div className="w-full max-w-md">
-            <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm text-center">
-              <div className="w-14 h-14 bg-teal-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-7 h-7 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="bg-white rounded-[32px] border border-[#0B1F36]/[0.08] p-8 shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)] text-center">
+              <div className="w-14 h-14 bg-[#EBF8F8] border border-[#00B4B8]/25 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg className="w-7 h-7 text-[#007A7D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
               </div>
-              <h2 className="text-xl font-bold text-[#0B1F36] mb-1">{t('activeSession.title')}</h2>
-              <p className="text-sm text-slate-500 mb-1">{t('activeSession.connectedAs')}</p>
-              <p className="text-sm font-semibold text-slate-800 mb-6 truncate">{emailActivo}</p>
+              <h2 className="text-xl font-bold text-[#0B1F36] tracking-[-0.02em] mb-1">{t('activeSession.title')}</h2>
+              <p className="text-sm text-[#4A5B6D] mb-1">{t('activeSession.connectedAs')}</p>
+              <p className="text-sm font-semibold text-[#0B1F36] mb-6 truncate">{emailActivo}</p>
               <button
                 onClick={handleContinuar}
-                className="w-full py-3 px-6 bg-[#0B1F36] hover:bg-[#123254] text-white font-semibold rounded-xl transition-all mb-3 cursor-pointer"
+                className="w-full min-h-[48px] py-3 px-6 bg-[#0B1F36] hover:bg-[#132C4A] text-white font-semibold rounded-full transition-colors mb-3 cursor-pointer"
               >
                 {t('activeSession.continue')}
               </button>
               <button
                 onClick={handleCerrar}
-                className="w-full py-2.5 px-6 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 font-medium rounded-xl transition-all text-sm cursor-pointer"
+                className="w-full min-h-[48px] py-2.5 px-6 border border-[#0B1F36]/15 hover:bg-[#F4F8FB] text-[#0B1F36] font-semibold rounded-full transition-colors text-sm cursor-pointer"
               >
                 {t('activeSession.switchAccount')}
               </button>
@@ -398,16 +399,16 @@ export default function Auth() {
 
   // ── Formulario principal ──────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-[#F5F8FC] text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-[#F4F8FB] text-[#0B1F36] flex flex-col">
       {/* Header limpio de participantes (sin login HR) */}
-      <header className="bg-white border-b border-slate-200/80">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-          <Link to="/" aria-label="ELVIA">
+      <header className="bg-white border-b border-[#0B1F36]/[0.08]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
+          <Link to="/" aria-label="ELVIA" className="min-h-[48px] inline-flex items-center">
             <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-9 object-contain" />
           </Link>
           <div className="flex items-center gap-3">
             <LanguageSwitch variant="light" />
-            <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0B1F36] transition-colors">
+            <Link to="/" className="min-h-[48px] px-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A5B6D] hover:text-[#0B1F36] transition-colors">
               <ArrowLeft size={14} weight="bold" />
               <span>{t('nav.backHome')}</span>
             </Link>
@@ -418,18 +419,18 @@ export default function Auth() {
       <main className="flex-1 flex items-center py-8 sm:py-12 px-5 sm:px-8">
         <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-5">
-            <div className="bg-white rounded-3xl border border-slate-200/90 p-7 sm:p-8 shadow-[0_20px_50px_-24px_rgba(11,31,54,0.22)]">
+            <div className="bg-white rounded-[32px] border border-[#0B1F36]/[0.08] p-7 sm:p-8 shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)]">
 
               {/* Encabezado de tarjeta */}
               <div className="mb-6">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-teal-800 mb-3">
-                  <Sparkle size={13} weight="duotone" />
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF8F8] border border-[#00B4B8]/30 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[#007A7D] mb-3">
+                  <IconAutoconocimiento size={14} accent="#007A7D" />
                   <span>{modo === 'forgot' ? t('login.forgotBadge') : t('login.authBadge')}</span>
                 </div>
-                <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#0B1F36] tracking-tight">
+                <h1 className="text-2xl sm:text-[26px] font-bold text-[#0B1F36] tracking-[-0.025em]">
                   {modo === 'login' ? t('login.authTitle') : modo === 'register' ? 'Crear cuenta' : t('login.forgotTitle')}
                 </h1>
-                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                <p className="text-sm text-[#4A5B6D] mt-1.5 leading-relaxed">
                   {modo === 'login'
                     ? t('login.authSubtitle')
                     : modo === 'register'
@@ -439,7 +440,7 @@ export default function Auth() {
               </div>
 
               {justActivated && modo === 'login' && (
-                <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-900">
+                <div className="mb-4 flex items-start gap-2.5 rounded-[18px] border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-900">
                   <span>{t('login.justActivatedAuth')}</span>
                 </div>
               )}
@@ -448,25 +449,25 @@ export default function Auth() {
           {modo === 'forgot' ? (
             <form noValidate onSubmit={handleForgot} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">{t('login.accountEmailLabel')}</label>
+                <label className="block text-xs font-semibold text-[#0B1F36] mb-1.5">{t('login.accountEmailLabel')}</label>
                 <input
                   type="email" value={email} onChange={e => setEmail(e.target.value)} required
                   placeholder={t('login.emailPlaceholderAuth')}
                   onInvalid={e => e.target.setCustomValidity(t('errors.invalidEmail'))}
                   onInput={e => e.target.setCustomValidity('')}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-colors"
+                  className="w-full min-h-[48px] bg-white border border-[#0B1F36]/15 rounded-[16px] px-4 py-2.5 text-sm text-[#0B1F36] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D] transition-colors"
                 />
               </div>
 
               {error && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">
+                <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-[18px] text-xs font-medium text-rose-800">
                   {error}
                 </div>
               )}
 
               <button
                 type="submit" disabled={loading}
-                className="w-full py-3 bg-gray-900 text-white font-bold text-sm rounded-xl hover:bg-gray-800 disabled:opacity-60 transition-colors"
+                className="w-full min-h-[48px] py-3 bg-[#0B1F36] text-white font-semibold text-sm rounded-full hover:bg-[#132C4A] disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {loading
                   ? <span className="flex items-center justify-center gap-2">
@@ -546,25 +547,25 @@ export default function Auth() {
 
               {/* Email */}
               <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">{t('login.emailLabelRequired')} <span className="text-red-400">*</span></label>
+                <label className="block text-xs font-semibold text-[#0B1F36] mb-1.5">{t('login.emailLabelRequired')} <span className="text-red-400">*</span></label>
                 <input
                   type="email" value={email} onChange={e => setEmail(e.target.value)} required
                   placeholder={t('login.emailPlaceholderAuth')}
                   onInvalid={e => e.target.setCustomValidity(t('errors.invalidEmail'))}
                   onInput={e => e.target.setCustomValidity('')}
-                  className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-colors bg-transparent text-gray-900"
+                  className="w-full min-h-[48px] border border-[#0B1F36]/15 rounded-[16px] px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D] transition-colors bg-white text-[#0B1F36] placeholder:text-[#64748B]/75"
                 />
               </div>
 
               {/* Contraseña */}
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-sm font-medium text-gray-600">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-[#0B1F36]">
                     {t('login.passwordLabel')} <span className="text-red-400">*</span>
                   </label>
                   {modo === 'login' && (
                     <button type="button" onClick={() => cambiarModo('forgot')}
-                      className="text-xs text-teal-600 hover:underline font-medium">
+                      className="text-xs text-[#007A7D] hover:underline font-semibold py-1">
                       {t('login.forgotLink')}
                     </button>
                   )}
@@ -574,11 +575,11 @@ export default function Auth() {
                     type={showPwd ? 'text' : 'password'}
                     value={password} onChange={e => setPassword(e.target.value)} required
                     placeholder="••••••••"
-                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 transition-colors bg-transparent text-gray-900"
+                    className="w-full min-h-[48px] border border-[#0B1F36]/15 rounded-[16px] px-4 py-2.5 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D] transition-colors bg-white text-[#0B1F36]"
                   />
                   <button type="button" onClick={() => setShowPwd(v => !v)}
                     aria-label={showPwd ? t('login.hidePassword') : t('login.showPassword')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer">
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-[#64748B] hover:text-[#0B1F36] cursor-pointer">
                     {showPwd ? <EyeSlash size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
@@ -670,7 +671,7 @@ export default function Auth() {
               </div>
 
               {error && (
-                <div role="alert" className="flex items-start gap-2 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-medium text-rose-800">
+                <div role="alert" className="flex items-start gap-2 p-3.5 bg-rose-50 border border-rose-200 rounded-[18px] text-xs font-medium text-rose-800">
                   <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5 text-rose-600" />
                   {error === '__NO_REGISTRADO__' ? (
                     <span>
@@ -688,7 +689,7 @@ export default function Auth() {
               <button
                 type="submit"
                 disabled={loading || (modo === 'register' && (!aceptaPolitica || !pwdStrong))}
-                className="w-full py-3.5 bg-[#0B1F36] hover:bg-[#123254] text-white font-bold text-sm rounded-xl shadow-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[48px] py-3 px-6 bg-[#0B1F36] hover:bg-[#132C4A] text-white font-semibold text-sm rounded-full shadow-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading
                   ? <span className="flex items-center justify-center gap-2">
@@ -696,7 +697,7 @@ export default function Auth() {
                       {modo === 'login' ? t('login.entering') : 'Registrando...'}
                     </span>
                   : <>
-                      <LockKey size={16} weight="duotone" className="text-[#14B8C4]" />
+                      <LockKey size={16} weight="duotone" className="text-[#00B4B8]" />
                       <span>{modo === 'login' ? t('login.submitAuth') : 'Registrarme'}</span>
                       <ArrowRight size={15} weight="bold" />
                     </>
@@ -704,9 +705,9 @@ export default function Auth() {
               </button>
 
               {modo === 'login' && (
-                <p className="text-xs text-slate-500 leading-relaxed pt-2 border-t border-slate-100">
+                <p className="text-xs text-[#4A5B6D] leading-relaxed pt-3 border-t border-[#0B1F36]/[0.08]">
                   {t('login.noOrgCtaPrefix')}{' '}
-                  <a href="/#contacto-comercial" className="font-semibold text-[#0891B2] hover:underline">
+                  <a href="/#contacto-comercial" className="font-semibold text-[#007A7D] hover:underline">
                     {t('login.noOrgCtaLink')}
                   </a>
                 </p>
@@ -716,17 +717,17 @@ export default function Auth() {
 
           {/* Volver al login desde registro (B2B) */}
           {modo === 'register' && (
-            <p className="mt-5 text-center text-sm text-gray-500">
+            <p className="mt-5 text-center text-sm text-[#4A5B6D]">
               ¿Ya tienes cuenta?{' '}
-              <button onClick={() => cambiarModo('login')} className="text-teal-600 font-semibold hover:underline">
+              <button onClick={() => cambiarModo('login')} className="text-[#007A7D] font-semibold hover:underline py-2">
                 Inicia sesión
               </button>
             </p>
           )}
           {/* Olvidaste contraseña — volver desde forgot */}
           {modo === 'forgot' && (
-            <p className="mt-5 text-center text-sm text-gray-500">
-              <button onClick={() => cambiarModo('login')} className="text-teal-600 font-semibold hover:underline">
+            <p className="mt-5 text-center text-sm text-[#4A5B6D]">
+              <button onClick={() => cambiarModo('login')} className="text-[#007A7D] font-semibold hover:underline py-2">
                 {t('login.backToLogin')}
               </button>
             </p>
