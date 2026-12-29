@@ -264,27 +264,27 @@ export default function PortalClientes() {
     <div className="min-h-screen bg-[#0B1F36] text-white flex flex-col">
       {/* Header limpio */}
       <header className="border-b border-white/10 bg-[#0B1F36]/95 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Link to="/" aria-label="ELVIA">
+            <Link to="/" aria-label="ELVIA" className="min-h-[48px] inline-flex items-center">
               <img src="/LOGOS/ELVIA_logo_dark_bg.svg" alt="ELVIA" className="h-8 w-auto object-contain" />
             </Link>
             <span className="hidden sm:inline-block h-5 w-px bg-white/15" />
-            <Link to="/" className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-colors">
+            <Link to="/" className="hidden sm:inline-flex items-center gap-1.5 min-h-[48px] px-2 text-xs font-semibold text-white/75 hover:text-white transition-colors">
               <ArrowLeft size={14} weight="bold" />
               {c.back}
             </Link>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="inline-flex items-center rounded-full bg-white/10 border border-white/15 p-0.5" role="group" aria-label="Language">
-              <GlobeSimple size={13} className="text-[#14B8C4] ml-2 mr-1 hidden sm:inline" aria-hidden="true" />
+            <div className="inline-flex items-center rounded-full bg-white/[0.08] border border-white/15 p-0.5" role="group" aria-label="Language">
+              <GlobeSimple size={14} className="text-[#00B4B8] ml-2.5 mr-1 hidden sm:inline" aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => setLang('es')}
                 aria-pressed={lang === 'es'}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
-                  lang === 'es' ? 'bg-[#14B8C4] text-[#0B1F36]' : 'text-slate-200 hover:text-white'
+                className={`min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                  lang === 'es' ? 'bg-white text-[#0B1F36]' : 'text-white/80 hover:text-white'
                 }`}
               >
                 ES
@@ -293,8 +293,8 @@ export default function PortalClientes() {
                 type="button"
                 onClick={() => setLang('en')}
                 aria-pressed={lang === 'en'}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
-                  lang === 'en' ? 'bg-[#14B8C4] text-[#0B1F36]' : 'text-slate-200 hover:text-white'
+                className={`min-h-[44px] min-w-[44px] px-3 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                  lang === 'en' ? 'bg-white text-[#0B1F36]' : 'text-white/80 hover:text-white'
                 }`}
               >
                 EN
@@ -302,7 +302,7 @@ export default function PortalClientes() {
             </div>
             <Link
               to="/auth"
-              className="text-xs font-semibold text-slate-200 hover:text-[#14B8C4] transition-colors"
+              className="min-h-[48px] px-2 inline-flex items-center text-xs font-semibold text-white/80 hover:text-[#5EEAD4] transition-colors"
             >
               {c.userNoticeLink}
             </Link>
@@ -315,21 +315,21 @@ export default function PortalClientes() {
         <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Izquierda: Tarjeta de Login del Portal de Clientes */}
           <div className="lg:col-span-6">
-            <div className="rounded-3xl bg-white text-slate-900 p-6 sm:p-8 shadow-2xl border border-slate-200">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[#0891B2] text-[11px] font-bold uppercase tracking-wider mb-4">
-                <IconCompania size={15} accent="#0891B2" />
+            <div className="rounded-[32px] bg-white text-[#0B1F36] p-7 sm:p-9 shadow-[0_24px_60px_-24px_rgba(3,29,72,0.5)] border border-[#0B1F36]/[0.08]">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#EBF8F8] border border-[#00B4B8]/30 text-[#007A7D] text-[11px] font-bold uppercase tracking-[0.06em] mb-4">
+                <IconCompania size={15} accent="#007A7D" />
                 <span>{c.eyebrow}</span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0B1F36] tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#0B1F36] tracking-[-0.025em]">
                 {mfaChallenge ? c.mfaTitle : c.title}
               </h1>
-              <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
+              <p className="text-sm text-[#4A5B6D] mt-1.5 leading-relaxed">
                 {mfaChallenge ? c.mfaDesc : c.subtitle}
               </p>
 
               {error && (
-                <div className="mt-5 rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 space-y-2">
+                <div className="mt-5 rounded-[18px] bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 space-y-2">
                   <div className="flex items-start gap-2">
                     <WarningCircle size={16} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
                     <span>{error}</span>
@@ -338,7 +338,7 @@ export default function PortalClientes() {
                     <button
                       type="button"
                       onClick={() => navigate('/dashboard')}
-                      className="inline-flex items-center gap-1.5 font-bold text-[#0891B2] hover:underline"
+                      className="inline-flex items-center gap-1.5 font-bold text-[#007A7D] hover:underline cursor-pointer"
                     >
                       {c.goDashboard} <ArrowRight size={13} weight="bold" />
                     </button>
@@ -349,7 +349,7 @@ export default function PortalClientes() {
               {mfaChallenge ? (
                 <form onSubmit={handleVerifyMfa} className="mt-6 space-y-4">
                   <div>
-                    <label htmlFor="mfa-code" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label htmlFor="mfa-code" className="block text-xs font-semibold text-[#0B1F36] mb-1.5">
                       {c.mfaLabel}
                     </label>
                     <input
@@ -361,13 +361,13 @@ export default function PortalClientes() {
                       onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="000000"
                       autoComplete="one-time-code"
-                      className="w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-lg font-mono tracking-[0.4em] text-[#0B1F36] focus:outline-none focus:ring-2 focus:ring-[#14B8C4]"
+                      className="w-full min-h-[48px] rounded-[16px] border border-[#0B1F36]/15 bg-white px-4 py-3 text-center text-lg font-mono tracking-[0.4em] text-[#0B1F36] focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={mfaLoading || mfaCode.length !== 6}
-                    className="w-full py-3.5 rounded-xl text-sm font-bold bg-[#0B1F36] text-white hover:bg-[#123254] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full min-h-[48px] py-3 px-6 rounded-full text-sm font-semibold bg-[#0B1F36] text-white hover:bg-[#132C4A] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {mfaLoading && <CircleNotch size={16} className="animate-spin" />}
                     {c.mfaSubmit}
@@ -376,7 +376,7 @@ export default function PortalClientes() {
               ) : (
                 <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                   <div>
-                    <label htmlFor="hr-email" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label htmlFor="hr-email" className="block text-xs font-semibold text-[#0B1F36] mb-1.5">
                       {c.emailLabel}
                     </label>
                     <input
@@ -387,16 +387,16 @@ export default function PortalClientes() {
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={c.emailPlaceholder}
                       autoComplete="username"
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#14B8C4] focus:border-[#14B8C4]"
+                      className="w-full min-h-[48px] rounded-[16px] border border-[#0B1F36]/15 bg-white px-4 py-2.5 text-sm text-[#0B1F36] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D] transition-colors"
                     />
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label htmlFor="hr-password" className="block text-xs font-bold text-slate-700">
+                      <label htmlFor="hr-password" className="block text-xs font-semibold text-[#0B1F36]">
                         {c.passLabel}
                       </label>
-                      <Link to="/auth" className="text-xs font-semibold text-[#0891B2] hover:underline">
+                      <Link to="/auth?forgot=1" className="text-xs font-semibold text-[#007A7D] hover:underline py-1">
                         {c.forgot}
                       </Link>
                     </div>
@@ -409,20 +409,20 @@ export default function PortalClientes() {
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={c.passPlaceholder}
                         autoComplete="current-password"
-                        className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-10 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#14B8C4] focus:border-[#14B8C4]"
+                        className="w-full min-h-[48px] rounded-[16px] border border-[#0B1F36]/15 bg-white px-4 py-2.5 pr-12 text-sm text-[#0B1F36] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D] transition-colors"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPwd((s) => !s)}
                         aria-label={c.togglePasswordAria}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-[#64748B] hover:text-[#0B1F36] cursor-pointer"
                       >
                         {showPwd ? <EyeSlash size={18} /> : <Eye size={18} />}
                       </button>
                     </div>
                   </div>
 
-                  <div className="flex justify-center items-center min-h-[76px] py-3 my-1">
+                  <div className="flex justify-center items-center min-h-[76px] py-2 my-1">
                     {effectiveSiteKey ? (
                       <Turnstile
                         ref={turnstileRef}
@@ -435,7 +435,7 @@ export default function PortalClientes() {
                         }}
                       />
                     ) : (
-                      <p role="alert" className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                      <p role="alert" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-[16px] px-3 py-2">
                         {c.turnstilePending}
                       </p>
                     )}
@@ -444,25 +444,25 @@ export default function PortalClientes() {
                   <button
                     type="submit"
                     disabled={loading || (requireCaptcha && !turnstileToken)}
-                    className="w-full py-3.5 rounded-xl text-sm font-bold bg-[#0B1F36] text-white hover:bg-[#123254] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
+                    className="w-full min-h-[48px] py-3 px-6 rounded-full text-sm font-semibold bg-[#0B1F36] text-white hover:bg-[#132C4A] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                   >
-                    {loading ? <CircleNotch size={16} className="animate-spin" /> : <IconPrivacidad size={17} accent="#14B8C4" />}
+                    {loading ? <CircleNotch size={16} className="animate-spin" /> : <IconPrivacidad size={17} accent="#00B4B8" />}
                     {loading ? c.submitting : c.submit}
                   </button>
                 </form>
               )}
 
               {/* Separación clara con Acceso Usuarios y Solicitud de Demo */}
-              <div className="mt-6 pt-5 border-t border-slate-100 space-y-2.5 text-xs text-slate-600">
+              <div className="mt-6 pt-5 border-t border-[#0B1F36]/[0.08] space-y-2.5 text-xs text-[#4A5B6D]">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span>{c.userNoticeTitle}</span>
-                  <Link to="/auth" className="font-bold text-[#0891B2] hover:underline inline-flex items-center gap-1">
+                  <Link to="/auth" className="font-bold text-[#007A7D] hover:underline inline-flex items-center gap-1 py-1">
                     {c.userNoticeLink} <ArrowRight size={12} weight="bold" />
                   </Link>
                 </div>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span>{c.newClientTitle}</span>
-                  <Link to="/#contacto-comercial" className="font-bold text-[#0B1F36] hover:text-[#0891B2] hover:underline inline-flex items-center gap-1">
+                  <Link to="/#contacto-comercial" className="font-bold text-[#0B1F36] hover:text-[#007A7D] hover:underline inline-flex items-center gap-1 py-1">
                     {c.newClientLink} <ArrowRight size={12} weight="bold" />
                   </Link>
                 </div>
@@ -472,13 +472,21 @@ export default function PortalClientes() {
 
           {/* Derecha: Valor del Portal Corporativo */}
           <div className="lg:col-span-6 space-y-6">
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#14B8C4]">
-                {c.rightEyebrow}
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-2 leading-tight">
-                {c.rightTitle}
-              </h2>
+            <div className="flex items-start justify-between gap-5">
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#5EEAD4]">
+                  {c.rightEyebrow}
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-[-0.025em] mt-2 leading-tight">
+                  {c.rightTitle}
+                </h2>
+              </div>
+              <img
+                src="/landing-v3/diff-hr-v3.svg?v=2"
+                alt=""
+                aria-hidden="true"
+                className="hidden sm:block w-36 shrink-0 select-none"
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -487,19 +495,19 @@ export default function PortalClientes() {
                 return (
                   <div
                     key={idx}
-                    className="rounded-2xl bg-white/8 border border-white/12 p-5 space-y-2.5"
+                    className="rounded-[24px] bg-white/[0.06] border border-white/12 p-5 space-y-2.5"
                   >
-                    <div className="w-9 h-9 rounded-xl bg-[#14B8C4]/20 border border-[#14B8C4]/35 flex items-center justify-center text-white">
-                      <Icon size={20} accent="#5eead4" />
+                    <div className="w-10 h-10 rounded-[14px] bg-[#00B4B8]/15 border border-[#00B4B8]/30 flex items-center justify-center text-white">
+                      <Icon size={20} accent="#5EEAD4" />
                     </div>
                     <h3 className="text-sm font-bold text-white">{feat.title}</h3>
-                    <p className="text-xs text-slate-300 leading-relaxed">{feat.desc}</p>
+                    <p className="text-xs text-white/75 leading-relaxed">{feat.desc}</p>
                   </div>
                 )
               })}
             </div>
 
-            <p className="text-xs text-slate-400 leading-relaxed border-t border-white/10 pt-4">
+            <p className="text-xs text-white/65 leading-relaxed border-t border-white/12 pt-4">
               {c.footerNote}
             </p>
           </div>

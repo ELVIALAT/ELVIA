@@ -24,7 +24,7 @@ import LanguageSwitch from '../components/common/LanguageSwitch'
 import '../i18n'
 
 const NAVY = '#0B1F36'
-const ELVIA_CYAN = '#14B8C4'
+const ELVIA_CYAN = '#00B4B8'
 const RESEND_COOLDOWN_S = 45
 
 // Luminancia relativa (0 oscuro … 1 claro) de un #rrggbb.
@@ -44,18 +44,18 @@ function accentOnDark(tenant) {
   return ELVIA_CYAN
 }
 
-const inputCls = 'w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm transition focus:outline-none focus:ring-4'
+const inputCls = 'w-full min-h-[48px] bg-white border border-[#0B1F36]/15 rounded-[16px] px-4 py-2.5 text-sm text-[#0B1F36] placeholder:text-[#64748B]/75 transition focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D]'
 
 function Alert({ tone = 'error', children }) {
   const tones = {
-    error: 'bg-red-50 border-red-200 text-red-700',
-    info: 'bg-sky-50 border-sky-200 text-sky-900',
+    error: 'bg-rose-50 border-rose-200 text-rose-800',
+    info: 'bg-[#EBF8F8] border-[#00B4B8]/30 text-[#0B1F36]',
     success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
     warn: 'bg-amber-50 border-amber-200 text-amber-800',
   }
   const Icon = tone === 'success' ? CheckCircle : tone === 'info' ? ShieldCheck : WarningCircle
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`p-3.5 border rounded-xl text-sm flex items-start gap-2.5 ${tones[tone]}`}>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`p-3.5 border rounded-[18px] text-sm flex items-start gap-2.5 ${tones[tone]}`}>
       <Icon size={18} weight={tone === 'success' ? 'fill' : 'bold'} className="shrink-0 mt-0.5" />
       <span className="leading-relaxed">{children}</span>
     </div>
@@ -336,22 +336,22 @@ export default function LoginHR() {
 
   if (tenantLoading && !tenant?.id) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F5F8FC]">
-        <div className="w-10 h-10 border-2 border-slate-200 border-t-slate-700 rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F8FB]">
+        <div className="w-10 h-10 border-2 border-[#0B1F36]/15 border-t-[#0B1F36] rounded-full animate-spin" />
       </div>
     )
   }
 
   if (!tenant?.id) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F5F8FC] px-6">
-        <div className="max-w-md text-center bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
+      <div className="min-h-screen flex items-center justify-center bg-[#F4F8FB] px-6">
+        <div className="max-w-md text-center bg-white rounded-[32px] border border-[#0B1F36]/[0.08] shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)] p-8">
           <WarningCircle size={56} weight="duotone" className="text-amber-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">{t('login.notFound.title')}</h1>
-          <p className="text-sm text-slate-500 mb-6">
-            {t('login.notFound.description')} <code className="px-2 py-0.5 bg-slate-100 rounded">{slug}</code>.
+          <h1 className="text-2xl font-bold text-[#0B1F36] mb-2">{t('login.notFound.title')}</h1>
+          <p className="text-sm text-[#4A5B6D] mb-6">
+            {t('login.notFound.description')} <code className="px-2 py-0.5 bg-[#F4F8FB] rounded">{slug}</code>.
           </p>
-          <button onClick={() => navigate('/')} className="px-5 py-2.5 text-white text-sm font-semibold rounded-xl hover:opacity-90" style={{ background: NAVY }}>
+          <button onClick={() => navigate('/')} className="min-h-[48px] px-6 py-2.5 text-white text-sm font-semibold rounded-full hover:opacity-90 cursor-pointer" style={{ background: NAVY }}>
             {t('login.notFound.goHome')}
           </button>
         </div>
@@ -359,29 +359,29 @@ export default function LoginHR() {
     )
   }
 
-  const primaryBtn = 'w-full py-3.5 rounded-xl text-white font-semibold text-sm transition disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 flex items-center justify-center gap-2'
-  const linkBtn = 'text-sm font-semibold hover:underline disabled:opacity-50'
+  const primaryBtn = 'w-full min-h-[48px] py-3 px-6 rounded-full text-white font-semibold text-sm transition disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 flex items-center justify-center gap-2 cursor-pointer'
+  const linkBtn = 'min-h-[40px] text-sm font-semibold hover:underline disabled:opacity-50 inline-flex items-center cursor-pointer'
 
   const Spinner = (txt) => (<><CircleNotch size={16} className="animate-spin" /> {txt}</>)
 
   return (
-    <div className="min-h-screen bg-[#F5F8FC]">
+    <div className="min-h-screen bg-[#F4F8FB] text-[#0B1F36]">
 
       {/* Header co-brandeado */}
-      <header className="bg-white border-b border-slate-200/70">
+      <header className="bg-white border-b border-[#0B1F36]/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center justify-between gap-2 sm:gap-4">
-          <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-2 sm:gap-4 min-w-0">
+          <Link to={`/${sectorPath}/${slug}`} className="flex items-center gap-2 sm:gap-4 min-w-0 min-h-[48px]">
             {elviaProminent ? (
-              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-8 md:h-[44px] w-auto object-contain shrink-0" />
+              <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-8 md:h-10 w-auto object-contain shrink-0" />
             ) : (
               <>
                 {showTenantLogo && (
-                  <img src={tenant.logo_url} alt={tenant.name} className="h-7 sm:h-10 md:h-[52px] w-auto max-w-[116px] sm:max-w-[180px] md:max-w-[220px] object-contain shrink-0" />
+                  <img src={tenant.logo_url} alt={tenant.name} className="h-7 sm:h-10 md:h-12 w-auto max-w-[116px] sm:max-w-[180px] md:max-w-[200px] object-contain shrink-0" />
                 )}
                 {showElviaLogo && (
                   <>
-                    <div className="h-4 sm:h-6 w-px bg-slate-200 shrink-0" />
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400 font-medium shrink-0">
+                    <div className="h-4 sm:h-6 w-px bg-[#0B1F36]/12 shrink-0" />
+                    <div className="flex items-center gap-1.5 text-xs text-[#64748B] font-medium shrink-0">
                       <span className="hidden sm:inline">{t('common:brand.operatedBy')}</span>
                       <img src="/LOGOS/ELVIA_logo_fondo_transparente.svg" alt="ELVIA" className="h-4 md:h-5 w-auto object-contain opacity-80 shrink-0" />
                     </div>
@@ -392,30 +392,30 @@ export default function LoginHR() {
           </Link>
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <LanguageSwitch variant="light" />
-            <Link to={`/${sectorPath}/${slug}`} className="hidden sm:inline text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap">
+            <Link to={`/${sectorPath}/${slug}`} className="hidden sm:inline-flex min-h-[48px] px-2 items-center text-sm font-semibold text-[#4A5B6D] hover:text-[#0B1F36] transition-colors whitespace-nowrap">
               {t('login.iamMember')}
             </Link>
           </div>
         </div>
       </header>
 
-      <div className="grid lg:grid-cols-5 min-h-[calc(100vh-65px)]">
+      <div className="grid lg:grid-cols-5 min-h-[calc(100vh-73px)]">
 
         {/* ── FORM SIDE ── */}
         <div className="lg:col-span-2 flex items-center justify-center px-5 sm:px-8 lg:px-10 py-10 md:py-14 order-2 lg:order-1">
-          <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_60px_-24px_rgba(11,31,54,0.25)] p-7 sm:p-9">
+          <div className="w-full max-w-md bg-white rounded-[32px] border border-[#0B1F36]/[0.08] shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)] p-7 sm:p-9">
             <div
-              className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-5"
+              className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.08em] mb-5"
               style={{ background: `${primary}12`, color: primary }}
             >
               <ShieldCheck size={12} weight="bold" />
               {sectorT('adminAccessBadge')}
             </div>
 
-            <h1 className="text-[28px] md:text-3xl font-bold text-slate-900 mb-2 leading-tight">
+            <h1 className="text-[28px] md:text-3xl font-bold text-[#0B1F36] tracking-[-0.025em] mb-2 leading-tight">
               {adminPanelTitle}<br /><span style={{ color: primary }}>{tenant.name}</span>
             </h1>
-            <p className="text-sm text-slate-500 mb-7 leading-relaxed">
+            <p className="text-sm text-[#4A5B6D] mb-7 leading-relaxed">
               {t('login.subtitle', { subject: sectorT('programSubject') })}
             </p>
 
@@ -438,28 +438,28 @@ export default function LoginHR() {
                   <Alert tone="info">{t('login.mfa.chooseAlert')}</Alert>
                   {mfaError && <Alert>{mfaError}</Alert>}
                   <button type="button" onClick={startEmailMfa} disabled={mfaLoading}
-                    className="w-full text-left p-4 rounded-2xl border-2 hover:shadow-md transition disabled:opacity-60 flex items-start gap-3.5"
+                    className="w-full text-left p-4 rounded-[24px] border-2 hover:shadow-md transition disabled:opacity-60 flex items-start gap-3.5 cursor-pointer"
                     style={{ borderColor: primary }}>
-                    <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: `${primary}12`, color: primary }}>
+                    <span className="w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0" style={{ background: `${primary}12`, color: primary }}>
                       <EnvelopeSimple size={22} weight="duotone" />
                     </span>
                     <span>
-                      <span className="block text-sm font-bold text-slate-900">{t('login.mfa.emailOptionTitle')}</span>
-                      <span className="block text-xs text-slate-500 mt-0.5">{t('login.mfa.emailOptionDesc')}</span>
+                      <span className="block text-sm font-bold text-[#0B1F36]">{t('login.mfa.emailOptionTitle')}</span>
+                      <span className="block text-xs text-[#4A5B6D] mt-0.5">{t('login.mfa.emailOptionDesc')}</span>
                     </span>
                   </button>
                   <button type="button" onClick={startTotpEnroll} disabled={mfaLoading}
-                    className="w-full text-left p-4 rounded-2xl border border-slate-200 hover:border-slate-300 hover:shadow-md transition disabled:opacity-60 flex items-start gap-3.5">
-                    <span className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                    className="w-full text-left p-4 rounded-[24px] border border-[#0B1F36]/15 hover:border-[#0B1F36]/30 hover:shadow-md transition disabled:opacity-60 flex items-start gap-3.5 cursor-pointer">
+                    <span className="w-10 h-10 rounded-[14px] bg-[#F4F8FB] text-[#4A5B6D] flex items-center justify-center shrink-0">
                       <DeviceMobile size={22} weight="duotone" />
                     </span>
                     <span>
-                      <span className="block text-sm font-bold text-slate-900">{t('login.mfa.appOptionTitle')}</span>
-                      <span className="block text-xs text-slate-500 mt-0.5">{t('login.mfa.appOptionDesc')}</span>
+                      <span className="block text-sm font-bold text-[#0B1F36]">{t('login.mfa.appOptionTitle')}</span>
+                      <span className="block text-xs text-[#4A5B6D] mt-0.5">{t('login.mfa.appOptionDesc')}</span>
                     </span>
                   </button>
-                  {mfaLoading && <p className="text-xs text-slate-500 flex items-center gap-2">{Spinner(t('login.mfa.preparing'))}</p>}
-                  <button type="button" onClick={cancelMfa} className={`${linkBtn} text-slate-500`}>{t('common.signOut')}</button>
+                  {mfaLoading && <p className="text-xs text-[#4A5B6D] flex items-center gap-2">{Spinner(t('login.mfa.preparing'))}</p>}
+                  <button type="button" onClick={cancelMfa} className={`${linkBtn} text-[#4A5B6D]`}>{t('common.signOut')}</button>
                 </div>
               )}
 
@@ -587,7 +587,7 @@ export default function LoginHR() {
                         className={`${inputCls} pr-12`} style={{ '--tw-ring-color': ring }}
                       />
                       <button type="button" onClick={() => setShowPwd((v) => !v)} aria-label={showPwd ? t('login.hidePassword') : t('login.showPassword')}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-[#64748B] hover:text-[#0B1F36] cursor-pointer">
                         {showPwd ? <EyeSlash size={18} /> : <Eye size={18} />}
                       </button>
                     </div>
@@ -595,7 +595,7 @@ export default function LoginHR() {
 
                   {error && <Alert>{error}</Alert>}
 
-                  <div className="flex justify-center">
+                  <div className="min-h-[76px] py-2 flex justify-center items-center">
                     {effectiveSiteKey ? (
                       <Turnstile
                         ref={turnstileRef}
@@ -617,7 +617,7 @@ export default function LoginHR() {
                     {loading ? Spinner(t('login.submitting')) : <>{t('login.submit', { panelTitle: adminPanelTitle })} <ArrowRight size={14} weight="bold" /></>}
                   </button>
 
-                  <p className="text-center text-xs text-slate-500">
+                  <p className="text-center text-xs text-[#4A5B6D]">
                     {t('login.forgotQuestion')}{' '}
                     <Link to="/auth?forgot=1" className="font-semibold hover:underline" style={{ color: primary }}>{t('login.forgotLink')}</Link>
                   </p>
@@ -625,8 +625,8 @@ export default function LoginHR() {
               )}
             </div>
 
-            <div className="mt-8 pt-5 border-t border-slate-100">
-              <p className="text-[11px] text-slate-500 leading-relaxed text-center">
+            <div className="mt-8 pt-5 border-t border-[#0B1F36]/[0.08]">
+              <p className="text-xs text-[#64748B] leading-relaxed text-center">
                 {t('login.supportPrefix')}
                 <a href={`mailto:${tenant.support_email || 'soporte@elvia.lat'}`} className="font-semibold" style={{ color: primary }}>
                   {tenant.support_email || 'soporte@elvia.lat'}
@@ -637,29 +637,41 @@ export default function LoginHR() {
         </div>
 
         {/* ── INSTITUTIONAL SIDE ── */}
-        <div
-          className="lg:col-span-3 relative overflow-hidden order-1 lg:order-2"
-          style={{ background: `linear-gradient(155deg, ${NAVY} 0%, ${secondary} 100%)` }}
-        >
-          {/* Resplandor de acento + retícula sutil */}
-          <div className="absolute inset-0 pointer-events-none" aria-hidden="true"
-            style={{ background: `radial-gradient(60% 50% at 85% 10%, ${accent}38 0%, transparent 70%), radial-gradient(45% 40% at 5% 95%, ${ELVIA_CYAN}22 0%, transparent 70%)` }} />
-          <div className="absolute inset-0 pointer-events-none opacity-[0.35]" aria-hidden="true"
-            style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px)', backgroundSize: '26px 26px',
-              maskImage: 'linear-gradient(to bottom, black 30%, transparent 95%)', WebkitMaskImage: 'linear-gradient(to bottom, black 30%, transparent 95%)' }} />
+        <div className="lg:col-span-3 relative overflow-hidden order-1 lg:order-2 bg-[#0B1F36]">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 right-0 h-1"
+            style={{ backgroundColor: accent }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none hidden sm:block absolute bottom-8 right-10 w-3 h-3 rounded-full"
+            style={{ backgroundColor: accent }}
+          />
 
           <div className="relative z-10 flex flex-col justify-between h-full p-8 sm:p-12 lg:p-16 min-h-[360px]">
             <div>
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-widest mb-6 text-white">
-                <Briefcase size={12} weight="duotone" style={{ color: accent }} />
-                {t('login.institutional.eyebrow')}
+              <div className="flex items-start justify-between gap-6 mb-10">
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.08] border border-white/15 text-[11px] font-bold uppercase tracking-[0.08em] mb-6 text-white">
+                    <Briefcase size={12} weight="duotone" style={{ color: accent }} />
+                    {t('login.institutional.eyebrow')}
+                  </div>
+                  <h2 className="text-3xl md:text-4xl font-bold leading-tight mb-4 text-white tracking-[-0.025em]" style={{ color: '#ffffff' }}>
+                    {t('login.institutional.title', { mission: sectorT('programMission') })}
+                  </h2>
+                  <p className="text-base text-white/75 leading-relaxed max-w-lg">
+                    {t('login.institutional.subtitle', { persona: sectorT('adminPersona') })}
+                  </p>
+                </div>
+
+                <img
+                  src="/landing-v3/diff-hr-v3.svg?v=2"
+                  alt=""
+                  aria-hidden="true"
+                  className="hidden sm:block w-36 shrink-0 select-none"
+                />
               </div>
-              <h2 className="text-3xl md:text-4xl font-bold leading-tight mb-4 text-white" style={{ color: '#ffffff' }}>
-                {t('login.institutional.title', { mission: sectorT('programMission') })}
-              </h2>
-              <p className="text-base text-slate-300 leading-relaxed mb-10 max-w-lg">
-                {t('login.institutional.subtitle', { persona: sectorT('adminPersona') })}
-              </p>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 {[
@@ -668,20 +680,20 @@ export default function LoginHR() {
                   { icon: ShieldCheck, title: sectorT('bullet3Title'), desc: sectorT('bullet3Desc') },
                   { icon: Export, title: sectorT('bullet4Title'), desc: sectorT('bullet4Desc') },
                 ].map((f, i) => (
-                  <div key={i} className="bg-white/[0.07] border border-white/15 rounded-2xl p-5 backdrop-blur-sm hover:bg-white/[0.10] transition-colors">
-                    <span className="inline-flex w-10 h-10 rounded-xl items-center justify-center mb-3" style={{ background: `${accent}26` }}>
+                  <div key={i} className="bg-white/[0.06] border border-white/12 rounded-[24px] p-5 hover:bg-white/[0.09] transition-colors">
+                    <span className="inline-flex w-10 h-10 rounded-[14px] items-center justify-center mb-3" style={{ background: `${accent}26` }}>
                       <f.icon size={22} weight="duotone" style={{ color: accent }} />
                     </span>
                     <h3 className="text-sm font-bold mb-1 text-white" style={{ color: '#ffffff' }}>{f.title}</h3>
-                    <p className="text-[13px] text-slate-300 leading-relaxed">{f.desc}</p>
+                    <p className="text-[13px] text-white/75 leading-relaxed">{f.desc}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="pt-6 border-t border-white/15 mt-10">
+            <div className="pt-6 border-t border-white/12 mt-10">
               <p className="text-xs font-bold text-white mb-1">{t('login.institutional.securityTitle')}</p>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-white/75 leading-relaxed">
                 {t('login.institutional.securityDesc')}
               </p>
             </div>

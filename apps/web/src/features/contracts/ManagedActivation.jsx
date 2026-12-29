@@ -4,37 +4,38 @@ import { Trans, useTranslation } from 'react-i18next'
 import {
   ArrowRight,
   Briefcase,
-  ChartBar,
-  ChatsCircle,
   CheckCircle,
-  Compass,
   Eye,
   EyeSlash,
-  FileText,
-  Kanban,
-  LinkedinLogo,
   LockKey,
   Quotes,
   ShieldCheck,
-  Sparkle,
-  Target,
   WarningCircle,
 } from '@phosphor-icons/react'
+import {
+  IconAutoconocimiento,
+  IconCvHarvard,
+  IconEntrevista,
+  IconLinkedinPro,
+  IconMetricas,
+  IconPipeline,
+  IconPrivacidad,
+  IconVacantes,
+} from '../../components/icons/ElviaIcons'
 import { DEFAULT_TENANT, useTenant } from '../../context/TenantContext'
 import { useLocale } from '../../context/LocaleStore'
 import LanguageSwitch from '../../components/common/LanguageSwitch'
 import { redeemInvitation } from './invitationApi'
 
-const NAVY = '#0B1F36'
-const CYAN = '#14B8C4'
+const CYAN = '#00B4B8'
 
 const MODULES = [
-  { key: 'autoconocimiento', icon: Compass },
-  { key: 'cv_optimizer', icon: FileText },
-  { key: 'linkedin', icon: LinkedinLogo },
-  { key: 'interview', icon: ChatsCircle },
-  { key: 'cv_match', icon: Target },
-  { key: 'pipeline', icon: Kanban },
+  { key: 'autoconocimiento', icon: IconAutoconocimiento },
+  { key: 'cv_optimizer', icon: IconCvHarvard },
+  { key: 'linkedin', icon: IconLinkedinPro },
+  { key: 'interview', icon: IconEntrevista },
+  { key: 'cv_match', icon: IconVacantes },
+  { key: 'pipeline', icon: IconPipeline },
 ]
 
 function validateActivationForm({ password, confirmPassword, acceptedPrivacy }, t) {
@@ -113,11 +114,11 @@ export default function ManagedActivation({ token }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F8FC] text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-[#F4F8FB] text-[#0B1F36] flex flex-col">
       {/* Header co-brandeado */}
-      <header className="bg-white border-b border-slate-200/80">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
+      <header className="bg-white border-b border-[#0B1F36]/[0.08]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-h-[48px]">
             {elviaProminent ? (
               <img
                 src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
@@ -135,8 +136,8 @@ export default function ManagedActivation({ token }) {
                 )}
                 {showElviaLogo && (
                   <>
-                    {showTenantLogo && <div className="h-6 w-px bg-slate-200" />}
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+                    {showTenantLogo && <div className="h-6 w-px bg-[#0B1F36]/12" />}
+                    <div className="flex items-center gap-1.5 text-xs text-[#64748B] font-medium">
                       <span className="hidden sm:inline">{t('common:brand.operatedBy')}</span>
                       <img
                         src="/LOGOS/ELVIA_logo_fondo_transparente.svg"
@@ -152,8 +153,8 @@ export default function ManagedActivation({ token }) {
 
           <div className="flex items-center gap-2.5">
             <LanguageSwitch variant="light" onSelect={(next) => setExplicitLocale(next)} />
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
-              <ShieldCheck size={15} weight="duotone" className="text-emerald-600 shrink-0" />
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF8F8] border border-[#00B4B8]/30 px-3.5 py-1.5 text-xs font-semibold text-[#007A7D]">
+              <ShieldCheck size={15} weight="duotone" className="text-[#007A7D] shrink-0" />
               <span className="hidden sm:inline">{t('common:brand.confidentialSpace')}</span>
             </div>
           </div>
@@ -163,9 +164,9 @@ export default function ManagedActivation({ token }) {
       <main className="flex-1 flex items-center py-8 sm:py-12 px-5 sm:px-8">
         <div className="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Columna izquierda: formulario de activación o confirmación */}
-          <section className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 shadow-[0_20px_50px_-24px_rgba(11,31,54,0.22)] p-7 sm:p-8 space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-teal-800">
-              <Sparkle size={13} weight="duotone" className="text-teal-700" />
+          <section className="lg:col-span-5 bg-white rounded-[32px] border border-[#0B1F36]/[0.08] shadow-[0_24px_60px_-28px_rgba(11,31,54,0.16)] p-7 sm:p-8 space-y-5">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#EBF8F8] border border-[#00B4B8]/30 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-[#007A7D]">
+              <IconAutoconocimiento size={14} accent="#007A7D" />
               <span>
                 {tenant?.name
                   ? t('activation:badge.program', { org: tenant.name })
@@ -175,24 +176,23 @@ export default function ManagedActivation({ token }) {
 
             {activated ? (
               <div className="space-y-5 py-2">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                <div className="w-14 h-14 rounded-[18px] bg-[#EBF8F8] border border-[#00B4B8]/30 flex items-center justify-center text-[#007A7D]">
                   <CheckCircle size={34} weight="duotone" />
                 </div>
                 <div className="space-y-2">
-                  <h1 className="text-2xl font-extrabold text-[#0B1F36] tracking-tight">
+                  <h1 className="text-2xl font-bold text-[#0B1F36] tracking-[-0.025em]">
                     {t('activation:success.title')}
                   </h1>
-                  <p className="text-sm text-slate-600 leading-relaxed">
+                  <p className="text-sm text-[#4A5B6D] leading-relaxed">
                     <Trans
                       i18nKey="activation:success.body"
-                      components={{ b: <strong /> }}
+                      components={{ b: <strong className="text-[#0B1F36]" /> }}
                     />
                   </p>
                 </div>
                 <Link
                   to={loginPath}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold text-white transition hover:opacity-95 shadow-sm"
-                  style={{ backgroundColor: NAVY }}
+                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white bg-[#0B1F36] hover:bg-[#132C4A] transition-colors shadow-sm"
                 >
                   <span>{t('activation:success.cta')}</span>
                   <ArrowRight size={16} weight="bold" />
@@ -201,14 +201,14 @@ export default function ManagedActivation({ token }) {
             ) : (
               <>
                 <div className="space-y-2">
-                  <h1 className="text-2xl sm:text-[26px] font-extrabold text-[#0B1F36] leading-tight">
+                  <h1 className="text-2xl sm:text-[26px] font-bold text-[#0B1F36] tracking-[-0.025em] leading-tight">
                     {t('activation:title')}
                   </h1>
-                  <p className="text-sm text-slate-600 leading-relaxed">
+                  <p className="text-sm text-[#4A5B6D] leading-relaxed">
                     <Trans
                       i18nKey="activation:subtitle"
                       values={{ org: orgName }}
-                      components={{ b: <strong /> }}
+                      components={{ b: <strong className="text-[#0B1F36]" /> }}
                     />
                   </p>
                 </div>
@@ -216,7 +216,7 @@ export default function ManagedActivation({ token }) {
                 <form noValidate onSubmit={submit} className="space-y-4">
                   {/* Nueva contraseña */}
                   <div>
-                    <label htmlFor="activation-password" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label htmlFor="activation-password" className="block text-xs font-semibold text-[#0B1F36] mb-1.5">
                       {t('activation:form.passwordLabel')}
                     </label>
                     <div className="relative">
@@ -231,21 +231,20 @@ export default function ManagedActivation({ token }) {
                           if (error) setError('')
                         }}
                         placeholder={t('activation:form.passwordPlaceholder')}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:border-teal-600"
-                        style={{ '--tw-ring-color': `${primary}33` }}
+                        className="w-full min-h-[48px] rounded-[16px] border border-[#0B1F36]/15 bg-white px-4 py-2.5 pr-12 text-sm text-[#0B1F36] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D] transition-colors"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
                         aria-label={showPassword ? t('activation:form.hidePassword') : t('activation:form.showPassword')}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-[#64748B] hover:text-[#0B1F36] cursor-pointer"
                       >
                         {showPassword ? <EyeSlash size={18} /> : <Eye size={18} />}
                       </button>
                     </div>
                     <p
                       className={`mt-1.5 text-xs flex items-center gap-1.5 ${
-                        lengthOk ? 'text-emerald-700 font-medium' : 'text-slate-500'
+                        lengthOk ? 'text-emerald-700 font-medium' : 'text-[#64748B]'
                       }`}
                     >
                       <span>{lengthOk ? '✓' : '○'}</span>
@@ -261,7 +260,7 @@ export default function ManagedActivation({ token }) {
 
                   {/* Confirmar contraseña */}
                   <div>
-                    <label htmlFor="activation-confirm" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label htmlFor="activation-confirm" className="block text-xs font-semibold text-[#0B1F36] mb-1.5">
                       {t('activation:form.confirmLabel')}
                     </label>
                     <div className="relative">
@@ -276,14 +275,13 @@ export default function ManagedActivation({ token }) {
                           if (error) setError('')
                         }}
                         placeholder={t('activation:form.confirmPlaceholder')}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:border-teal-600"
-                        style={{ '--tw-ring-color': `${primary}33` }}
+                        className="w-full min-h-[48px] rounded-[16px] border border-[#0B1F36]/15 bg-white px-4 py-2.5 pr-12 text-sm text-[#0B1F36] placeholder:text-[#64748B]/75 focus:outline-none focus:ring-2 focus:ring-[#00B4B8]/30 focus:border-[#007A7D] transition-colors"
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirm((v) => !v)}
                         aria-label={showConfirm ? t('activation:form.hideConfirm') : t('activation:form.showConfirm')}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[12px] text-[#64748B] hover:text-[#0B1F36] cursor-pointer"
                       >
                         {showConfirm ? <EyeSlash size={18} /> : <Eye size={18} />}
                       </button>
@@ -303,7 +301,7 @@ export default function ManagedActivation({ token }) {
                   </div>
 
                   {/* Aviso de privacidad */}
-                  <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer select-none pt-1">
+                  <label className="flex items-start gap-2.5 text-xs text-[#4A5B6D] cursor-pointer select-none pt-1">
                     <input
                       type="checkbox"
                       checked={acceptedPrivacy}
@@ -319,7 +317,7 @@ export default function ManagedActivation({ token }) {
                         href="/privacidad"
                         target="_blank"
                         rel="noreferrer"
-                        className="font-semibold text-[#0891B2] underline hover:text-[#0B1F36]"
+                        className="font-semibold text-[#007A7D] underline hover:text-[#0B1F36]"
                       >
                         {t('activation:form.privacyLink')}
                       </a>{' '}
@@ -330,7 +328,7 @@ export default function ManagedActivation({ token }) {
                   {error && (
                     <div
                       role="alert"
-                      className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800"
+                      className="flex items-start gap-2 rounded-[18px] border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs font-medium text-rose-800"
                     >
                       <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5 text-rose-600" />
                       <span>{error}</span>
@@ -340,19 +338,18 @@ export default function ManagedActivation({ token }) {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold text-white transition hover:opacity-95 disabled:opacity-50 cursor-pointer shadow-sm"
-                    style={{ backgroundColor: NAVY }}
+                    className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white bg-[#0B1F36] hover:bg-[#132C4A] transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
                   >
-                    <LockKey size={16} weight="duotone" className="text-[#14B8C4]" />
+                    <LockKey size={16} weight="duotone" className="text-[#00B4B8]" />
                     <span>{busy ? t('activation:form.submitting') : t('activation:form.submit')}</span>
                   </button>
                 </form>
 
-                <p className="text-[11px] text-slate-500 leading-relaxed border-t border-slate-100 pt-4">
+                <p className="text-xs text-[#64748B] leading-relaxed border-t border-[#0B1F36]/[0.08] pt-4">
                   {t('activation:form.alreadyActivatedPrompt')}{' '}
                   <Link
                     to={slug ? `/${sectorPath}/${slug}/login` : '/auth'}
-                    className="font-semibold text-[#0891B2] hover:underline"
+                    className="font-semibold text-[#007A7D] hover:underline"
                   >
                     {t('activation:form.signInHere')}
                   </Link>
@@ -362,49 +359,55 @@ export default function ManagedActivation({ token }) {
           </section>
 
           {/* Columna derecha: bienvenida corporativa y módulos que desbloquea al entrar */}
-          <aside
-            className="lg:col-span-7 relative overflow-hidden rounded-3xl p-7 sm:p-10 text-white shadow-xl"
-            style={{ background: `linear-gradient(155deg, ${NAVY} 0%, #102B48 100%)` }}
-          >
-            <div
+          <aside className="lg:col-span-7 relative overflow-hidden rounded-[36px] bg-[#0B1F36] p-7 sm:p-10 text-white shadow-[0_24px_60px_-24px_rgba(11,31,54,0.45)]">
+            <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  `radial-gradient(55% 45% at 90% 10%, ${CYAN}35 0%, transparent 70%),` +
-                  `radial-gradient(45% 40% at 10% 95%, ${primary}28 0%, transparent 70%)`,
-              }}
+              className="pointer-events-none absolute top-0 left-0 right-0 h-1"
+              style={{ backgroundColor: primary || CYAN }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block absolute bottom-7 right-8 w-2.5 h-2.5 rounded-full bg-[#00B4B8]"
             />
 
             <div className="relative z-10 space-y-6">
-              <div>
-                <p className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#5eead4]">
-                  <Briefcase size={13} weight="duotone" />
-                  <span>{t('activation:panel.eyebrow')}</span>
-                </p>
-                <h2
-                  className="mt-4 text-2xl sm:text-3xl font-extrabold leading-tight text-white"
-                  style={{ color: '#ffffff' }}
-                >
-                  {t('activation:panel.title')}
-                </h2>
-                <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
-                  <Trans
-                    i18nKey="activation:panel.subtitle"
-                    components={{ b: <strong className="text-white" /> }}
-                  />
-                </p>
+              <div className="flex items-start justify-between gap-5">
+                <div className="min-w-0">
+                  <p className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] border border-white/15 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#5EEAD4]">
+                    <Briefcase size={13} weight="duotone" />
+                    <span>{t('activation:panel.eyebrow')}</span>
+                  </p>
+                  <h2
+                    className="mt-4 text-2xl sm:text-3xl font-bold tracking-[-0.025em] leading-tight text-white"
+                    style={{ color: '#ffffff' }}
+                  >
+                    {t('activation:panel.title')}
+                  </h2>
+                  <p className="mt-3 text-sm sm:text-base text-white/75 leading-relaxed">
+                    <Trans
+                      i18nKey="activation:panel.subtitle"
+                      components={{ b: <strong className="text-white" /> }}
+                    />
+                  </p>
+                </div>
+
+                <img
+                  src="/landing-v3/hero-editorial-v3.svg"
+                  alt=""
+                  aria-hidden="true"
+                  className="hidden sm:block w-36 shrink-0 select-none"
+                />
               </div>
 
               {tenant?.welcome_message && (
-                <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm">
+                <div className="rounded-[24px] border border-white/15 bg-white/[0.06] p-5">
                   <div className="flex items-start gap-2.5">
-                    <Quotes size={20} weight="duotone" className="text-[#5eead4] shrink-0 mt-0.5" />
+                    <Quotes size={20} weight="duotone" className="text-[#5EEAD4] shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-xs sm:text-sm italic text-slate-100 leading-relaxed">
+                      <p className="text-xs sm:text-sm italic text-white/90 leading-relaxed">
                         {tenant.welcome_message}
                       </p>
-                      <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/60">
                         {t('activation:panel.messageFrom', { org: orgName })}
                       </p>
                     </div>
@@ -414,30 +417,30 @@ export default function ManagedActivation({ token }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {modules.map((mod) => {
-                  const Icon = mod.icon || ChartBar
+                  const Icon = mod.icon || IconMetricas
                   const modTitle = t(`activation:modules.${mod.key}.title`)
                   const modDesc = t(`activation:modules.${mod.key}.desc`)
                   return (
                     <div
                       key={mod.key}
-                      className="rounded-2xl border border-white/12 bg-white/[0.06] p-4 space-y-1.5"
+                      className="rounded-[22px] border border-white/12 bg-white/[0.06] p-4 space-y-1.5"
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#14B8C4]/20 border border-[#14B8C4]/35 text-[#5eead4] shrink-0">
-                          <Icon size={17} weight="duotone" />
+                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-[12px] bg-[#00B4B8]/15 border border-[#00B4B8]/30 text-white shrink-0">
+                          <Icon size={18} accent="#5EEAD4" />
                         </span>
                         <h3 className="text-sm font-bold text-white" style={{ color: '#ffffff' }}>
                           {modTitle}
                         </h3>
                       </div>
-                      <p className="text-xs text-slate-300 leading-relaxed">{modDesc}</p>
+                      <p className="text-xs text-white/75 leading-relaxed">{modDesc}</p>
                     </div>
                   )
                 })}
               </div>
 
-              <div className="border-t border-white/15 pt-4 flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed">
-                <ShieldCheck size={17} weight="duotone" className="text-[#5eead4] shrink-0 mt-0.5" />
+              <div className="border-t border-white/12 pt-4 flex items-start gap-2.5 text-xs text-white/75 leading-relaxed">
+                <IconPrivacidad size={18} accent="#5EEAD4" className="text-white shrink-0 mt-0.5" />
                 <span>
                   <Trans
                     i18nKey="activation:panel.privacyGuarantee"
