@@ -730,20 +730,20 @@ export default function GuiaSalarial() {
                       </div>
 
                       {!aiStrategy ? (
-                        <div className="flex flex-col sm:flex-row gap-3">
+                        <div className="flex flex-col xl:flex-row xl:items-stretch gap-3">
                           <input
                             type="text"
                             value={targetIndustry}
                             onChange={(e) => setTargetIndustry(e.target.value)}
                             placeholder={t('ai.targetIndustryPlaceholder')}
                             aria-label={t('ai.targetIndustryLabel')}
-                            className="flex-1 min-h-[48px] rounded-[16px] border border-[#BFE6E7] bg-white px-3.5 text-sm text-[#0B1F36] focus:border-[#00B4B8] focus:outline-none"
+                            className="flex-1 min-w-0 min-h-[48px] rounded-[16px] border border-[#BFE6E7] bg-white px-3.5 text-sm text-[#0B1F36] focus:border-[#00B4B8] focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={handleGenerateAiStrategy}
                             disabled={generatingAi}
-                            className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-[#007A7D] px-6 text-sm font-bold text-white hover:bg-[#006164] transition-colors disabled:opacity-60 cursor-pointer shrink-0"
+                            className="w-full xl:w-auto max-w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-[#007A7D] px-5 py-2.5 text-center text-sm font-bold leading-snug whitespace-normal text-white hover:bg-[#006164] transition-colors disabled:opacity-60 cursor-pointer shrink-0"
                           >
                             {generatingAi && <SpinnerGap size={16} className="animate-spin" />}
                             {generatingAi ? t('ai.generating') : t('ai.cta')}
@@ -816,7 +816,7 @@ export default function GuiaSalarial() {
                               </div>
                               <div className="mt-1 flex items-center justify-between text-xs text-[#52657A]">
                                 <span className="tabular-nums font-semibold text-[#007A7D]">
-                                  P50: {formatMoney(adj.normalized?.monthlyLocal?.p50, adj.currency, numLocale)}
+                                  {t('catalog.median')}: {formatMoney(adj.normalized?.monthlyLocal?.p50, adj.currency, numLocale)}
                                 </span>
                                 <span>{t('report.adjacentAction')} →</span>
                               </div>
